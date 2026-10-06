@@ -23,7 +23,7 @@ internal sealed class DeleteVenueCommandHandler(
         if (deleteResult.IsFailure)
             return deleteResult;
 
-        // Past and finished fixtures keep the venue for historical accuracy.
+        // Played and finished fixtures keep the venue for historical accuracy; postponed ones are unassigned.
         var upcomingFixtures = await fixtureRepository.GetUpcomingByVenueIdAsync(
             venue.Id,
             SystemTimeProvider.Now,

@@ -97,8 +97,8 @@ public interface IFixtureRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets non-deleted fixtures assigned to the given venue that have not taken place yet
-    /// (scheduled or postponed with a start date after <paramref name="now"/>).
+    /// Gets non-deleted fixtures assigned to the given venue that have not taken place yet:
+    /// scheduled fixtures starting after <paramref name="now"/> and all postponed fixtures.
     /// </summary>
     /// <param name="venueId">The venue identifier.</param>
     /// <param name="now">The current point in time.</param>
