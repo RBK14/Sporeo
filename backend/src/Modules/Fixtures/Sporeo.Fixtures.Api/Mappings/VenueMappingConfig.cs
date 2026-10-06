@@ -32,6 +32,7 @@ internal sealed class VenueMappingConfig : IRegister
 
         config.NewConfig<AdminVenueListItemReadModel, AdminVenueListItemResponse>()
             .Map(dest => dest.GeocodingStatus, src => src.GeocodingStatus.ToString())
+            .Map(dest => dest.SyncState, src => src.SyncState.ToString())
             .MapToConstructor(true);
 
         config.NewConfig<AdminVenueAddressReadModel, AdminVenueAddressResponse>()

@@ -17,6 +17,7 @@ namespace Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenues;
 /// <param name="GeocodingErrorCode">The error code reported by the last failed geocoding attempt, if any.</param>
 /// <param name="LastGeocodingAttemptOn">The date and time of the last geocoding attempt, if any.</param>
 /// <param name="IsManuallyEdited">Indicates whether the venue is locked from synchronization by a manual edit.</param>
+/// <param name="SyncState">The synchronization state derived from provider linkage and the manual-edit flag.</param>
 /// <param name="ExternalProvider">The provider identity, or <see langword="null"/> for locally created venues.</param>
 /// <param name="FixturesCount">The number of non-deleted fixtures assigned to the venue.</param>
 /// <param name="Audit">Audit and soft-delete metadata.</param>
@@ -31,6 +32,7 @@ public sealed record AdminVenueListItemReadModel(
     string? GeocodingErrorCode,
     DateTimeOffset? LastGeocodingAttemptOn,
     bool IsManuallyEdited,
+    SyncState SyncState,
     ExternalProviderReadModel? ExternalProvider,
     int FixturesCount,
     AuditInfoReadModel Audit);

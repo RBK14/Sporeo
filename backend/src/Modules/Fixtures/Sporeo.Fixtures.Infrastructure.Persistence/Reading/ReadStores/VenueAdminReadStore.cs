@@ -186,6 +186,7 @@ internal sealed class VenueAdminReadStore(ISqlConnectionFactory sqlConnectionFac
             row.GeocodingErrorCode,
             row.LastGeocodingAttemptOn,
             row.IsManuallyEdited,
+            SyncStateResolver.Resolve(row.ExternalProviderName, row.IsManuallyEdited),
             ExternalProviderReadModel.From(row.ExternalProviderName, row.ExternalProviderId),
             row.FixturesCount,
             new AuditInfoReadModel(row.CreatedOn, row.ModifiedOn, row.IsDeleted, row.DeletedOn));
