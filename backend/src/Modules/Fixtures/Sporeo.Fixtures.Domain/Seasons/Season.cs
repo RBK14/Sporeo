@@ -137,7 +137,7 @@ public sealed class Season : AggregateRoot<SeasonId>, IAuditable, IDeletable
     }
 
     /// <summary>
-    /// Soft-deletes the season.
+    /// Soft-deletes the season and clears its current-season flag.
     /// </summary>
     /// <returns>A successful result. Idempotent when the season is already deleted.</returns>
     public Result Delete()
@@ -146,6 +146,7 @@ public sealed class Season : AggregateRoot<SeasonId>, IAuditable, IDeletable
             return Result.Success();
 
         IsDeleted = true;
+        IsCurrent = false;
         return Result.Success();
     }
 
