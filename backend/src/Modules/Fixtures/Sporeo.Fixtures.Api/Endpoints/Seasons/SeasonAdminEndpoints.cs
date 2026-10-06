@@ -7,7 +7,6 @@ using Sporeo.Fixtures.Application.Seasons.Commands.CreateSeason;
 using Sporeo.Fixtures.Application.Seasons.Commands.DeleteSeason;
 using Sporeo.Fixtures.Contracts.Seasons.Requests;
 using Sporeo.Fixtures.Contracts.Seasons.Responses;
-using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 
 namespace Sporeo.Fixtures.Api.Endpoints.Seasons;
 
@@ -62,19 +61,20 @@ public sealed class SeasonAdminEndpoints : IEndpoint
     }
 
     private static async Task<IResult> DeleteSeasonAsync(
-        Guid seasonId,
+        [AsParameters] DeleteSeasonRequest request,
         ISender sender,
+        IMapper mapper,
         CancellationToken cancellationToken)
     {
         var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(seasonId, "seasonId", errors);
+        AdminRequestValidation.AddIfEmpty(request.SeasonId, "seasonId", errors);
 
         if (errors.ToProblemResultOrNull() is { } validationProblem)
         {
             return validationProblem;
         }
 
-        var command = new DeleteSeasonCommand(SeasonId.FromValue(seasonId));
+        var command = mapper.Map<DeleteSeasonCommand>(request);
 
         var result = await sender.Send(command, cancellationToken);
 

@@ -111,19 +111,20 @@ public sealed class VenueAdminEndpoints : IEndpoint
     }
 
     private static async Task<IResult> DeleteVenueAsync(
-        Guid venueId,
+        [AsParameters] DeleteVenueRequest request,
         ISender sender,
+        IMapper mapper,
         CancellationToken cancellationToken)
     {
         var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(venueId, "venueId", errors);
+        AdminRequestValidation.AddIfEmpty(request.VenueId, "venueId", errors);
 
         if (errors.ToProblemResultOrNull() is { } validationProblem)
         {
             return validationProblem;
         }
 
-        var command = new DeleteVenueCommand(VenueId.FromValue(venueId));
+        var command = mapper.Map<DeleteVenueCommand>(request);
 
         var result = await sender.Send(command, cancellationToken);
 

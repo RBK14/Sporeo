@@ -9,7 +9,6 @@ using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSports;
 using Sporeo.Fixtures.Contracts.Common;
 using Sporeo.Fixtures.Contracts.Sports.Requests;
 using Sporeo.Fixtures.Contracts.Sports.Responses;
-using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 
 namespace Sporeo.Fixtures.Api.Endpoints.Sports;
 
@@ -92,19 +91,20 @@ public sealed class SportAdminEndpoints : IEndpoint
     }
 
     private static async Task<IResult> DeleteSportAsync(
-        Guid sportId,
+        [AsParameters] DeleteSportRequest request,
         ISender sender,
+        IMapper mapper,
         CancellationToken cancellationToken)
     {
         var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(sportId, "sportId", errors);
+        AdminRequestValidation.AddIfEmpty(request.SportId, "sportId", errors);
 
         if (errors.ToProblemResultOrNull() is { } validationProblem)
         {
             return validationProblem;
         }
 
-        var command = new DeleteSportCommand(SportId.FromValue(sportId));
+        var command = mapper.Map<DeleteSportCommand>(request);
 
         var result = await sender.Send(command, cancellationToken);
 

@@ -115,19 +115,20 @@ public sealed class FixtureAdminEndpoints : IEndpoint
     }
 
     private static async Task<IResult> DeleteFixtureAsync(
-        Guid fixtureId,
+        [AsParameters] DeleteFixtureRequest request,
         ISender sender,
+        IMapper mapper,
         CancellationToken cancellationToken)
     {
         var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(fixtureId, "fixtureId", errors);
+        AdminRequestValidation.AddIfEmpty(request.FixtureId, "fixtureId", errors);
 
         if (errors.ToProblemResultOrNull() is { } validationProblem)
         {
             return validationProblem;
         }
 
-        var command = new DeleteFixtureCommand(FixtureId.FromValue(fixtureId));
+        var command = mapper.Map<DeleteFixtureCommand>(request);
 
         var result = await sender.Send(command, cancellationToken);
 

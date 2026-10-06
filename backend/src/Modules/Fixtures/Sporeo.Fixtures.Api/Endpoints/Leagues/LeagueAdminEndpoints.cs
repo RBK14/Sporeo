@@ -141,19 +141,20 @@ public sealed class LeagueAdminEndpoints : IEndpoint
     }
 
     private static async Task<IResult> DeleteLeagueAsync(
-        Guid leagueId,
+        [AsParameters] DeleteLeagueRequest request,
         ISender sender,
+        IMapper mapper,
         CancellationToken cancellationToken)
     {
         var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(leagueId, "leagueId", errors);
+        AdminRequestValidation.AddIfEmpty(request.LeagueId, "leagueId", errors);
 
         if (errors.ToProblemResultOrNull() is { } validationProblem)
         {
             return validationProblem;
         }
 
-        var command = new DeleteLeagueCommand(LeagueId.FromValue(leagueId));
+        var command = mapper.Map<DeleteLeagueCommand>(request);
 
         var result = await sender.Send(command, cancellationToken);
 
