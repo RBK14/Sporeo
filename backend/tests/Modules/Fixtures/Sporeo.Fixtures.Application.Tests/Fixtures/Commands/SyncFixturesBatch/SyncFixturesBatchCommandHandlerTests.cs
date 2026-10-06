@@ -11,6 +11,7 @@ using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using Sporeo.Fixtures.Domain.Venues;
 
 namespace Sporeo.Fixtures.Application.Tests.Fixtures.Commands;
 
@@ -180,6 +181,65 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
             Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task Handle_WithSoftDeletedFixture_ShouldSkipAndNotRecreate()
+    {
+        var handler = CreateHandler(out var fixtureRepository, out _);
+        fixtureRepository.GetDeletedExternalProviderIdsAsync(
+                "TheSportsDB",
+                Arg.Any<IEnumerable<string>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(new HashSet<string> { "1" });
+
+        var result = await handler.Handle(
+            CreateChunkCommand([CreateExternalFixture("1"), CreateExternalFixture("2")]),
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Inserted.Should().Be(1);
+        result.Value.Skipped.Should().Be(1);
+        fixtureRepository.Received(1).Add(Arg.Is<Fixture>(fixture => fixture.ExternalProviderId == "2"));
+    }
+
+    [Fact]
+    public async Task Handle_WithFixtureOfDeletedSeason_ShouldSkip()
+    {
+        var handler = CreateHandler(out var fixtureRepository, out _);
+        var fixture = CreateExternalFixture("1") with { SeasonName = "2024-2025" };
+
+        var result = await handler.Handle(
+            CreateChunkCommand([fixture]),
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Skipped.Should().Be(1);
+        fixtureRepository.DidNotReceive().Add(Arg.Any<Fixture>());
+    }
+
+    [Fact]
+    public async Task Handle_WithSoftDeletedVenue_ShouldNotRecreateVenue()
+    {
+        var handler = CreateHandler(out var fixtureRepository, out var venueRepository);
+        venueRepository.GetDeletedExternalProviderIdsAsync(
+                "TheSportsDB",
+                Arg.Any<IEnumerable<string>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(new HashSet<string> { "venue-1" });
+        var fixture = CreateExternalFixture("1") with
+        {
+            Venue = new ExternalFixtureVenueDto("TheSportsDB", "venue-1", "Old Trafford", null, null, null, null, null)
+        };
+
+        var result = await handler.Handle(
+            CreateChunkCommand([fixture]),
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Inserted.Should().Be(1);
+        venueRepository.DidNotReceive().Add(Arg.Any<Venue>());
+        fixtureRepository.Received(1).Add(Arg.Is<Fixture>(created => created.VenueId == null));
+    }
+
     private static SyncFixturesBatchChunkCommand CreateChunkCommand(
         IReadOnlyList<ExternalFixtureDto> fixtures) =>
         new(
@@ -210,12 +270,23 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
                 Arg.Any<CancellationToken>())
             .Returns([]);
 
+        fixtureRepository.GetDeletedExternalProviderIdsAsync(
+                Arg.Any<string>(),
+                Arg.Any<IEnumerable<string>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(new HashSet<string>());
+
         venueRepository = Substitute.For<IVenueRepository>();
         venueRepository.GetByExternalProviderIdsAsync(
                 Arg.Any<string>(),
                 Arg.Any<IEnumerable<string>>(),
                 Arg.Any<CancellationToken>())
             .Returns([]);
+        venueRepository.GetDeletedExternalProviderIdsAsync(
+                Arg.Any<string>(),
+                Arg.Any<IEnumerable<string>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(new HashSet<string>());
 
         return new SyncFixturesBatchChunkCommandHandler(
             fixtureRepository,

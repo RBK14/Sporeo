@@ -167,6 +167,55 @@ public class FixtureTests
         fixture.VenueId.Should().Be(VenueId);
     }
 
+    [Fact]
+    public void UnassignVenue_ShouldClearVenue()
+    {
+        var fixture = CreateManualFixture();
+        fixture.AssignVenue(VenueId).IsSuccess.Should().BeTrue();
+
+        var result = fixture.UnassignVenue();
+
+        result.IsSuccess.Should().BeTrue();
+        fixture.VenueId.Should().BeNull();
+    }
+
+    [Fact]
+    public void UnassignVenue_WithoutVenue_ShouldBeNoOp()
+    {
+        var fixture = CreateManualFixture();
+
+        var result = fixture.UnassignVenue();
+
+        result.IsSuccess.Should().BeTrue();
+        fixture.VenueId.Should().BeNull();
+    }
+
+    [Fact]
+    public void UnassignVenue_OnDeletedFixture_ShouldFail()
+    {
+        var fixture = CreateManualFixture();
+        fixture.AssignVenue(VenueId).IsSuccess.Should().BeTrue();
+        fixture.Delete().IsSuccess.Should().BeTrue();
+
+        var result = fixture.UnassignVenue();
+
+        result.Error.Should().Be(Errors.Fixture.Deleted);
+        fixture.VenueId.Should().Be(VenueId);
+    }
+
+    [Fact]
+    public void UnassignVenue_OnFinishedFixture_ShouldFail()
+    {
+        var fixture = CreateManualFixture();
+        fixture.AssignVenue(VenueId).IsSuccess.Should().BeTrue();
+        fixture.ChangeStatus(FixtureStatus.Finished).IsSuccess.Should().BeTrue();
+
+        var result = fixture.UnassignVenue();
+
+        result.Error.Should().Be(Errors.Fixture.Finished);
+        fixture.VenueId.Should().Be(VenueId);
+    }
+
     [Theory]
     [InlineData(FixtureStatus.Scheduled, FixtureStatus.Postponed)]
     [InlineData(FixtureStatus.Scheduled, FixtureStatus.Cancelled)]
