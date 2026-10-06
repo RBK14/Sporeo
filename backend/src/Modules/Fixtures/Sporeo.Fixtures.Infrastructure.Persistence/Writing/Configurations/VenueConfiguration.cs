@@ -82,6 +82,10 @@ internal class VenueConfiguration : IEntityTypeConfiguration<Venue>
             .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0")
             .HasDatabaseName("IX_venues_ExternalProvider");
 
+        // Lets synchronization find soft-deleted rows by provider id; the unique index above only covers active rows.
+        builder.HasIndex(x => new { x.ExternalProviderName, x.ExternalProviderId }, "IX_venues_ExternalProvider_Deleted")
+            .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 1");
+
         builder.Property(x => x.IsManuallyEdited)
             .IsRequired();
 

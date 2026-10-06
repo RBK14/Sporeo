@@ -138,6 +138,9 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_fixtures_ExternalProvider")
                         .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0");
 
+                    b.HasIndex(new[] { "ExternalProviderName", "ExternalProviderId" }, "IX_fixtures_ExternalProvider_Deleted")
+                        .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 1");
+
                     b.ToTable("fixtures", (string)null);
                 });
 
@@ -347,6 +350,9 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_venues_ExternalProvider")
                         .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0");
+
+                    b.HasIndex(new[] { "ExternalProviderName", "ExternalProviderId" }, "IX_venues_ExternalProvider_Deleted")
+                        .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 1");
 
                     b.ToTable("venues", (string)null);
                 });

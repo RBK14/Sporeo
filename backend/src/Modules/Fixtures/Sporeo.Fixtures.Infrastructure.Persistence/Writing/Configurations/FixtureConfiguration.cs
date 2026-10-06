@@ -100,6 +100,10 @@ internal class FixtureConfiguration : IEntityTypeConfiguration<Fixture>
             .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0")
             .HasDatabaseName("IX_fixtures_ExternalProvider");
 
+        // Lets synchronization find soft-deleted rows by provider id; the unique index above only covers active rows.
+        builder.HasIndex(x => new { x.ExternalProviderName, x.ExternalProviderId }, "IX_fixtures_ExternalProvider_Deleted")
+            .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 1");
+
         builder.Property(x => x.IsManuallyEdited)
             .IsRequired();
 
