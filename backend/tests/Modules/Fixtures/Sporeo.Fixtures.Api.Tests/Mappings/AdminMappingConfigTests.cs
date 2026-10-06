@@ -6,6 +6,7 @@ using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtureDetails;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtures;
 using Sporeo.Fixtures.Application.Leagues.Queries.GetAdminLeagueDetails;
 using Sporeo.Fixtures.Application.Leagues.Queries.GetAdminLeagues;
+using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSports;
 using Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenueDetails;
 using Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenues;
 using Sporeo.Fixtures.Contracts.Common;
@@ -13,6 +14,8 @@ using Sporeo.Fixtures.Contracts.Fixtures.Requests;
 using Sporeo.Fixtures.Contracts.Fixtures.Responses;
 using Sporeo.Fixtures.Contracts.Leagues.Requests;
 using Sporeo.Fixtures.Contracts.Leagues.Responses;
+using Sporeo.Fixtures.Contracts.Sports.Requests;
+using Sporeo.Fixtures.Contracts.Sports.Responses;
 using Sporeo.Fixtures.Contracts.Venues.Requests;
 using Sporeo.Fixtures.Contracts.Venues.Responses;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
@@ -278,18 +281,99 @@ public class AdminMappingConfigTests
     }
 
     [Fact]
-    public void AdminVenueListItem_ShouldMapGeocodingStatusAsName()
+    public void AdminVenueListItem_ShouldMapGeocodingStatusAndSyncStateAsNames()
     {
         var venueId = VenueId.New();
         var source = new AdminVenueListItemReadModel(
             venueId, "Arena", "Warsaw", "Poland", 52.2, 21.0, GeocodingStatus.Pending, null, null,
-            false, new ExternalProviderReadModel("TheSportsDB", "7"), 1,
+            false, SyncState.Synced, new ExternalProviderReadModel("TheSportsDB", "7"), 1,
             new AuditInfoReadModel(CreatedOn, null, false, null));
 
         var response = source.Adapt<AdminVenueListItemResponse>(Config);
 
         response.Id.Should().Be(venueId.Value);
         response.GeocodingStatus.Should().Be("Pending");
+        response.SyncState.Should().Be("Synced");
         response.ExternalProvider.Should().Be(new ExternalProviderResponse("TheSportsDB", "7"));
+    }
+
+    [Fact]
+    public void GetAdminSportsRequest_ShouldMapToQuery()
+    {
+        var request = new GetAdminSportsRequest(2, 25, "TheSportsDB", true, "foot");
+
+        var query = request.Adapt<GetAdminSportsQuery>(Config);
+
+        query.Pagination.Should().Be(new PaginationParams(2, 25));
+        query.Filters.Should().Be(new AdminSportFilters("TheSportsDB", true, "foot"));
+    }
+
+    [Fact]
+    public void AdminSportListItem_ShouldMapIdProviderCountsAndAudit()
+    {
+        var sportId = SportId.New();
+        var source = new PagedResult<AdminSportListItemReadModel>(
+            [
+                new AdminSportListItemReadModel(
+                    sportId,
+                    "Football",
+                    new ExternalProviderReadModel("TheSportsDB", "102"),
+                    4,
+                    2,
+                    new AuditInfoReadModel(CreatedOn, null, false, null)),
+                new AdminSportListItemReadModel(
+                    SportId.New(),
+                    "Local Sport",
+                    null,
+                    0,
+                    0,
+                    new AuditInfoReadModel(CreatedOn, null, true, CreatedOn))
+            ],
+            totalCount: 2,
+            new PaginationParams(1, 10));
+
+        var response = source.Adapt<PagedResponse<AdminSportListItemResponse>>(Config);
+
+        response.TotalCount.Should().Be(2);
+        response.Items[0].Should().Be(new AdminSportListItemResponse(
+            sportId.Value,
+            "Football",
+            new ExternalProviderResponse("TheSportsDB", "102"),
+            4,
+            2,
+            new AuditInfoResponse(CreatedOn, null, false, null)));
+        response.Items[1].ExternalProvider.Should().BeNull();
+        response.Items[1].Audit.IsDeleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public void GetAdminFixturesRequest_WithCommaSeparatedStatuses_ShouldMapEachStatus()
+    {
+        var request = new GetAdminFixturesRequest(Statuses: ["Postponed,Cancelled", " scheduled ", "cancelled"]);
+
+        var query = request.Adapt<GetAdminFixturesQuery>(Config);
+
+        query.Filters.Statuses.Should().Equal(
+            FixtureStatus.Postponed, FixtureStatus.Cancelled, FixtureStatus.Scheduled);
+    }
+
+    [Fact]
+    public void GetAdminFixturesRequest_WithOnlyEmptyStatuses_ShouldMapToNoStatusFilter()
+    {
+        var request = new GetAdminFixturesRequest(Statuses: ["", " , "]);
+
+        var query = request.Adapt<GetAdminFixturesQuery>(Config);
+
+        query.Filters.Statuses.Should().BeNull();
+    }
+
+    [Fact]
+    public void GetAdminVenuesRequest_WithCommaSeparatedGeocodingStatuses_ShouldMapEachStatus()
+    {
+        var request = new GetAdminVenuesRequest(GeocodingStatuses: ["NotFound, Failed"]);
+
+        var query = request.Adapt<GetAdminVenuesQuery>(Config);
+
+        query.Filters.GeocodingStatuses.Should().Equal(GeocodingStatus.NotFound, GeocodingStatus.Failed);
     }
 }

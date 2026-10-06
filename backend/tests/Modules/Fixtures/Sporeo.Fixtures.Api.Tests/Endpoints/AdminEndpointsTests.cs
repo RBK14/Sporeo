@@ -39,27 +39,72 @@ public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Pr
     [InlineData("/api/v1/admin/venues/00000000-0000-0000-0000-000000000000", "venueId")]
     public async Task AdminEndpoints_WithEmptyId_ShouldReturnValidationProblem(string url, string propertyName)
     {
-        await AssertValidationProblemAsync(url, propertyName, "AdminFilters.EmptyId");
+        using var _ = await AssertValidationProblemAsync(url, propertyName, "AdminFilters.EmptyId");
     }
 
     [Theory]
     [InlineData("/api/v1/admin/fixtures?statuses=Scheduled&statuses=Bogus")]
     [InlineData("/api/v1/admin/fixtures?statuses=7")]
+    [InlineData("/api/v1/admin/fixtures?statuses=1")]
+    [InlineData("/api/v1/admin/fixtures?statuses=Postponed,Bogus")]
+    [InlineData("/api/v1/admin/fixtures?statuses=Scheduled%7CFinished")]
     public async Task GetAdminFixtures_WithUnknownStatus_ShouldReturnValidationProblem(string url)
     {
-        await AssertValidationProblemAsync(url, "statuses", "AdminFilters.InvalidFixtureStatus");
+        using var _ = await AssertValidationProblemAsync(url, "statuses", "AdminFilters.InvalidFixtureStatus");
+    }
+
+    [Theory]
+    [InlineData("/api/v1/admin/venues?geocodingStatuses=Bogus")]
+    [InlineData("/api/v1/admin/venues?geocodingStatuses=NotFound,Bogus")]
+    public async Task GetAdminVenues_WithUnknownGeocodingStatus_ShouldReturnValidationProblem(string url)
+    {
+        using var _ = await AssertValidationProblemAsync(url, "geocodingStatuses", "AdminFilters.InvalidGeocodingStatus");
     }
 
     [Fact]
-    public async Task GetAdminVenues_WithUnknownGeocodingStatus_ShouldReturnValidationProblem()
+    public async Task GetAdminFixtures_WithApplicationValidationFailure_ShouldReturnCamelCaseErrorKeys()
     {
-        await AssertValidationProblemAsync(
-            "/api/v1/admin/venues?geocodingStatuses=Bogus",
-            "geocodingStatuses",
-            "AdminFilters.InvalidGeocodingStatus");
+        var searchTerm = new string('a', 101);
+
+        using var body = await AssertValidationProblemAsync(
+            $"/api/v1/admin/fixtures?searchTerm={searchTerm}",
+            "searchTerm",
+            "AdminFixtureFilters.SearchTermTooLong");
+
+        body.RootElement.GetProperty("errors").TryGetProperty("SearchTerm", out _).Should().BeFalse();
     }
 
-    private async Task AssertValidationProblemAsync(string url, string propertyName, string code)
+    [Fact]
+    public async Task GetAdminSports_WithTooLongSearchTerm_ShouldReturnValidationProblem()
+    {
+        var searchTerm = new string('a', 101);
+
+        using var _ = await AssertValidationProblemAsync(
+            $"/api/v1/admin/sports?searchTerm={searchTerm}",
+            "searchTerm",
+            "AdminSportFilters.SearchTermTooLong");
+    }
+
+    [Fact]
+    public async Task GetAdminFixtures_WithInvalidPageSize_ShouldReturnCamelCaseErrorKeys()
+    {
+        var client = _factory.CreateClient();
+
+        var response = await client.GetAsync("/api/v1/admin/fixtures?pageSize=0");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        body.RootElement.GetProperty("errors").EnumerateObject()
+            .Select(property => property.Name)
+            .Should().NotBeEmpty()
+            .And.OnlyContain(name => char.IsLower(name[0]));
+        body.RootElement.GetProperty("codes").EnumerateArray()
+            .Select(element => element.GetString())
+            .Should().Contain("Pagination.InvalidPageSize");
+    }
+
+    private async Task<JsonDocument> AssertValidationProblemAsync(string url, string propertyName, string code)
     {
         var client = _factory.CreateClient();
 
@@ -67,10 +112,12 @@ public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Pr
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         body.RootElement.GetProperty("errors").TryGetProperty(propertyName, out _).Should().BeTrue();
         body.RootElement.GetProperty("codes").EnumerateArray()
             .Select(element => element.GetString())
             .Should().Contain(code);
+
+        return body;
     }
 }

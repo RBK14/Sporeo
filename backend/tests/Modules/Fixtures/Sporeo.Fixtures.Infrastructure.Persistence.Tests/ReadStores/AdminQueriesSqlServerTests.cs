@@ -9,6 +9,7 @@ using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtureDetails;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtures;
 using Sporeo.Fixtures.Application.Leagues.Queries.GetAdminLeagueDetails;
 using Sporeo.Fixtures.Application.Leagues.Queries.GetAdminLeagues;
+using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSports;
 using Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenueDetails;
 using Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenues;
 using Sporeo.Fixtures.Domain.Fixtures;
@@ -197,6 +198,62 @@ public sealed class AdminQueriesSqlServerTests
     }
 
     [Fact]
+    public async Task GetAdminSports_ShouldCountLeaguesAndFilter()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Sports");
+        var seed = await SeedAsync(provider);
+        var sender = provider.GetRequiredService<ISender>();
+
+        var sportBasketball = Sport.Create("Basketball", "TheSportsDB", "sport-2").Value;
+        var sportDeleted = Sport.Create("Zeta Deleted Sport").Value;
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            db.AddRange(sportBasketball, sportDeleted);
+            await db.SaveChangesAsync();
+            sportDeleted.Delete();
+            await db.SaveChangesAsync();
+        }
+
+        // Database initialization seeds provider sports, so assertions target the sports created here.
+        var active = await sender.Send(new GetAdminSportsQuery(new PaginationParams(1, 100), new AdminSportFilters()));
+        active.IsSuccess.Should().BeTrue();
+        active.Value.TotalCount.Should().Be(active.Value.Items.Count);
+        active.Value.Items.Select(item => item.Name).Should().BeInAscendingOrder(StringComparer.OrdinalIgnoreCase);
+        active.Value.Items.Select(item => item.Id).Should().Contain([seed.SportFootball.Id, sportBasketball.Id])
+            .And.NotContain(sportDeleted.Id);
+
+        var football = active.Value.Items.Single(item => item.Id == seed.SportFootball.Id);
+        football.LeaguesCount.Should().Be(1);
+        football.MonitoredLeaguesCount.Should().Be(1);
+        football.ExternalProvider.Should().BeNull();
+        football.Audit.IsDeleted.Should().BeFalse();
+
+        var basketball = active.Value.Items.Single(item => item.Id == sportBasketball.Id);
+        basketball.LeaguesCount.Should().Be(0);
+        basketball.MonitoredLeaguesCount.Should().Be(0);
+        basketball.ExternalProvider.Should().Be(new ExternalProviderReadModel("TheSportsDB", "sport-2"));
+
+        var bySearch = await sender.Send(new GetAdminSportsQuery(
+            new PaginationParams(1, 10),
+            new AdminSportFilters(SearchTerm: "footb")));
+        bySearch.Value.Items.Should().ContainSingle().Which.Id.Should().Be(seed.SportFootball.Id);
+
+        var byProvider = await sender.Send(new GetAdminSportsQuery(
+            new PaginationParams(1, 100),
+            new AdminSportFilters(ExternalProviderName: "TheSportsDB")));
+        byProvider.Value.Items.Should().OnlyContain(item => item.ExternalProvider!.Name == "TheSportsDB");
+        byProvider.Value.Items.Select(item => item.Id).Should().Contain(sportBasketball.Id)
+            .And.NotContain(seed.SportFootball.Id);
+
+        var withDeleted = await sender.Send(new GetAdminSportsQuery(
+            new PaginationParams(1, 100),
+            new AdminSportFilters(IncludeDeleted: true)));
+        withDeleted.Value.TotalCount.Should().Be(active.Value.TotalCount + 1);
+        withDeleted.Value.Items.Single(item => item.Id == sportDeleted.Id).Audit.IsDeleted.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task GetAdminVenues_ShouldFilterByMissingCoordinatesAndGeocodingErrors()
     {
         await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Venues");
@@ -215,6 +272,7 @@ public sealed class AdminQueriesSqlServerTests
         resolved.FixturesCount.Should().Be(1);
         resolved.Latitude.Should().BeApproximately(52.2297, 0.0001);
         resolved.GeocodingStatus.Should().Be(GeocodingStatus.Resolved);
+        resolved.SyncState.Should().Be(SyncState.LocalOnly);
 
         var missingCoordinates = await sender.Send(new GetAdminVenuesQuery(
             new PaginationParams(1, 10),
