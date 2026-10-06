@@ -40,6 +40,11 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
             .GroupBy(venue => venue.ExternalProviderId!, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
 
+        var deletedVenueIds = await venueRepository.GetDeletedExternalProviderIdsAsync(
+            request.ProviderName,
+            venues.Select(venue => venue.ExternalId),
+            cancellationToken);
+
         var existingFixtures = (await fixtureRepository.GetByExternalProviderIdsAsync(
                 request.ProviderName,
                 prepared.Fixtures.Select(fixture => fixture.ExternalId),
@@ -48,11 +53,17 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
             .GroupBy(fixture => fixture.ExternalProviderId!, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
 
+        var deletedFixtureIds = await fixtureRepository.GetDeletedExternalProviderIdsAsync(
+            request.ProviderName,
+            prepared.Fixtures.Select(fixture => fixture.ExternalId),
+            cancellationToken);
+
         var venueIdMap = new Dictionary<string, VenueId>(StringComparer.Ordinal);
         new VenueBatchUpsert(venueRepository, logger).Process(
             request.ProviderName,
             venues,
             existingVenues,
+            deletedVenueIds,
             venueIdMap);
 
         var fixtureReport = new FixtureBatchUpsert(fixtureRepository, logger).Process(
@@ -62,6 +73,7 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
             request.ProviderName,
             prepared.Fixtures,
             existingFixtures,
+            deletedFixtureIds,
             venueIdMap);
 
         var report = SyncBatchResultDto.Create(

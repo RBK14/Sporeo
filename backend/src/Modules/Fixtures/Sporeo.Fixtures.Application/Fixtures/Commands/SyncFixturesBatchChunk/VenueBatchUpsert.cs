@@ -17,6 +17,7 @@ internal sealed class VenueBatchUpsert(
         string providerName,
         IReadOnlyList<ExternalFixtureVenueDto> incomingVenues,
         Dictionary<string, Venue> existingVenues,
+        IReadOnlySet<string> deletedVenueIds,
         Dictionary<string, VenueId> venueIdMap)
     {
         foreach (var incomingVenue in incomingVenues)
@@ -55,6 +56,16 @@ internal sealed class VenueBatchUpsert(
                         syncResult.Error.Code);
                 }
 
+                continue;
+            }
+
+            if (deletedVenueIds.Contains(incomingVenue.ExternalId))
+            {
+                // Deleted on purpose; do not re-create it and keep fixtures from being re-pointed to it.
+                logger.LogInformation(
+                    "Venue {ProviderName}/{ProviderId} was skipped during sync: venue is deleted",
+                    providerName,
+                    incomingVenue.ExternalId);
                 continue;
             }
 

@@ -26,6 +26,7 @@ internal sealed class FixtureBatchUpsert(
         string providerName,
         IReadOnlyList<ExternalFixtureDto> incomingFixtures,
         Dictionary<string, Fixture> existingFixtures,
+        IReadOnlySet<string> deletedFixtureIds,
         Dictionary<string, VenueId> venueIdMap)
     {
         var inserted = 0;
@@ -47,6 +48,17 @@ internal sealed class FixtureBatchUpsert(
                 seasonMap.TryGetValue(incomingFixture.SeasonName, out var mappedSeasonId))
             {
                 seasonId = mappedSeasonId;
+            }
+            else if (!string.IsNullOrWhiteSpace(incomingFixture.SeasonName))
+            {
+                // Every incoming season is ensured before the upsert, so an unmapped name means the season is deleted.
+                skipped++;
+                logger.LogInformation(
+                    "Fixture {ProviderName}/{ExternalId} skipped during sync: season {SeasonName} is deleted",
+                    providerName,
+                    incomingFixture.ExternalId,
+                    incomingFixture.SeasonName);
+                continue;
             }
 
             if (existingFixtures.TryGetValue(incomingFixture.ExternalId, out var fixture))
@@ -88,6 +100,17 @@ internal sealed class FixtureBatchUpsert(
                 }
 
                 updated++;
+                continue;
+            }
+
+            if (deletedFixtureIds.Contains(incomingFixture.ExternalId))
+            {
+                // Deleted on purpose; do not re-create it as a new fixture.
+                skipped++;
+                logger.LogInformation(
+                    "Fixture {ProviderName}/{ExternalId} skipped during sync: fixture is deleted",
+                    providerName,
+                    incomingFixture.ExternalId);
                 continue;
             }
 

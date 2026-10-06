@@ -17,9 +17,13 @@ internal sealed class EnsureSeasonsForSyncCommandHandler(
         var existingSeasons = (await seasonRepository.GetByLeagueIdAsync(request.LeagueId, cancellationToken)).ToList();
         var seasonMap = existingSeasons.ToDictionary(season => season.Name, season => season.Id);
 
+        // Seasons deleted on purpose are neither re-created nor mapped; the fixture upsert skips fixtures of unmapped seasons.
+        var deletedSeasonNames = await seasonRepository.GetDeletedNamesByLeagueIdAsync(request.LeagueId, cancellationToken);
+
         var missingSeasonNames = request.SeasonNames
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .Except(seasonMap.Keys)
+            .Where(name => !deletedSeasonNames.Contains(name))
             .ToList();
 
         foreach (var seasonName in missingSeasonNames)
