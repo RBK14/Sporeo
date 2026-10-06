@@ -157,6 +157,7 @@ public static class DependencyInjection
         services.AddScoped<ISportReadStore, SportReadStore>();
         services.AddScoped<IFixtureAdminReadStore, FixtureAdminReadStore>();
         services.AddScoped<ILeagueAdminReadStore, LeagueAdminReadStore>();
+        services.AddScoped<IVenueAdminReadStore, VenueAdminReadStore>();
 
         return services;
     }
