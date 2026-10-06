@@ -41,6 +41,9 @@ internal static class ResultExtensions
                 || code == AppErrors.Catalog.IdentityMismatch.Code
                 || code == AppErrors.Catalog.ItemNotFoundInCache.Code
                 || code == AppErrors.League.InvalidSportId.Code
+                || code == AppErrors.AdminFilters.EmptyId.Code
+                || code == AppErrors.AdminFilters.InvalidFixtureStatus.Code
+                || code == AppErrors.AdminFilters.InvalidGeocodingStatus.Code
                 || code == DomainErrors.Sport.EmptyName.Code
                 || code == DomainErrors.League.EmptyName.Code
                 || code == DomainErrors.Season.EmptyName.Code
