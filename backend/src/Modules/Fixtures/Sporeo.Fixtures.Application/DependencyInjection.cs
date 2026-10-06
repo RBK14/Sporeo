@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Sporeo.BuildingBlocks.Application.Behaviors;
+using Sporeo.Fixtures.Application.Common.Deletion;
 using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 
 namespace Sporeo.Fixtures.Application;
@@ -33,6 +34,7 @@ public static class DependencyInjection
             includeInternalTypes: true);
 
         services.AddTransient<SyncChunkIsolationExecutor>();
+        services.AddScoped<CatalogDeletionCascade>();
 
         return services;
     }
