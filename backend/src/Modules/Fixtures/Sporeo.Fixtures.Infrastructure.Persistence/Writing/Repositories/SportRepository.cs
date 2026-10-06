@@ -3,6 +3,7 @@ using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 using Sporeo.Fixtures.Application.Sports.Data;
 using Sporeo.Fixtures.Domain.Sports;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.QueryFilters;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Repositories;
 
@@ -68,6 +69,11 @@ internal sealed class SportRepository(FixturesDbContext dbContext) : ISportRepos
 
         return results;
     }
+
+    public Task<Sport?> GetByIdIncludingDeletedAsync(SportId id, CancellationToken cancellationToken = default) =>
+        dbContext.Sports
+            .IncludeSoftDeleted()
+            .SingleOrDefaultAsync(sport => sport.Id == id, cancellationToken);
 
     public void Add(Sport sport) => dbContext.Sports.Add(sport);
 }

@@ -1,5 +1,6 @@
 using Sporeo.Fixtures.Domain.Leagues;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
+using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 
 namespace Sporeo.Fixtures.Application.Leagues.Data;
 
@@ -49,6 +50,24 @@ public interface ILeagueRepository
     /// <returns>The matching leagues. Missing identifiers are omitted.</returns>
     Task<IReadOnlyList<League>> GetByIdsAsync(
         IEnumerable<LeagueId> ids,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets a league by its identifier, including soft-deleted ones.
+    /// </summary>
+    /// <param name="id">The league identifier.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The league when found, regardless of its deletion state; otherwise, <see langword="null"/>.</returns>
+    Task<League?> GetByIdIncludingDeletedAsync(LeagueId id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets all non-deleted leagues that belong to the given sport.
+    /// </summary>
+    /// <param name="sportId">The sport identifier.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The leagues of the sport.</returns>
+    Task<IReadOnlyList<League>> GetBySportIdAsync(
+        SportId sportId,
         CancellationToken cancellationToken = default);
 
     /// <summary>

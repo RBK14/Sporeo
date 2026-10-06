@@ -42,6 +42,27 @@ public interface IVenueRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets a venue by its identifier, including soft-deleted ones.
+    /// </summary>
+    /// <param name="id">The venue identifier.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The venue when found, regardless of its deletion state; otherwise, <see langword="null"/>.</returns>
+    Task<Venue?> GetByIdIncludingDeletedAsync(VenueId id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the external provider identifiers, out of the given ones, that belong to soft-deleted venues.
+    /// Used by synchronization to avoid re-creating venues that were deleted on purpose.
+    /// </summary>
+    /// <param name="providerName">The external provider name.</param>
+    /// <param name="providerIds">The identifiers assigned by the external provider.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The provider identifiers of the deleted venues.</returns>
+    Task<IReadOnlySet<string>> GetDeletedExternalProviderIdsAsync(
+        string providerName,
+        IEnumerable<string> providerIds,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Registers a new venue for persistence.
     /// </summary>
     /// <param name="venue">The venue to add.</param>

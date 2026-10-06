@@ -52,6 +52,14 @@ public interface ISportRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets a sport by its identifier, including soft-deleted ones.
+    /// </summary>
+    /// <param name="id">The sport identifier.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The sport when found, regardless of its deletion state; otherwise, <see langword="null"/>.</returns>
+    Task<Sport?> GetByIdIncludingDeletedAsync(SportId id, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Registers a new sport for persistence.
     /// </summary>
     /// <param name="sport">The sport to add.</param>

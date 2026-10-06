@@ -3,6 +3,12 @@ using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 using Sporeo.Fixtures.Application.Fixtures.Data;
 using Sporeo.Fixtures.Domain.Fixtures;
 using Sporeo.Fixtures.Domain.Fixtures.ValueObjects;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.QueryFilters;
+using Sporeo.Fixtures.Domain.Fixtures.Enums;
+using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
+using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
+using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Repositories;
 
@@ -46,6 +52,98 @@ internal sealed class FixtureRepository(FixturesDbContext dbContext) : IFixtureR
 
         return results;
     }
+
+    public Task<Fixture?> GetByIdIncludingDeletedAsync(FixtureId id, CancellationToken cancellationToken = default) =>
+        dbContext.Fixtures
+            .IncludeSoftDeleted()
+            .SingleOrDefaultAsync(fixture => fixture.Id == id, cancellationToken);
+
+    public async Task<IReadOnlySet<string>> GetDeletedExternalProviderIdsAsync(
+        string providerName,
+        IEnumerable<string> providerIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = providerIds as IList<string> ?? providerIds.ToList();
+        var results = new HashSet<string>(StringComparer.Ordinal);
+        if (ids.Count == 0)
+            return results;
+
+        foreach (var chunk in ids.Chunk(ProviderIdChunkSize))
+        {
+            var chunkIds = chunk.ToArray();
+            var deletedIds = await dbContext.Fixtures
+                .IncludeSoftDeleted()
+                .Where(fixture => fixture.IsDeleted
+                    && fixture.ExternalProviderName == providerName
+                    && fixture.ExternalProviderId != null
+                    && chunkIds.Contains(fixture.ExternalProviderId))
+                .Select(fixture => fixture.ExternalProviderId!)
+                .ToListAsync(cancellationToken);
+
+            results.UnionWith(deletedIds);
+        }
+
+        return results;
+    }
+
+    public async Task<IReadOnlyList<Fixture>> GetBySportIdAsync(
+        SportId sportId,
+        CancellationToken cancellationToken = default) =>
+        await dbContext.Fixtures
+            .Where(fixture => fixture.SportId == sportId)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Fixture>> GetByLeagueIdsAsync(
+        IReadOnlyCollection<LeagueId> leagueIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (leagueIds.Count == 0)
+            return [];
+
+        var results = new List<Fixture>();
+        foreach (var chunk in leagueIds.Chunk(ProviderIdChunkSize))
+        {
+            var chunkIds = chunk.Cast<LeagueId?>().ToArray();
+            var fixtures = await dbContext.Fixtures
+                .Where(fixture => chunkIds.Contains(fixture.LeagueId))
+                .ToListAsync(cancellationToken);
+
+            results.AddRange(fixtures);
+        }
+
+        return results;
+    }
+
+    public async Task<IReadOnlyList<Fixture>> GetBySeasonIdsAsync(
+        IReadOnlyCollection<SeasonId> seasonIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (seasonIds.Count == 0)
+            return [];
+
+        var results = new List<Fixture>();
+        foreach (var chunk in seasonIds.Chunk(ProviderIdChunkSize))
+        {
+            var chunkIds = chunk.Cast<SeasonId?>().ToArray();
+            var fixtures = await dbContext.Fixtures
+                .Where(fixture => chunkIds.Contains(fixture.SeasonId))
+                .ToListAsync(cancellationToken);
+
+            results.AddRange(fixtures);
+        }
+
+        return results;
+    }
+
+    public async Task<IReadOnlyList<Fixture>> GetUpcomingByVenueIdAsync(
+        VenueId venueId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default) =>
+        await dbContext.Fixtures
+            .Where(fixture => fixture.VenueId == venueId
+                && (fixture.Status == FixtureStatus.Scheduled || fixture.Status == FixtureStatus.Postponed)
+                && fixture.StartDate > now)
+            .ToListAsync(cancellationToken);
 
     public void Add(Fixture fixture) => dbContext.Fixtures.Add(fixture);
 }
