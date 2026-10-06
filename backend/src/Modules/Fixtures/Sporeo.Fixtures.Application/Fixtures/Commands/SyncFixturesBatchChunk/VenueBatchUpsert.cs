@@ -62,7 +62,7 @@ internal sealed class VenueBatchUpsert(
             if (deletedVenueIds.Contains(incomingVenue.ExternalId))
             {
                 // Deleted on purpose; do not re-create it and keep fixtures from being re-pointed to it.
-                logger.LogInformation(
+                logger.LogDebug(
                     "Venue {ProviderName}/{ProviderId} was skipped during sync: venue is deleted",
                     providerName,
                     incomingVenue.ExternalId);

@@ -33,6 +33,8 @@ internal sealed class FixtureBatchUpsert(
         var updated = 0;
         var skipped = 0;
         var failed = 0;
+        var skippedDeletedFixtures = 0;
+        var skippedDeletedSeasons = 0;
 
         foreach (var incomingFixture in incomingFixtures)
         {
@@ -53,7 +55,8 @@ internal sealed class FixtureBatchUpsert(
             {
                 // Every incoming season is ensured before the upsert, so an unmapped name means the season is deleted.
                 skipped++;
-                logger.LogInformation(
+                skippedDeletedSeasons++;
+                logger.LogDebug(
                     "Fixture {ProviderName}/{ExternalId} skipped during sync: season {SeasonName} is deleted",
                     providerName,
                     incomingFixture.ExternalId,
@@ -107,7 +110,8 @@ internal sealed class FixtureBatchUpsert(
             {
                 // Deleted on purpose; do not re-create it as a new fixture.
                 skipped++;
-                logger.LogInformation(
+                skippedDeletedFixtures++;
+                logger.LogDebug(
                     "Fixture {ProviderName}/{ExternalId} skipped during sync: fixture is deleted",
                     providerName,
                     incomingFixture.ExternalId);
@@ -157,6 +161,15 @@ internal sealed class FixtureBatchUpsert(
 
             fixtureRepository.Add(newFixture);
             inserted++;
+        }
+
+        if (skippedDeletedFixtures > 0 || skippedDeletedSeasons > 0)
+        {
+            logger.LogInformation(
+                "Fixture sync skipped soft-deleted data for {ProviderName}: DeletedFixtures={DeletedFixtures}, FixturesOfDeletedSeasons={FixturesOfDeletedSeasons}",
+                providerName,
+                skippedDeletedFixtures,
+                skippedDeletedSeasons);
         }
 
         return SyncBatchResultDto.Create(inserted, updated, skipped, failed);
