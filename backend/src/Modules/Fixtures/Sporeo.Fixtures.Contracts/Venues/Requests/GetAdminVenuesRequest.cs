@@ -6,7 +6,7 @@ namespace Sporeo.Fixtures.Contracts.Venues.Requests;
 /// <param name="PageNumber">1-based page index. Defaults to 1.</param>
 /// <param name="PageSize">Number of venues returned per page. Defaults to 10.</param>
 /// <param name="HasCoordinates">When <see langword="false"/>, only venues without coordinates are returned; when <see langword="true"/>, only venues with coordinates.</param>
-/// <param name="GeocodingStatuses">When non-empty, only venues in one of the specified geocoding statuses are returned (e.g. Pending, Resolved, NotFound, Failed).</param>
+/// <param name="GeocodingStatuses">When non-empty, only venues in one of the specified geocoding statuses are returned (Pending, Resolved, NotFound, Failed). Accepts repeated parameters and comma-separated lists.</param>
 /// <param name="IsManuallyEdited">When set, only venues with the matching manual-edit flag are returned.</param>
 /// <param name="Country">When set, only venues in the specified country are returned.</param>
 /// <param name="City">When set, only venues in the specified city are returned.</param>

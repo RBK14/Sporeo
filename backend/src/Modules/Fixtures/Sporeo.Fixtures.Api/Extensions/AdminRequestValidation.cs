@@ -25,14 +25,15 @@ internal static class AdminRequestValidation
         List<Error> errors)
         where TEnum : struct, Enum
     {
-        if (values is null)
+        var names = SplitValues(values);
+        if (names is null)
         {
             return;
         }
 
-        foreach (var value in values)
+        foreach (var name in names)
         {
-            if (!TryParseEnum<TEnum>(value, out _))
+            if (!TryParseEnum<TEnum>(name, out _))
             {
                 errors.Add(error with { PropertyName = propertyName });
                 return;
@@ -43,16 +44,39 @@ internal static class AdminRequestValidation
     public static bool TryParseEnum<TEnum>(string? value, out TEnum result)
         where TEnum : struct, Enum
     {
-        // Numeric strings parse to undefined values, so only defined names are accepted.
-        return Enum.TryParse(value, ignoreCase: true, out result)
-            && Enum.IsDefined(result)
-            && !int.TryParse(value, out _);
+        // Enum.TryParse also accepts numbers and comma-combined names (OR-ed into another member),
+        // so only an exact member name is accepted.
+        var name = Enum.GetNames<TEnum>()
+            .FirstOrDefault(candidate => string.Equals(candidate, value, StringComparison.OrdinalIgnoreCase));
+
+        result = name is null ? default : Enum.Parse<TEnum>(name);
+        return name is not null;
     }
 
     public static TEnum[]? ParseEnums<TEnum>(string[]? values)
         where TEnum : struct, Enum
     {
-        return values?.Select(value => Enum.Parse<TEnum>(value, ignoreCase: true)).ToArray();
+        return SplitValues(values)?
+            .Select(name => TryParseEnum<TEnum>(name, out var result)
+                ? result
+                : throw new ArgumentException($"'{name}' is not a valid {typeof(TEnum).Name}.", nameof(values)))
+            .Distinct()
+            .ToArray();
+    }
+
+    /// <summary>
+    /// Flattens repeated query parameters and comma-separated lists into individual trimmed names.
+    /// </summary>
+    /// <returns>The names, or <see langword="null"/> when no non-empty name was supplied.</returns>
+    private static string[]? SplitValues(string[]? values)
+    {
+        var names = values?
+            .SelectMany(value => (value ?? string.Empty).Split(
+                ',',
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .ToArray();
+
+        return names is { Length: > 0 } ? names : null;
     }
 
     public static IResult? ToProblemResultOrNull(this List<Error> errors)
