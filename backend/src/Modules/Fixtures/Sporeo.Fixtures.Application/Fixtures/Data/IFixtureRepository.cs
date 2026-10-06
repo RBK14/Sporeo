@@ -80,20 +80,24 @@ public interface IFixtureRepository
     /// Gets all non-deleted fixtures that belong to any of the given leagues.
     /// </summary>
     /// <param name="leagueIds">The league identifiers.</param>
+    /// <param name="excludingSportId">When set, fixtures of this sport are left out (already handled by the caller).</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>The fixtures of the leagues.</returns>
     Task<IReadOnlyList<Fixture>> GetByLeagueIdsAsync(
         IReadOnlyCollection<LeagueId> leagueIds,
+        SportId? excludingSportId = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets all non-deleted fixtures that belong to any of the given seasons.
     /// </summary>
     /// <param name="seasonIds">The season identifiers.</param>
+    /// <param name="excludingSportId">When set, fixtures of this sport are left out (already handled by the caller).</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>The fixtures of the seasons.</returns>
     Task<IReadOnlyList<Fixture>> GetBySeasonIdsAsync(
         IReadOnlyCollection<SeasonId> seasonIds,
+        SportId? excludingSportId = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>

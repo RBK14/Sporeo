@@ -1,4 +1,5 @@
 using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.Fixtures.Application.Common.Locking;
 using Sporeo.Fixtures.Application.Fixtures.Data;
 using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Application.Seasons.Data;
@@ -6,6 +7,7 @@ using Sporeo.Fixtures.Domain.Fixtures;
 using Sporeo.Fixtures.Domain.Leagues;
 using Sporeo.Fixtures.Domain.Seasons;
 using Sporeo.Fixtures.Domain.Sports;
+using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 
 namespace Sporeo.Fixtures.Application.Common.Deletion;
 
@@ -16,51 +18,72 @@ namespace Sporeo.Fixtures.Application.Common.Deletion;
 /// <remarks>
 /// Only non-deleted children are loaded, so running the cascade again for an already deleted parent is a no-op.
 /// Nothing is saved here; the caller's commit persists the whole tree atomically.
+/// The affected leagues are locked before their children are read, so a running fixture synchronization
+/// cannot insert fixtures into a league that is being deleted. Callers must run as a transactional command.
 /// </remarks>
 internal sealed class CatalogDeletionCascade(
     ILeagueRepository leagueRepository,
     ISeasonRepository seasonRepository,
-    IFixtureRepository fixtureRepository)
+    IFixtureRepository fixtureRepository,
+    ILeagueLock leagueLock)
 {
     /// <summary>
     /// Soft-deletes the sport, its leagues, their seasons and all fixtures of the sport.
     /// </summary>
     public async Task<Result> DeleteSportAsync(Sport sport, CancellationToken cancellationToken)
     {
+        var leagues = await leagueRepository.GetBySportIdAsync(sport.Id, cancellationToken);
+        var lockResult = await leagueLock.AcquireAsync(leagues.Select(league => league.Id), cancellationToken);
+        if (lockResult.IsFailure)
+            return lockResult;
+
         var sportResult = sport.Delete();
         if (sportResult.IsFailure)
             return sportResult;
 
-        var leagues = await leagueRepository.GetBySportIdAsync(sport.Id, cancellationToken);
-        var leaguesResult = await DeleteLeaguesAsync(leagues, cancellationToken);
-        if (leaguesResult.IsFailure)
-            return leaguesResult;
-
-        // Fixtures may reference the sport directly without a league.
+        // Fixtures may reference the sport directly without a league; they are all covered by one lookup,
+        // so the league and season lookups only need fixtures that point at another sport.
         var sportFixtures = await fixtureRepository.GetBySportIdAsync(sport.Id, cancellationToken);
-        return DeleteFixtures(sportFixtures);
+        var sportFixturesResult = DeleteFixtures(sportFixtures);
+        if (sportFixturesResult.IsFailure)
+            return sportFixturesResult;
+
+        return await DeleteLeaguesAsync(leagues, sport.Id, cancellationToken);
     }
 
     /// <summary>
     /// Soft-deletes the league, its seasons and all fixtures of the league or its seasons.
     /// </summary>
-    public Task<Result> DeleteLeagueAsync(League league, CancellationToken cancellationToken) =>
-        DeleteLeaguesAsync([league], cancellationToken);
+    public async Task<Result> DeleteLeagueAsync(League league, CancellationToken cancellationToken)
+    {
+        var lockResult = await leagueLock.AcquireAsync([league.Id], cancellationToken);
+        if (lockResult.IsFailure)
+            return lockResult;
+
+        return await DeleteLeaguesAsync([league], excludingSportId: null, cancellationToken);
+    }
 
     /// <summary>
     /// Soft-deletes the season and all of its fixtures.
     /// </summary>
     public async Task<Result> DeleteSeasonAsync(Season season, CancellationToken cancellationToken)
     {
+        var lockResult = await leagueLock.AcquireAsync([season.LeagueId], cancellationToken);
+        if (lockResult.IsFailure)
+            return lockResult;
+
         var seasonResult = season.Delete();
         if (seasonResult.IsFailure)
             return seasonResult;
 
-        var fixtures = await fixtureRepository.GetBySeasonIdsAsync([season.Id], cancellationToken);
+        var fixtures = await fixtureRepository.GetBySeasonIdsAsync([season.Id], cancellationToken: cancellationToken);
         return DeleteFixtures(fixtures);
     }
 
-    private async Task<Result> DeleteLeaguesAsync(IReadOnlyList<League> leagues, CancellationToken cancellationToken)
+    private async Task<Result> DeleteLeaguesAsync(
+        IReadOnlyList<League> leagues,
+        SportId? excludingSportId,
+        CancellationToken cancellationToken)
     {
         if (leagues.Count == 0)
             return Result.Success();
@@ -81,14 +104,14 @@ internal sealed class CatalogDeletionCascade(
                 return seasonResult;
         }
 
-        var leagueFixtures = await fixtureRepository.GetByLeagueIdsAsync(leagueIds, cancellationToken);
+        var leagueFixtures = await fixtureRepository.GetByLeagueIdsAsync(leagueIds, excludingSportId, cancellationToken);
         var leagueFixturesResult = DeleteFixtures(leagueFixtures);
         if (leagueFixturesResult.IsFailure)
             return leagueFixturesResult;
 
         // Fixtures can point at a season of the league while carrying a different (or no) league id.
         var seasonIds = seasons.Select(season => season.Id).ToList();
-        var seasonFixtures = await fixtureRepository.GetBySeasonIdsAsync(seasonIds, cancellationToken);
+        var seasonFixtures = await fixtureRepository.GetBySeasonIdsAsync(seasonIds, excludingSportId, cancellationToken);
         return DeleteFixtures(seasonFixtures);
     }
 

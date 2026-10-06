@@ -5,7 +5,8 @@ namespace Sporeo.Fixtures.Application.Seasons.Commands.DeleteSeason;
 
 /// <summary>
 /// Soft-deletes the season together with its fixtures.
+/// Runs in an explicit transaction because the affected leagues are locked against synchronization.
 /// Idempotent: deleting an already deleted season succeeds without further changes.
 /// </summary>
 /// <param name="SeasonId">The identifier of the season to delete.</param>
-public sealed record DeleteSeasonCommand(SeasonId SeasonId) : ICommand;
+public sealed record DeleteSeasonCommand(SeasonId SeasonId) : ICommand, ITransactionalCommand;
