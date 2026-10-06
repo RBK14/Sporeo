@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Leagues.Commands.CreateLeague;
+using Sporeo.Fixtures.Application.Leagues.Commands.DeleteLeague;
 using Sporeo.Fixtures.Application.Leagues.Queries.GetAdminLeagueDetails;
 using Sporeo.Fixtures.Application.Leagues.Queries.GetAdminLeagues;
 using Sporeo.Fixtures.Contracts.Common;
@@ -48,6 +49,16 @@ public sealed class LeagueAdminEndpoints : IEndpoint
             .Produces<CreateLeagueResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        group.MapDelete("{leagueId:guid}", DeleteLeagueAsync)
+            .WithName("DeleteLeague")
+            .WithSummary("Soft-deletes a league.")
+            .WithDescription("Soft-deletes the league together with all of its seasons and fixtures and stops its monitoring. " +
+                "The operation is idempotent: deleting an already deleted league returns 204 as well.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
     }
@@ -126,5 +137,30 @@ public sealed class LeagueAdminEndpoints : IEndpoint
         var response = new CreateLeagueResponse(result.Value.Value);
 
         return Results.Created($"/api/v1/admin/leagues/{result.Value.Value}", response);
+    }
+
+    private static async Task<IResult> DeleteLeagueAsync(
+        Guid leagueId,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var errors = new List<Error>();
+        AdminRequestValidation.AddIfEmpty(leagueId, "leagueId", errors);
+
+        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        var command = new DeleteLeagueCommand(LeagueId.FromValue(leagueId));
+
+        var result = await sender.Send(command, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblemResult();
+        }
+
+        return Results.NoContent();
     }
 }

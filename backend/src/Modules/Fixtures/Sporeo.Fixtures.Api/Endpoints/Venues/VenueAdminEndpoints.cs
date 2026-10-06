@@ -2,6 +2,7 @@ using MapsterMapper;
 using MediatR;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Api.Extensions;
+using Sporeo.Fixtures.Application.Venues.Commands.DeleteVenue;
 using Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenueDetails;
 using Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenues;
 using Sporeo.Fixtures.Contracts.Common;
@@ -37,6 +38,16 @@ public sealed class VenueAdminEndpoints : IEndpoint
             .WithDescription("Retrieves venue details used to verify address and geocoding data, including synchronization state, " +
                 "fixture statistics, and audit metadata. Soft-deleted venues are included.")
             .Produces<AdminVenueDetailsResponse>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        group.MapDelete("{venueId:guid}", DeleteVenueAsync)
+            .WithName("DeleteVenue")
+            .WithSummary("Soft-deletes a venue.")
+            .WithDescription("Soft-deletes the venue and removes it from fixtures that have not taken place yet. Past fixtures keep the venue. " +
+                "The operation is idempotent: deleting an already deleted venue returns 204 as well.")
+            .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
@@ -97,5 +108,30 @@ public sealed class VenueAdminEndpoints : IEndpoint
         var response = mapper.Map<AdminVenueDetailsResponse>(result.Value);
 
         return Results.Ok(response);
+    }
+
+    private static async Task<IResult> DeleteVenueAsync(
+        Guid venueId,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var errors = new List<Error>();
+        AdminRequestValidation.AddIfEmpty(venueId, "venueId", errors);
+
+        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        var command = new DeleteVenueCommand(VenueId.FromValue(venueId));
+
+        var result = await sender.Send(command, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblemResult();
+        }
+
+        return Results.NoContent();
     }
 }
