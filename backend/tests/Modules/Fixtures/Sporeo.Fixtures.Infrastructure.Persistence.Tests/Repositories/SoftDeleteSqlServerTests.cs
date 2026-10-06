@@ -1,8 +1,14 @@
 using FluentAssertions;
 using MediatR;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Sporeo.BuildingBlocks.Application.Abstractions.Data;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.QueryFilters;
+using Sporeo.Fixtures.Application.Common.Locking;
+using Sporeo.Fixtures.Application.Fixtures.Abstractions;
+using Sporeo.Fixtures.Application.Fixtures.Commands.DeleteFixture;
+using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 using Sporeo.Fixtures.Application.Fixtures.Data;
 using Sporeo.Fixtures.Application.Leagues.Commands.DeleteLeague;
 using Sporeo.Fixtures.Application.Seasons.Data;
@@ -17,6 +23,7 @@ using Sporeo.Fixtures.Domain.Seasons;
 using Sporeo.Fixtures.Domain.Sports;
 using Sporeo.Fixtures.Domain.Venues;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
+using AppErrors = Sporeo.Fixtures.Application.Common.Errors;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
@@ -92,7 +99,7 @@ public sealed class SoftDeleteSqlServerTests
         await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Venue");
 
         Venue venue;
-        Fixture upcoming, past, finished;
+        Fixture upcoming, past, finished, postponed;
 
         await using (var scope = provider.CreateAsyncScope())
         {
@@ -102,11 +109,13 @@ public sealed class SoftDeleteSqlServerTests
             upcoming = Fixture.CreateManually(sport.Id, null, null, "Upcoming", DateTimeOffset.UtcNow.AddDays(3)).Value;
             past = Fixture.CreateManually(sport.Id, null, null, "Past", DateTimeOffset.UtcNow.AddDays(-3)).Value;
             finished = Fixture.CreateManually(sport.Id, null, null, "Finished", DateTimeOffset.UtcNow.AddDays(3)).Value;
-            foreach (var fixture in new[] { upcoming, past, finished })
+            postponed = Fixture.CreateManually(sport.Id, null, null, "Postponed", DateTimeOffset.UtcNow.AddDays(-3)).Value;
+            foreach (var fixture in new[] { upcoming, past, finished, postponed })
                 fixture.AssignVenue(venue.Id).IsSuccess.Should().BeTrue();
             finished.ChangeStatus(FixtureStatus.Finished).IsSuccess.Should().BeTrue();
+            postponed.ChangeStatus(FixtureStatus.Postponed).IsSuccess.Should().BeTrue();
 
-            db.AddRange(sport, venue, upcoming, past, finished);
+            db.AddRange(sport, venue, upcoming, past, finished, postponed);
             await db.SaveChangesAsync();
         }
 
@@ -125,8 +134,154 @@ public sealed class SoftDeleteSqlServerTests
 
             var fixtures = await db.Fixtures.ToDictionaryAsync(f => f.Id);
             fixtures[upcoming.Id].VenueId.Should().BeNull();
+            fixtures[postponed.Id].VenueId.Should().BeNull();
             fixtures[past.Id].VenueId.Should().Be(venue.Id);
             fixtures[finished.Id].VenueId.Should().Be(venue.Id);
+        }
+    }
+
+    [Fact]
+    public async Task DeleteLeagueCommand_WhenLeagueIsLockedBySync_ShouldReturnBusyAndPersistNothing()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(
+            $"{DatabaseName}_Lock",
+            new Dictionary<string, string?> { ["LeagueLock:TimeoutMilliseconds"] = "500" });
+
+        LeagueId leagueId;
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            var sport = Sport.Create("Football").Value;
+            var league = League.CreateManually(sport.Id, "Premier League", "England").Value;
+            db.AddRange(sport, league);
+            await db.SaveChangesAsync();
+            leagueId = league.Id;
+        }
+
+        var lockHeld = new TaskCompletionSource();
+        var release = new TaskCompletionSource();
+        var holder = Task.Run(async () =>
+        {
+            // Simulates a sync chunk holding the league lock in its transaction.
+            await using var scope = provider.CreateAsyncScope();
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+            var leagueLock = scope.ServiceProvider.GetRequiredService<ILeagueLock>();
+
+            await unitOfWork.ExecuteInTransactionAsync(
+                async ct =>
+                {
+                    var acquired = await leagueLock.AcquireAsync([leagueId], ct);
+                    lockHeld.SetResult();
+                    await release.Task;
+                    return acquired;
+                },
+                _ => false);
+        });
+
+        await lockHeld.Task;
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+
+            (await sender.Send(new DeleteLeagueCommand(leagueId))).Error.Should().Be(AppErrors.Locking.LeagueBusy);
+        }
+
+        release.SetResult();
+        await holder;
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            (await db.Leagues.SingleAsync(l => l.Id == leagueId)).IsDeleted.Should().BeFalse();
+
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+            (await sender.Send(new DeleteLeagueCommand(leagueId))).IsSuccess.Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public async Task DeletedExternalProviderIndexes_ShouldExistWithDeletedRowsFilter()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Indexes");
+        await using var connection = new SqlConnection(SqlServerTestDatabase.CreateConnectionString($"{DatabaseName}_Indexes"));
+        await connection.OpenAsync();
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT i.name, i.filter_definition
+            FROM sys.indexes AS i
+            WHERE i.name IN (N'IX_fixtures_ExternalProvider_Deleted', N'IX_venues_ExternalProvider_Deleted')
+            ORDER BY i.name
+            """;
+
+        var indexes = new List<(string Name, string Filter)>();
+        await using (var reader = await command.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+                indexes.Add((reader.GetString(0), reader.GetString(1)));
+        }
+
+        indexes.Select(index => index.Name).Should().Equal(
+            "IX_fixtures_ExternalProvider_Deleted",
+            "IX_venues_ExternalProvider_Deleted");
+        indexes.Should().OnlyContain(index => index.Filter.Contains("[IsDeleted]=(1)"));
+    }
+
+    [Fact]
+    public async Task SyncFixturesBatch_ShouldRunChunksUnderLeagueLockAndSkipDeletedFixtures()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Sync");
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            var sport = Sport.Create("Football").Value;
+            var league = League.CreateFromProvider(sport.Id, "Premier League", "England", "provider", "league-1").Value;
+            db.AddRange(sport, league);
+            await db.SaveChangesAsync();
+        }
+
+        var startDate = DateTimeOffset.UtcNow.AddDays(2);
+        SyncFixturesBatchCommand CreateBatch() => new(
+            "provider",
+            "league-1",
+            [
+                new ExternalFixtureDto("provider", "fixture-1", "A vs B", "2025-2026", startDate, FixtureStatus.Scheduled, null),
+                new ExternalFixtureDto("provider", "fixture-2", "C vs D", "2025-2026", startDate, FixtureStatus.Scheduled, null)
+            ]);
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(CreateBatch());
+
+            result.IsSuccess.Should().BeTrue();
+            result.Value.Inserted.Should().Be(2);
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            var fixture = await db.Fixtures.SingleAsync(f => f.ExternalProviderId == "fixture-1");
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+
+            (await sender.Send(new DeleteFixtureCommand(fixture.Id))).IsSuccess.Should().BeTrue();
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(CreateBatch());
+
+            result.IsSuccess.Should().BeTrue();
+            result.Value.Inserted.Should().Be(0);
+            result.Value.Updated.Should().Be(1);
+            result.Value.Skipped.Should().Be(1);
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            (await db.Fixtures.IncludeSoftDeleted().CountAsync(f => f.ExternalProviderId == "fixture-1")).Should().Be(1);
         }
     }
 

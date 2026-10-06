@@ -12,6 +12,13 @@ using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 using Sporeo.Fixtures.Domain.Venues;
+using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.Fixtures.Application.Common;
+using Sporeo.Fixtures.Application.Common.Locking;
+using Sporeo.Fixtures.Application.Leagues.Data;
+using Sporeo.Fixtures.Application.Seasons.Data;
+using Sporeo.Fixtures.Domain.Leagues;
+using Sporeo.Fixtures.Domain.Seasons;
 
 namespace Sporeo.Fixtures.Application.Tests.Fixtures.Commands;
 
@@ -19,7 +26,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
 {
     private static readonly Guid SportGuid = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid LeagueGuid = Guid.Parse("22222222-2222-2222-2222-222222222222");
-    private static readonly Guid SeasonGuid = Guid.Parse("33333333-3333-3333-3333-333333333333");
+    private static readonly Season ActiveSeason = Season.Create(LeagueId.FromValue(LeagueGuid), "2025-2026").Value;
 
     [Fact]
     public async Task Handle_WithPartialFixtureFailures_ShouldSucceedAndReportFailures()
@@ -94,10 +101,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
                 Arg.Any<CancellationToken>())
             .Returns([]);
 
-        var handler = new SyncFixturesBatchChunkCommandHandler(
-            fixtureRepository,
-            venueRepository,
-            NullLogger<SyncFixturesBatchChunkCommandHandler>.Instance);
+        var handler = CreateHandler(fixtureRepository, venueRepository);
 
         var incoming = CreateExternalFixture("1") with { Name = "Provider Name", StartDate = DateTimeOffset.UtcNow.AddDays(3) };
 
@@ -166,10 +170,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
                 Arg.Any<CancellationToken>())
             .Returns([]);
 
-        var handler = new SyncFixturesBatchChunkCommandHandler(
-            fixtureRepository,
-            venueRepository,
-            NullLogger<SyncFixturesBatchChunkCommandHandler>.Instance);
+        var handler = CreateHandler(fixtureRepository, venueRepository);
 
         await handler.Handle(
             CreateChunkCommand([fixture]),
@@ -240,13 +241,59 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
         fixtureRepository.Received(1).Add(Arg.Is<Fixture>(created => created.VenueId == null));
     }
 
+    [Fact]
+    public async Task Handle_WhenLeagueLockIsBusy_ShouldFailWithoutTouchingFixtures()
+    {
+        var fixtureRepository = Substitute.For<IFixtureRepository>();
+        var leagueLock = Substitute.For<ILeagueLock>();
+        leagueLock.AcquireAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure(Errors.Locking.LeagueBusy));
+        var handler = CreateHandler(fixtureRepository, Substitute.For<IVenueRepository>(), leagueLock: leagueLock);
+
+        var result = await handler.Handle(CreateChunkCommand([CreateExternalFixture("1")]), CancellationToken.None);
+
+        result.Error.Should().Be(Errors.Locking.LeagueBusy);
+        await fixtureRepository.DidNotReceiveWithAnyArgs().GetByExternalProviderIdsAsync(default!, default!, default);
+        fixtureRepository.DidNotReceive().Add(Arg.Any<Fixture>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenLeagueWasDeletedBeforeLockWasAcquired_ShouldSkipWholeChunk()
+    {
+        var fixtureRepository = Substitute.For<IFixtureRepository>();
+        var leagueRepository = Substitute.For<ILeagueRepository>();
+        leagueRepository.GetByIdAsync(Arg.Any<LeagueId>(), Arg.Any<CancellationToken>()).Returns((League?)null);
+        var handler = CreateHandler(fixtureRepository, Substitute.For<IVenueRepository>(), leagueRepository);
+
+        var result = await handler.Handle(
+            CreateChunkCommand([CreateExternalFixture("1"), CreateExternalFixture("2")]),
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Skipped.Should().Be(2);
+        result.Value.Inserted.Should().Be(0);
+        fixtureRepository.DidNotReceive().Add(Arg.Any<Fixture>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenSeasonWasDeletedAfterBatchStarted_ShouldSkipItsFixtures()
+    {
+        var handler = CreateHandler(out var fixtureRepository, out _, activeSeasons: []);
+
+        var result = await handler.Handle(CreateChunkCommand([CreateExternalFixture("1")]), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Skipped.Should().Be(1);
+        fixtureRepository.DidNotReceive().Add(Arg.Any<Fixture>());
+    }
+
     private static SyncFixturesBatchChunkCommand CreateChunkCommand(
         IReadOnlyList<ExternalFixtureDto> fixtures) =>
         new(
             "TheSportsDB",
             SportId.FromValue(SportGuid),
             LeagueId.FromValue(LeagueGuid),
-            new Dictionary<string, SeasonId> { ["2025-2026"] = SeasonId.FromValue(SeasonGuid) },
+            new Dictionary<string, SeasonId> { ["2025-2026"] = ActiveSeason.Id },
             fixtures);
 
     private static ExternalFixtureDto CreateExternalFixture(string externalId) =>
@@ -261,7 +308,8 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
 
     private static SyncFixturesBatchChunkCommandHandler CreateHandler(
         out IFixtureRepository fixtureRepository,
-        out IVenueRepository venueRepository)
+        out IVenueRepository venueRepository,
+        IReadOnlyList<Season>? activeSeasons = null)
     {
         fixtureRepository = Substitute.For<IFixtureRepository>();
         fixtureRepository.GetByExternalProviderIdsAsync(
@@ -288,9 +336,47 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
                 Arg.Any<CancellationToken>())
             .Returns(new HashSet<string>());
 
+        var seasonRepository = Substitute.For<ISeasonRepository>();
+        seasonRepository.GetByLeagueIdAsync(Arg.Any<LeagueId>(), Arg.Any<CancellationToken>())
+            .Returns((activeSeasons ?? [ActiveSeason]).ToList());
+
+        return CreateHandler(fixtureRepository, venueRepository, seasonRepository: seasonRepository);
+    }
+
+    private static SyncFixturesBatchChunkCommandHandler CreateHandler(
+        IFixtureRepository fixtureRepository,
+        IVenueRepository venueRepository,
+        ILeagueRepository? leagueRepository = null,
+        ISeasonRepository? seasonRepository = null,
+        ILeagueLock? leagueLock = null)
+    {
+        if (leagueRepository is null)
+        {
+            leagueRepository = Substitute.For<ILeagueRepository>();
+            leagueRepository.GetByIdAsync(Arg.Any<LeagueId>(), Arg.Any<CancellationToken>())
+                .Returns(League.CreateManually(SportId.FromValue(SportGuid), "Premier League", null).Value);
+        }
+
+        if (seasonRepository is null)
+        {
+            seasonRepository = Substitute.For<ISeasonRepository>();
+            seasonRepository.GetByLeagueIdAsync(Arg.Any<LeagueId>(), Arg.Any<CancellationToken>())
+                .Returns([ActiveSeason]);
+        }
+
+        if (leagueLock is null)
+        {
+            leagueLock = Substitute.For<ILeagueLock>();
+            leagueLock.AcquireAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<CancellationToken>())
+                .Returns(Result.Success());
+        }
+
         return new SyncFixturesBatchChunkCommandHandler(
             fixtureRepository,
             venueRepository,
+            leagueRepository,
+            seasonRepository,
+            leagueLock,
             NullLogger<SyncFixturesBatchChunkCommandHandler>.Instance);
     }
 }

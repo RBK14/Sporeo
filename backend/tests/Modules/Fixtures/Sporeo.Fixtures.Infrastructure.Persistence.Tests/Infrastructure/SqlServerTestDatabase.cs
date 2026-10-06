@@ -43,7 +43,9 @@ internal static class SqlServerTestDatabase
         await command.ExecuteNonQueryAsync();
     }
 
-    public static async Task<ServiceProvider> CreateInitializedProviderAsync(string databaseName)
+    public static async Task<ServiceProvider> CreateInitializedProviderAsync(
+        string databaseName,
+        IReadOnlyDictionary<string, string?>? settings = null)
     {
         await EnsureLocalDbAvailableAsync();
         await RecreateDatabaseAsync(databaseName);
@@ -53,6 +55,7 @@ internal static class SqlServerTestDatabase
             {
                 ["ConnectionStrings:fixtures-db"] = CreateConnectionString(databaseName)
             })
+            .AddInMemoryCollection(settings ?? new Dictionary<string, string?>())
             .Build();
 
         var services = new ServiceCollection();

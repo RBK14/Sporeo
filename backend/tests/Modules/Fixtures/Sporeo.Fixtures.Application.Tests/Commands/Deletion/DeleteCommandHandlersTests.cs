@@ -1,6 +1,8 @@
 using FluentAssertions;
 using NSubstitute;
+using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Common.Deletion;
+using Sporeo.Fixtures.Application.Common.Locking;
 using Sporeo.Fixtures.Application.Fixtures.Commands.DeleteFixture;
 using Sporeo.Fixtures.Application.Fixtures.Data;
 using Sporeo.Fixtures.Application.Leagues.Commands.DeleteLeague;
@@ -34,6 +36,7 @@ public sealed class DeleteCommandHandlersTests
     private readonly ISeasonRepository _seasonRepository = Substitute.For<ISeasonRepository>();
     private readonly IVenueRepository _venueRepository = Substitute.For<IVenueRepository>();
     private readonly IFixtureRepository _fixtureRepository = Substitute.For<IFixtureRepository>();
+    private readonly ILeagueLock _leagueLock = Substitute.For<ILeagueLock>();
     private readonly CatalogDeletionCascade _cascade;
 
     public DeleteCommandHandlersTests()
@@ -41,11 +44,13 @@ public sealed class DeleteCommandHandlersTests
         _leagueRepository.GetBySportIdAsync(Arg.Any<SportId>(), Arg.Any<CancellationToken>()).Returns([]);
         _seasonRepository.GetByLeagueIdsAsync(Arg.Any<IReadOnlyCollection<LeagueId>>(), Arg.Any<CancellationToken>()).Returns([]);
         _fixtureRepository.GetBySportIdAsync(Arg.Any<SportId>(), Arg.Any<CancellationToken>()).Returns([]);
-        _fixtureRepository.GetByLeagueIdsAsync(Arg.Any<IReadOnlyCollection<LeagueId>>(), Arg.Any<CancellationToken>()).Returns([]);
-        _fixtureRepository.GetBySeasonIdsAsync(Arg.Any<IReadOnlyCollection<SeasonId>>(), Arg.Any<CancellationToken>()).Returns([]);
+        _fixtureRepository.GetByLeagueIdsAsync(Arg.Any<IReadOnlyCollection<LeagueId>>(), Arg.Any<SportId?>(), Arg.Any<CancellationToken>()).Returns([]);
+        _fixtureRepository.GetBySeasonIdsAsync(Arg.Any<IReadOnlyCollection<SeasonId>>(), Arg.Any<SportId?>(), Arg.Any<CancellationToken>()).Returns([]);
         _fixtureRepository.GetUpcomingByVenueIdAsync(Arg.Any<VenueId>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns([]);
 
-        _cascade = new CatalogDeletionCascade(_leagueRepository, _seasonRepository, _fixtureRepository);
+        _leagueLock.AcquireAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<CancellationToken>()).Returns(Result.Success());
+
+        _cascade = new CatalogDeletionCascade(_leagueRepository, _seasonRepository, _fixtureRepository, _leagueLock);
     }
 
     [Fact]
@@ -109,7 +114,7 @@ public sealed class DeleteCommandHandlersTests
         var fixture = Fixture.CreateManually(sportId, league.Id, season.Id, "Home vs Away", StartDate).Value;
         _leagueRepository.GetByIdIncludingDeletedAsync(league.Id, Arg.Any<CancellationToken>()).Returns(league);
         _seasonRepository.GetByLeagueIdsAsync(Arg.Any<IReadOnlyCollection<LeagueId>>(), Arg.Any<CancellationToken>()).Returns([season]);
-        _fixtureRepository.GetByLeagueIdsAsync(Arg.Any<IReadOnlyCollection<LeagueId>>(), Arg.Any<CancellationToken>()).Returns([fixture]);
+        _fixtureRepository.GetByLeagueIdsAsync(Arg.Any<IReadOnlyCollection<LeagueId>>(), Arg.Any<SportId?>(), Arg.Any<CancellationToken>()).Returns([fixture]);
         var handler = new DeleteLeagueCommandHandler(_leagueRepository, _cascade);
 
         var result = await handler.Handle(new DeleteLeagueCommand(league.Id), CancellationToken.None);
@@ -137,7 +142,7 @@ public sealed class DeleteCommandHandlersTests
         var season = Season.Create(LeagueId.New(), "2025/2026").Value;
         var fixture = Fixture.CreateManually(SportId.New(), season.LeagueId, season.Id, "Home vs Away", StartDate).Value;
         _seasonRepository.GetByIdIncludingDeletedAsync(season.Id, Arg.Any<CancellationToken>()).Returns(season);
-        _fixtureRepository.GetBySeasonIdsAsync(Arg.Any<IReadOnlyCollection<SeasonId>>(), Arg.Any<CancellationToken>()).Returns([fixture]);
+        _fixtureRepository.GetBySeasonIdsAsync(Arg.Any<IReadOnlyCollection<SeasonId>>(), Arg.Any<SportId?>(), Arg.Any<CancellationToken>()).Returns([fixture]);
         var handler = new DeleteSeasonCommandHandler(_seasonRepository, _cascade);
 
         var result = await handler.Handle(new DeleteSeasonCommand(season.Id), CancellationToken.None);
@@ -203,7 +208,7 @@ public sealed class DeleteCommandHandlersTests
     }
 
     [Fact]
-    public async Task DeleteFixture_ShouldDeleteOnlyTheFixture()
+    public async Task DeleteFixture_ShouldBeIdempotent()
     {
         var fixture = Fixture.CreateManually(SportId.New(), null, null, "Home vs Away", StartDate).Value;
         _fixtureRepository.GetByIdIncludingDeletedAsync(fixture.Id, Arg.Any<CancellationToken>()).Returns(fixture);
