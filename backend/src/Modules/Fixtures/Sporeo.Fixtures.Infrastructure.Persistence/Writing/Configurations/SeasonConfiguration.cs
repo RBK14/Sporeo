@@ -58,6 +58,9 @@ internal class SeasonConfiguration : IEntityTypeConfiguration<Season>
             .HasFilter("[IsCurrent] = 1 AND [IsDeleted] = 0")
             .HasDatabaseName("IX_seasons_LeagueId_UniqueCurrentSeason");
 
+        // Named overload: an unnamed HasIndex(x => x.LeagueId) would resolve to the filtered index above.
+        builder.HasIndex(x => x.LeagueId, "IX_seasons_LeagueId");
+
         builder.Property(x => x.CreatedOn).IsRequired();
         builder.Property(x => x.ModifiedOn);
         builder.Property(x => x.IsDeleted).IsRequired();

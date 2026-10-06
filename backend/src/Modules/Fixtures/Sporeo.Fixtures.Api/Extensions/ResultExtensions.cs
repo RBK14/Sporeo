@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Sporeo.BuildingBlocks.Domain.Results;
 using AppErrors = Sporeo.Fixtures.Application.Common.Errors;
 using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
@@ -11,7 +12,7 @@ internal static class ResultExtensions
         if (error is ValidationError validationError)
         {
             var errors = validationError.Errors
-                .GroupBy(e => string.IsNullOrWhiteSpace(e.PropertyName) ? e.Code : e.PropertyName!)
+                .GroupBy(e => string.IsNullOrWhiteSpace(e.PropertyName) ? e.Code : ToCamelCasePath(e.PropertyName!))
                 .ToDictionary(
                     g => g.Key,
                     g => g.Select(e => e.Message).ToArray());
@@ -86,4 +87,9 @@ internal static class ResultExtensions
                 ["code"] = error.Code
             });
     }
+
+    // Dictionary keys bypass the JSON naming policy, so property paths are camel-cased here
+    // to match the response body (e.g. "Pagination.PageSize" -> "pagination.pageSize").
+    private static string ToCamelCasePath(string propertyName) =>
+        string.Join('.', propertyName.Split('.').Select(JsonNamingPolicy.CamelCase.ConvertName));
 }

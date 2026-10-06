@@ -3,6 +3,8 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Sports.Commands.CreateSport;
+using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSports;
+using Sporeo.Fixtures.Contracts.Common;
 using Sporeo.Fixtures.Contracts.Sports.Requests;
 using Sporeo.Fixtures.Contracts.Sports.Responses;
 
@@ -16,6 +18,15 @@ public sealed class SportAdminEndpoints : IEndpoint
             .WithTags("Sports");
         // todo: RequireAuthorization() when authentication is wired up for admin routes.
 
+        group.MapGet("", GetAdminSportsAsync)
+            .WithName("GetAdminSports")
+            .WithSummary("Gets a paged list of sports for the administration panel.")
+            .WithDescription("Retrieves a paginated list of sports with provider identity, league statistics, and audit metadata. " +
+                "Supports filtering by provider, name search, and optionally includes soft-deleted sports.")
+            .Produces<PagedResponse<AdminSportListItemResponse>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
+
         group.MapPost("", CreateSportAsync)
             .WithName("CreateSport")
             .WithSummary("Creates a new sport.")
@@ -24,6 +35,26 @@ public sealed class SportAdminEndpoints : IEndpoint
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
+    }
+
+    private static async Task<IResult> GetAdminSportsAsync(
+        [AsParameters] GetAdminSportsRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken)
+    {
+        var query = mapper.Map<GetAdminSportsQuery>(request);
+
+        var result = await sender.Send(query, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblemResult();
+        }
+
+        var response = mapper.Map<PagedResponse<AdminSportListItemResponse>>(result.Value);
+
+        return Results.Ok(response);
     }
 
     private static async Task<IResult> CreateSportAsync(

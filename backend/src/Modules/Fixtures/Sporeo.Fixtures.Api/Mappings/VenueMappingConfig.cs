@@ -1,6 +1,12 @@
 using Mapster;
+using Sporeo.BuildingBlocks.Application.Pagination;
+using Sporeo.Fixtures.Api.Extensions;
+using Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenueDetails;
+using Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenues;
 using Sporeo.Fixtures.Application.Venues.Queries.GetVenueDetails;
+using Sporeo.Fixtures.Contracts.Venues.Requests;
 using Sporeo.Fixtures.Contracts.Venues.Responses;
+using Sporeo.Fixtures.Domain.Venues.Enums;
 
 namespace Sporeo.Fixtures.Api.Mappings;
 
@@ -9,6 +15,38 @@ internal sealed class VenueMappingConfig : IRegister
     public void Register(TypeAdapterConfig config)
     {
         config.NewConfig<VenueDetailsReadModel, VenueDetailsResponse>()
+            .MapToConstructor(true);
+
+        // Callers must run AdminRequestValidation first: enum parsing throws on unknown names.
+        config.NewConfig<GetAdminVenuesRequest, GetAdminVenuesQuery>()
+            .MapWith(src => new GetAdminVenuesQuery(
+                new PaginationParams(src.PageNumber, src.PageSize),
+                new AdminVenueFilters(
+                    src.HasCoordinates,
+                    AdminRequestValidation.ParseEnums<GeocodingStatus>(src.GeocodingStatuses),
+                    src.IsManuallyEdited,
+                    src.Country,
+                    src.City,
+                    src.IncludeDeleted,
+                    src.SearchTerm)));
+
+        config.NewConfig<AdminVenueListItemReadModel, AdminVenueListItemResponse>()
+            .Map(dest => dest.GeocodingStatus, src => src.GeocodingStatus.ToString())
+            .Map(dest => dest.SyncState, src => src.SyncState.ToString())
+            .MapToConstructor(true);
+
+        config.NewConfig<AdminVenueAddressReadModel, AdminVenueAddressResponse>()
+            .MapToConstructor(true);
+
+        config.NewConfig<AdminVenueCoordinatesReadModel, AdminVenueCoordinatesResponse>()
+            .MapToConstructor(true);
+
+        config.NewConfig<AdminVenueGeocodingReadModel, AdminVenueGeocodingResponse>()
+            .Map(dest => dest.Status, src => src.Status.ToString())
+            .MapToConstructor(true);
+
+        config.NewConfig<AdminVenueDetailsReadModel, AdminVenueDetailsResponse>()
+            .Map(dest => dest.SyncState, src => src.SyncState.ToString())
             .MapToConstructor(true);
     }
 }

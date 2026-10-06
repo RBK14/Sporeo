@@ -10,6 +10,7 @@ namespace Sporeo.Fixtures.Application.Common.Validation;
 internal static class PagedQueryValidationRules
 {
     public const int MaxPageSize = 100;
+    public const int MaxFilterTextLength = 100;
 
     public static void ApplyPaginationRules<T>(
         AbstractValidator<T> validator,
@@ -30,12 +31,39 @@ internal static class PagedQueryValidationRules
         AbstractValidator<T> validator,
         Func<T, FixtureFilters> filtersSelector)
     {
-        validator.RuleFor(query => filtersSelector(query))
-            .Must(filters =>
-                filters.DateFrom is null
-                || filters.DateTo is null
-                || filters.DateFrom <= filters.DateTo)
-            .WithErrorCode("FixtureFilters.InvalidDateRange")
+        ApplyDateRangeRule(
+            validator,
+            query => filtersSelector(query).DateFrom,
+            query => filtersSelector(query).DateTo,
+            "FixtureFilters.InvalidDateRange");
+    }
+
+    public static void ApplyDateRangeRule<T>(
+        AbstractValidator<T> validator,
+        Func<T, DateTimeOffset?> dateFromSelector,
+        Func<T, DateTimeOffset?> dateToSelector,
+        string errorCode)
+    {
+        validator.RuleFor(query => query)
+            .Must(query =>
+                dateFromSelector(query) is not { } dateFrom
+                || dateToSelector(query) is not { } dateTo
+                || dateFrom <= dateTo)
+            .WithName("DateRange")
+            .WithErrorCode(errorCode)
             .WithMessage("DateFrom must be less than or equal to DateTo.");
+    }
+
+    public static void ApplyMaxLengthRule<T>(
+        AbstractValidator<T> validator,
+        Func<T, string?> selector,
+        string propertyName,
+        string errorCode)
+    {
+        validator.RuleFor(query => selector(query))
+            .MaximumLength(MaxFilterTextLength)
+            .OverridePropertyName(propertyName)
+            .WithErrorCode(errorCode)
+            .WithMessage($"{propertyName} must not exceed {MaxFilterTextLength} characters.");
     }
 }

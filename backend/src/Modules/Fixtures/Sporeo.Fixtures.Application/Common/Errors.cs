@@ -41,6 +41,33 @@ public static class Errors
     }
 
     /// <summary>
+    /// Errors related to admin read endpoint request parameters that cannot be converted into query filters.
+    /// </summary>
+    public static class AdminFilters
+    {
+        /// <summary>
+        /// Returned when an identifier filter or route parameter is supplied as an empty identifier.
+        /// </summary>
+        public static readonly Error EmptyId = new(
+            "AdminFilters.EmptyId",
+            "Identifier must not be empty.");
+
+        /// <summary>
+        /// Returned when a fixture status filter contains an unknown status name.
+        /// </summary>
+        public static readonly Error InvalidFixtureStatus = new(
+            "AdminFilters.InvalidFixtureStatus",
+            "Status filter contains an unknown fixture status.");
+
+        /// <summary>
+        /// Returned when a geocoding status filter contains an unknown status name.
+        /// </summary>
+        public static readonly Error InvalidGeocodingStatus = new(
+            "AdminFilters.InvalidGeocodingStatus",
+            "Geocoding status filter contains an unknown status.");
+    }
+
+    /// <summary>
     /// Errors related to the admin catalog use cases.
     /// </summary>
     public static class Catalog

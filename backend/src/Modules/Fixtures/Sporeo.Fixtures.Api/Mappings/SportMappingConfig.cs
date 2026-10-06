@@ -1,6 +1,8 @@
 using Mapster;
+using Sporeo.BuildingBlocks.Application.Pagination;
 using Sporeo.Fixtures.Application.Sports.Commands.CreateSport;
 using Sporeo.Fixtures.Application.Sports.Queries.GetActiveSports;
+using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSports;
 using Sporeo.Fixtures.Contracts.Sports.Requests;
 using Sporeo.Fixtures.Contracts.Sports.Responses;
 
@@ -14,6 +16,17 @@ internal sealed class SportMappingConfig : IRegister
             .MapToConstructor(true);
 
         config.NewConfig<ActiveSportReadModel, ActiveSportResponse>()
+            .MapToConstructor(true);
+
+        config.NewConfig<GetAdminSportsRequest, GetAdminSportsQuery>()
+            .MapWith(src => new GetAdminSportsQuery(
+                new PaginationParams(src.PageNumber, src.PageSize),
+                new AdminSportFilters(
+                    src.ExternalProviderName,
+                    src.IncludeDeleted,
+                    src.SearchTerm)));
+
+        config.NewConfig<AdminSportListItemReadModel, AdminSportListItemResponse>()
             .MapToConstructor(true);
     }
 }
