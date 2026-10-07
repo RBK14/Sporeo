@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using FluentAssertions;
 using MediatR;
 using Microsoft.Data.SqlClient;
@@ -293,6 +294,62 @@ public sealed class SoftDeleteSqlServerTests
     }
 
     [Fact]
+    public async Task AcquireLeagues_ShouldShareOneBudgetAcrossAllLocksOfTheCall()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(
+            $"{DatabaseName}_LockBudget",
+            new Dictionary<string, string?> { ["CatalogLock:AdminCommandTimeoutMilliseconds"] = "1000" });
+
+        var (first, second) = await CreateTwoLeaguesAsync(provider);
+
+        await using var holdFirst = await LockHolder.StartAsync(
+            provider,
+            (catalogLock, ct) => catalogLock.AcquireLeaguesAsync([first], LockPurpose.Synchronization, ct));
+        await using var holdSecond = await LockHolder.StartAsync(
+            provider,
+            (catalogLock, ct) => catalogLock.AcquireLeaguesAsync([second], LockPurpose.Synchronization, ct));
+
+        // The first lock frees up after ~600 ms; only the rest of the 1 000 ms budget is left for the second one.
+        var releaseFirst = Task.Delay(600).ContinueWith(_ => holdFirst.DisposeAsync().AsTask()).Unwrap();
+
+        await using var scope = provider.CreateAsyncScope();
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var catalogLock = scope.ServiceProvider.GetRequiredService<ICatalogLock>();
+        var elapsed = Stopwatch.StartNew();
+
+        var result = await unitOfWork.ExecuteInTransactionAsync(
+            ct => catalogLock.AcquireLeaguesAsync([first, second], LockPurpose.AdminCommand, ct),
+            _ => false);
+
+        elapsed.Stop();
+        await releaseFirst;
+
+        result.Error.Should().Be(AppErrors.Locking.ResourceBusy);
+        // With a separate timeout per lock this would take ~1 600 ms.
+        elapsed.ElapsedMilliseconds.Should().BeGreaterThan(900);
+        elapsed.ElapsedMilliseconds.Should().BeLessThan(1_500);
+    }
+
+    [Fact]
+    public async Task AcquireLeagues_ShouldRestoreTheCommandTimeoutOfTheContext()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_LockTimeout");
+        var (leagueId, _) = await CreateTwoLeaguesAsync(provider);
+
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+        var catalogLock = scope.ServiceProvider.GetRequiredService<ICatalogLock>();
+        db.Database.SetCommandTimeout(17);
+
+        var result = await db.ExecuteInTransactionAsync(
+            ct => catalogLock.AcquireLeaguesAsync([leagueId], LockPurpose.AdminCommand, ct),
+            _ => false);
+
+        result.IsSuccess.Should().BeTrue();
+        db.Database.GetCommandTimeout().Should().Be(17);
+    }
+
+    [Fact]
     public async Task LockLookups_ShouldReturnActiveVenueIdsAndDeletedSportIds()
     {
         await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_LockLookups");
@@ -458,6 +515,23 @@ public sealed class SoftDeleteSqlServerTests
             (await seasonRepository.GetDeletedNamesByLeagueIdAsync(league.Id))
                 .Should().BeEquivalentTo(["2024/25"]);
         }
+    }
+
+    /// <summary>
+    /// Creates two leagues of one sport and returns their ids ordered the way the lock acquires them.
+    /// </summary>
+    private static async Task<(LeagueId First, LeagueId Second)> CreateTwoLeaguesAsync(ServiceProvider provider)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+        var sport = Sport.Create("Football").Value;
+        var leagueA = League.CreateManually(sport.Id, "Premier League", "England").Value;
+        var leagueB = League.CreateManually(sport.Id, "Championship", "England").Value;
+        db.AddRange(sport, leagueA, leagueB);
+        await db.SaveChangesAsync();
+
+        var ordered = new[] { leagueA.Id, leagueB.Id }.OrderBy(id => id.Value).ToArray();
+        return (ordered[0], ordered[1]);
     }
 
     private static Task<ServiceProvider> CreateProviderWithShortLockTimeoutAsync(string databaseName) =>
