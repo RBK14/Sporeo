@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NSubstitute;
+using Sporeo.BuildingBlocks.Application.Abstractions.Data;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Common.Locking;
 using Sporeo.Fixtures.Application.Leagues.Data;
@@ -20,6 +21,7 @@ public sealed class EnsureSeasonsForSyncCommandHandlerTests
     private readonly ISeasonRepository _seasonRepository = Substitute.For<ISeasonRepository>();
     private readonly ILeagueRepository _leagueRepository = Substitute.For<ILeagueRepository>();
     private readonly ICatalogLock _catalogLock = Substitute.For<ICatalogLock>();
+    private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
     public EnsureSeasonsForSyncCommandHandlerTests()
     {
@@ -83,6 +85,52 @@ public sealed class EnsureSeasonsForSyncCommandHandlerTests
         _seasonRepository.DidNotReceive().Add(Arg.Any<Season>());
     }
 
+    [Fact]
+    public async Task Handle_WhenSeasonChanges_ShouldPersistReleasedSeasonBeforeMarkingTheNextOne()
+    {
+        var previous = Season.Create(_leagueId, "2024-2025").Value;
+        previous.MarkAsCurrent();
+        var next = Season.Create(_leagueId, "2025-2026").Value;
+        _seasonRepository.GetByLeagueIdAsync(_leagueId, Arg.Any<CancellationToken>()).Returns([previous, next]);
+
+        // The intermediate save must see the previous season released and the next one not yet current.
+        bool? previousCurrentAtSave = null;
+        bool? nextCurrentAtSave = null;
+        _unitOfWork.When(unitOfWork => unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>()))
+            .Do(_ =>
+            {
+                previousCurrentAtSave = previous.IsCurrent;
+                nextCurrentAtSave = next.IsCurrent;
+            });
+
+        var result = await CreateHandler().Handle(
+            new EnsureSeasonsForSyncCommand(_leagueId, ["2024-2025", "2025-2026"], DateTimeOffset.UtcNow.AddDays(1), "2025-2026"),
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        previousCurrentAtSave.Should().BeFalse();
+        nextCurrentAtSave.Should().BeFalse();
+        previous.IsCurrent.Should().BeFalse();
+        next.IsCurrent.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_WhenCurrentSeasonDoesNotChange_ShouldNotSaveInBetween()
+    {
+        var current = Season.Create(_leagueId, "2025-2026").Value;
+        current.MarkAsCurrent();
+        _seasonRepository.GetByLeagueIdAsync(_leagueId, Arg.Any<CancellationToken>()).Returns([current]);
+
+        var result = await CreateHandler().Handle(
+            new EnsureSeasonsForSyncCommand(_leagueId, ["2025-2026"], DateTimeOffset.UtcNow.AddDays(1), "2025-2026"),
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        current.IsCurrent.Should().BeTrue();
+        await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
     private EnsureSeasonsForSyncCommandHandler CreateHandler() =>
-        new(_seasonRepository, _leagueRepository, _catalogLock);
+        new(_seasonRepository, _leagueRepository, _catalogLock, _unitOfWork);
 }
