@@ -91,11 +91,11 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
         services.AddScoped<IOutboxStore, EfOutboxStore<FixturesDbContext>>();
-        services.AddOptions<LeagueLockOptions>()
-            .Bind(configuration.GetSection(LeagueLockOptions.SectionName))
+        services.AddOptions<CatalogLockOptions>()
+            .Bind(configuration.GetSection(CatalogLockOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
-        services.AddScoped<ILeagueLock, SqlServerLeagueLock>();
+        services.AddScoped<ICatalogLock, SqlServerCatalogLock>();
         services.AddRepositories();
 
         return services;

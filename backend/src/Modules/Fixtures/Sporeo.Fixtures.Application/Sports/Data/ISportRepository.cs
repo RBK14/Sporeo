@@ -60,6 +60,16 @@ public interface ISportRepository
     Task<Sport?> GetByIdIncludingDeletedAsync(SportId id, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets which of the given sports are soft-deleted, reading the current database state without tracking.
+    /// </summary>
+    /// <param name="ids">The sport identifiers to check.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The identifiers of the deleted sports.</returns>
+    Task<IReadOnlyList<SportId>> GetDeletedIdsAsync(
+        IEnumerable<SportId> ids,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Registers a new sport for persistence.
     /// </summary>
     /// <param name="sport">The sport to add.</param>

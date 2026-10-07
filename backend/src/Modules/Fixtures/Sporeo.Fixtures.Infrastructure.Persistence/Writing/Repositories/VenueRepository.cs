@@ -81,5 +81,32 @@ internal sealed class VenueRepository(FixturesDbContext dbContext) : IVenueRepos
         return results;
     }
 
+    public async Task<IReadOnlyList<VenueId>> GetIdsByExternalProviderIdsAsync(
+        string providerName,
+        IEnumerable<string> providerIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = providerIds as IList<string> ?? providerIds.ToList();
+        if (ids.Count == 0)
+            return [];
+
+        var results = new List<VenueId>();
+        foreach (var chunk in ids.Chunk(ProviderIdChunkSize))
+        {
+            var chunkIds = chunk.ToArray();
+            var venueIds = await dbContext.Venues
+                .AsNoTracking()
+                .Where(venue => venue.ExternalProviderName == providerName
+                    && venue.ExternalProviderId != null
+                    && chunkIds.Contains(venue.ExternalProviderId))
+                .Select(venue => venue.Id)
+                .ToListAsync(cancellationToken);
+
+            results.AddRange(venueIds);
+        }
+
+        return results;
+    }
+
     public void Add(Venue venue) => dbContext.Venues.Add(venue);
 }

@@ -75,5 +75,30 @@ internal sealed class SportRepository(FixturesDbContext dbContext) : ISportRepos
             .IncludeSoftDeleted()
             .SingleOrDefaultAsync(sport => sport.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<SportId>> GetDeletedIdsAsync(
+        IEnumerable<SportId> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var idList = ids as IList<SportId> ?? ids.ToList();
+        if (idList.Count == 0)
+            return [];
+
+        var results = new List<SportId>();
+        foreach (var chunk in idList.Chunk(ProviderIdChunkSize))
+        {
+            var chunkIds = chunk.ToArray();
+            var deletedIds = await dbContext.Sports
+                .IncludeSoftDeleted()
+                .AsNoTracking()
+                .Where(sport => sport.IsDeleted && chunkIds.Contains(sport.Id))
+                .Select(sport => sport.Id)
+                .ToListAsync(cancellationToken);
+
+            results.AddRange(deletedIds);
+        }
+
+        return results;
+    }
+
     public void Add(Sport sport) => dbContext.Sports.Add(sport);
 }

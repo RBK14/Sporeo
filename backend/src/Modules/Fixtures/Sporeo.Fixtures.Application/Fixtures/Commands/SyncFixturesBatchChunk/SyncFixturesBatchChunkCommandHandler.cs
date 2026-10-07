@@ -22,7 +22,7 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
     IVenueRepository venueRepository,
     ILeagueRepository leagueRepository,
     ISeasonRepository seasonRepository,
-    ILeagueLock leagueLock,
+    ICatalogLock catalogLock,
     ILogger<SyncFixturesBatchChunkCommandHandler> logger)
     : ICommandHandler<SyncFixturesBatchChunkCommand, SyncBatchResultDto>
 {
@@ -31,7 +31,7 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
         SyncFixturesBatchChunkCommand request,
         CancellationToken cancellationToken)
     {
-        var lockResult = await leagueLock.AcquireAsync([request.LeagueId], cancellationToken);
+        var lockResult = await catalogLock.AcquireLeaguesAsync([request.LeagueId], LockPurpose.Synchronization, cancellationToken);
         if (lockResult.IsFailure)
             return Result.Failure<SyncBatchResultDto>(lockResult.Error);
 
@@ -55,6 +55,16 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
             .Select(fixture => fixture.Venue!)
             .DistinctBy(venue => venue.ExternalId, StringComparer.Ordinal)
             .ToList();
+
+        // Lock the venues before loading them for modification, so a venue deleted meanwhile is seen as deleted
+        // (a tracked entity loaded earlier would keep its stale state). League before venues: the documented lock order.
+        var venueIdsToLock = await venueRepository.GetIdsByExternalProviderIdsAsync(
+            request.ProviderName,
+            venues.Select(venue => venue.ExternalId),
+            cancellationToken);
+        var venueLockResult = await catalogLock.AcquireVenuesAsync(venueIdsToLock, LockPurpose.Synchronization, cancellationToken);
+        if (venueLockResult.IsFailure)
+            return Result.Failure<SyncBatchResultDto>(venueLockResult.Error);
 
         var existingVenues = (await venueRepository.GetByExternalProviderIdsAsync(
                 request.ProviderName,

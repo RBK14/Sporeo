@@ -63,6 +63,19 @@ public interface IVenueRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets the identifiers of non-deleted venues matching the given provider identifiers, without tracking them.
+    /// Used to lock venues before they are loaded for modification.
+    /// </summary>
+    /// <param name="providerName">The external provider name.</param>
+    /// <param name="providerIds">The identifiers assigned by the external provider.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The identifiers of the matching venues.</returns>
+    Task<IReadOnlyList<VenueId>> GetIdsByExternalProviderIdsAsync(
+        string providerName,
+        IEnumerable<string> providerIds,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Registers a new venue for persistence.
     /// </summary>
     /// <param name="venue">The venue to add.</param>

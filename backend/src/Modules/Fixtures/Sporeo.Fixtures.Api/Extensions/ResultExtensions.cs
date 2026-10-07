@@ -54,7 +54,6 @@ internal static class ResultExtensions
                 => StatusCodes.Status400BadRequest,
 
             var code when code == AppErrors.Catalog.CacheExpired.Code
-                || code == AppErrors.Locking.LeagueBusy.Code
                 || code == DomainErrors.Fixture.Deleted.Code
                 || code == DomainErrors.Venue.Deleted.Code
                 || code == DomainErrors.Sport.Deleted.Code

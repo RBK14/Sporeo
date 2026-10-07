@@ -102,16 +102,16 @@ public static class Errors
     }
 
     /// <summary>
-    /// Errors related to locks that serialize league deletion and synchronization.
+    /// Errors related to locks that serialize catalog deletion and synchronization.
     /// </summary>
     public static class Locking
     {
         /// <summary>
-        /// Returned when a league lock cannot be acquired in time because the league is being synchronized or modified.
+        /// Returned when a catalog lock cannot be acquired in time because the entry is being synchronized or modified.
         /// </summary>
-        public static readonly Error LeagueBusy = new(
-            "Locking.LeagueBusy",
-            "The league is being synchronized or modified. Try again shortly.");
+        public static readonly Error ResourceBusy = new(
+            "Locking.ResourceBusy",
+            "The resource is being synchronized or modified. Try again shortly.");
     }
 
     /// <summary>
