@@ -22,6 +22,12 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 var app = builder.Build();
 
 app.UseExceptionHandler();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseAllowAllCors();
+}
+
 app.MapDefaultEndpoints();
 app.MapOpenApiDocumentation();
 app.MapEndpoints();
