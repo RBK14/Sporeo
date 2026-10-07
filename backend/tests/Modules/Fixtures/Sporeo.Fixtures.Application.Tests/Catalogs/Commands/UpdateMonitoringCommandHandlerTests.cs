@@ -36,21 +36,31 @@ public sealed class UpdateMonitoringCommandHandlerTests
         _leagueRepository.GetByIdsAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<CancellationToken>()).Returns([]);
         _leagueRepository.GetByExternalProviderIdsAsync(Provider, Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
             .Returns([_league]);
+        _leagueRepository.GetDeletedIdsAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<CancellationToken>()).Returns([]);
         _catalogLock.AcquireSportsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+        _catalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
     }
 
     [Fact]
-    public async Task Handle_ShouldLockExistingSportsAndApplyMonitoring()
+    public async Task Handle_ShouldLockExistingSportsThenLeaguesAndApplyMonitoring()
     {
         var result = await CreateHandler().Handle(CreateCommand(), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         _league.IsMonitored.Should().BeTrue();
-        await _catalogLock.Received(1).AcquireSportsAsync(
-            Arg.Is<IEnumerable<SportId>>(ids => ids.Single() == _sport.Id),
-            LockPurpose.AdminCommand,
-            Arg.Any<CancellationToken>());
+        Received.InOrder(() =>
+        {
+            _catalogLock.AcquireSportsAsync(
+                Arg.Is<IEnumerable<SportId>>(ids => ids.Single() == _sport.Id),
+                LockPurpose.AdminCommand,
+                Arg.Any<CancellationToken>());
+            _catalogLock.AcquireLeaguesAsync(
+                Arg.Is<IEnumerable<LeagueId>>(ids => ids.Single() == _league.Id),
+                LockPurpose.AdminCommand,
+                Arg.Any<CancellationToken>());
+        });
     }
 
     [Fact]
@@ -76,6 +86,31 @@ public sealed class UpdateMonitoringCommandHandlerTests
         result.Error.Should().Be(Errors.Sport.Deleted);
         _league.IsMonitored.Should().BeFalse();
         _leagueRepository.DidNotReceive().Add(Arg.Any<League>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenLeagueIsBusy_ShouldFailWithoutChangingIt()
+    {
+        _catalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure(AppErrors.Locking.ResourceBusy));
+
+        var result = await CreateHandler().Handle(CreateCommand(), CancellationToken.None);
+
+        result.Error.Should().Be(AppErrors.Locking.ResourceBusy);
+        _league.IsMonitored.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Handle_WhenLeagueWasDeletedAfterItWasResolved_ShouldFailWithoutChangingIt()
+    {
+        _leagueRepository.GetDeletedIdsAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<CancellationToken>())
+            .Returns([_league.Id]);
+
+        var result = await CreateHandler().Handle(CreateCommand(), CancellationToken.None);
+
+        result.Error.Should().Be(Errors.League.Deleted);
+        _league.IsMonitored.Should().BeFalse();
+        _league.DomainEvents.Should().BeEmpty();
     }
 
     private static UpdateMonitoringCommand CreateCommand() =>

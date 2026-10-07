@@ -12,6 +12,7 @@ using Sporeo.Fixtures.Application.Fixtures.Commands.DeleteFixture;
 using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 using Sporeo.Fixtures.Application.Fixtures.Data;
 using Sporeo.Fixtures.Application.Leagues.Commands.DeleteLeague;
+using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Application.Seasons.Data;
 using Sporeo.Fixtures.Application.Sports.Commands.DeleteSport;
 using Sporeo.Fixtures.Application.Sports.Data;
@@ -250,12 +251,55 @@ public sealed class SoftDeleteSqlServerTests
     }
 
     [Fact]
+    public async Task DeleteSportCommand_WhenOneOfItsLeaguesIsLocked_ShouldReturnBusyAndPersistNothing()
+    {
+        await using var provider = await CreateProviderWithShortLockTimeoutAsync($"{DatabaseName}_MultiLock");
+
+        SportId sportId;
+        LeagueId firstLeagueId, secondLeagueId;
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            var sport = Sport.Create("Football").Value;
+            var first = League.CreateManually(sport.Id, "Premier League", "England").Value;
+            var second = League.CreateManually(sport.Id, "Championship", "England").Value;
+            db.AddRange(sport, first, second);
+            await db.SaveChangesAsync();
+            (sportId, firstLeagueId, secondLeagueId) = (sport.Id, first.Id, second.Id);
+        }
+
+        // Whichever league sorts last is held, so the batched acquisition must stop part-way and report busy.
+        var heldLeagueId = new[] { firstLeagueId, secondLeagueId }.MaxBy(id => id.Value)!;
+        await using (var holder = await LockHolder.StartAsync(
+            provider,
+            (catalogLock, ct) => catalogLock.AcquireLeaguesAsync([heldLeagueId], LockPurpose.Synchronization, ct)))
+        {
+            await using var scope = provider.CreateAsyncScope();
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+
+            (await sender.Send(new DeleteSportCommand(sportId))).Error.Should().Be(AppErrors.Locking.ResourceBusy);
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            (await db.Sports.SingleAsync(s => s.Id == sportId)).IsDeleted.Should().BeFalse();
+            (await db.Leagues.CountAsync(l => l.SportId == sportId)).Should().Be(2);
+
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+            (await sender.Send(new DeleteSportCommand(sportId))).IsSuccess.Should().BeTrue();
+            (await db.Leagues.CountAsync(l => l.SportId == sportId)).Should().Be(0);
+        }
+    }
+
+    [Fact]
     public async Task LockLookups_ShouldReturnActiveVenueIdsAndDeletedSportIds()
     {
         await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_LockLookups");
 
         Venue activeVenue;
         Sport activeSport, deletedSport;
+        League activeLeague, deletedLeague;
         await using (var scope = provider.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
@@ -263,10 +307,13 @@ public sealed class SoftDeleteSqlServerTests
             var deletedVenue = Venue.CreateFromProvider("Old", "provider", "venue-2").Value;
             activeSport = Sport.Create("Football").Value;
             deletedSport = Sport.Create("Rugby").Value;
+            activeLeague = League.CreateManually(activeSport.Id, "Premier League", "England").Value;
+            deletedLeague = League.CreateManually(activeSport.Id, "Championship", "England").Value;
             deletedVenue.Delete();
             deletedSport.Delete();
+            deletedLeague.Delete();
 
-            db.AddRange(activeVenue, deletedVenue, activeSport, deletedSport);
+            db.AddRange(activeVenue, deletedVenue, activeSport, deletedSport, activeLeague, deletedLeague);
             await db.SaveChangesAsync();
         }
 
@@ -279,6 +326,9 @@ public sealed class SoftDeleteSqlServerTests
                 .Should().Equal(activeVenue.Id);
             (await sportRepository.GetDeletedIdsAsync([activeSport.Id, deletedSport.Id]))
                 .Should().Equal(deletedSport.Id);
+            (await scope.ServiceProvider.GetRequiredService<ILeagueRepository>()
+                    .GetDeletedIdsAsync([activeLeague.Id, deletedLeague.Id]))
+                .Should().Equal(deletedLeague.Id);
         }
     }
 
