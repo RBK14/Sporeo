@@ -11,6 +11,7 @@ using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Serialization;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.Dapper;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.Interceptors;
 using Sporeo.Fixtures.Application.Common.Locking;
+using Sporeo.Fixtures.Application.Dashboard.Data;
 using Sporeo.Fixtures.Application.Fixtures.Data;
 using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Application.Seasons.Data;
@@ -170,6 +171,7 @@ public static class DependencyInjection
         services.AddScoped<ILeagueAdminReadStore, LeagueAdminReadStore>();
         services.AddScoped<IVenueAdminReadStore, VenueAdminReadStore>();
         services.AddScoped<ISportAdminReadStore, SportAdminReadStore>();
+        services.AddScoped<IDashboardAdminReadStore, DashboardAdminReadStore>();
 
         return services;
     }
