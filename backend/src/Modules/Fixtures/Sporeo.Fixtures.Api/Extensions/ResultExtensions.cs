@@ -64,6 +64,7 @@ internal static class ResultExtensions
                 || code == AppErrors.AdminCommands.ValueTooLongCode
                 || code == AppErrors.Venue.GeocodingRetryEmpty.Code
                 || code == AppErrors.Venue.GeocodingRetryTooMany.Code
+                || code == AppErrors.AdminDashboard.RecentFixturesLimitOutOfRange.Code
                 => StatusCodes.Status400BadRequest,
 
             var code when code == AppErrors.Catalog.CacheExpired.Code
