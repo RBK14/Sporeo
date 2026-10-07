@@ -102,6 +102,57 @@ public static class Errors
     }
 
     /// <summary>
+    /// Errors related to admin command payloads.
+    /// </summary>
+    public static class AdminCommands
+    {
+        /// <summary>
+        /// Returned when an admin command is sent without its required payload.
+        /// </summary>
+        public static readonly Error PayloadRequired = new(
+            "AdminCommands.PayloadRequired",
+            "The request payload is required.");
+    }
+
+    /// <summary>
+    /// Errors related to handing catalog entries back to, or out of, external synchronization.
+    /// </summary>
+    public static class Sync
+    {
+        /// <summary>
+        /// Returned when a synchronization operation targets an entry that was created manually and has no external provider.
+        /// </summary>
+        public static readonly Error NotLinkedToProvider = new(
+            "Sync.NotLinkedToProvider",
+            "The entry is not linked to an external provider, so it cannot be synchronized.");
+    }
+
+    /// <summary>
+    /// Errors related to venue administration commands.
+    /// </summary>
+    public static class Venue
+    {
+        /// <summary>
+        /// Returned when a geocoding retry request contains no venue identifiers.
+        /// </summary>
+        public static readonly Error GeocodingRetryEmpty = new(
+            "Venue.GeocodingRetryEmpty",
+            "At least one venue identifier must be provided.");
+
+        /// <summary>
+        /// Returned when a geocoding retry request contains more venue identifiers than allowed in one call.
+        /// </summary>
+        public static readonly Error GeocodingRetryTooMany = new(
+            "Venue.GeocodingRetryTooMany",
+            $"At most {MaxGeocodingRetryVenues} venues can be retried in one request.");
+
+        /// <summary>
+        /// The maximum number of venues whose geocoding can be retried in one request.
+        /// </summary>
+        public const int MaxGeocodingRetryVenues = 100;
+    }
+
+    /// <summary>
     /// Errors related to locks that serialize catalog deletion and synchronization.
     /// </summary>
     public static class Locking
