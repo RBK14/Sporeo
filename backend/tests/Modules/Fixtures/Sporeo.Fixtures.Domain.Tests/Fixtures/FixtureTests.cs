@@ -309,6 +309,84 @@ public class FixtureTests
         fixture.SyncExternalData(SportId, LeagueId, SeasonId, "Provider Update", StartDate).IsSuccess.Should().BeTrue();
     }
 
+    [Fact]
+    public void UnlockForSync_OnCancelledFixture_ShouldFail()
+    {
+        var fixture = CreateProviderFixture();
+        fixture.CancelManually().IsSuccess.Should().BeTrue();
+
+        var result = fixture.UnlockForSync();
+
+        result.Error.Should().Be(Errors.Fixture.CancelledCannotBeUnlocked);
+        fixture.IsManuallyEdited.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(FixtureStatus.Scheduled)]
+    [InlineData(FixtureStatus.Postponed)]
+    public void CancelManually_ShouldCancelAndLockFromSync(FixtureStatus initialStatus)
+    {
+        var fixture = CreateProviderFixture();
+        fixture.ChangeStatus(initialStatus).IsSuccess.Should().BeTrue();
+
+        var result = fixture.CancelManually();
+
+        result.IsSuccess.Should().BeTrue();
+        fixture.Status.Should().Be(FixtureStatus.Cancelled);
+        fixture.IsManuallyEdited.Should().BeTrue();
+        fixture.SyncFromProvider(SportId, LeagueId, SeasonId, "Home vs Away", StartDate, FixtureStatus.Scheduled, null)
+            .Error.Should().Be(Errors.Fixture.LockedForSync);
+    }
+
+    [Fact]
+    public void CancelManually_ShouldBeIdempotent()
+    {
+        var fixture = CreateProviderFixture();
+
+        var first = fixture.CancelManually();
+        var second = fixture.CancelManually();
+
+        first.IsSuccess.Should().BeTrue();
+        second.IsSuccess.Should().BeTrue();
+        fixture.Status.Should().Be(FixtureStatus.Cancelled);
+    }
+
+    [Fact]
+    public void CancelManually_OnFixtureCancelledByProvider_ShouldLockFromSync()
+    {
+        var fixture = CreateProviderFixture();
+        fixture.ChangeStatus(FixtureStatus.Cancelled).IsSuccess.Should().BeTrue();
+
+        var result = fixture.CancelManually();
+
+        result.IsSuccess.Should().BeTrue();
+        fixture.IsManuallyEdited.Should().BeTrue();
+    }
+
+    [Fact]
+    public void CancelManually_OnFinishedFixture_ShouldFail()
+    {
+        var fixture = CreateFinishedFixture();
+
+        var result = fixture.CancelManually();
+
+        result.Error.Should().Be(Errors.Fixture.Finished);
+        fixture.Status.Should().Be(FixtureStatus.Finished);
+    }
+
+    [Fact]
+    public void CancelManually_OnDeletedFixture_ShouldFail()
+    {
+        var fixture = CreateProviderFixture();
+        fixture.ChangeStatus(FixtureStatus.Cancelled).IsSuccess.Should().BeTrue();
+        fixture.Delete();
+
+        var result = fixture.CancelManually();
+
+        result.Error.Should().Be(Errors.Fixture.Deleted);
+        fixture.IsManuallyEdited.Should().BeFalse();
+    }
+
     private static Fixture CreateManualFixture()
     {
         return Fixture.CreateManually(SportId, LeagueId, SeasonId, "Home vs Away", StartDate).Value;

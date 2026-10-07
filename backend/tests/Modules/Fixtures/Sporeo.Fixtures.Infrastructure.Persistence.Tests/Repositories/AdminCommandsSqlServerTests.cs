@@ -1,0 +1,247 @@
+using FluentAssertions;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Abstractions;
+using Sporeo.Fixtures.Application.Fixtures.Commands.CancelFixture;
+using Sporeo.Fixtures.Application.Fixtures.Commands.UpdateFixtureMetadata;
+using Sporeo.Fixtures.Application.Fixtures.Data;
+using Sporeo.Fixtures.Application.Venues.Commands.RetryVenueGeocoding;
+using Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueCoordinates;
+using Sporeo.Fixtures.Application.Venues.Data;
+using Sporeo.Fixtures.Domain.Fixtures;
+using Sporeo.Fixtures.Domain.Fixtures.Enums;
+using Sporeo.Fixtures.Domain.Leagues;
+using Sporeo.Fixtures.Domain.Sports;
+using Sporeo.Fixtures.Domain.Venues;
+using Sporeo.Fixtures.Domain.Venues.Enums;
+using Sporeo.Fixtures.Domain.Venues.Events;
+using Sporeo.Fixtures.Domain.Venues.ValueObjects;
+using Sporeo.Fixtures.Infrastructure.Persistence.Outbox;
+using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
+
+namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
+
+[Collection(SqlServerCollection.Name)]
+public sealed class AdminCommandsSqlServerTests
+{
+    private const string DatabaseName = "SporeoFixturesAdminCommandsTests";
+    private static readonly DateTimeOffset StartDate = new(2026, 11, 1, 18, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task FixtureRepository_GetLockTargets_ShouldReturnLeagueAndVenueIncludingDeletedFixtures()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_LockTargets");
+        var seeded = await SeedAsync(provider);
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            var fixture = await db.Fixtures.SingleAsync(f => f.Id == seeded.Fixture.Id);
+            fixture.Delete();
+            await db.SaveChangesAsync();
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<IFixtureRepository>();
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+
+            var targets = await repository.GetLockTargetsAsync(seeded.Fixture.Id);
+
+            targets.Should().Be(new FixtureLockTargets(seeded.League.Id, seeded.Venue.Id));
+            db.ChangeTracker.Entries().Should().BeEmpty();
+            (await repository.GetLockTargetsAsync(Domain.Fixtures.ValueObjects.FixtureId.New())).Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public async Task VenueRepository_GetByIdsAndGeocodingInput_ShouldSkipDeletedVenues()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_VenueReads");
+
+        var address = Address.Create("Main St 1", "Warsaw", "Poland").Value;
+        var active = Venue.CreateFromProvider("Active", "provider", "venue-active", address).Value;
+        var geocoded = Venue.CreateFromProvider("Geocoded", "provider", "venue-geocoded", coordinates: Coordinates.Create(52.2, 21.0).Value).Value;
+        var deleted = Venue.CreateFromProvider("Deleted", "provider", "venue-deleted").Value;
+        deleted.Delete();
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            db.Venues.AddRange(active, geocoded, deleted);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<IVenueRepository>();
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+
+            var venues = await repository.GetByIdsAsync([active.Id, geocoded.Id, deleted.Id, VenueId.New(), active.Id]);
+            venues.Select(venue => venue.Id).Should().BeEquivalentTo([active.Id, geocoded.Id]);
+
+            db.ChangeTracker.Clear();
+            (await repository.GetGeocodingInputAsync(active.Id))
+                .Should().Be(new VenueGeocodingInput("Active", "Main St 1", "Warsaw", "Poland", HasCoordinates: false));
+            (await repository.GetGeocodingInputAsync(geocoded.Id))
+                .Should().Be(new VenueGeocodingInput("Geocoded", null, null, null, HasCoordinates: true));
+            (await repository.GetGeocodingInputAsync(deleted.Id)).Should().BeNull();
+            db.ChangeTracker.Entries().Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public async Task DomainEventTypeRegistry_ShouldResolveVenueGeocodingRequestedEvent()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Registry");
+        var registry = provider.GetRequiredService<IDomainEventTypeRegistry>();
+
+        registry.GetTypeKey(new VenueGeocodingRequestedDomainEvent(VenueId.New()))
+            .Should().Be(FixturesOutboxTypeKeys.VenueGeocodingRequestedDomainEvent);
+        registry.TryResolve(FixturesOutboxTypeKeys.VenueGeocodingRequestedDomainEvent, out var type).Should().BeTrue();
+        type.Should().Be(typeof(VenueGeocodingRequestedDomainEvent));
+    }
+
+    [Fact]
+    public async Task UpdateFixtureMetadataAndCancel_ShouldPersistThroughTransactionalPipeline()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Fixture");
+        var seeded = await SeedAsync(provider);
+        var newVenue = Venue.CreateManually("New Stadium").Value;
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            db.Venues.Add(newVenue);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+            var result = await sender.Send(new UpdateFixtureMetadataCommand(
+                seeded.Fixture.Id,
+                new UpdateFixtureMetadataDto("Renamed", StartDate.AddDays(1), newVenue.Id)));
+            result.IsSuccess.Should().BeTrue();
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+            (await sender.Send(new CancelFixtureCommand(seeded.Fixture.Id))).IsSuccess.Should().BeTrue();
+            (await sender.Send(new CancelFixtureCommand(seeded.Fixture.Id))).IsSuccess.Should().BeTrue();
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            var fixture = await db.Fixtures.AsNoTracking().SingleAsync(f => f.Id == seeded.Fixture.Id);
+
+            fixture.Name.Should().Be("Renamed");
+            fixture.StartDate.Should().Be(StartDate.AddDays(1));
+            fixture.VenueId.Should().Be(newVenue.Id);
+            fixture.Status.Should().Be(FixtureStatus.Cancelled);
+            fixture.IsManuallyEdited.Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public async Task UpdateVenueCoordinates_ShouldPersistLocationAndSpatialColumn()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_VenueLocation");
+        var venue = Venue.CreateFromProvider("Stadium", "provider", "venue-location").Value;
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            db.Venues.Add(venue);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+            var result = await sender.Send(new UpdateVenueCoordinatesCommand(
+                venue.Id,
+                new UpdateVenueCoordinatesDto(52.2, 21.0, null, "Warsaw", "Poland")));
+            result.IsSuccess.Should().BeTrue();
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            var stored = await db.Venues.AsNoTracking().SingleAsync(v => v.Id == venue.Id);
+            var location = await db.Venues
+                .Where(v => v.Id == venue.Id)
+                .Select(v => EF.Property<NetTopologySuite.Geometries.Point?>(v, "Location"))
+                .SingleAsync();
+
+            stored.Coordinates.Should().Be(Coordinates.Create(52.2, 21.0).Value);
+            stored.Address!.City.Should().Be("Warsaw");
+            stored.GeocodingStatus.Should().Be(GeocodingStatus.Resolved);
+            stored.IsManuallyEdited.Should().BeTrue();
+            location.Should().NotBeNull();
+        }
+    }
+
+    [Fact]
+    public async Task RetryVenueGeocoding_ShouldResetStatusAndWriteOutboxMessage()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Retry");
+        var failed = Venue.CreateFromProvider("Unknown Stadium", "provider", "venue-failed").Value;
+        failed.MarkGeocodingFailed(GeocodingStatus.NotFound, "Geocoding.NotFound");
+        var geocoded = Venue.CreateFromProvider("Known Stadium", "provider", "venue-known", coordinates: Coordinates.Create(52.2, 21.0).Value).Value;
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            db.Venues.AddRange(failed, geocoded);
+            await db.SaveChangesAsync();
+            db.OutboxMessages.RemoveRange(db.OutboxMessages);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+            var result = await sender.Send(new RetryVenueGeocodingCommand([failed.Id, geocoded.Id]));
+
+            result.IsSuccess.Should().BeTrue();
+            result.Value.Should().Be(new RetryVenueGeocodingResultDto(Queued: 1, Skipped: 1));
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            var stored = await db.Venues.AsNoTracking().SingleAsync(v => v.Id == failed.Id);
+            var messages = await db.OutboxMessages.AsNoTracking().ToListAsync();
+
+            stored.GeocodingStatus.Should().Be(GeocodingStatus.Pending);
+            stored.GeocodingErrorCode.Should().BeNull();
+            messages.Should().ContainSingle()
+                .Which.Type.Should().Be(FixturesOutboxTypeKeys.VenueGeocodingRequestedDomainEvent);
+        }
+    }
+
+    private static async Task<SeededCatalog> SeedAsync(ServiceProvider provider)
+    {
+        var sport = Sport.Create("Football", "provider", "sport-1").Value;
+        var league = League.CreateFromProvider(sport.Id, "Premier League", "England", "provider", "league-1", isMonitored: false).Value;
+        var venue = Venue.CreateFromProvider("Old Stadium", "provider", "venue-1", coordinates: Coordinates.Create(51.5, -0.1).Value).Value;
+        var fixture = Fixture.CreateFromProvider(sport.Id, league.Id, null, "Team A vs Team B", StartDate, "provider", "fixture-1").Value;
+        fixture.AssignVenue(venue.Id);
+
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+        db.Sports.Add(sport);
+        db.Leagues.Add(league);
+        db.Venues.Add(venue);
+        db.Fixtures.Add(fixture);
+        await db.SaveChangesAsync();
+
+        return new SeededCatalog(league, venue, fixture);
+    }
+
+    private sealed record SeededCatalog(League League, Venue Venue, Fixture Fixture);
+}

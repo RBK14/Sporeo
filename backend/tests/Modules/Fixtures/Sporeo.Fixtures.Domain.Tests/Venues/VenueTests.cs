@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Sporeo.Fixtures.Domain.Common;
 using Sporeo.Fixtures.Domain.Venues.Enums;
+using Sporeo.Fixtures.Domain.Venues.Events;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 using VenueAggregate = Sporeo.Fixtures.Domain.Venues.Venue;
 
@@ -279,6 +280,49 @@ public class VenueTests
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(Errors.Venue.Deleted);
         venue.Coordinates.Should().BeNull();
+    }
+
+    [Fact]
+    public void RequestGeocodingRetry_WithoutCoordinates_ShouldResetStatusAndRaiseEvent()
+    {
+        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123", ValidAddress).Value;
+        venue.MarkGeocodingFailed(GeocodingStatus.NotFound, "Geocoding.NotFound").IsSuccess.Should().BeTrue();
+        venue.ClearDomainEvents();
+
+        var result = venue.RequestGeocodingRetry();
+
+        result.IsSuccess.Should().BeTrue();
+        venue.GeocodingStatus.Should().Be(GeocodingStatus.Pending);
+        venue.GeocodingErrorCode.Should().BeNull();
+        venue.DomainEvents.Should().ContainSingle()
+            .Which.Should().BeOfType<VenueGeocodingRequestedDomainEvent>()
+            .Which.VenueId.Should().Be(venue.Id);
+    }
+
+    [Fact]
+    public void RequestGeocodingRetry_WithCoordinates_ShouldSucceedWithoutEvent()
+    {
+        var venue = CreateProviderVenue();
+        venue.ClearDomainEvents();
+
+        var result = venue.RequestGeocodingRetry();
+
+        result.IsSuccess.Should().BeTrue();
+        venue.GeocodingStatus.Should().Be(GeocodingStatus.Resolved);
+        venue.DomainEvents.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void RequestGeocodingRetry_OnDeletedVenue_ShouldFail()
+    {
+        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123").Value;
+        venue.Delete();
+        venue.ClearDomainEvents();
+
+        var result = venue.RequestGeocodingRetry();
+
+        result.Error.Should().Be(Errors.Venue.Deleted);
+        venue.DomainEvents.Should().BeEmpty();
     }
 
     private static VenueAggregate CreateManualVenue()
