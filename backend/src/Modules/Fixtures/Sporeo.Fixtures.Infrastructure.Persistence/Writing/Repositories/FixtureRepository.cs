@@ -151,6 +151,14 @@ internal sealed class FixtureRepository(FixturesDbContext dbContext) : IFixtureR
                     || fixture.Status == FixtureStatus.Postponed))
             .ToListAsync(cancellationToken);
 
+    public Task<FixtureLockTargets?> GetLockTargetsAsync(FixtureId id, CancellationToken cancellationToken = default) =>
+        dbContext.Fixtures
+            .AsNoTracking()
+            .IncludeSoftDeleted()
+            .Where(fixture => fixture.Id == id)
+            .Select(fixture => new FixtureLockTargets(fixture.LeagueId, fixture.VenueId))
+            .SingleOrDefaultAsync(cancellationToken);
+
     public void Add(Fixture fixture) => dbContext.Fixtures.Add(fixture);
 
     private static IQueryable<Fixture> ExcludingSport(IQueryable<Fixture> query, SportId? excludingSportId) =>
