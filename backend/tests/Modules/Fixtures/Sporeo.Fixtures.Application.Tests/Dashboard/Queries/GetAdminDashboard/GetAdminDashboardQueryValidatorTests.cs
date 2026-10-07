@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Sporeo.Fixtures.Application.Common;
 using Sporeo.Fixtures.Application.Dashboard.Queries.GetAdminDashboard;
 
 namespace Sporeo.Fixtures.Application.Tests.Dashboard.Queries.GetAdminDashboard;
@@ -10,7 +11,7 @@ public class GetAdminDashboardQueryValidatorTests
     [Theory]
     [InlineData(1)]
     [InlineData(GetAdminDashboardQuery.DefaultRecentFixturesLimit)]
-    [InlineData(GetAdminDashboardQuery.MaxRecentFixturesLimit)]
+    [InlineData(Errors.AdminDashboard.MaxRecentFixturesLimit)]
     public void Validate_WithLimitInRange_ShouldSucceed(int recentFixturesLimit)
     {
         var result = _validator.Validate(new GetAdminDashboardQuery(recentFixturesLimit));
@@ -21,7 +22,7 @@ public class GetAdminDashboardQueryValidatorTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    [InlineData(GetAdminDashboardQuery.MaxRecentFixturesLimit + 1)]
+    [InlineData(Errors.AdminDashboard.MaxRecentFixturesLimit + 1)]
     public void Validate_WithLimitOutOfRange_ShouldFail(int recentFixturesLimit)
     {
         var result = _validator.Validate(new GetAdminDashboardQuery(recentFixturesLimit));

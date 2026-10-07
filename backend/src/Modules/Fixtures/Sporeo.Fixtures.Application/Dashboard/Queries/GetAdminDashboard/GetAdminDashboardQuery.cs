@@ -13,9 +13,4 @@ public sealed record GetAdminDashboardQuery(
     /// The number of recently changed fixtures returned when the caller does not specify one.
     /// </summary>
     public const int DefaultRecentFixturesLimit = 6;
-
-    /// <summary>
-    /// The maximum number of recently changed fixtures that can be requested.
-    /// </summary>
-    public const int MaxRecentFixturesLimit = 20;
 }

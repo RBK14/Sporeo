@@ -1,5 +1,4 @@
 using Sporeo.BuildingBlocks.Domain.Results;
-using Sporeo.Fixtures.Application.Dashboard.Queries.GetAdminDashboard;
 
 namespace Sporeo.Fixtures.Application.Common;
 
@@ -78,7 +77,12 @@ public static class Errors
         /// </summary>
         public static readonly Error RecentFixturesLimitOutOfRange = new(
             "AdminDashboard.RecentFixturesLimitOutOfRange",
-            $"Recent fixtures limit must be between 1 and {GetAdminDashboardQuery.MaxRecentFixturesLimit}.");
+            $"Recent fixtures limit must be between 1 and {MaxRecentFixturesLimit}.");
+
+        /// <summary>
+        /// The maximum number of recently changed fixtures that can be requested.
+        /// </summary>
+        public const int MaxRecentFixturesLimit = 20;
     }
 
     /// <summary>

@@ -11,7 +11,7 @@ internal sealed class GetAdminDashboardQueryValidator : AbstractValidator<GetAdm
     public GetAdminDashboardQueryValidator()
     {
         RuleFor(query => query.RecentFixturesLimit)
-            .InclusiveBetween(1, GetAdminDashboardQuery.MaxRecentFixturesLimit)
+            .InclusiveBetween(1, Errors.AdminDashboard.MaxRecentFixturesLimit)
             .WithErrorCode(Errors.AdminDashboard.RecentFixturesLimitOutOfRange.Code)
             .WithMessage(Errors.AdminDashboard.RecentFixturesLimitOutOfRange.Message);
     }
