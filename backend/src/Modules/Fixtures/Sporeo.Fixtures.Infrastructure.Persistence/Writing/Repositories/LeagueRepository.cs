@@ -83,5 +83,30 @@ internal sealed class LeagueRepository(FixturesDbContext dbContext) : ILeagueRep
             .Where(league => league.SportId == sportId)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<LeagueId>> GetDeletedIdsAsync(
+        IEnumerable<LeagueId> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var idList = ids as IList<LeagueId> ?? ids.ToList();
+        if (idList.Count == 0)
+            return [];
+
+        var results = new List<LeagueId>();
+        foreach (var chunk in idList.Chunk(ProviderIdChunkSize))
+        {
+            var chunkIds = chunk.ToArray();
+            var deletedIds = await dbContext.Leagues
+                .IncludeSoftDeleted()
+                .AsNoTracking()
+                .Where(league => league.IsDeleted && chunkIds.Contains(league.Id))
+                .Select(league => league.Id)
+                .ToListAsync(cancellationToken);
+
+            results.AddRange(deletedIds);
+        }
+
+        return results;
+    }
+
     public void Add(League league) => dbContext.Leagues.Add(league);
 }

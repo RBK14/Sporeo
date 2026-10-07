@@ -107,6 +107,20 @@ internal sealed class UpdateMonitoringCommandHandler(
         if ((await sportRepository.GetDeletedIdsAsync(existingSportIds, cancellationToken)).Count > 0)
             return Result.Failure(DomainErrors.Sport.Deleted);
 
+        // Same for existing leagues: a league deleted meanwhile must not be re-monitored. Sports before leagues
+        // is the documented lock order.
+        var existingLeagueIds = leaguesById.Values
+            .Concat(leaguesByProvider.Values)
+            .Select(league => league.Id)
+            .Distinct()
+            .ToList();
+        var leagueLockResult = await catalogLock.AcquireLeaguesAsync(existingLeagueIds, LockPurpose.AdminCommand, cancellationToken);
+        if (leagueLockResult.IsFailure)
+            return leagueLockResult;
+
+        if ((await leagueRepository.GetDeletedIdsAsync(existingLeagueIds, cancellationToken)).Count > 0)
+            return Result.Failure(DomainErrors.League.Deleted);
+
         var needsCache = request.Sports.Any(sportDto =>
             ResolveExistingSport(sportDto, sportsById, sportsByProvider) is null
             || sportDto.Leagues.Any(leagueDto =>

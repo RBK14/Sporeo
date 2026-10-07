@@ -71,6 +71,16 @@ public interface ILeagueRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets which of the given leagues are soft-deleted, reading the current database state without tracking.
+    /// </summary>
+    /// <param name="ids">The league identifiers to check.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The identifiers of the deleted leagues.</returns>
+    Task<IReadOnlyList<LeagueId>> GetDeletedIdsAsync(
+        IEnumerable<LeagueId> ids,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Registers a new league for persistence.
     /// </summary>
     /// <param name="league">The league to add.</param>
