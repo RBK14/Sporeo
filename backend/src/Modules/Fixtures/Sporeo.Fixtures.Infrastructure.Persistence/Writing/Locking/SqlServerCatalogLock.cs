@@ -1,4 +1,6 @@
 using System.Data;
+using System.Globalization;
+using System.Text;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -19,9 +21,13 @@ internal sealed class SqlServerCatalogLock(
     IOptions<CatalogLockOptions> options)
     : ICatalogLock
 {
-    private const string AcquireSql =
-        "EXEC @ReturnCode = sp_getapplock @Resource = @Resource, @LockMode = 'Exclusive', " +
-        "@LockOwner = 'Transaction', @LockTimeout = @LockTimeout;";
+    // Keeps one batch far below SQL Server's limit of 2 100 parameters per request.
+    private const int MaxLocksPerBatch = 500;
+
+    private const string AcquireStatement =
+        "EXEC @ReturnCode = sp_getapplock @Resource = {0}, @LockMode = 'Exclusive', " +
+        "@LockOwner = 'Transaction', @LockTimeout = @LockTimeout;\n" +
+        "IF @ReturnCode < 0 RETURN;\n";
 
     public Task<Result> AcquireSportsAsync(
         IEnumerable<SportId> sportIds,
@@ -58,18 +64,27 @@ internal sealed class SqlServerCatalogLock(
             : options.Value.AdminCommandTimeoutMilliseconds;
 
         // A stable acquisition order prevents deadlocks between callers locking several entries of one kind.
-        foreach (var id in ids.Distinct().Order())
+        var resources = ids.Distinct().Order().Select(id => $"fixtures:{kind}:{id:N}").ToList();
+
+        foreach (var batch in resources.Chunk(MaxLocksPerBatch))
         {
             var returnCode = new SqlParameter("@ReturnCode", SqlDbType.Int) { Direction = ParameterDirection.Output };
+            var parameters = new List<SqlParameter>
+            {
+                returnCode,
+                new("@LockTimeout", SqlDbType.Int) { Value = timeout }
+            };
 
-            await dbContext.Database.ExecuteSqlRawAsync(
-                AcquireSql,
-                [
-                    returnCode,
-                    new SqlParameter("@Resource", SqlDbType.NVarChar, 255) { Value = $"fixtures:{kind}:{id:N}" },
-                    new SqlParameter("@LockTimeout", SqlDbType.Int) { Value = timeout }
-                ],
-                cancellationToken);
+            // One round trip per batch: the locks are taken in order and the batch stops at the first failure.
+            var sql = new StringBuilder("SET @ReturnCode = 0;\n");
+            for (var index = 0; index < batch.Length; index++)
+            {
+                var name = $"@Resource{index}";
+                parameters.Add(new SqlParameter(name, SqlDbType.NVarChar, 255) { Value = batch[index] });
+                sql.AppendFormat(CultureInfo.InvariantCulture, AcquireStatement, name);
+            }
+
+            await dbContext.Database.ExecuteSqlRawAsync(sql.ToString(), parameters, cancellationToken);
 
             // 0 = granted immediately, 1 = granted after waiting; negative values are timeout, cancel or deadlock.
             if ((int)returnCode.Value < 0)
