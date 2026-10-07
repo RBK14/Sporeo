@@ -1,10 +1,15 @@
 using MapsterMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Leagues.Commands.CreateLeague;
 using Sporeo.Fixtures.Application.Leagues.Commands.DeleteLeague;
+using Sporeo.Fixtures.Application.Leagues.Commands.DisableLeagueMonitoring;
+using Sporeo.Fixtures.Application.Leagues.Commands.EnableLeagueMonitoring;
+using Sporeo.Fixtures.Application.Leagues.Commands.UnlockLeagueForSync;
+using Sporeo.Fixtures.Application.Leagues.Commands.UpdateLeagueMetadata;
 using Sporeo.Fixtures.Application.Leagues.Queries.GetAdminLeagueDetails;
 using Sporeo.Fixtures.Application.Leagues.Queries.GetAdminLeagues;
 using Sporeo.Fixtures.Contracts.Common;
@@ -60,6 +65,57 @@ public sealed class LeagueAdminEndpoints : IEndpoint
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        group.MapPut("{leagueId:guid}", UpdateLeagueMetadataAsync)
+            .WithName("UpdateLeagueMetadata")
+            .WithSummary("Manually corrects a league.")
+            .WithDescription("Replaces the name and country of a league and locks it from external synchronization. " +
+                "The sport of the league does not change. Deleted leagues cannot be changed. " +
+                "The operation is idempotent: repeating it with the same data returns 204 without further changes.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        group.MapPost("{leagueId:guid}/monitoring/enable", EnableLeagueMonitoringAsync)
+            .WithName("EnableLeagueMonitoring")
+            .WithSummary("Starts synchronizing fixtures of a league.")
+            .WithDescription("Marks a league linked to an external provider as monitored and queues its initial fixture synchronization. " +
+                "Leagues created manually or deleted cannot be monitored. " +
+                "The operation is idempotent: enabling a monitored league returns 204 without queuing another synchronization.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        group.MapPost("{leagueId:guid}/monitoring/disable", DisableLeagueMonitoringAsync)
+            .WithName("DisableLeagueMonitoring")
+            .WithSummary("Stops synchronizing fixtures of a league.")
+            .WithDescription("Marks the league as not monitored, so background synchronization skips it. Existing fixtures are kept. " +
+                "The operation is idempotent: disabling an unmonitored league returns 204 as well.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        group.MapPost("{leagueId:guid}/unlock-sync", UnlockLeagueForSyncAsync)
+            .WithName("UnlockLeagueForSync")
+            .WithSummary("Returns a manually edited league to synchronization.")
+            .WithDescription("Clears the manual-edit flag, so provider data may be applied to the league again. " +
+                "Leagues created manually or deleted cannot be unlocked. " +
+                "The operation is idempotent: unlocking a league that is not locked returns 204 as well.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status500InternalServerError)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
     }
@@ -157,6 +213,77 @@ public sealed class LeagueAdminEndpoints : IEndpoint
         var command = mapper.Map<DeleteLeagueCommand>(request);
 
         var result = await sender.Send(command, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblemResult();
+        }
+
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> UpdateLeagueMetadataAsync(
+        Guid leagueId,
+        [FromBody] UpdateLeagueMetadataRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken)
+    {
+        var errors = new List<Error>();
+        AdminRequestValidation.AddIfEmpty(leagueId, "leagueId", errors);
+
+        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        var command = new UpdateLeagueMetadataCommand(
+            LeagueId.FromValue(leagueId),
+            mapper.Map<UpdateLeagueMetadataDto>(request));
+
+        var result = await sender.Send(command, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblemResult();
+        }
+
+        return Results.NoContent();
+    }
+
+    private static Task<IResult> EnableLeagueMonitoringAsync(
+        Guid leagueId,
+        ISender sender,
+        CancellationToken cancellationToken) =>
+        SendLeagueCommandAsync(leagueId, id => new EnableLeagueMonitoringCommand(id), sender, cancellationToken);
+
+    private static Task<IResult> DisableLeagueMonitoringAsync(
+        Guid leagueId,
+        ISender sender,
+        CancellationToken cancellationToken) =>
+        SendLeagueCommandAsync(leagueId, id => new DisableLeagueMonitoringCommand(id), sender, cancellationToken);
+
+    private static Task<IResult> UnlockLeagueForSyncAsync(
+        Guid leagueId,
+        ISender sender,
+        CancellationToken cancellationToken) =>
+        SendLeagueCommandAsync(leagueId, id => new UnlockLeagueForSyncCommand(id), sender, cancellationToken);
+
+    private static async Task<IResult> SendLeagueCommandAsync(
+        Guid leagueId,
+        Func<LeagueId, ICommand> createCommand,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var errors = new List<Error>();
+        AdminRequestValidation.AddIfEmpty(leagueId, "leagueId", errors);
+
+        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        var result = await sender.Send(createCommand(LeagueId.FromValue(leagueId)), cancellationToken);
 
         if (result.IsFailure)
         {

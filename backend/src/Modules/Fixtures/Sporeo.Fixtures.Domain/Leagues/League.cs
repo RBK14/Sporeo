@@ -177,9 +177,9 @@ public sealed class League : AggregateRoot<LeagueId>, IAuditable, IDeletable
     /// </summary>
     /// <param name="name">The display name of the league.</param>
     /// <param name="country">The country in which the league operates, if known.</param>
-    /// <param name="sportId">The sport to which the league belongs.</param>
     /// <returns>A successful result when the update succeeds; otherwise, a failure when the league cannot be modified or validation fails.</returns>
-    public Result UpdateManually(string name, string? country, SportId sportId)
+    /// <remarks>The sport of the league does not change; moving a league to another sport is not a manual correction.</remarks>
+    public Result UpdateManually(string name, string? country)
     {
         var guard = EnsureModifiable();
         if (guard.IsFailure)
@@ -189,7 +189,7 @@ public sealed class League : AggregateRoot<LeagueId>, IAuditable, IDeletable
         if (nameValidation.IsFailure)
             return nameValidation;
 
-        UpdateCoreFields(name, country, sportId);
+        UpdateCoreFields(name, country, SportId);
         IsManuallyEdited = true;
 
         return Result.Success();
@@ -197,24 +197,30 @@ public sealed class League : AggregateRoot<LeagueId>, IAuditable, IDeletable
 
     /// <summary>
     /// Changes the monitoring status of the league for synchronization.
+    /// Enabling monitoring requests the initial synchronization of the league's fixtures.
     /// </summary>
     /// <param name="isMonitored">Whether the league should be actively monitored for synchronization.</param>
-    /// <returns>A successful result when the update succeeds; otherwise, a failure when the league cannot be modified.</returns>
+    /// <returns>
+    /// A successful result when the league is in the requested state; otherwise, a failure when the league is deleted,
+    /// or when monitoring is enabled for a league that is not linked to an external provider.
+    /// Idempotent: requesting the current state succeeds without changes, so disabling a deleted league succeeds as well.
+    /// </returns>
     public Result ChangeMonitoringStatus(bool isMonitored)
     {
+        if (IsMonitored == isMonitored)
+            return Result.Success();
+
         var guard = EnsureModifiable();
         if (guard.IsFailure) return guard;
 
-        if (IsMonitored == isMonitored) 
-            return Result.Success();
+        // Fixtures are fetched by the provider league identifier, so a manual league could never be synchronized.
+        if (isMonitored && !IsLinkedToProvider)
+            return Result.Failure(Errors.League.NotLinkedToProvider);
 
         IsMonitored = isMonitored;
 
-        if (IsMonitored && !string.IsNullOrWhiteSpace(ExternalProviderName)
-            && !string.IsNullOrWhiteSpace(ExternalProviderId))
-        {
+        if (IsMonitored)
             AddDomainEvent(new LeagueMonitoringEnabledDomainEvent(Id));
-        }
 
         return Result.Success();
     }
@@ -222,15 +228,32 @@ public sealed class League : AggregateRoot<LeagueId>, IAuditable, IDeletable
     /// <summary>
     /// Unlocks the league for external synchronization, allowing future updates from providers to be applied.
     /// </summary>
-    /// <returns>A successful result when the league is unlocked; otherwise, a failure when the league cannot be modified.</returns>
+    /// <returns>A successful result when the league is unlocked; otherwise, a failure when the league is deleted or not linked to an external provider.</returns>
     public Result UnlockForSync()
     {
         var guard = EnsureModifiable();
         if (guard.IsFailure) return guard;
 
+        // A manually created league is never matched by synchronization, so unlocking it would only hide that.
+        if (!IsLinkedToProvider)
+            return Result.Failure(Errors.League.NotLinkedToProvider);
+
         IsManuallyEdited = false;
         return Result.Success();
     }
+
+    /// <summary>
+    /// Determines whether the league originates from the given external provider entry.
+    /// </summary>
+    /// <param name="providerName">The external provider name.</param>
+    /// <param name="providerId">The identifier assigned by the external provider.</param>
+    /// <returns><see langword="true"/> when both values match exactly; otherwise, <see langword="false"/>.</returns>
+    public bool HasProviderIdentity(string providerName, string providerId) =>
+        string.Equals(ExternalProviderName, providerName, StringComparison.Ordinal)
+        && string.Equals(ExternalProviderId, providerId, StringComparison.Ordinal);
+
+    private bool IsLinkedToProvider =>
+        !string.IsNullOrWhiteSpace(ExternalProviderName) && !string.IsNullOrWhiteSpace(ExternalProviderId);
 
     /// <summary>
     /// Soft-deletes the league and stops its monitoring so it is no longer synchronized.

@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Sporeo.Fixtures.Domain.Common;
+using Sporeo.Fixtures.Domain.Leagues.Events;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 using LeagueAggregate = Sporeo.Fixtures.Domain.Leagues.League;
@@ -90,19 +91,76 @@ public class LeagueTests
     }
 
     [Fact]
-    public void UpdateManually_ShouldUpdateCoreFieldsAndLockSync()
+    public void UpdateManually_ShouldUpdateNameAndCountryKeepSportAndLockSync()
     {
         var league = CreateProviderLeague();
-        var updatedSportId = SportId.FromValue(Guid.Parse("22222222-2222-2222-2222-222222222222"));
 
-        var result = league.UpdateManually("Manual League", "Spain", updatedSportId);
+        var result = league.UpdateManually("Manual League", "Spain");
 
         result.IsSuccess.Should().BeTrue();
         league.Name.Should().Be("Manual League");
         league.Country.Should().Be("Spain");
-        league.SportId.Should().Be(updatedSportId);
+        league.SportId.Should().Be(SportId);
         league.IsManuallyEdited.Should().BeTrue();
         league.SyncExternalData("Provider Update", "England", SportId).Error.Should().Be(Errors.League.LockedForSync);
+    }
+
+    [Fact]
+    public void ChangeMonitoringStatus_ToCurrentState_ShouldBeNoOp()
+    {
+        var league = CreateProviderLeague();
+        league.ClearDomainEvents();
+
+        var result = league.ChangeMonitoringStatus(true);
+
+        result.IsSuccess.Should().BeTrue();
+        league.IsMonitored.Should().BeTrue();
+        league.DomainEvents.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ChangeMonitoringStatus_Enabling_ShouldRequestInitialSync()
+    {
+        var league = LeagueAggregate.CreateFromProvider(SportId, "Premier League", "England", "ProviderA", "external-123", isMonitored: false).Value;
+
+        var result = league.ChangeMonitoringStatus(true);
+
+        result.IsSuccess.Should().BeTrue();
+        league.IsMonitored.Should().BeTrue();
+        league.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<LeagueMonitoringEnabledDomainEvent>();
+    }
+
+    [Fact]
+    public void ChangeMonitoringStatus_EnablingManuallyCreatedLeague_ShouldFail()
+    {
+        var league = CreateManualLeague();
+
+        var result = league.ChangeMonitoringStatus(true);
+
+        result.Error.Should().Be(Errors.League.NotLinkedToProvider);
+        league.IsMonitored.Should().BeFalse();
+        league.DomainEvents.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ChangeMonitoringStatus_DisablingDeletedLeague_ShouldSucceed()
+    {
+        var league = CreateProviderLeague();
+        league.Delete().IsSuccess.Should().BeTrue();
+
+        league.ChangeMonitoringStatus(false).IsSuccess.Should().BeTrue();
+        league.ChangeMonitoringStatus(true).Error.Should().Be(Errors.League.Deleted);
+    }
+
+    [Fact]
+    public void HasProviderIdentity_ShouldMatchExactProviderNameAndId()
+    {
+        var league = CreateProviderLeague();
+
+        league.HasProviderIdentity("ProviderA", "external-123").Should().BeTrue();
+        league.HasProviderIdentity("providera", "external-123").Should().BeFalse();
+        league.HasProviderIdentity("ProviderA", "external-999").Should().BeFalse();
+        CreateManualLeague().HasProviderIdentity("ProviderA", "external-123").Should().BeFalse();
     }
 
     [Fact]
@@ -120,8 +178,8 @@ public class LeagueTests
     [Fact]
     public void Delete_ShouldStopMonitoring()
     {
-        var league = CreateManualLeague();
-        league.ChangeMonitoringStatus(true).IsSuccess.Should().BeTrue();
+        var league = CreateProviderLeague();
+        league.IsMonitored.Should().BeTrue();
 
         var result = league.Delete();
 
@@ -137,20 +195,31 @@ public class LeagueTests
         league.Delete().IsSuccess.Should().BeTrue();
 
         league.SyncExternalData("Updated", "England", SportId).Error.Should().Be(Errors.League.Deleted);
-        league.UpdateManually("Updated", "England", SportId).Error.Should().Be(Errors.League.Deleted);
+        league.UpdateManually("Updated", "England").Error.Should().Be(Errors.League.Deleted);
     }
 
     [Fact]
     public void UnlockForSync_ShouldAllowExternalSyncAgain()
     {
-        var league = CreateManualLeague();
-        league.IsManuallyEdited.Should().BeTrue();
+        var league = CreateProviderLeague();
+        league.UpdateManually("Corrected", "England").IsSuccess.Should().BeTrue();
 
         var unlock = league.UnlockForSync();
 
         unlock.IsSuccess.Should().BeTrue();
         league.IsManuallyEdited.Should().BeFalse();
         league.SyncExternalData("Provider Update", "England", SportId).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void UnlockForSync_ForManuallyCreatedLeague_ShouldFail()
+    {
+        var league = CreateManualLeague();
+
+        var result = league.UnlockForSync();
+
+        result.Error.Should().Be(Errors.League.NotLinkedToProvider);
+        league.IsManuallyEdited.Should().BeTrue();
     }
 
     private static LeagueAggregate CreateManualLeague()

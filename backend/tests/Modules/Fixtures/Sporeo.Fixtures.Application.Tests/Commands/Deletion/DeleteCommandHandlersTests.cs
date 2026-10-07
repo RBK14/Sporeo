@@ -173,7 +173,7 @@ public sealed class DeleteCommandHandlersTests
     public async Task DeleteVenue_ShouldDeleteVenueAndUnassignUpcomingFixtures()
     {
         var venue = Venue.CreateManually("Old Trafford").Value;
-        var upcomingFixture = Fixture.CreateManually(SportId.New(), null, null, "Home vs Away", StartDate).Value;
+        var upcomingFixture = Fixture.CreateManually(SportId.New(), null, null, "Home vs Away", DateTimeOffset.UtcNow.AddDays(7)).Value;
         upcomingFixture.AssignVenue(venue.Id);
         _venueRepository.GetByIdIncludingDeletedAsync(venue.Id, Arg.Any<CancellationToken>()).Returns(venue);
         _fixtureRepository.GetUpcomingByVenueIdAsync(venue.Id, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
@@ -186,6 +186,25 @@ public sealed class DeleteCommandHandlersTests
         venue.IsDeleted.Should().BeTrue();
         upcomingFixture.VenueId.Should().BeNull();
         upcomingFixture.IsDeleted.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task DeleteVenue_ShouldLetFixturesThatHaveTakenPlaceKeepTheVenue()
+    {
+        var venue = Venue.CreateManually("Old Trafford").Value;
+        var playedFixture = Fixture.CreateManually(SportId.New(), null, null, "Home vs Away", DateTimeOffset.UtcNow.AddDays(-1)).Value;
+        playedFixture.AssignVenue(venue.Id);
+        _venueRepository.GetByIdIncludingDeletedAsync(venue.Id, Arg.Any<CancellationToken>()).Returns(venue);
+        // Even if the candidate query returned it, the fixture itself decides to keep the venue for history.
+        _fixtureRepository.GetUpcomingByVenueIdAsync(venue.Id, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns([playedFixture]);
+        var handler = new DeleteVenueCommandHandler(_venueRepository, _fixtureRepository, _catalogLock);
+
+        var result = await handler.Handle(new DeleteVenueCommand(venue.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        venue.IsDeleted.Should().BeTrue();
+        playedFixture.VenueId.Should().Be(venue.Id);
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using Mapster;
 using Sporeo.BuildingBlocks.Application.Pagination;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Fixtures.Commands.DeleteFixture;
+using Sporeo.Fixtures.Application.Fixtures.Commands.UpdateFixtureMetadata;
 using Sporeo.Fixtures.Application.Fixtures.Queries.Common;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtureDetails;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtures;
@@ -26,6 +27,13 @@ internal sealed class FixtureMappingConfig : IRegister
         // Callers must run AdminRequestValidation first: typed ids throw on Guid.Empty.
         config.NewConfig<DeleteFixtureRequest, DeleteFixtureCommand>()
             .MapWith(src => new DeleteFixtureCommand(FixtureId.FromValue(src.FixtureId)));
+
+        // Callers must run AdminRequestValidation first: typed ids throw on Guid.Empty and the start date is required.
+        config.NewConfig<UpdateFixtureMetadataRequest, UpdateFixtureMetadataDto>()
+            .MapWith(src => new UpdateFixtureMetadataDto(
+                src.Name,
+                src.StartDate!.Value,
+                src.VenueId.HasValue ? VenueId.FromValue(src.VenueId.Value) : null));
 
         config.NewConfig<FixtureListItemReadModel, FixtureListItemResponse>()
             .MapToConstructor(true);

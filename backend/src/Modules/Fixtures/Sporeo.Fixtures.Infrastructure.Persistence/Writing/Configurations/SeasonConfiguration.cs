@@ -4,6 +4,7 @@ using Sporeo.Fixtures.Domain.Leagues;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Seasons;
 using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
+using Sporeo.Fixtures.Domain.Common;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Configurations;
 
@@ -36,17 +37,17 @@ internal class SeasonConfiguration : IEntityTypeConfiguration<Season>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(x => x.Name)
-            .HasMaxLength(100)
+            .HasMaxLength(FieldLengths.SeasonName)
             .IsRequired();
 
         builder.Property(x => x.IsCurrent)
             .IsRequired();
 
         builder.Property(x => x.ExternalProviderName)
-            .HasMaxLength(100);
+            .HasMaxLength(FieldLengths.ProviderName);
 
         builder.Property(x => x.ExternalProviderId)
-            .HasMaxLength(100);
+            .HasMaxLength(FieldLengths.ProviderId);
 
         builder.HasIndex(x => new { x.ExternalProviderName, x.ExternalProviderId })
             .IsUnique()

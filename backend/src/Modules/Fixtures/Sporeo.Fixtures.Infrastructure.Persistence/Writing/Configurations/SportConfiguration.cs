@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Sporeo.Fixtures.Domain.Sports;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using Sporeo.Fixtures.Domain.Common;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Configurations;
 
@@ -23,14 +24,14 @@ internal class SportConfiguration : IEntityTypeConfiguration<Sport>
             .ValueGeneratedNever();
 
         builder.Property(x => x.Name)
-            .HasMaxLength(100)
+            .HasMaxLength(FieldLengths.SportName)
             .IsRequired();
 
         builder.Property(x => x.ExternalProviderName)
-            .HasMaxLength(100);
+            .HasMaxLength(FieldLengths.ProviderName);
 
         builder.Property(x => x.ExternalProviderId)
-            .HasMaxLength(100);
+            .HasMaxLength(FieldLengths.ProviderId);
 
         builder.HasIndex(x => new { x.ExternalProviderName, x.ExternalProviderId })
             .IsUnique()

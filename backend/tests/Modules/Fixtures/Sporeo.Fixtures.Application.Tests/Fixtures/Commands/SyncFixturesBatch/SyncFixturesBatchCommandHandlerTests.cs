@@ -82,11 +82,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
             DateTimeOffset.UtcNow.AddDays(1),
             "TheSportsDB",
             "1").Value;
-        existing.UpdateManually(
-            SportId.FromValue(SportGuid),
-            LeagueId.FromValue(LeagueGuid),
-            "Manual",
-            DateTimeOffset.UtcNow.AddDays(2));
+        existing.CorrectManually("Manual", DateTimeOffset.UtcNow.AddDays(2), venueId: null);
 
         var fixtureRepository = Substitute.For<IFixtureRepository>();
         fixtureRepository.GetByExternalProviderIdsAsync(

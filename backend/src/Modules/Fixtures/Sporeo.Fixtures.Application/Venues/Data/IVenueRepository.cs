@@ -76,6 +76,25 @@ public interface IVenueRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets non-deleted venues by their identifiers. Unknown identifiers are ignored.
+    /// </summary>
+    /// <param name="ids">The venue identifiers.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The matching venues.</returns>
+    Task<IReadOnlyList<Venue>> GetByIdsAsync(
+        IEnumerable<VenueId> ids,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the data needed to geocode a non-deleted venue, without tracking it.
+    /// Used so the slow geocoding call runs before the venue is locked and loaded for modification.
+    /// </summary>
+    /// <param name="id">The venue identifier.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The geocoding input, or <see langword="null"/> when the venue does not exist or is deleted.</returns>
+    Task<VenueGeocodingInput?> GetGeocodingInputAsync(VenueId id, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Registers a new venue for persistence.
     /// </summary>
     /// <param name="venue">The venue to add.</param>

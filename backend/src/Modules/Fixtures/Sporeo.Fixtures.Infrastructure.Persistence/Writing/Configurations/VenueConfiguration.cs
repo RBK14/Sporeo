@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using NetTopologySuite.Geometries;
 using Sporeo.Fixtures.Domain.Venues;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
+using Sporeo.Fixtures.Domain.Common;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Configurations;
 
@@ -24,24 +25,24 @@ internal class VenueConfiguration : IEntityTypeConfiguration<Venue>
             .ValueGeneratedNever();
 
         builder.Property(x => x.Name)
-           .HasMaxLength(200)
+           .HasMaxLength(FieldLengths.VenueName)
            .IsRequired();
 
         builder.OwnsOne(x => x.Address, address =>
         {
             address.Property(a => a.Street)
                 .HasColumnName("Street")
-                .HasMaxLength(200)
+                .HasMaxLength(FieldLengths.Street)
                 .IsRequired(false);
 
             address.Property(a => a.City)
                 .HasColumnName("City")
-                .HasMaxLength(100)
+                .HasMaxLength(FieldLengths.City)
                 .IsRequired(false);
 
             address.Property(a => a.Country)
                 .HasColumnName("Country")
-                .HasMaxLength(100)
+                .HasMaxLength(FieldLengths.Country)
                 .IsRequired();
         });
         builder.Navigation(x => x.Address).IsRequired(false);
@@ -72,10 +73,10 @@ internal class VenueConfiguration : IEntityTypeConfiguration<Venue>
             .HasColumnType("geography");
 
         builder.Property(x => x.ExternalProviderName)
-            .HasMaxLength(100);
+            .HasMaxLength(FieldLengths.ProviderName);
 
         builder.Property(x => x.ExternalProviderId)
-            .HasMaxLength(100);
+            .HasMaxLength(FieldLengths.ProviderId);
 
         builder.HasIndex(x => new { x.ExternalProviderName, x.ExternalProviderId })
             .IsUnique()

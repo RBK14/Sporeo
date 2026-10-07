@@ -115,14 +115,102 @@ public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Pr
             .Should().Contain("Pagination.InvalidPageSize");
     }
 
+    [Theory]
+    [InlineData("PUT", "/api/v1/admin/fixtures/00000000-0000-0000-0000-000000000000", """{"name":"A vs B","startDate":"2026-11-01T18:00:00Z"}""", "fixtureId")]
+    [InlineData("POST", "/api/v1/admin/fixtures/00000000-0000-0000-0000-000000000000/cancel", null, "fixtureId")]
+    [InlineData("POST", "/api/v1/admin/fixtures/00000000-0000-0000-0000-000000000000/unlock-sync", null, "fixtureId")]
+    [InlineData("PUT", "/api/v1/admin/venues/00000000-0000-0000-0000-000000000000/location", """{"latitude":52.2,"longitude":21.0}""", "venueId")]
+    [InlineData("POST", "/api/v1/admin/venues/00000000-0000-0000-0000-000000000000/unlock-sync", null, "venueId")]
+    [InlineData("PUT", "/api/v1/admin/leagues/00000000-0000-0000-0000-000000000000", """{"name":"Ekstraklasa"}""", "leagueId")]
+    [InlineData("POST", "/api/v1/admin/leagues/00000000-0000-0000-0000-000000000000/monitoring/enable", null, "leagueId")]
+    [InlineData("POST", "/api/v1/admin/leagues/00000000-0000-0000-0000-000000000000/monitoring/disable", null, "leagueId")]
+    [InlineData("POST", "/api/v1/admin/leagues/00000000-0000-0000-0000-000000000000/unlock-sync", null, "leagueId")]
+    [InlineData("PUT", "/api/v1/admin/sports/00000000-0000-0000-0000-000000000000", """{"name":"Football"}""", "sportId")]
+    public async Task AdminCommandEndpoints_WithEmptyId_ShouldReturnValidationProblem(
+        string method,
+        string url,
+        string? json,
+        string propertyName)
+    {
+        using var _ = await AssertValidationProblemAsync(new HttpMethod(method), url, propertyName, "AdminFilters.EmptyId", json);
+    }
+
+    [Theory]
+    [InlineData("/api/v1/admin/fixtures/{0}", """{"name":"A vs B"}""", "startDate")]
+    [InlineData("/api/v1/admin/venues/{0}/location", """{"longitude":21.0,"country":"Poland"}""", "latitude")]
+    [InlineData("/api/v1/admin/venues/{0}/location", """{"latitude":52.2,"country":"Poland"}""", "longitude")]
+    public async Task AdminUpdateEndpoints_WithMissingRequiredField_ShouldReturnValidationProblem(
+        string urlTemplate,
+        string json,
+        string propertyName)
+    {
+        using var _ = await AssertValidationProblemAsync(
+            HttpMethod.Put,
+            string.Format(System.Globalization.CultureInfo.InvariantCulture, urlTemplate, Guid.NewGuid()),
+            propertyName,
+            "AdminCommands.FieldRequired",
+            json);
+    }
+
+    [Fact]
+    public async Task UpdateFixtureMetadata_WithEmptyVenueId_ShouldReturnValidationProblem()
+    {
+        using var _ = await AssertValidationProblemAsync(
+            HttpMethod.Put,
+            $"/api/v1/admin/fixtures/{Guid.NewGuid()}",
+            "venueId",
+            "AdminFilters.EmptyId",
+            """{"name":"A vs B","startDate":"2026-11-01T18:00:00Z","venueId":"00000000-0000-0000-0000-000000000000"}""");
+    }
+
+    [Fact]
+    public async Task RetryVenueGeocoding_WithEmptyVenueId_ShouldReturnValidationProblem()
+    {
+        using var _ = await AssertValidationProblemAsync(
+            HttpMethod.Post,
+            "/api/v1/admin/venues/geocoding/retry",
+            "venueIds",
+            "AdminFilters.EmptyId",
+            """{"venueIds":["00000000-0000-0000-0000-000000000000"]}""");
+    }
+
+    [Fact]
+    public async Task RetryVenueGeocoding_WithoutVenues_ShouldReturnValidationProblem()
+    {
+        using var _ = await AssertValidationProblemAsync(
+            HttpMethod.Post,
+            "/api/v1/admin/venues/geocoding/retry",
+            "Venue.GeocodingRetryEmpty",
+            "Venue.GeocodingRetryEmpty",
+            """{"venueIds":[]}""");
+    }
+
+    [Theory]
+    [InlineData("/api/v1/admin/dashboard?recentFixturesLimit=0")]
+    [InlineData("/api/v1/admin/dashboard?recentFixturesLimit=21")]
+    public async Task GetAdminDashboard_WithLimitOutOfRange_ShouldReturnValidationProblem(string url)
+    {
+        using var _ = await AssertValidationProblemAsync(
+            url, "recentFixturesLimit", "AdminDashboard.RecentFixturesLimitOutOfRange");
+    }
+
     private Task<JsonDocument> AssertValidationProblemAsync(string url, string propertyName, string code) =>
         AssertValidationProblemAsync(HttpMethod.Get, url, propertyName, code);
 
-    private async Task<JsonDocument> AssertValidationProblemAsync(HttpMethod method, string url, string propertyName, string code)
+    private async Task<JsonDocument> AssertValidationProblemAsync(
+        HttpMethod method,
+        string url,
+        string propertyName,
+        string code,
+        string? json = null)
     {
         var client = _factory.CreateClient();
 
-        var response = await client.SendAsync(new HttpRequestMessage(method, url));
+        var request = new HttpRequestMessage(method, url);
+        if (json is not null)
+            request.Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+
+        var response = await client.SendAsync(request);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 

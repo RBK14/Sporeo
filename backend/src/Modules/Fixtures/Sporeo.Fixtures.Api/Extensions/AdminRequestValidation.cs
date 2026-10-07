@@ -18,6 +18,16 @@ internal static class AdminRequestValidation
         }
     }
 
+    // Missing JSON properties bind to null here; non-nullable fields would silently get default values instead.
+    public static void AddIfMissing<T>(T? value, string propertyName, List<Error> errors)
+        where T : struct
+    {
+        if (value is null)
+        {
+            errors.Add(AppErrors.AdminCommands.FieldRequired with { PropertyName = propertyName });
+        }
+    }
+
     public static void AddIfInvalidEnum<TEnum>(
         string[]? values,
         string propertyName,

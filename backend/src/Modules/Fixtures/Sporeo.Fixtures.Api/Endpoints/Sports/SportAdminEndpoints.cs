@@ -5,10 +5,12 @@ using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Sports.Commands.CreateSport;
 using Sporeo.Fixtures.Application.Sports.Commands.DeleteSport;
+using Sporeo.Fixtures.Application.Sports.Commands.UpdateSport;
 using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSports;
 using Sporeo.Fixtures.Contracts.Common;
 using Sporeo.Fixtures.Contracts.Sports.Requests;
 using Sporeo.Fixtures.Contracts.Sports.Responses;
+using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 
 namespace Sporeo.Fixtures.Api.Endpoints.Sports;
 
@@ -46,6 +48,18 @@ public sealed class SportAdminEndpoints : IEndpoint
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        group.MapPut("{sportId:guid}", UpdateSportAsync)
+            .WithName("UpdateSport")
+            .WithSummary("Corrects the name of a sport.")
+            .WithDescription("Replaces the display name of a sport. Deleted sports cannot be changed. " +
+                "The operation is idempotent: repeating it with the same name returns 204 without further changes.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status500InternalServerError)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
     }
@@ -105,6 +119,33 @@ public sealed class SportAdminEndpoints : IEndpoint
         }
 
         var command = mapper.Map<DeleteSportCommand>(request);
+
+        var result = await sender.Send(command, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblemResult();
+        }
+
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> UpdateSportAsync(
+        Guid sportId,
+        [FromBody] UpdateSportRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken)
+    {
+        var errors = new List<Error>();
+        AdminRequestValidation.AddIfEmpty(sportId, "sportId", errors);
+
+        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        var command = new UpdateSportCommand(SportId.FromValue(sportId), mapper.Map<UpdateSportDto>(request));
 
         var result = await sender.Send(command, cancellationToken);
 

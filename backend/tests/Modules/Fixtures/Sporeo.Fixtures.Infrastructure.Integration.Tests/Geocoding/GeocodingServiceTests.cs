@@ -55,6 +55,54 @@ public sealed class GeocodingServiceTests
     }
 
     [Fact]
+    public async Task GetVenueLocationAsync_WhenCacheMissIsIgnored_ShouldQueryProviderAndReplaceCachedMiss()
+    {
+        var cache = Substitute.For<ICacheService>();
+        cache.GetAsync<NominatimGeocodingService.GeocodingCacheEntry>(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(NominatimGeocodingService.GeocodingCacheEntry.Miss());
+
+        var rateLimiter = Substitute.For<IGeocodingRateLimiter>();
+        rateLimiter.AcquireAsync(Arg.Any<CancellationToken>())
+            .Returns(_ => new ValueTask<IAsyncDisposable>(NoOpAsyncDisposable.Instance));
+        var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(
+                """[{"lat":"52.2297","lon":"21.0122","address":{"city":"Warsaw","country":"Poland"}}]""",
+                Encoding.UTF8,
+                "application/json")
+        });
+        var sut = CreateSut(handler, cache, rateLimiter);
+
+        var result = await sut.GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland", ignoreCachedMiss: true);
+
+        result.IsSuccess.Should().BeTrue();
+        handler.CallCount.Should().Be(1);
+        await cache.Received(1).SetAsync(
+            Arg.Any<string>(),
+            Arg.Is<NominatimGeocodingService.GeocodingCacheEntry>(entry => entry.IsFound),
+            Arg.Any<TimeSpan?>(),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GetVenueLocationAsync_WhenCacheMissIsIgnored_ShouldStillUseCachedHit()
+    {
+        var coordinates = Coordinates.Create(52.2, 21.0).Value;
+        var cache = Substitute.For<ICacheService>();
+        cache.GetAsync<NominatimGeocodingService.GeocodingCacheEntry>(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(NominatimGeocodingService.GeocodingCacheEntry.Found(new GeocodedLocation(coordinates, null)));
+
+        var rateLimiter = Substitute.For<IGeocodingRateLimiter>();
+        var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.OK));
+        var sut = CreateSut(handler, cache, rateLimiter);
+
+        var result = await sut.GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland", ignoreCachedMiss: true);
+
+        result.IsSuccess.Should().BeTrue();
+        handler.CallCount.Should().Be(0);
+    }
+
+    [Fact]
     public async Task GetVenueLocationAsync_WhenEmptyResults_ShouldCacheNegativeResult()
     {
         var cache = Substitute.For<ICacheService>();

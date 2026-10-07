@@ -114,6 +114,15 @@ public interface IFixtureRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets the league and venue a fixture belongs to, including soft-deleted fixtures, without tracking it.
+    /// Used to lock the fixture's catalog entries before the fixture is loaded for modification.
+    /// </summary>
+    /// <param name="id">The fixture identifier.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The lock targets, or <see langword="null"/> when the fixture does not exist.</returns>
+    Task<FixtureLockTargets?> GetLockTargetsAsync(FixtureId id, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Registers a new fixture for persistence.
     /// </summary>
     /// <param name="fixture">The fixture to add.</param>

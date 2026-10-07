@@ -32,6 +32,32 @@ public sealed class ResultExtensionsTests
         context.Response.Headers.ContainsKey("Retry-After").Should().BeFalse();
     }
 
+    public static TheoryData<string, int> AdminCommandErrors => new()
+    {
+        { DomainErrors.Fixture.CancelledCannotBeUnlocked.Code, StatusCodes.Status409Conflict },
+        { DomainErrors.Fixture.NotLinkedToProvider.Code, StatusCodes.Status409Conflict },
+        { DomainErrors.League.NotLinkedToProvider.Code, StatusCodes.Status409Conflict },
+        { DomainErrors.Venue.NotLinkedToProvider.Code, StatusCodes.Status409Conflict },
+        { AppErrors.AdminCommands.FieldRequired.Code, StatusCodes.Status400BadRequest },
+        { AppErrors.AdminCommands.ValueTooLongCode, StatusCodes.Status400BadRequest },
+        { DomainErrors.Venue.Coordinates.InvalidLatitude.Code, StatusCodes.Status400BadRequest },
+        { DomainErrors.Venue.Coordinates.InvalidLongitude.Code, StatusCodes.Status400BadRequest },
+        { DomainErrors.Venue.Address.EmptyCountry.Code, StatusCodes.Status400BadRequest },
+        { AppErrors.AdminCommands.PayloadRequired.Code, StatusCodes.Status400BadRequest },
+        { AppErrors.Venue.GeocodingRetryEmpty.Code, StatusCodes.Status400BadRequest },
+        { AppErrors.Venue.GeocodingRetryTooMany.Code, StatusCodes.Status400BadRequest },
+        { AppErrors.AdminDashboard.RecentFixturesLimitOutOfRange.Code, StatusCodes.Status400BadRequest }
+    };
+
+    [Theory]
+    [MemberData(nameof(AdminCommandErrors))]
+    public async Task ToProblemResult_WithAdminCommandError_ShouldMapToStatusCode(string code, int expectedStatusCode)
+    {
+        var context = await ExecuteAsync(new Sporeo.BuildingBlocks.Domain.Results.Error(code, "message").ToProblemResult());
+
+        context.Response.StatusCode.Should().Be(expectedStatusCode);
+    }
+
     private static async Task<DefaultHttpContext> ExecuteAsync(IResult result)
     {
         var services = new ServiceCollection()

@@ -3,6 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Sporeo.BuildingBlocks.Application.Behaviors;
 using Sporeo.Fixtures.Application.Common.Deletion;
 using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
+using Sporeo.Fixtures.Application.Fixtures.Common;
+using Sporeo.Fixtures.Application.Leagues.Common;
 
 namespace Sporeo.Fixtures.Application;
 
@@ -37,6 +39,8 @@ public static class DependencyInjection
 
         services.AddTransient<SyncChunkIsolationExecutor>();
         services.AddScoped<CatalogDeletionCascade>();
+        services.AddScoped<FixtureLock>();
+        services.AddScoped<LeagueLock>();
 
         return services;
     }

@@ -68,6 +68,24 @@ public static class Errors
     }
 
     /// <summary>
+    /// Errors related to the administration panel dashboard query.
+    /// </summary>
+    public static class AdminDashboard
+    {
+        /// <summary>
+        /// Returned when the requested number of recently changed fixtures is outside the allowed range.
+        /// </summary>
+        public static readonly Error RecentFixturesLimitOutOfRange = new(
+            "AdminDashboard.RecentFixturesLimitOutOfRange",
+            $"Recent fixtures limit must be between 1 and {MaxRecentFixturesLimit}.");
+
+        /// <summary>
+        /// The maximum number of recently changed fixtures that can be requested.
+        /// </summary>
+        public const int MaxRecentFixturesLimit = 20;
+    }
+
+    /// <summary>
     /// Errors related to the admin catalog use cases.
     /// </summary>
     public static class Catalog
@@ -99,6 +117,56 @@ public static class Errors
         public static readonly Error ItemNotFoundInCache = new(
             "Catalog.ItemNotFoundInCache",
             "A referenced catalog item was not found in the cached provider catalog.");
+    }
+
+    /// <summary>
+    /// Errors related to admin command payloads.
+    /// </summary>
+    public static class AdminCommands
+    {
+        /// <summary>
+        /// Returned when an admin command is sent without its required payload.
+        /// </summary>
+        public static readonly Error PayloadRequired = new(
+            "AdminCommands.PayloadRequired",
+            "The request payload is required.");
+
+        /// <summary>
+        /// Returned when a required field of an admin request is missing.
+        /// </summary>
+        public static readonly Error FieldRequired = new(
+            "AdminCommands.FieldRequired",
+            "The field is required.");
+
+        /// <summary>
+        /// Stable code for values longer than their stored column allows.
+        /// </summary>
+        public const string ValueTooLongCode = "AdminCommands.ValueTooLong";
+    }
+
+    /// <summary>
+    /// Errors related to venue administration commands.
+    /// </summary>
+    public static class Venue
+    {
+        /// <summary>
+        /// Returned when a geocoding retry request contains no venue identifiers.
+        /// </summary>
+        public static readonly Error GeocodingRetryEmpty = new(
+            "Venue.GeocodingRetryEmpty",
+            "At least one venue identifier must be provided.");
+
+        /// <summary>
+        /// Returned when a geocoding retry request contains more venue identifiers than allowed in one call.
+        /// </summary>
+        public static readonly Error GeocodingRetryTooMany = new(
+            "Venue.GeocodingRetryTooMany",
+            $"At most {MaxGeocodingRetryVenues} venues can be retried in one request.");
+
+        /// <summary>
+        /// The maximum number of venues whose geocoding can be retried in one request.
+        /// </summary>
+        public const int MaxGeocodingRetryVenues = 100;
     }
 
     /// <summary>

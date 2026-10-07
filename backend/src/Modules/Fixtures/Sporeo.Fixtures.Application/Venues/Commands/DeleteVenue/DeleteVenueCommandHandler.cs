@@ -30,17 +30,15 @@ internal sealed class DeleteVenueCommandHandler(
         if (deleteResult.IsFailure)
             return deleteResult;
 
-        // Played and finished fixtures keep the venue for historical accuracy; postponed ones are unassigned.
-        var upcomingFixtures = await fixtureRepository.GetUpcomingByVenueIdAsync(
-            venue.Id,
-            SystemTimeProvider.Now,
-            cancellationToken);
+        // The query only narrows the candidates; each fixture decides whether it keeps the venue for historical accuracy.
+        var now = SystemTimeProvider.Now;
+        var upcomingFixtures = await fixtureRepository.GetUpcomingByVenueIdAsync(venue.Id, now, cancellationToken);
 
         foreach (var fixture in upcomingFixtures)
         {
-            var unassignResult = fixture.UnassignVenue();
-            if (unassignResult.IsFailure)
-                return unassignResult;
+            var releaseResult = fixture.ReleaseDeletedVenue(venue.Id, now);
+            if (releaseResult.IsFailure)
+                return releaseResult;
         }
 
         return Result.Success();

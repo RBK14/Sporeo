@@ -278,18 +278,16 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
     }
 
     /// <summary>
-    /// Updates the fixture with manually entered data and locks it from external synchronization.
+    /// Corrects the name, start date and venue of the fixture on behalf of an administrator
+    /// and locks it from external synchronization. Sport, league and season stay unchanged.
+    /// All domain rules are evaluated before any state is mutated.
     /// </summary>
-    /// <param name="sportId">The sport to which the fixture belongs.</param>
-    /// <param name="leagueId">The league to which the fixture belongs, if known.</param>
     /// <param name="name">The display name of the fixture.</param>
     /// <param name="startDate">The scheduled start date and time.</param>
-    /// <returns>A successful result when the update succeeds; otherwise, a failure when the fixture cannot be modified or validation fails.</returns>
-    public Result UpdateManually(
-        SportId sportId,
-        LeagueId? leagueId,
-        string name,
-        DateTimeOffset startDate)
+    /// <param name="venueId">The venue where the fixture takes place, or <see langword="null"/> to remove the venue.
+    /// The caller is responsible for passing an existing, non-deleted venue.</param>
+    /// <returns>A successful result when the correction succeeds; otherwise, a failure when the fixture cannot be modified or validation fails.</returns>
+    public Result CorrectManually(string name, DateTimeOffset startDate, VenueId? venueId)
     {
         var guard = EnsureModifiable();
         if (guard.IsFailure)
@@ -299,8 +297,33 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
         if (nameValidation.IsFailure)
             return nameValidation;
 
-        UpdateCoreFields(sportId, leagueId, SeasonId, name, startDate);
+        Name = name;
+        StartDate = startDate;
+        VenueId = venueId;
         IsManuallyEdited = true;
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Releases a venue that is being deleted. Fixtures that have not taken place yet (postponed ones and scheduled
+    /// ones starting after <paramref name="now"/>) lose the venue; played, finished and cancelled fixtures keep it
+    /// for historical accuracy.
+    /// </summary>
+    /// <param name="venueId">The venue being deleted.</param>
+    /// <param name="now">The current point in time.</param>
+    /// <returns>A successful result. A no-op when the fixture is deleted, at another venue, or has already taken place.</returns>
+    public Result ReleaseDeletedVenue(VenueId venueId, DateTimeOffset now)
+    {
+        if (IsDeleted || VenueId != venueId)
+            return Result.Success();
+
+        var hasNotTakenPlace = Status == FixtureStatus.Postponed
+            || (Status == FixtureStatus.Scheduled && StartDate > now);
+        if (!hasNotTakenPlace)
+            return Result.Success();
+
+        VenueId = null;
 
         return Result.Success();
     }
@@ -331,13 +354,42 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
     }
 
     /// <summary>
+    /// Cancels the fixture on behalf of an administrator and locks it from external synchronization,
+    /// so the provider cannot report it as scheduled again.
+    /// </summary>
+    /// <returns>A successful result when the fixture is cancelled; otherwise, a failure when the fixture is deleted or finished. Idempotent when the fixture is already cancelled.</returns>
+    public Result CancelManually()
+    {
+        // ChangeStatus skips its guards when the status is unchanged, so a deleted cancelled fixture is rejected here.
+        var deletedGuard = EnsureNotDeleted();
+        if (deletedGuard.IsFailure)
+            return deletedGuard;
+
+        var statusResult = ChangeStatus(FixtureStatus.Cancelled);
+        if (statusResult.IsFailure)
+            return statusResult;
+
+        IsManuallyEdited = true;
+
+        return Result.Success();
+    }
+
+    /// <summary>
     /// Unlocks the fixture for external synchronization, allowing future updates from providers to be applied.
     /// </summary>
-    /// <returns>A successful result when the fixture is unlocked; otherwise, a failure when the fixture cannot be modified.</returns>
+    /// <returns>A successful result when the fixture is unlocked; otherwise, a failure when the fixture cannot be modified, is not linked to an external provider, or is cancelled.</returns>
     public Result UnlockForSync()
     {
         var guard = EnsureModifiable();
         if (guard.IsFailure) return guard;
+
+        // A manually created fixture is never matched by synchronization, so unlocking it would only hide that.
+        if (string.IsNullOrWhiteSpace(ExternalProviderName) || string.IsNullOrWhiteSpace(ExternalProviderId))
+            return Result.Failure(Errors.Fixture.NotLinkedToProvider);
+
+        // Cancelled is terminal, so every later provider snapshot would be rejected as an invalid transition.
+        if (Status == FixtureStatus.Cancelled)
+            return Result.Failure(Errors.Fixture.CancelledCannotBeUnlocked);
 
         IsManuallyEdited = false;
         return Result.Success();

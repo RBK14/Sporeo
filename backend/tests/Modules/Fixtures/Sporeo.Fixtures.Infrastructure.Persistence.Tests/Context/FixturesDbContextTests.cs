@@ -32,6 +32,8 @@ using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Models;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
+// Uses an in-memory database, but replaces the static SystemTimeProvider, so it must not run in parallel with the SQL Server tests.
+[Collection(SqlServerCollection.Name)]
 public sealed class FixturesDbContextTests : IDisposable
 {
     private readonly TimeProvider _originalTimeProvider;
