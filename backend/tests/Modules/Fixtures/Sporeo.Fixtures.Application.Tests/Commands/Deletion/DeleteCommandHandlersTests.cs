@@ -24,6 +24,7 @@ using Sporeo.Fixtures.Domain.Sports;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 using Sporeo.Fixtures.Domain.Venues;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
+using AppErrors = Sporeo.Fixtures.Application.Common.Errors;
 
 namespace Sporeo.Fixtures.Application.Tests.Commands.Deletion;
 
@@ -36,7 +37,7 @@ public sealed class DeleteCommandHandlersTests
     private readonly ISeasonRepository _seasonRepository = Substitute.For<ISeasonRepository>();
     private readonly IVenueRepository _venueRepository = Substitute.For<IVenueRepository>();
     private readonly IFixtureRepository _fixtureRepository = Substitute.For<IFixtureRepository>();
-    private readonly ILeagueLock _leagueLock = Substitute.For<ILeagueLock>();
+    private readonly ICatalogLock _catalogLock = Substitute.For<ICatalogLock>();
     private readonly CatalogDeletionCascade _cascade;
 
     public DeleteCommandHandlersTests()
@@ -48,9 +49,14 @@ public sealed class DeleteCommandHandlersTests
         _fixtureRepository.GetBySeasonIdsAsync(Arg.Any<IReadOnlyCollection<SeasonId>>(), Arg.Any<SportId?>(), Arg.Any<CancellationToken>()).Returns([]);
         _fixtureRepository.GetUpcomingByVenueIdAsync(Arg.Any<VenueId>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns([]);
 
-        _leagueLock.AcquireAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<CancellationToken>()).Returns(Result.Success());
+        _catalogLock.AcquireSportsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+        _catalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+        _catalogLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
 
-        _cascade = new CatalogDeletionCascade(_leagueRepository, _seasonRepository, _fixtureRepository, _leagueLock);
+        _cascade = new CatalogDeletionCascade(_leagueRepository, _seasonRepository, _fixtureRepository, _catalogLock);
     }
 
     [Fact]
@@ -156,7 +162,7 @@ public sealed class DeleteCommandHandlersTests
     public async Task DeleteVenue_WhenVenueDoesNotExist_ShouldReturnNotFound()
     {
         var venueId = VenueId.New();
-        var handler = new DeleteVenueCommandHandler(_venueRepository, _fixtureRepository);
+        var handler = new DeleteVenueCommandHandler(_venueRepository, _fixtureRepository, _catalogLock);
 
         var result = await handler.Handle(new DeleteVenueCommand(venueId), CancellationToken.None);
 
@@ -172,7 +178,7 @@ public sealed class DeleteCommandHandlersTests
         _venueRepository.GetByIdIncludingDeletedAsync(venue.Id, Arg.Any<CancellationToken>()).Returns(venue);
         _fixtureRepository.GetUpcomingByVenueIdAsync(venue.Id, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns([upcomingFixture]);
-        var handler = new DeleteVenueCommandHandler(_venueRepository, _fixtureRepository);
+        var handler = new DeleteVenueCommandHandler(_venueRepository, _fixtureRepository, _catalogLock);
 
         var result = await handler.Handle(new DeleteVenueCommand(venue.Id), CancellationToken.None);
 
@@ -188,12 +194,28 @@ public sealed class DeleteCommandHandlersTests
         var venue = Venue.CreateManually("Old Trafford").Value;
         venue.Delete();
         _venueRepository.GetByIdIncludingDeletedAsync(venue.Id, Arg.Any<CancellationToken>()).Returns(venue);
-        var handler = new DeleteVenueCommandHandler(_venueRepository, _fixtureRepository);
+        var handler = new DeleteVenueCommandHandler(_venueRepository, _fixtureRepository, _catalogLock);
 
         var result = await handler.Handle(new DeleteVenueCommand(venue.Id), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         venue.IsDeleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task DeleteVenue_WhenVenueIsBusy_ShouldFailWithoutDeleting()
+    {
+        var venue = Venue.CreateManually("Old Trafford").Value;
+        _venueRepository.GetByIdIncludingDeletedAsync(venue.Id, Arg.Any<CancellationToken>()).Returns(venue);
+        _catalogLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure(AppErrors.Locking.ResourceBusy));
+        var handler = new DeleteVenueCommandHandler(_venueRepository, _fixtureRepository, _catalogLock);
+
+        var result = await handler.Handle(new DeleteVenueCommand(venue.Id), CancellationToken.None);
+
+        result.Error.Should().Be(AppErrors.Locking.ResourceBusy);
+        venue.IsDeleted.Should().BeFalse();
+        await _fixtureRepository.DidNotReceiveWithAnyArgs().GetUpcomingByVenueIdAsync(default!, default, default);
     }
 
     [Fact]

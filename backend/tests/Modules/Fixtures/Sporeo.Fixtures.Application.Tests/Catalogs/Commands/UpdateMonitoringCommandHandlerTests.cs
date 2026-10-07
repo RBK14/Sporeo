@@ -1,0 +1,86 @@
+using FluentAssertions;
+using NSubstitute;
+using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
+using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.Fixtures.Application.Catalogs.Commands.UpdateMonitoring;
+using Sporeo.Fixtures.Application.Common.Locking;
+using Sporeo.Fixtures.Application.Leagues.Data;
+using Sporeo.Fixtures.Application.Sports.Data;
+using Sporeo.Fixtures.Domain.Common;
+using Sporeo.Fixtures.Domain.Leagues;
+using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
+using Sporeo.Fixtures.Domain.Sports;
+using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using AppErrors = Sporeo.Fixtures.Application.Common.Errors;
+
+namespace Sporeo.Fixtures.Application.Tests.Catalogs.Commands;
+
+public sealed class UpdateMonitoringCommandHandlerTests
+{
+    private const string Provider = "TheSportsDB";
+
+    private readonly ISportRepository _sportRepository = Substitute.For<ISportRepository>();
+    private readonly ILeagueRepository _leagueRepository = Substitute.For<ILeagueRepository>();
+    private readonly ICatalogLock _catalogLock = Substitute.For<ICatalogLock>();
+    private readonly Sport _sport = Sport.Create("Football", Provider, "sport-1").Value;
+    private readonly League _league;
+
+    public UpdateMonitoringCommandHandlerTests()
+    {
+        _league = League.CreateFromProvider(_sport.Id, "Premier League", "England", Provider, "league-1", isMonitored: false).Value;
+
+        _sportRepository.GetByIdsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<CancellationToken>()).Returns([]);
+        _sportRepository.GetByExternalProviderIdsAsync(Provider, Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
+            .Returns([_sport]);
+        _sportRepository.GetDeletedIdsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<CancellationToken>()).Returns([]);
+        _leagueRepository.GetByIdsAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<CancellationToken>()).Returns([]);
+        _leagueRepository.GetByExternalProviderIdsAsync(Provider, Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
+            .Returns([_league]);
+        _catalogLock.AcquireSportsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+    }
+
+    [Fact]
+    public async Task Handle_ShouldLockExistingSportsAndApplyMonitoring()
+    {
+        var result = await CreateHandler().Handle(CreateCommand(), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        _league.IsMonitored.Should().BeTrue();
+        await _catalogLock.Received(1).AcquireSportsAsync(
+            Arg.Is<IEnumerable<SportId>>(ids => ids.Single() == _sport.Id),
+            LockPurpose.AdminCommand,
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenSportIsBusy_ShouldFailWithoutChangingLeagues()
+    {
+        _catalogLock.AcquireSportsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure(AppErrors.Locking.ResourceBusy));
+
+        var result = await CreateHandler().Handle(CreateCommand(), CancellationToken.None);
+
+        result.Error.Should().Be(AppErrors.Locking.ResourceBusy);
+        _league.IsMonitored.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Handle_WhenSportWasDeletedAfterItWasResolved_ShouldFailWithoutChangingLeagues()
+    {
+        _sportRepository.GetDeletedIdsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<CancellationToken>())
+            .Returns([_sport.Id]);
+
+        var result = await CreateHandler().Handle(CreateCommand(), CancellationToken.None);
+
+        result.Error.Should().Be(Errors.Sport.Deleted);
+        _league.IsMonitored.Should().BeFalse();
+        _leagueRepository.DidNotReceive().Add(Arg.Any<League>());
+    }
+
+    private static UpdateMonitoringCommand CreateCommand() =>
+        new([new UpdateMonitoringSportDto(null, "sport-1", Provider, [new UpdateMonitoringLeagueDto(null, "league-1", Provider, true)])]);
+
+    private UpdateMonitoringCommandHandler CreateHandler() =>
+        new(_sportRepository, _leagueRepository, Substitute.For<ICacheService>(), _catalogLock);
+}

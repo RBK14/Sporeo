@@ -4,6 +4,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Sporeo.BuildingBlocks.Application.Abstractions.Data;
+using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.QueryFilters;
 using Sporeo.Fixtures.Application.Common.Locking;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
@@ -12,6 +13,8 @@ using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 using Sporeo.Fixtures.Application.Fixtures.Data;
 using Sporeo.Fixtures.Application.Leagues.Commands.DeleteLeague;
 using Sporeo.Fixtures.Application.Seasons.Data;
+using Sporeo.Fixtures.Application.Sports.Commands.DeleteSport;
+using Sporeo.Fixtures.Application.Sports.Data;
 using Sporeo.Fixtures.Application.Venues.Commands.DeleteVenue;
 using Sporeo.Fixtures.Application.Venues.Data;
 using Sporeo.Fixtures.Domain.Common;
@@ -21,7 +24,9 @@ using Sporeo.Fixtures.Domain.Leagues;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Seasons;
 using Sporeo.Fixtures.Domain.Sports;
+using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 using Sporeo.Fixtures.Domain.Venues;
+using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 using AppErrors = Sporeo.Fixtures.Application.Common.Errors;
 
@@ -143,9 +148,7 @@ public sealed class SoftDeleteSqlServerTests
     [Fact]
     public async Task DeleteLeagueCommand_WhenLeagueIsLockedBySync_ShouldReturnBusyAndPersistNothing()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(
-            $"{DatabaseName}_Lock",
-            new Dictionary<string, string?> { ["LeagueLock:TimeoutMilliseconds"] = "500" });
+        await using var provider = await CreateProviderWithShortLockTimeoutAsync($"{DatabaseName}_Lock");
 
         LeagueId leagueId;
         await using (var scope = provider.CreateAsyncScope())
@@ -158,37 +161,16 @@ public sealed class SoftDeleteSqlServerTests
             leagueId = league.Id;
         }
 
-        var lockHeld = new TaskCompletionSource();
-        var release = new TaskCompletionSource();
-        var holder = Task.Run(async () =>
+        // Simulates a sync chunk holding the league lock in its transaction.
+        await using (var holder = await LockHolder.StartAsync(
+            provider,
+            (catalogLock, ct) => catalogLock.AcquireLeaguesAsync([leagueId], LockPurpose.Synchronization, ct)))
         {
-            // Simulates a sync chunk holding the league lock in its transaction.
             await using var scope = provider.CreateAsyncScope();
-            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-            var leagueLock = scope.ServiceProvider.GetRequiredService<ILeagueLock>();
-
-            await unitOfWork.ExecuteInTransactionAsync(
-                async ct =>
-                {
-                    var acquired = await leagueLock.AcquireAsync([leagueId], ct);
-                    lockHeld.SetResult();
-                    await release.Task;
-                    return acquired;
-                },
-                _ => false);
-        });
-
-        await lockHeld.Task;
-
-        await using (var scope = provider.CreateAsyncScope())
-        {
             var sender = scope.ServiceProvider.GetRequiredService<ISender>();
 
-            (await sender.Send(new DeleteLeagueCommand(leagueId))).Error.Should().Be(AppErrors.Locking.LeagueBusy);
+            (await sender.Send(new DeleteLeagueCommand(leagueId))).Error.Should().Be(AppErrors.Locking.ResourceBusy);
         }
-
-        release.SetResult();
-        await holder;
 
         await using (var scope = provider.CreateAsyncScope())
         {
@@ -197,6 +179,106 @@ public sealed class SoftDeleteSqlServerTests
 
             var sender = scope.ServiceProvider.GetRequiredService<ISender>();
             (await sender.Send(new DeleteLeagueCommand(leagueId))).IsSuccess.Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public async Task DeleteVenueCommand_WhenVenueIsLockedBySync_ShouldReturnBusyAndPersistNothing()
+    {
+        await using var provider = await CreateProviderWithShortLockTimeoutAsync($"{DatabaseName}_VenueLock");
+
+        VenueId venueId;
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            var venue = Venue.CreateManually("Stadium").Value;
+            db.Add(venue);
+            await db.SaveChangesAsync();
+            venueId = venue.Id;
+        }
+
+        await using (var holder = await LockHolder.StartAsync(
+            provider,
+            (catalogLock, ct) => catalogLock.AcquireVenuesAsync([venueId], LockPurpose.Synchronization, ct)))
+        {
+            await using var scope = provider.CreateAsyncScope();
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+
+            (await sender.Send(new DeleteVenueCommand(venueId))).Error.Should().Be(AppErrors.Locking.ResourceBusy);
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            (await db.Venues.SingleAsync(v => v.Id == venueId)).IsDeleted.Should().BeFalse();
+
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+            (await sender.Send(new DeleteVenueCommand(venueId))).IsSuccess.Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public async Task DeleteSportCommand_WhenSportIsLockedByCatalogUpdate_ShouldReturnBusy()
+    {
+        await using var provider = await CreateProviderWithShortLockTimeoutAsync($"{DatabaseName}_SportLock");
+
+        SportId sportId;
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            var sport = Sport.Create("Football").Value;
+            db.Add(sport);
+            await db.SaveChangesAsync();
+            sportId = sport.Id;
+        }
+
+        await using (var holder = await LockHolder.StartAsync(
+            provider,
+            (catalogLock, ct) => catalogLock.AcquireSportsAsync([sportId], LockPurpose.AdminCommand, ct)))
+        {
+            await using var scope = provider.CreateAsyncScope();
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+
+            (await sender.Send(new DeleteSportCommand(sportId))).Error.Should().Be(AppErrors.Locking.ResourceBusy);
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+            (await sender.Send(new DeleteSportCommand(sportId))).IsSuccess.Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public async Task LockLookups_ShouldReturnActiveVenueIdsAndDeletedSportIds()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_LockLookups");
+
+        Venue activeVenue;
+        Sport activeSport, deletedSport;
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            activeVenue = Venue.CreateFromProvider("New", "provider", "venue-1").Value;
+            var deletedVenue = Venue.CreateFromProvider("Old", "provider", "venue-2").Value;
+            activeSport = Sport.Create("Football").Value;
+            deletedSport = Sport.Create("Rugby").Value;
+            deletedVenue.Delete();
+            deletedSport.Delete();
+
+            db.AddRange(activeVenue, deletedVenue, activeSport, deletedSport);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var venueRepository = scope.ServiceProvider.GetRequiredService<IVenueRepository>();
+            var sportRepository = scope.ServiceProvider.GetRequiredService<ISportRepository>();
+
+            (await venueRepository.GetIdsByExternalProviderIdsAsync("provider", ["venue-1", "venue-2", "venue-3"]))
+                .Should().Equal(activeVenue.Id);
+            (await sportRepository.GetDeletedIdsAsync([activeSport.Id, deletedSport.Id]))
+                .Should().Equal(deletedSport.Id);
         }
     }
 
@@ -325,6 +407,58 @@ public sealed class SoftDeleteSqlServerTests
                 .Should().BeEquivalentTo(["venue-1"]);
             (await seasonRepository.GetDeletedNamesByLeagueIdAsync(league.Id))
                 .Should().BeEquivalentTo(["2024/25"]);
+        }
+    }
+
+    private static Task<ServiceProvider> CreateProviderWithShortLockTimeoutAsync(string databaseName) =>
+        SqlServerTestDatabase.CreateInitializedProviderAsync(
+            databaseName,
+            new Dictionary<string, string?>
+            {
+                ["CatalogLock:AdminCommandTimeoutMilliseconds"] = "500",
+                ["CatalogLock:SynchronizationTimeoutMilliseconds"] = "500"
+            });
+
+    /// <summary>
+    /// Holds a catalog lock in an open transaction on another scope until disposed, simulating a concurrent operation.
+    /// </summary>
+    private sealed class LockHolder : IAsyncDisposable
+    {
+        private readonly TaskCompletionSource _release = new();
+        private Task _holder = Task.CompletedTask;
+
+        public static async Task<LockHolder> StartAsync(
+            ServiceProvider provider,
+            Func<ICatalogLock, CancellationToken, Task<Result>> acquire)
+        {
+            var holder = new LockHolder();
+            var lockHeld = new TaskCompletionSource<Result>();
+
+            holder._holder = Task.Run(async () =>
+            {
+                await using var scope = provider.CreateAsyncScope();
+                var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+                var catalogLock = scope.ServiceProvider.GetRequiredService<ICatalogLock>();
+
+                await unitOfWork.ExecuteInTransactionAsync(
+                    async ct =>
+                    {
+                        var acquired = await acquire(catalogLock, ct);
+                        lockHeld.SetResult(acquired);
+                        await holder._release.Task;
+                        return acquired;
+                    },
+                    _ => false);
+            });
+
+            (await lockHeld.Task).IsSuccess.Should().BeTrue();
+            return holder;
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            _release.TrySetResult();
+            await _holder;
         }
     }
 }
