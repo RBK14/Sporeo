@@ -22,8 +22,14 @@ internal sealed class VenueMappingConfig : IRegister
         config.NewConfig<DeleteVenueRequest, DeleteVenueCommand>()
             .MapWith(src => new DeleteVenueCommand(VenueId.FromValue(src.VenueId)));
 
+        // Callers must run AdminRequestValidation first: latitude and longitude are required.
         config.NewConfig<UpdateVenueCoordinatesRequest, UpdateVenueCoordinatesDto>()
-            .MapToConstructor(true);
+            .MapWith(src => new UpdateVenueCoordinatesDto(
+                src.Latitude!.Value,
+                src.Longitude!.Value,
+                src.Street,
+                src.City,
+                src.Country));
 
         // Callers must run AdminRequestValidation first: typed ids throw on Guid.Empty.
         config.NewConfig<RetryVenueGeocodingRequest, RetryVenueGeocodingCommand>()

@@ -1,7 +1,10 @@
 using FluentAssertions;
 using Sporeo.Fixtures.Application.Common;
 using Sporeo.Fixtures.Application.Fixtures.Commands.UpdateFixtureMetadata;
+using Sporeo.Fixtures.Application.Leagues.Commands.CreateLeague;
 using Sporeo.Fixtures.Application.Leagues.Commands.UpdateLeagueMetadata;
+using Sporeo.Fixtures.Application.Seasons.Commands.CreateSeason;
+using Sporeo.Fixtures.Application.Sports.Commands.CreateSport;
 using Sporeo.Fixtures.Application.Sports.Commands.UpdateSport;
 using Sporeo.Fixtures.Application.Venues.Commands.RetryVenueGeocoding;
 using Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueCoordinates;
@@ -10,12 +13,61 @@ using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
+using FieldLengths = Sporeo.Fixtures.Domain.Common.FieldLengths;
 
 namespace Sporeo.Fixtures.Application.Tests.Commands.Validation;
 
 public sealed class AdminCommandValidatorTests
 {
     private static readonly DateTimeOffset StartDate = new(2026, 11, 1, 18, 0, 0, TimeSpan.Zero);
+
+    public static TheoryData<string, Func<Task<FluentValidation.Results.ValidationResult>>> TooLongValues => new()
+    {
+        { "fixture name", () => new UpdateFixtureMetadataCommandValidator().ValidateAsync(
+            new UpdateFixtureMetadataCommand(FixtureId.New(), new UpdateFixtureMetadataDto(TooLong(FieldLengths.FixtureName), StartDate, null))) },
+        { "league name", () => new UpdateLeagueMetadataCommandValidator().ValidateAsync(
+            new UpdateLeagueMetadataCommand(LeagueId.New(), new UpdateLeagueMetadataDto(TooLong(FieldLengths.LeagueName), null))) },
+        { "league country", () => new UpdateLeagueMetadataCommandValidator().ValidateAsync(
+            new UpdateLeagueMetadataCommand(LeagueId.New(), new UpdateLeagueMetadataDto("Ekstraklasa", TooLong(FieldLengths.Country)))) },
+        { "sport name", () => new UpdateSportCommandValidator().ValidateAsync(
+            new UpdateSportCommand(SportId.New(), new UpdateSportDto(TooLong(FieldLengths.SportName)))) },
+        { "venue street", () => new UpdateVenueCoordinatesCommandValidator().ValidateAsync(
+            new UpdateVenueCoordinatesCommand(VenueId.New(), new UpdateVenueCoordinatesDto(52.2, 21.0, TooLong(FieldLengths.Street), null, "Poland"))) },
+        { "venue city", () => new UpdateVenueCoordinatesCommandValidator().ValidateAsync(
+            new UpdateVenueCoordinatesCommand(VenueId.New(), new UpdateVenueCoordinatesDto(52.2, 21.0, null, TooLong(FieldLengths.City), "Poland"))) },
+        { "venue country", () => new UpdateVenueCoordinatesCommandValidator().ValidateAsync(
+            new UpdateVenueCoordinatesCommand(VenueId.New(), new UpdateVenueCoordinatesDto(52.2, 21.0, null, null, TooLong(FieldLengths.Country)))) },
+        { "created league name", () => new CreateLeagueCommandValidator().ValidateAsync(
+            new CreateLeagueCommand(SportId.New(), TooLong(FieldLengths.LeagueName), null)) },
+        { "created league country", () => new CreateLeagueCommandValidator().ValidateAsync(
+            new CreateLeagueCommand(SportId.New(), "Ekstraklasa", TooLong(FieldLengths.Country))) },
+        { "created sport name", () => new CreateSportCommandValidator().ValidateAsync(
+            new CreateSportCommand(TooLong(FieldLengths.SportName))) },
+        { "created season name", () => new CreateSeasonCommandValidator().ValidateAsync(
+            new CreateSeasonCommand(LeagueId.New(), TooLong(FieldLengths.SeasonName))) }
+    };
+
+    [Theory]
+    [MemberData(nameof(TooLongValues))]
+    public async Task Validators_WithValueLongerThanItsColumn_ShouldReturnValueTooLongCode(
+        string field,
+        Func<Task<FluentValidation.Results.ValidationResult>> validate)
+    {
+        var result = await validate();
+
+        result.Errors.Should().ContainSingle(e => e.ErrorCode == Errors.AdminCommands.ValueTooLongCode, field);
+    }
+
+    [Fact]
+    public async Task Validators_WithValueAtItsColumnLength_ShouldSucceed()
+    {
+        var result = await new UpdateFixtureMetadataCommandValidator().ValidateAsync(
+            new UpdateFixtureMetadataCommand(FixtureId.New(), new UpdateFixtureMetadataDto(new string('a', FieldLengths.FixtureName), StartDate, null)));
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    private static string TooLong(int maxLength) => new('a', maxLength + 1);
 
     [Fact]
     public async Task UpdateFixtureMetadata_WithEmptyName_ShouldReturnEmptyNameCode()

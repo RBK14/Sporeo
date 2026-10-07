@@ -1,6 +1,8 @@
 using FluentValidation;
 using Sporeo.Fixtures.Application.Common;
+using Sporeo.Fixtures.Application.Common.Validation;
 using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
+using FieldLengths = Sporeo.Fixtures.Domain.Common.FieldLengths;
 
 namespace Sporeo.Fixtures.Application.Leagues.Commands.UpdateLeagueMetadata;
 
@@ -23,5 +25,11 @@ internal sealed class UpdateLeagueMetadataCommandValidator : AbstractValidator<U
             .WithErrorCode(DomainErrors.League.EmptyName.Code)
             .WithMessage(DomainErrors.League.EmptyName.Message)
             .When(command => command.Metadata is not null);
+
+        When(command => command.Metadata is not null, () =>
+        {
+            RuleFor(command => command.Metadata.Name).WithinLength(FieldLengths.LeagueName);
+            RuleFor(command => command.Metadata.Country).WithinLength(FieldLengths.Country);
+        });
     }
 }

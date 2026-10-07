@@ -28,11 +28,11 @@ internal sealed class FixtureMappingConfig : IRegister
         config.NewConfig<DeleteFixtureRequest, DeleteFixtureCommand>()
             .MapWith(src => new DeleteFixtureCommand(FixtureId.FromValue(src.FixtureId)));
 
-        // Callers must run AdminRequestValidation first: typed ids throw on Guid.Empty.
+        // Callers must run AdminRequestValidation first: typed ids throw on Guid.Empty and the start date is required.
         config.NewConfig<UpdateFixtureMetadataRequest, UpdateFixtureMetadataDto>()
             .MapWith(src => new UpdateFixtureMetadataDto(
                 src.Name,
-                src.StartDate,
+                src.StartDate!.Value,
                 src.VenueId.HasValue ? VenueId.FromValue(src.VenueId.Value) : null));
 
         config.NewConfig<FixtureListItemReadModel, FixtureListItemResponse>()

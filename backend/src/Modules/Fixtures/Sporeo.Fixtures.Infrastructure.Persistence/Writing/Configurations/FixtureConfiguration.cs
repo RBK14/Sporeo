@@ -10,6 +10,7 @@ using Sporeo.Fixtures.Domain.Sports;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 using Sporeo.Fixtures.Domain.Venues;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
+using Sporeo.Fixtures.Domain.Common;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Configurations;
 
@@ -75,7 +76,7 @@ internal class FixtureConfiguration : IEntityTypeConfiguration<Fixture>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(x => x.Name)
-            .HasMaxLength(200)
+            .HasMaxLength(FieldLengths.FixtureName)
             .IsRequired();
 
         builder.Property(x => x.StartDate)
@@ -90,10 +91,10 @@ internal class FixtureConfiguration : IEntityTypeConfiguration<Fixture>
             .IsRequired();
 
         builder.Property(x => x.ExternalProviderName)
-            .HasMaxLength(100);
+            .HasMaxLength(FieldLengths.ProviderName);
 
         builder.Property(x => x.ExternalProviderId)
-            .HasMaxLength(100);
+            .HasMaxLength(FieldLengths.ProviderId);
 
         builder.HasIndex(x => new { x.ExternalProviderName, x.ExternalProviderId })
             .IsUnique()

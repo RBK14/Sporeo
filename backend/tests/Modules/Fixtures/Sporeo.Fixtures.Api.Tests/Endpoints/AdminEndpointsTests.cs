@@ -135,6 +135,23 @@ public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Pr
         using var _ = await AssertValidationProblemAsync(new HttpMethod(method), url, propertyName, "AdminFilters.EmptyId", json);
     }
 
+    [Theory]
+    [InlineData("/api/v1/admin/fixtures/{0}", """{"name":"A vs B"}""", "startDate")]
+    [InlineData("/api/v1/admin/venues/{0}/location", """{"longitude":21.0,"country":"Poland"}""", "latitude")]
+    [InlineData("/api/v1/admin/venues/{0}/location", """{"latitude":52.2,"country":"Poland"}""", "longitude")]
+    public async Task AdminUpdateEndpoints_WithMissingRequiredField_ShouldReturnValidationProblem(
+        string urlTemplate,
+        string json,
+        string propertyName)
+    {
+        using var _ = await AssertValidationProblemAsync(
+            HttpMethod.Put,
+            string.Format(System.Globalization.CultureInfo.InvariantCulture, urlTemplate, Guid.NewGuid()),
+            propertyName,
+            "AdminCommands.FieldRequired",
+            json);
+    }
+
     [Fact]
     public async Task UpdateFixtureMetadata_WithEmptyVenueId_ShouldReturnValidationProblem()
     {

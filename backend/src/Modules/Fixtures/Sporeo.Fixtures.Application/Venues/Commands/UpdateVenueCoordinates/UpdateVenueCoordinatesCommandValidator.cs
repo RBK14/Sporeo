@@ -1,6 +1,8 @@
 using FluentValidation;
 using Sporeo.Fixtures.Application.Common;
+using Sporeo.Fixtures.Application.Common.Validation;
 using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
+using FieldLengths = Sporeo.Fixtures.Domain.Common.FieldLengths;
 
 namespace Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueCoordinates;
 
@@ -37,6 +39,10 @@ internal sealed class UpdateVenueCoordinatesCommandValidator : AbstractValidator
                 .WithMessage(DomainErrors.Venue.Address.EmptyCountry.Message)
                 .When(command => !string.IsNullOrWhiteSpace(command.Location.Street)
                     || !string.IsNullOrWhiteSpace(command.Location.City));
+
+            RuleFor(command => command.Location.Street).WithinLength(FieldLengths.Street);
+            RuleFor(command => command.Location.City).WithinLength(FieldLengths.City);
+            RuleFor(command => command.Location.Country).WithinLength(FieldLengths.Country);
         });
     }
 }

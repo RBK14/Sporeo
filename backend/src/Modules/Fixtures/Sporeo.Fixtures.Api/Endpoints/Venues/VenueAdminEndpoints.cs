@@ -187,6 +187,8 @@ public sealed class VenueAdminEndpoints : IEndpoint
     {
         var errors = new List<Error>();
         AdminRequestValidation.AddIfEmpty(venueId, "venueId", errors);
+        AdminRequestValidation.AddIfMissing(request.Latitude, "latitude", errors);
+        AdminRequestValidation.AddIfMissing(request.Longitude, "longitude", errors);
 
         if (errors.ToProblemResultOrNull() is { } validationProblem)
         {

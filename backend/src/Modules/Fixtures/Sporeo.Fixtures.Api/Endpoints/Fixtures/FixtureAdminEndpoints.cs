@@ -192,6 +192,7 @@ public sealed class FixtureAdminEndpoints : IEndpoint
     {
         var errors = new List<Error>();
         AdminRequestValidation.AddIfEmpty(fixtureId, "fixtureId", errors);
+        AdminRequestValidation.AddIfMissing(request.StartDate, "startDate", errors);
         AdminRequestValidation.AddIfEmpty(request.VenueId, "venueId", errors);
 
         if (errors.ToProblemResultOrNull() is { } validationProblem)
