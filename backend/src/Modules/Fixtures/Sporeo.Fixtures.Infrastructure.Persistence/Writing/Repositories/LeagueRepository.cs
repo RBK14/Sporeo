@@ -3,6 +3,8 @@ using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Domain.Leagues;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.QueryFilters;
+using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Repositories;
 
@@ -64,6 +66,43 @@ internal sealed class LeagueRepository(FixturesDbContext dbContext) : ILeagueRep
                 .ToListAsync(cancellationToken);
 
             results.AddRange(leagues);
+        }
+
+        return results;
+    }
+
+    public Task<League?> GetByIdIncludingDeletedAsync(LeagueId id, CancellationToken cancellationToken = default) =>
+        dbContext.Leagues
+            .IncludeSoftDeleted()
+            .SingleOrDefaultAsync(league => league.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<League>> GetBySportIdAsync(
+        SportId sportId,
+        CancellationToken cancellationToken = default) =>
+        await dbContext.Leagues
+            .Where(league => league.SportId == sportId)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<LeagueId>> GetDeletedIdsAsync(
+        IEnumerable<LeagueId> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var idList = ids as IList<LeagueId> ?? ids.ToList();
+        if (idList.Count == 0)
+            return [];
+
+        var results = new List<LeagueId>();
+        foreach (var chunk in idList.Chunk(ProviderIdChunkSize))
+        {
+            var chunkIds = chunk.ToArray();
+            var deletedIds = await dbContext.Leagues
+                .IncludeSoftDeleted()
+                .AsNoTracking()
+                .Where(league => league.IsDeleted && chunkIds.Contains(league.Id))
+                .Select(league => league.Id)
+                .ToListAsync(cancellationToken);
+
+            results.AddRange(deletedIds);
         }
 
         return results;

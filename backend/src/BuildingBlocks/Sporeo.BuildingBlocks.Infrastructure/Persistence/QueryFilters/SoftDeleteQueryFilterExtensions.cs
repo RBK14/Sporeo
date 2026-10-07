@@ -45,4 +45,16 @@ public static class SoftDeleteQueryFilterExtensions
 
         return modelBuilder;
     }
+
+    /// <summary>
+    /// Disables only the soft-delete filter for the query, so soft-deleted entities are returned as well.
+    /// Other named query filters stay active.
+    /// </summary>
+    public static IQueryable<TEntity> IncludeSoftDeleted<TEntity>(this IQueryable<TEntity> query)
+        where TEntity : class
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        return query.IgnoreQueryFilters([SoftDeleteFilterName]);
+    }
 }

@@ -1,8 +1,10 @@
 using MapsterMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Sports.Commands.CreateSport;
+using Sporeo.Fixtures.Application.Sports.Commands.DeleteSport;
 using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSports;
 using Sporeo.Fixtures.Contracts.Common;
 using Sporeo.Fixtures.Contracts.Sports.Requests;
@@ -35,6 +37,17 @@ public sealed class SportAdminEndpoints : IEndpoint
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        group.MapDelete("{sportId:guid}", DeleteSportAsync)
+            .WithName("DeleteSport")
+            .WithSummary("Soft-deletes a sport.")
+            .WithDescription("Soft-deletes the sport together with all of its leagues, seasons and fixtures. " +
+                "The operation is idempotent: deleting an already deleted sport returns 204 as well.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
     }
 
     private static async Task<IResult> GetAdminSportsAsync(
@@ -75,5 +88,31 @@ public sealed class SportAdminEndpoints : IEndpoint
         var response = new CreateSportResponse(result.Value.Value);
 
         return Results.Created($"/api/v1/admin/sports/{result.Value.Value}", response);
+    }
+
+    private static async Task<IResult> DeleteSportAsync(
+        [AsParameters] DeleteSportRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken)
+    {
+        var errors = new List<Error>();
+        AdminRequestValidation.AddIfEmpty(request.SportId, "sportId", errors);
+
+        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        var command = mapper.Map<DeleteSportCommand>(request);
+
+        var result = await sender.Send(command, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblemResult();
+        }
+
+        return Results.NoContent();
     }
 }

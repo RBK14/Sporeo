@@ -43,6 +43,17 @@ public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Pr
     }
 
     [Theory]
+    [InlineData("/api/v1/admin/sports/00000000-0000-0000-0000-000000000000", "sportId")]
+    [InlineData("/api/v1/admin/leagues/00000000-0000-0000-0000-000000000000", "leagueId")]
+    [InlineData("/api/v1/admin/seasons/00000000-0000-0000-0000-000000000000", "seasonId")]
+    [InlineData("/api/v1/admin/venues/00000000-0000-0000-0000-000000000000", "venueId")]
+    [InlineData("/api/v1/admin/fixtures/00000000-0000-0000-0000-000000000000", "fixtureId")]
+    public async Task DeleteEndpoints_WithEmptyId_ShouldReturnValidationProblem(string url, string propertyName)
+    {
+        using var _ = await AssertValidationProblemAsync(HttpMethod.Delete, url, propertyName, "AdminFilters.EmptyId");
+    }
+
+    [Theory]
     [InlineData("/api/v1/admin/fixtures?statuses=Scheduled&statuses=Bogus")]
     [InlineData("/api/v1/admin/fixtures?statuses=7")]
     [InlineData("/api/v1/admin/fixtures?statuses=1")]
@@ -104,11 +115,14 @@ public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Pr
             .Should().Contain("Pagination.InvalidPageSize");
     }
 
-    private async Task<JsonDocument> AssertValidationProblemAsync(string url, string propertyName, string code)
+    private Task<JsonDocument> AssertValidationProblemAsync(string url, string propertyName, string code) =>
+        AssertValidationProblemAsync(HttpMethod.Get, url, propertyName, code);
+
+    private async Task<JsonDocument> AssertValidationProblemAsync(HttpMethod method, string url, string propertyName, string code)
     {
         var client = _factory.CreateClient();
 
-        var response = await client.GetAsync(url);
+        var response = await client.SendAsync(new HttpRequestMessage(method, url));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 

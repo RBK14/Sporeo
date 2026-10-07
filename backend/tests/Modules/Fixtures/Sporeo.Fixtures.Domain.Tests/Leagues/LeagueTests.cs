@@ -118,6 +118,19 @@ public class LeagueTests
     }
 
     [Fact]
+    public void Delete_ShouldStopMonitoring()
+    {
+        var league = CreateManualLeague();
+        league.ChangeMonitoringStatus(true).IsSuccess.Should().BeTrue();
+
+        var result = league.Delete();
+
+        result.IsSuccess.Should().BeTrue();
+        league.IsDeleted.Should().BeTrue();
+        league.IsMonitored.Should().BeFalse();
+    }
+
+    [Fact]
     public void DeletedLeague_ShouldBlockBusinessMutations()
     {
         var league = CreateManualLeague();

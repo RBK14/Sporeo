@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Sporeo.BuildingBlocks.Application.Behaviors;
+using Sporeo.Fixtures.Application.Common.Deletion;
 using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 
 namespace Sporeo.Fixtures.Application;
@@ -25,6 +26,8 @@ public static class DependencyInjection
             configuration.AddOpenBehavior(typeof(PerformanceBehavior<,>));
             // QueryCachingBehavior is kept in BuildingBlocks but disabled until a query implements ICachedQuery.
             // configuration.AddOpenBehavior(typeof(QueryCachingBehavior<,>));
+            // Transaction must wrap Commit so SaveChanges runs inside the explicit transaction.
+            configuration.AddOpenBehavior(typeof(TransactionBehavior<,>));
             configuration.AddOpenBehavior(typeof(CommitBehavior<,>));
         });
 
@@ -33,6 +36,7 @@ public static class DependencyInjection
             includeInternalTypes: true);
 
         services.AddTransient<SyncChunkIsolationExecutor>();
+        services.AddScoped<CatalogDeletionCascade>();
 
         return services;
     }

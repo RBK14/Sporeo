@@ -70,6 +70,37 @@ public class FixturesDbContext : DbContext, IUnitOfWork
     }
 
     /// <inheritdoc />
+    public Task<TResult> ExecuteInTransactionAsync<TResult>(
+        Func<CancellationToken, Task<TResult>> operation,
+        Func<TResult, bool> shouldCommit,
+        CancellationToken cancellationToken = default)
+    {
+        if (Database.CurrentTransaction is not null || !Database.IsRelational())
+            return operation(cancellationToken);
+
+        // Retry-on-failure is enabled, so a user-initiated transaction must run through the execution strategy.
+        var attempt = 0;
+        return Database.CreateExecutionStrategy().ExecuteAsync(
+            async ct =>
+            {
+                // A retried attempt must not see entities tracked by the failed one.
+                if (attempt++ > 0)
+                    ChangeTracker.Clear();
+
+                await using var transaction = await Database.BeginTransactionAsync(ct);
+                var result = await operation(ct);
+
+                if (shouldCommit(result))
+                    await transaction.CommitAsync(ct);
+                else
+                    await transaction.RollbackAsync(ct);
+
+                return result;
+            },
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(FixturesDbContext).Assembly);

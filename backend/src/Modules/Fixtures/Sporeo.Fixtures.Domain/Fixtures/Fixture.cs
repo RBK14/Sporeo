@@ -190,6 +190,24 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
     }
 
     /// <summary>
+    /// Removes the venue assignment from the fixture.
+    /// </summary>
+    /// <returns>A successful result when the venue is unassigned or no venue was assigned; otherwise, a failure when the fixture cannot be modified.</returns>
+    public Result UnassignVenue()
+    {
+        if (VenueId is null)
+            return Result.Success();
+
+        var guard = EnsureModifiable();
+        if (guard.IsFailure)
+            return guard;
+
+        VenueId = null;
+
+        return Result.Success();
+    }
+
+    /// <summary>
     /// Updates the fixture with data received from an external provider.
     /// </summary>
     /// <param name="sportId">The sport to which the fixture belongs.</param>

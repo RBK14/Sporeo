@@ -1,8 +1,10 @@
 using MapsterMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Seasons.Commands.CreateSeason;
+using Sporeo.Fixtures.Application.Seasons.Commands.DeleteSeason;
 using Sporeo.Fixtures.Contracts.Seasons.Requests;
 using Sporeo.Fixtures.Contracts.Seasons.Responses;
 
@@ -25,6 +27,17 @@ public sealed class SeasonAdminEndpoints : IEndpoint
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        group.MapDelete("{seasonId:guid}", DeleteSeasonAsync)
+            .WithName("DeleteSeason")
+            .WithSummary("Soft-deletes a season.")
+            .WithDescription("Soft-deletes the season together with all of its fixtures. " +
+                "The operation is idempotent: deleting an already deleted season returns 204 as well.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
     }
 
     private static async Task<IResult> CreateSeasonAsync(
@@ -45,5 +58,31 @@ public sealed class SeasonAdminEndpoints : IEndpoint
         var response = new CreateSeasonResponse(result.Value.Value);
 
         return Results.Created($"/api/v1/admin/seasons/{result.Value.Value}", response);
+    }
+
+    private static async Task<IResult> DeleteSeasonAsync(
+        [AsParameters] DeleteSeasonRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken)
+    {
+        var errors = new List<Error>();
+        AdminRequestValidation.AddIfEmpty(request.SeasonId, "seasonId", errors);
+
+        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        var command = mapper.Map<DeleteSeasonCommand>(request);
+
+        var result = await sender.Send(command, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblemResult();
+        }
+
+        return Results.NoContent();
     }
 }

@@ -10,6 +10,7 @@ using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Persistence;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Serialization;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.Dapper;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.Interceptors;
+using Sporeo.Fixtures.Application.Common.Locking;
 using Sporeo.Fixtures.Application.Fixtures.Data;
 using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Application.Seasons.Data;
@@ -27,6 +28,7 @@ using Sporeo.Fixtures.Infrastructure.Persistence.Reading;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Exceptions;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Interceptors;
+using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Locking;
 using Sporeo.Fixtures.Infrastructure.Persistence.Outbox;
 using Sporeo.Fixtures.Infrastructure.Persistence.Reading.ReadStores;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Repositories;
@@ -89,6 +91,11 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
         services.AddScoped<IOutboxStore, EfOutboxStore<FixturesDbContext>>();
+        services.AddOptions<CatalogLockOptions>()
+            .Bind(configuration.GetSection(CatalogLockOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<ICatalogLock, SqlServerCatalogLock>();
         services.AddRepositories();
 
         return services;

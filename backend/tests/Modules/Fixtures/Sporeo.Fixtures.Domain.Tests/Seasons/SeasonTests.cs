@@ -121,4 +121,17 @@ public class SeasonTests
         season.UnmarkAsCurrent().Error.Should().Be(Errors.Season.Deleted);
         season.Name.Should().Be("2025/2026");
     }
+
+    [Fact]
+    public void Delete_ShouldClearCurrentFlag()
+    {
+        var season = SeasonAggregate.Create(LeagueId, "2025/2026").Value;
+        season.MarkAsCurrent().IsSuccess.Should().BeTrue();
+
+        var result = season.Delete();
+
+        result.IsSuccess.Should().BeTrue();
+        season.IsDeleted.Should().BeTrue();
+        season.IsCurrent.Should().BeFalse();
+    }
 }

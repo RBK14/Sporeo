@@ -1,5 +1,9 @@
 using Sporeo.Fixtures.Domain.Fixtures;
 using Sporeo.Fixtures.Domain.Fixtures.ValueObjects;
+using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
+using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
+using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 
 namespace Sporeo.Fixtures.Application.Fixtures.Data;
 
@@ -39,6 +43,74 @@ public interface IFixtureRepository
     Task<IReadOnlyList<Fixture>> GetByExternalProviderIdsAsync(
         string providerName,
         IEnumerable<string> providerIds,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets a fixture by its identifier, including soft-deleted ones.
+    /// </summary>
+    /// <param name="id">The fixture identifier.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The fixture when found, regardless of its deletion state; otherwise, <see langword="null"/>.</returns>
+    Task<Fixture?> GetByIdIncludingDeletedAsync(FixtureId id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the external provider identifiers, out of the given ones, that belong to soft-deleted fixtures.
+    /// Used by synchronization to avoid re-creating fixtures that were deleted on purpose.
+    /// </summary>
+    /// <param name="providerName">The external provider name.</param>
+    /// <param name="providerIds">The identifiers assigned by the external provider.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The provider identifiers of the deleted fixtures.</returns>
+    Task<IReadOnlySet<string>> GetDeletedExternalProviderIdsAsync(
+        string providerName,
+        IEnumerable<string> providerIds,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets all non-deleted fixtures that belong to the given sport.
+    /// </summary>
+    /// <param name="sportId">The sport identifier.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The fixtures of the sport.</returns>
+    Task<IReadOnlyList<Fixture>> GetBySportIdAsync(
+        SportId sportId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets all non-deleted fixtures that belong to any of the given leagues.
+    /// </summary>
+    /// <param name="leagueIds">The league identifiers.</param>
+    /// <param name="excludingSportId">When set, fixtures of this sport are left out (already handled by the caller).</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The fixtures of the leagues.</returns>
+    Task<IReadOnlyList<Fixture>> GetByLeagueIdsAsync(
+        IReadOnlyCollection<LeagueId> leagueIds,
+        SportId? excludingSportId = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets all non-deleted fixtures that belong to any of the given seasons.
+    /// </summary>
+    /// <param name="seasonIds">The season identifiers.</param>
+    /// <param name="excludingSportId">When set, fixtures of this sport are left out (already handled by the caller).</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The fixtures of the seasons.</returns>
+    Task<IReadOnlyList<Fixture>> GetBySeasonIdsAsync(
+        IReadOnlyCollection<SeasonId> seasonIds,
+        SportId? excludingSportId = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets non-deleted fixtures assigned to the given venue that have not taken place yet:
+    /// scheduled fixtures starting after <paramref name="now"/> and all postponed fixtures.
+    /// </summary>
+    /// <param name="venueId">The venue identifier.</param>
+    /// <param name="now">The current point in time.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The upcoming fixtures at the venue.</returns>
+    Task<IReadOnlyList<Fixture>> GetUpcomingByVenueIdAsync(
+        VenueId venueId,
+        DateTimeOffset now,
         CancellationToken cancellationToken = default);
 
     /// <summary>

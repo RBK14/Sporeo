@@ -2,6 +2,7 @@ using MapsterMapper;
 using MediatR;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Api.Extensions;
+using Sporeo.Fixtures.Application.Fixtures.Commands.DeleteFixture;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtureDetails;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtures;
 using Sporeo.Fixtures.Contracts.Common;
@@ -37,6 +38,16 @@ public sealed class FixtureAdminEndpoints : IEndpoint
             .WithDescription("Retrieves fixture details including synchronization state, audit history, and sport, league, season, " +
                 "and venue relations. Soft-deleted fixtures are included.")
             .Produces<AdminFixtureDetailsResponse>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        group.MapDelete("{fixtureId:guid}", DeleteFixtureAsync)
+            .WithName("DeleteFixture")
+            .WithSummary("Soft-deletes a fixture.")
+            .WithDescription("Soft-deletes a single fixture. It stays in the database with its deletion date for auditing. " +
+                "The operation is idempotent: deleting an already deleted fixture returns 204 as well.")
+            .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
@@ -101,5 +112,31 @@ public sealed class FixtureAdminEndpoints : IEndpoint
         var response = mapper.Map<AdminFixtureDetailsResponse>(result.Value);
 
         return Results.Ok(response);
+    }
+
+    private static async Task<IResult> DeleteFixtureAsync(
+        [AsParameters] DeleteFixtureRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken)
+    {
+        var errors = new List<Error>();
+        AdminRequestValidation.AddIfEmpty(request.FixtureId, "fixtureId", errors);
+
+        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        var command = mapper.Map<DeleteFixtureCommand>(request);
+
+        var result = await sender.Send(command, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblemResult();
+        }
+
+        return Results.NoContent();
     }
 }

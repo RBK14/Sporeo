@@ -3,6 +3,7 @@ using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Catalogs.Abstractions;
 using Sporeo.Fixtures.Application.Catalogs.Common;
+using Sporeo.Fixtures.Application.Common.Locking;
 using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Application.Sports.Data;
 using Sporeo.Fixtures.Domain.Leagues;
@@ -21,7 +22,8 @@ namespace Sporeo.Fixtures.Application.Catalogs.Commands.UpdateMonitoring;
 internal sealed class UpdateMonitoringCommandHandler(
     ISportRepository sportRepository,
     ILeagueRepository leagueRepository,
-    ICacheService cacheService) : ICommandHandler<UpdateMonitoringCommand>
+    ICacheService cacheService,
+    ICatalogLock catalogLock) : ICommandHandler<UpdateMonitoringCommand>
 {
     /// <inheritdoc />
     public async Task<Result> Handle(UpdateMonitoringCommand request, CancellationToken cancellationToken)
@@ -90,6 +92,34 @@ internal sealed class UpdateMonitoringCommandHandler(
                 leaguesByProvider[(league.ExternalProviderName!, league.ExternalProviderId)] = league;
             }
         }
+
+        // A sport being deleted concurrently must not get new or re-monitored leagues.
+        var existingSportIds = sportsById.Values
+            .Concat(sportsByProvider.Values)
+            .Select(sport => sport.Id)
+            .Distinct()
+            .ToList();
+        var lockResult = await catalogLock.AcquireSportsAsync(existingSportIds, LockPurpose.AdminCommand, cancellationToken);
+        if (lockResult.IsFailure)
+            return lockResult;
+
+        // The sports were loaded before the lock; check the committed state for a deletion that happened meanwhile.
+        if ((await sportRepository.GetDeletedIdsAsync(existingSportIds, cancellationToken)).Count > 0)
+            return Result.Failure(DomainErrors.Sport.Deleted);
+
+        // Same for existing leagues: a league deleted meanwhile must not be re-monitored. Sports before leagues
+        // is the documented lock order.
+        var existingLeagueIds = leaguesById.Values
+            .Concat(leaguesByProvider.Values)
+            .Select(league => league.Id)
+            .Distinct()
+            .ToList();
+        var leagueLockResult = await catalogLock.AcquireLeaguesAsync(existingLeagueIds, LockPurpose.AdminCommand, cancellationToken);
+        if (leagueLockResult.IsFailure)
+            return leagueLockResult;
+
+        if ((await leagueRepository.GetDeletedIdsAsync(existingLeagueIds, cancellationToken)).Count > 0)
+            return Result.Failure(DomainErrors.League.Deleted);
 
         var needsCache = request.Sports.Any(sportDto =>
             ResolveExistingSport(sportDto, sportsById, sportsByProvider) is null
