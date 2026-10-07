@@ -7,6 +7,9 @@ namespace Sporeo.Fixtures.Api.Extensions;
 
 internal static class ResultExtensions
 {
+    // A busy catalog lock is usually released within a few seconds.
+    private const string BusyRetryAfterSeconds = "5";
+
     public static IResult ToProblemResult(this Error error)
     {
         if (error is ValidationError validationError)
@@ -69,6 +72,7 @@ internal static class ResultExtensions
 
             var code when code == AppErrors.ExternalFixtures.Transient.Code
                 || code == AppErrors.ExternalFixtures.RateLimited.Code
+                || code == AppErrors.Locking.ResourceBusy.Code
                 => StatusCodes.Status503ServiceUnavailable,
 
             var code when code == AppErrors.ExternalFixtures.Unauthorized.Code
@@ -79,13 +83,17 @@ internal static class ResultExtensions
             _ => StatusCodes.Status500InternalServerError
         };
 
-        return Results.Problem(
+        var problem = Results.Problem(
             detail: error.Message,
             statusCode: statusCode,
             extensions: new Dictionary<string, object?>
             {
                 ["code"] = error.Code
             });
+
+        return error.Code == AppErrors.Locking.ResourceBusy.Code
+            ? new HeaderResult(problem, "Retry-After", BusyRetryAfterSeconds)
+            : problem;
     }
 
     // Dictionary keys bypass the JSON naming policy, so property paths are camel-cased here
