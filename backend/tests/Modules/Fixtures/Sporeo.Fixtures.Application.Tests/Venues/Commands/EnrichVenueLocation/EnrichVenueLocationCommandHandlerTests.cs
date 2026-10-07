@@ -1,5 +1,6 @@
 using FluentAssertions;
 using MediatR;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Sporeo.BuildingBlocks.Domain.Results;
@@ -20,7 +21,8 @@ public sealed class EnrichVenueLocationCommandHandlerTests
     private readonly IVenueRepository _repository = Substitute.For<IVenueRepository>();
     private readonly IGeocodingService _geocoding = Substitute.For<IGeocodingService>();
     private readonly ICatalogLock _catalogLock = Substitute.For<ICatalogLock>();
-    private readonly ISender _sender = Substitute.For<ISender>();
+    private readonly ISender _scopedSender = Substitute.For<ISender>();
+    private readonly IServiceScopeFactory _scopeFactory;
 
     public EnrichVenueLocationCommandHandlerTests()
     {
@@ -29,8 +31,46 @@ public sealed class EnrichVenueLocationCommandHandlerTests
 
         // The result is stored by a nested transactional command; run its real handler so the whole flow is covered.
         var applyHandler = new ApplyVenueGeocodingResultCommandHandler(_repository, _catalogLock);
-        _sender.Send(Arg.Any<ApplyVenueGeocodingResultCommand>(), Arg.Any<CancellationToken>())
+        _scopedSender.Send(Arg.Any<ApplyVenueGeocodingResultCommand>(), Arg.Any<CancellationToken>())
             .Returns(call => applyHandler.Handle(call.Arg<ApplyVenueGeocodingResultCommand>(), CancellationToken.None));
+
+        // The handler must resolve the sender from a scope of its own, not receive the caller's one.
+        _scopeFactory = new ServiceCollection()
+            .AddScoped(_ => _scopedSender)
+            .BuildServiceProvider()
+            .GetRequiredService<IServiceScopeFactory>();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Handle_ShouldPassCachedMissPolicyToGeocodingService(bool ignoreCachedMiss)
+    {
+        var venue = CreateVenueWithoutCoordinates();
+        var handler = CreateHandler(venue, Result.Failure<GeocodedLocation>(Errors.Geocoding.NotFound));
+
+        await handler.Handle(new EnrichVenueLocationCommand(venue.Id, ignoreCachedMiss), CancellationToken.None);
+
+        await _geocoding.Received(1).GetVenueLocationAsync(
+            Arg.Any<string>(),
+            Arg.Any<string?>(),
+            Arg.Any<string?>(),
+            Arg.Any<string?>(),
+            ignoreCachedMiss,
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_ShouldStoreResultThroughSenderOfItsOwnScope()
+    {
+        var venue = CreateVenueWithoutCoordinates();
+        var handler = CreateHandler(venue, Result.Success(new GeocodedLocation(Coordinates.Create(52.2, 21.0).Value, null)));
+
+        await handler.Handle(new EnrichVenueLocationCommand(venue.Id), CancellationToken.None);
+
+        await _scopedSender.Received(1).Send(
+            Arg.Is<ApplyVenueGeocodingResultCommand>(command => command.VenueId == venue.Id && command.Location != null),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -92,6 +132,7 @@ public sealed class EnrichVenueLocationCommandHandlerTests
                 Arg.Any<string?>(),
                 Arg.Any<string?>(),
                 Arg.Any<string?>(),
+                Arg.Any<bool>(),
                 Arg.Any<CancellationToken>());
             _catalogLock.AcquireVenuesAsync(
                 Arg.Is<IEnumerable<VenueId>>(ids => ids.Single() == venue.Id),
@@ -115,6 +156,7 @@ public sealed class EnrichVenueLocationCommandHandlerTests
                 Arg.Any<string?>(),
                 Arg.Any<string?>(),
                 Arg.Any<string?>(),
+                Arg.Any<bool>(),
                 Arg.Any<CancellationToken>()))
             .Do(_ => venue.UpdateManually(venue.Name, venue.Address, manualCoordinates));
 
@@ -158,7 +200,7 @@ public sealed class EnrichVenueLocationCommandHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         await _geocoding.DidNotReceiveWithAnyArgs()
-            .GetVenueLocationAsync(default!, default, default, default, default);
+            .GetVenueLocationAsync(default!, default, default, default, default, default);
         await _catalogLock.DidNotReceiveWithAnyArgs().AcquireVenuesAsync(default!, default, default);
     }
 
@@ -169,7 +211,7 @@ public sealed class EnrichVenueLocationCommandHandlerTests
         var handler = new EnrichVenueLocationCommandHandler(
             _repository,
             _geocoding,
-            _sender,
+            _scopeFactory,
             NullLogger<EnrichVenueLocationCommandHandler>.Instance);
 
         var result = await handler.Handle(new EnrichVenueLocationCommand(venueId), CancellationToken.None);
@@ -201,13 +243,14 @@ public sealed class EnrichVenueLocationCommandHandlerTests
                 Arg.Any<string?>(),
                 Arg.Any<string?>(),
                 Arg.Any<string?>(),
+                Arg.Any<bool>(),
                 Arg.Any<CancellationToken>())
             .Returns(geocodingResult);
 
         return new EnrichVenueLocationCommandHandler(
             _repository,
             _geocoding,
-            _sender,
+            _scopeFactory,
             NullLogger<EnrichVenueLocationCommandHandler>.Instance);
     }
 }

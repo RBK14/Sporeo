@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Application.Messaging.DomainEvents;
+using Sporeo.Fixtures.Application.Common;
 using Sporeo.Fixtures.Application.Venues.Commands.EnrichVenueLocation;
 using Sporeo.Fixtures.Domain.Venues.Events;
 
@@ -18,11 +19,16 @@ internal sealed class VenueGeocodingRequestedDomainEventHandler(
         DomainEventNotification<VenueGeocodingRequestedDomainEvent> notification,
         CancellationToken cancellationToken)
     {
-        var command = new EnrichVenueLocationCommand(notification.DomainEvent.VenueId);
+        // A retry must reach the provider even when an earlier lookup of the same address was cached as not found.
+        var command = new EnrichVenueLocationCommand(notification.DomainEvent.VenueId, IgnoreCachedMiss: true);
 
         var result = await sender.Send(command, cancellationToken);
         if (result.IsFailure)
         {
+            // A busy venue is transient: throwing lets the outbox retry instead of discarding the geocoding result.
+            if (result.Error == Errors.Locking.ResourceBusy)
+                throw new InvalidOperationException($"Venue geocoding retry deferred: {result.Error.Code}");
+
             logger.LogWarning(
                 "Could not retry geocoding for venue {VenueId}. Reason: {Error}",
                 notification.DomainEvent.VenueId,

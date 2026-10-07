@@ -41,6 +41,7 @@ internal sealed class NominatimGeocodingService(
         string? street,
         string? city,
         string? country,
+        bool ignoreCachedMiss = false,
         CancellationToken cancellationToken = default)
     {
         var sanitizedVenueName = SanitizeVenueName(venueName);
@@ -49,7 +50,9 @@ internal sealed class NominatimGeocodingService(
         var cacheKey = $"{CacheKeyPrefix}{normalizedAddress}";
 
         var cached = await cacheService.GetAsync<GeocodingCacheEntry>(cacheKey, cancellationToken);
-        if (cached is not null)
+
+        // A retry asks the provider again; its outcome replaces the cached miss below.
+        if (cached is not null && !(ignoreCachedMiss && !cached.IsFound))
         {
             if (!cached.IsFound)
                 return Result.Failure<GeocodedLocation>(Errors.Geocoding.NotFound);
