@@ -331,13 +331,38 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
     }
 
     /// <summary>
+    /// Cancels the fixture on behalf of an administrator and locks it from external synchronization,
+    /// so the provider cannot report it as scheduled again.
+    /// </summary>
+    /// <returns>A successful result when the fixture is cancelled; otherwise, a failure when the fixture is deleted or finished. Idempotent when the fixture is already cancelled.</returns>
+    public Result CancelManually()
+    {
+        // ChangeStatus skips its guards when the status is unchanged, so a deleted cancelled fixture is rejected here.
+        var deletedGuard = EnsureNotDeleted();
+        if (deletedGuard.IsFailure)
+            return deletedGuard;
+
+        var statusResult = ChangeStatus(FixtureStatus.Cancelled);
+        if (statusResult.IsFailure)
+            return statusResult;
+
+        IsManuallyEdited = true;
+
+        return Result.Success();
+    }
+
+    /// <summary>
     /// Unlocks the fixture for external synchronization, allowing future updates from providers to be applied.
     /// </summary>
-    /// <returns>A successful result when the fixture is unlocked; otherwise, a failure when the fixture cannot be modified.</returns>
+    /// <returns>A successful result when the fixture is unlocked; otherwise, a failure when the fixture cannot be modified or is cancelled.</returns>
     public Result UnlockForSync()
     {
         var guard = EnsureModifiable();
         if (guard.IsFailure) return guard;
+
+        // Cancelled is terminal, so every later provider snapshot would be rejected as an invalid transition.
+        if (Status == FixtureStatus.Cancelled)
+            return Result.Failure(Errors.Fixture.CancelledCannotBeUnlocked);
 
         IsManuallyEdited = false;
         return Result.Success();

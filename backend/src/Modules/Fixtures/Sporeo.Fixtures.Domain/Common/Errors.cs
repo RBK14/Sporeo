@@ -53,6 +53,11 @@ public static class Errors
         public static readonly Error InvalidStatusTransition = new("Fixture.InvalidStatusTransition", "The requested status transition is not allowed.");
 
         /// <summary>
+        /// Returned when unlocking a cancelled fixture for synchronization, which could never apply provider data again.
+        /// </summary>
+        public static readonly Error CancelledCannotBeUnlocked = new("Fixture.CancelledCannotBeUnlocked", "A cancelled fixture cannot be returned to synchronization.");
+
+        /// <summary>
         /// Stable code for fixture-not-found failures.
         /// </summary>
         public const string NotFoundCode = "Fixture.NotFound";

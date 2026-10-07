@@ -260,6 +260,29 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
     }
 
     /// <summary>
+    /// Requests another geocoding attempt for a venue that has no coordinates yet.
+    /// </summary>
+    /// <returns>
+    /// A successful result when the retry is requested or the venue already has coordinates (no retry is needed);
+    /// otherwise, a failure when the venue is deleted.
+    /// </returns>
+    public Result RequestGeocodingRetry()
+    {
+        var guard = EnsureModifiable();
+        if (guard.IsFailure)
+            return guard;
+
+        if (Coordinates is not null)
+            return Result.Success();
+
+        GeocodingStatus = GeocodingStatus.Pending;
+        GeocodingErrorCode = null;
+        AddDomainEvent(new VenueGeocodingRequestedDomainEvent(Id));
+
+        return Result.Success();
+    }
+
+    /// <summary>
     /// Unlocks the venue for external synchronization, allowing future updates from providers to be applied.
     /// </summary>
     /// <returns>A successful result when the venue is unlocked; otherwise, a failure when the venue cannot be modified.</returns>

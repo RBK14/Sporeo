@@ -14,4 +14,9 @@ public static class FixturesOutboxTypeKeys
     /// Durable outbox type key for <c>LeagueMonitoringEnabledDomainEvent</c>.
     /// </summary>
     public const string LeagueMonitoringEnabledDomainEvent = "Sporeo.Fixtures.LeagueMonitoringEnabledDomainEvent.v1";
+
+    /// <summary>
+    /// Durable outbox type key for <c>VenueGeocodingRequestedDomainEvent</c>.
+    /// </summary>
+    public const string VenueGeocodingRequestedDomainEvent = "Sporeo.Fixtures.VenueGeocodingRequestedDomainEvent.v1";
 }

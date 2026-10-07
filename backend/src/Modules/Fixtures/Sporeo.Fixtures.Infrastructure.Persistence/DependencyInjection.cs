@@ -67,7 +67,11 @@ public static class DependencyInjection
 
             new KeyValuePair<string, Type>(
                 FixturesOutboxTypeKeys.LeagueMonitoringEnabledDomainEvent,
-                typeof(LeagueMonitoringEnabledDomainEvent))
+                typeof(LeagueMonitoringEnabledDomainEvent)),
+
+            new KeyValuePair<string, Type>(
+                FixturesOutboxTypeKeys.VenueGeocodingRequestedDomainEvent,
+                typeof(VenueGeocodingRequestedDomainEvent))
 
         ]));
         services.AddScoped<FixturesDatabaseSeeder>();
