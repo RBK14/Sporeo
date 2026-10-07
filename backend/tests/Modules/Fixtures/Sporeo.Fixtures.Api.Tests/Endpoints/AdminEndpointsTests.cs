@@ -185,6 +185,15 @@ public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Pr
             """{"venueIds":[]}""");
     }
 
+    [Theory]
+    [InlineData("/api/v1/admin/dashboard?recentFixturesLimit=0")]
+    [InlineData("/api/v1/admin/dashboard?recentFixturesLimit=21")]
+    public async Task GetAdminDashboard_WithLimitOutOfRange_ShouldReturnValidationProblem(string url)
+    {
+        using var _ = await AssertValidationProblemAsync(
+            url, "recentFixturesLimit", "AdminDashboard.RecentFixturesLimitOutOfRange");
+    }
+
     private Task<JsonDocument> AssertValidationProblemAsync(string url, string propertyName, string code) =>
         AssertValidationProblemAsync(HttpMethod.Get, url, propertyName, code);
 

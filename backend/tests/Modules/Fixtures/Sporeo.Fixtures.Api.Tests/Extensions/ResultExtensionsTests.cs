@@ -45,7 +45,8 @@ public sealed class ResultExtensionsTests
         { DomainErrors.Venue.Address.EmptyCountry.Code, StatusCodes.Status400BadRequest },
         { AppErrors.AdminCommands.PayloadRequired.Code, StatusCodes.Status400BadRequest },
         { AppErrors.Venue.GeocodingRetryEmpty.Code, StatusCodes.Status400BadRequest },
-        { AppErrors.Venue.GeocodingRetryTooMany.Code, StatusCodes.Status400BadRequest }
+        { AppErrors.Venue.GeocodingRetryTooMany.Code, StatusCodes.Status400BadRequest },
+        { AppErrors.AdminDashboard.RecentFixturesLimitOutOfRange.Code, StatusCodes.Status400BadRequest }
     };
 
     [Theory]
