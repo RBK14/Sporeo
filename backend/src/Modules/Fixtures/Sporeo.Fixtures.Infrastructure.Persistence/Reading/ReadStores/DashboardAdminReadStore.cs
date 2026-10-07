@@ -31,21 +31,36 @@ internal sealed class DashboardAdminReadStore(ISqlConnectionFactory sqlConnectio
         parameters.Add("PostponedOrCancelledStatuses", new[] { nameof(FixtureStatus.Postponed), nameof(FixtureStatus.Cancelled) });
         parameters.Add("ResolvedGeocodingStatus", nameof(GeocodingStatus.Resolved));
 
+        // Fixture and league counters use conditional sums, so each table is scanned once; SUM over no rows is NULL.
         var sql = $"""
             SELECT
-                (SELECT COUNT(*) FROM fixtures f WHERE f.IsDeleted = 0) AS Fixtures,
-                (SELECT COUNT(*) FROM fixtures f WHERE f.IsDeleted = 0 AND {UpcomingCondition}) AS UpcomingFixtures,
+                fx.Fixtures,
+                fx.UpcomingFixtures,
                 (SELECT COUNT(*) FROM sports s WHERE s.IsDeleted = 0) AS Sports,
-                (SELECT COUNT(*) FROM leagues l WHERE l.IsDeleted = 0) AS Leagues,
+                lg.Leagues,
                 (SELECT COUNT(*) FROM seasons sea WHERE sea.IsDeleted = 0) AS Seasons,
-                (SELECT COUNT(*) FROM leagues l WHERE l.IsDeleted = 0 AND l.IsMonitored = 1) AS MonitoredLeagues,
+                lg.MonitoredLeagues,
                 (SELECT COUNT(*) FROM venues v
                     WHERE v.IsDeleted = 0
                       AND (v.Latitude IS NULL OR v.GeocodingStatus <> @ResolvedGeocodingStatus)) AS VenuesNeedingReview,
-                (SELECT COUNT(*) FROM fixtures f
-                    WHERE f.IsDeleted = 0 AND f.IsManuallyEdited = 1 AND f.ExternalProviderName IS NOT NULL) AS ManuallyLockedFixtures,
-                (SELECT COUNT(*) FROM fixtures f
-                    WHERE f.IsDeleted = 0 AND f.Status IN @PostponedOrCancelledStatuses) AS PostponedOrCancelledFixtures;
+                fx.ManuallyLockedFixtures,
+                fx.PostponedOrCancelledFixtures
+            FROM
+                (SELECT
+                    COUNT(*) AS Fixtures,
+                    COALESCE(SUM(CASE WHEN {UpcomingCondition} THEN 1 ELSE 0 END), 0) AS UpcomingFixtures,
+                    COALESCE(SUM(CASE WHEN f.IsManuallyEdited = 1 AND f.ExternalProviderName IS NOT NULL
+                        THEN 1 ELSE 0 END), 0) AS ManuallyLockedFixtures,
+                    COALESCE(SUM(CASE WHEN f.Status IN @PostponedOrCancelledStatuses
+                        THEN 1 ELSE 0 END), 0) AS PostponedOrCancelledFixtures
+                 FROM fixtures f
+                 WHERE f.IsDeleted = 0) fx
+            CROSS JOIN
+                (SELECT
+                    COUNT(*) AS Leagues,
+                    COALESCE(SUM(CASE WHEN l.IsMonitored = 1 THEN 1 ELSE 0 END), 0) AS MonitoredLeagues
+                 FROM leagues l
+                 WHERE l.IsDeleted = 0) lg;
 
             SELECT TOP (@RecentFixturesLimit)
                 f.Id,
