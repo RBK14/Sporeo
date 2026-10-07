@@ -1,4 +1,5 @@
 using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.Fixtures.Application.Dashboard.Queries.GetAdminDashboard;
 
 namespace Sporeo.Fixtures.Application.Common;
 
@@ -65,6 +66,19 @@ public static class Errors
         public static readonly Error InvalidGeocodingStatus = new(
             "AdminFilters.InvalidGeocodingStatus",
             "Geocoding status filter contains an unknown status.");
+    }
+
+    /// <summary>
+    /// Errors related to the administration panel dashboard query.
+    /// </summary>
+    public static class AdminDashboard
+    {
+        /// <summary>
+        /// Returned when the requested number of recently changed fixtures is outside the allowed range.
+        /// </summary>
+        public static readonly Error RecentFixturesLimitOutOfRange = new(
+            "AdminDashboard.RecentFixturesLimitOutOfRange",
+            $"Recent fixtures limit must be between 1 and {GetAdminDashboardQuery.MaxRecentFixturesLimit}.");
     }
 
     /// <summary>
