@@ -1,8 +1,12 @@
 using MapsterMapper;
 using MediatR;
+using Microsoft.AspNetCore.Mvc;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Api.Extensions;
+using Sporeo.Fixtures.Application.Fixtures.Commands.CancelFixture;
 using Sporeo.Fixtures.Application.Fixtures.Commands.DeleteFixture;
+using Sporeo.Fixtures.Application.Fixtures.Commands.UnlockFixtureForSync;
+using Sporeo.Fixtures.Application.Fixtures.Commands.UpdateFixtureMetadata;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtureDetails;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtures;
 using Sporeo.Fixtures.Contracts.Common;
@@ -51,6 +55,45 @@ public sealed class FixtureAdminEndpoints : IEndpoint
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        group.MapPut("{fixtureId:guid}", UpdateFixtureMetadataAsync)
+            .WithName("UpdateFixtureMetadata")
+            .WithSummary("Manually corrects a fixture.")
+            .WithDescription("Replaces the name, start date and venue of a fixture and locks it from external synchronization, " +
+                "so later provider data no longer overwrites it. A null venue removes the venue. Finished and deleted fixtures cannot be changed. " +
+                "The operation is idempotent: repeating it with the same data returns 204 without further changes.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        group.MapPost("{fixtureId:guid}/cancel", CancelFixtureAsync)
+            .WithName("CancelFixture")
+            .WithSummary("Cancels a fixture regardless of provider data.")
+            .WithDescription("Sets the fixture status to Cancelled and locks it from external synchronization, " +
+                "so the provider cannot reschedule it. Finished and deleted fixtures cannot be cancelled. " +
+                "The operation is idempotent: cancelling an already cancelled fixture returns 204 as well.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        group.MapPost("{fixtureId:guid}/unlock-sync", UnlockFixtureForSyncAsync)
+            .WithName("UnlockFixtureForSync")
+            .WithSummary("Returns a manually edited fixture to synchronization.")
+            .WithDescription("Clears the manual-edit flag, so the next synchronization applies provider data to the fixture again. " +
+                "Fixtures created manually, cancelled, finished or deleted cannot be unlocked. " +
+                "The operation is idempotent: unlocking a fixture that is not locked returns 204 as well.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
     }
 
     private static async Task<IResult> GetAdminFixturesAsync(
@@ -131,6 +174,82 @@ public sealed class FixtureAdminEndpoints : IEndpoint
         var command = mapper.Map<DeleteFixtureCommand>(request);
 
         var result = await sender.Send(command, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblemResult();
+        }
+
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> UpdateFixtureMetadataAsync(
+        Guid fixtureId,
+        [FromBody] UpdateFixtureMetadataRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken)
+    {
+        var errors = new List<Error>();
+        AdminRequestValidation.AddIfEmpty(fixtureId, "fixtureId", errors);
+        AdminRequestValidation.AddIfEmpty(request.VenueId, "venueId", errors);
+
+        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        var command = new UpdateFixtureMetadataCommand(
+            FixtureId.FromValue(fixtureId),
+            mapper.Map<UpdateFixtureMetadataDto>(request));
+
+        var result = await sender.Send(command, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblemResult();
+        }
+
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> CancelFixtureAsync(
+        Guid fixtureId,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var errors = new List<Error>();
+        AdminRequestValidation.AddIfEmpty(fixtureId, "fixtureId", errors);
+
+        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        var result = await sender.Send(new CancelFixtureCommand(FixtureId.FromValue(fixtureId)), cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblemResult();
+        }
+
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> UnlockFixtureForSyncAsync(
+        Guid fixtureId,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var errors = new List<Error>();
+        AdminRequestValidation.AddIfEmpty(fixtureId, "fixtureId", errors);
+
+        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        var result = await sender.Send(new UnlockFixtureForSyncCommand(FixtureId.FromValue(fixtureId)), cancellationToken);
 
         if (result.IsFailure)
         {

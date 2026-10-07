@@ -54,6 +54,14 @@ internal static class ResultExtensions
                 || code == DomainErrors.Season.InconsistentHierarchy.Code
                 || code == DomainErrors.League.EmptyProviderName.Code
                 || code == DomainErrors.League.EmptyProviderId.Code
+                || code == DomainErrors.Venue.Coordinates.InvalidLatitude.Code
+                || code == DomainErrors.Venue.Coordinates.InvalidLongitude.Code
+                || code == DomainErrors.Venue.Address.EmptyStreet.Code
+                || code == DomainErrors.Venue.Address.EmptyCity.Code
+                || code == DomainErrors.Venue.Address.EmptyCountry.Code
+                || code == AppErrors.AdminCommands.PayloadRequired.Code
+                || code == AppErrors.Venue.GeocodingRetryEmpty.Code
+                || code == AppErrors.Venue.GeocodingRetryTooMany.Code
                 => StatusCodes.Status400BadRequest,
 
             var code when code == AppErrors.Catalog.CacheExpired.Code
@@ -68,6 +76,8 @@ internal static class ResultExtensions
                 || code == DomainErrors.Season.LockedForSync.Code
                 || code == DomainErrors.Fixture.Finished.Code
                 || code == DomainErrors.Fixture.InvalidStatusTransition.Code
+                || code == DomainErrors.Fixture.CancelledCannotBeUnlocked.Code
+                || code == AppErrors.Sync.NotLinkedToProvider.Code
                 => StatusCodes.Status409Conflict,
 
             var code when code == AppErrors.ExternalFixtures.Transient.Code
