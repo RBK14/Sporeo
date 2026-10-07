@@ -58,6 +58,11 @@ public static class Errors
         public static readonly Error CancelledCannotBeUnlocked = new("Fixture.CancelledCannotBeUnlocked", "A cancelled fixture cannot be returned to synchronization.");
 
         /// <summary>
+        /// Returned when a synchronization operation targets a fixture created manually, without an external provider.
+        /// </summary>
+        public static readonly Error NotLinkedToProvider = new("Fixture.NotLinkedToProvider", "The fixture is not linked to an external provider, so it cannot be synchronized.");
+
+        /// <summary>
         /// Stable code for fixture-not-found failures.
         /// </summary>
         public const string NotFoundCode = "Fixture.NotFound";
@@ -104,6 +109,11 @@ public static class Errors
         /// Returned when a geocoding failure is recorded with a status that is not a failure outcome.
         /// </summary>
         public static readonly Error InvalidGeocodingFailureStatus = new("Venue.InvalidGeocodingFailureStatus", "Geocoding failure status must be NotFound or Failed.");
+
+        /// <summary>
+        /// Returned when a synchronization operation targets a venue created manually, without an external provider.
+        /// </summary>
+        public static readonly Error NotLinkedToProvider = new("Venue.NotLinkedToProvider", "The venue is not linked to an external provider, so it cannot be synchronized.");
 
         /// <summary>
         /// Stable code for venue-not-found failures.
@@ -212,6 +222,11 @@ public static class Errors
         /// Returned when external synchronization is attempted on a manually edited league.
         /// </summary>
         public static readonly Error LockedForSync = new("League.LockedForSync", "Cannot synchronize a league that has been manually edited.");
+
+        /// <summary>
+        /// Returned when monitoring or synchronization targets a league created manually, without an external provider.
+        /// </summary>
+        public static readonly Error NotLinkedToProvider = new("League.NotLinkedToProvider", "The league is not linked to an external provider, so it cannot be synchronized.");
 
         /// <summary>
         /// Stable code for league-not-found failures.

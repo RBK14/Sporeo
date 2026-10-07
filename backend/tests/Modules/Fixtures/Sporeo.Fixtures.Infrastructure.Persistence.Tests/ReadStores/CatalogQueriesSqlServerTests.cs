@@ -7,6 +7,7 @@ using Sporeo.Fixtures.Application.Sports.Queries.GetActiveSports;
 using Sporeo.Fixtures.Domain.Leagues;
 using Sporeo.Fixtures.Domain.Seasons;
 using Sporeo.Fixtures.Domain.Sports;
+using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
@@ -108,25 +109,23 @@ public sealed class CatalogQueriesSqlServerTests
             var sportWithoutLeagues = Sport.Create("Tennis").Value;
             var sportDeleted = Sport.Create("Deleted Sport").Value;
 
-            var leagueFootballMonitoredWithSeason = League.CreateManually(sportFootball.Id, "Ekstraklasa", "PL").Value;
-            leagueFootballMonitoredWithSeason.ChangeMonitoringStatus(true);
+            // Only leagues linked to a provider can be monitored.
+            static League MonitoredLeague(SportId sportId, string name)
+            {
+                var league = League.CreateFromProvider(sportId, name, "PL", "provider", name).Value;
+                league.ClearDomainEvents();
+                return league;
+            }
 
-            var leagueFootballMonitoredWithoutSeason = League.CreateManually(sportFootball.Id, "I Liga", "PL").Value;
-            leagueFootballMonitoredWithoutSeason.ChangeMonitoringStatus(true);
-
-            var leagueFootballMonitoredSoftDeletedSeason = League.CreateManually(sportFootball.Id, "Puchar Polski", "PL").Value;
-            leagueFootballMonitoredSoftDeletedSeason.ChangeMonitoringStatus(true);
+            var leagueFootballMonitoredWithSeason = MonitoredLeague(sportFootball.Id, "Ekstraklasa");
+            var leagueFootballMonitoredWithoutSeason = MonitoredLeague(sportFootball.Id, "I Liga");
+            var leagueFootballMonitoredSoftDeletedSeason = MonitoredLeague(sportFootball.Id, "Puchar Polski");
 
             var leagueNotMonitored = League.CreateManually(sportNoMonitored.Id, "NHL", "US").Value;
 
-            var leagueSoftDeletedMonitored = League.CreateManually(sportFootball.Id, "Deleted League", "PL").Value;
-            leagueSoftDeletedMonitored.ChangeMonitoringStatus(true);
-
-            var leagueBasketballMonitored = League.CreateManually(sportBasketball.Id, "PLK", "PL").Value;
-            leagueBasketballMonitored.ChangeMonitoringStatus(true);
-
-            var leagueDeletedSportMonitored = League.CreateManually(sportDeleted.Id, "Deleted Sport League", "PL").Value;
-            leagueDeletedSportMonitored.ChangeMonitoringStatus(true);
+            var leagueSoftDeletedMonitored = MonitoredLeague(sportFootball.Id, "Deleted League");
+            var leagueBasketballMonitored = MonitoredLeague(sportBasketball.Id, "PLK");
+            var leagueDeletedSportMonitored = MonitoredLeague(sportDeleted.Id, "Deleted Sport League");
 
             var currentSeason = Season.Create(leagueFootballMonitoredWithSeason.Id, "2025/26").Value;
             currentSeason.MarkAsCurrent();

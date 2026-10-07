@@ -35,7 +35,11 @@ public sealed class ResultExtensionsTests
     public static TheoryData<string, int> AdminCommandErrors => new()
     {
         { DomainErrors.Fixture.CancelledCannotBeUnlocked.Code, StatusCodes.Status409Conflict },
-        { AppErrors.Sync.NotLinkedToProvider.Code, StatusCodes.Status409Conflict },
+        { DomainErrors.Fixture.NotLinkedToProvider.Code, StatusCodes.Status409Conflict },
+        { DomainErrors.League.NotLinkedToProvider.Code, StatusCodes.Status409Conflict },
+        { DomainErrors.Venue.NotLinkedToProvider.Code, StatusCodes.Status409Conflict },
+        { AppErrors.AdminCommands.FieldRequired.Code, StatusCodes.Status400BadRequest },
+        { AppErrors.AdminCommands.ValueTooLongCode, StatusCodes.Status400BadRequest },
         { DomainErrors.Venue.Coordinates.InvalidLatitude.Code, StatusCodes.Status400BadRequest },
         { DomainErrors.Venue.Coordinates.InvalidLongitude.Code, StatusCodes.Status400BadRequest },
         { DomainErrors.Venue.Address.EmptyCountry.Code, StatusCodes.Status400BadRequest },

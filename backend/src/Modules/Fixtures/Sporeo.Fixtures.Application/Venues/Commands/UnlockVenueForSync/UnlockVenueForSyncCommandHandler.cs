@@ -2,8 +2,7 @@ using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Common.Locking;
 using Sporeo.Fixtures.Application.Venues.Data;
-using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
-using Errors = Sporeo.Fixtures.Application.Common.Errors;
+using Sporeo.Fixtures.Domain.Common;
 
 namespace Sporeo.Fixtures.Application.Venues.Commands.UnlockVenueForSync;
 
@@ -20,11 +19,7 @@ internal sealed class UnlockVenueForSyncCommandHandler(
 
         var venue = await venueRepository.GetByIdIncludingDeletedAsync(request.VenueId, cancellationToken);
         if (venue is null)
-            return Result.Failure(DomainErrors.Venue.NotFound(request.VenueId));
-
-        // A manually created venue is never matched by synchronization, so unlocking it would only hide that.
-        if (string.IsNullOrWhiteSpace(venue.ExternalProviderId))
-            return Result.Failure(Errors.Sync.NotLinkedToProvider);
+            return Result.Failure(Errors.Venue.NotFound(request.VenueId));
 
         return venue.UnlockForSync();
     }

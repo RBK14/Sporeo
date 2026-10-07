@@ -13,9 +13,6 @@ internal sealed class UpdateLeagueMetadataCommandHandler(LeagueLock leagueLock)
         if (leagueResult.IsFailure)
             return leagueResult;
 
-        var league = leagueResult.Value;
-
-        // The sport stays as it is; moving a league to another sport is not an admin correction.
-        return league.UpdateManually(request.Metadata.Name, request.Metadata.Country, league.SportId);
+        return leagueResult.Value.UpdateManually(request.Metadata.Name, request.Metadata.Country);
     }
 }

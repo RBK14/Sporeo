@@ -5,6 +5,7 @@ using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Application.Seasons.Data;
 using Sporeo.Fixtures.Domain.Common;
 using Sporeo.Fixtures.Domain.Seasons;
+using Sporeo.Fixtures.Domain.Seasons.Services;
 using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 
 namespace Sporeo.Fixtures.Application.Seasons.Commands.EnsureSeasonsForSync;
@@ -55,14 +56,11 @@ internal sealed class EnsureSeasonsForSyncCommandHandler(
         {
             var activeSeason = existingSeasons.FirstOrDefault(season => season.Name == request.NextFixtureSeasonName);
 
-            if (activeSeason is not null && !activeSeason.IsCurrent)
+            if (activeSeason is not null)
             {
-                foreach (var previousSeason in existingSeasons.Where(season => season.IsCurrent && season.Id != activeSeason.Id))
-                {
-                    previousSeason.UnmarkAsCurrent();
-                }
-
-                activeSeason.MarkAsCurrent();
+                var switchResult = LeagueSeasons.SwitchCurrent(existingSeasons, activeSeason);
+                if (switchResult.IsFailure)
+                    return Result.Failure<IReadOnlyDictionary<string, SeasonId>>(switchResult.Error);
             }
         }
 

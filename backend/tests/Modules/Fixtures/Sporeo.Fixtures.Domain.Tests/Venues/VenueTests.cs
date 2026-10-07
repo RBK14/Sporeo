@@ -132,14 +132,77 @@ public class VenueTests
     [Fact]
     public void UnlockForSync_ShouldAllowExternalSyncAgain()
     {
-        var venue = CreateManualVenue();
-        venue.IsManuallyEdited.Should().BeTrue();
+        var venue = CreateProviderVenue();
+        venue.UpdateManually("Corrected").IsSuccess.Should().BeTrue();
 
         var unlock = venue.UnlockForSync();
 
         unlock.IsSuccess.Should().BeTrue();
         venue.IsManuallyEdited.Should().BeFalse();
         venue.SyncExternalData("Provider Update").IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void UnlockForSync_ForManuallyCreatedVenue_ShouldFail()
+    {
+        var venue = CreateManualVenue();
+
+        var result = venue.UnlockForSync();
+
+        result.Error.Should().Be(Errors.Venue.NotLinkedToProvider);
+        venue.IsManuallyEdited.Should().BeTrue();
+    }
+
+    [Fact]
+    public void SetLocationManually_ShouldSetLocationKeepNameAndLockFromSync()
+    {
+        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123").Value;
+        venue.MarkGeocodingFailed(GeocodingStatus.NotFound, "Geocoding.NotFound").IsSuccess.Should().BeTrue();
+
+        var result = venue.SetLocationManually(ValidAddress, ValidCoordinates);
+
+        result.IsSuccess.Should().BeTrue();
+        venue.Name.Should().Be("Stadium Arena");
+        venue.Address.Should().Be(ValidAddress);
+        venue.Coordinates.Should().Be(ValidCoordinates);
+        venue.GeocodingStatus.Should().Be(GeocodingStatus.Resolved);
+        venue.GeocodingErrorCode.Should().BeNull();
+        venue.IsManuallyEdited.Should().BeTrue();
+    }
+
+    [Fact]
+    public void SetLocationManually_OnDeletedVenue_ShouldFail()
+    {
+        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123").Value;
+        venue.Delete();
+
+        venue.SetLocationManually(ValidAddress, ValidCoordinates).Error.Should().Be(Errors.Venue.Deleted);
+        venue.Coordinates.Should().BeNull();
+    }
+
+    [Fact]
+    public void ApplyGeocodedLocation_WhenCoordinatesAlreadySet_ShouldKeepThem()
+    {
+        var venue = CreateManualVenue();
+        var geocodedCoordinates = Coordinates.Create(50.06, 19.94).Value;
+
+        var result = venue.ApplyGeocodedLocation(null, geocodedCoordinates);
+
+        result.IsSuccess.Should().BeTrue();
+        venue.Coordinates.Should().Be(ValidCoordinates);
+        venue.LastGeocodingAttemptOn.Should().BeNull();
+    }
+
+    [Fact]
+    public void MarkGeocodingFailed_WhenCoordinatesAlreadySet_ShouldKeepResolvedStatus()
+    {
+        var venue = CreateProviderVenue();
+
+        var result = venue.MarkGeocodingFailed(GeocodingStatus.Failed, "Geocoding.HttpError");
+
+        result.IsSuccess.Should().BeTrue();
+        venue.GeocodingStatus.Should().Be(GeocodingStatus.Resolved);
+        venue.GeocodingErrorCode.Should().BeNull();
     }
 
     [Fact]
@@ -292,6 +355,7 @@ public class VenueTests
         var result = venue.RequestGeocodingRetry();
 
         result.IsSuccess.Should().BeTrue();
+        result.Value.Should().BeTrue();
         venue.GeocodingStatus.Should().Be(GeocodingStatus.Pending);
         venue.GeocodingErrorCode.Should().BeNull();
         venue.DomainEvents.Should().ContainSingle()
@@ -308,6 +372,7 @@ public class VenueTests
         var result = venue.RequestGeocodingRetry();
 
         result.IsSuccess.Should().BeTrue();
+        result.Value.Should().BeFalse();
         venue.GeocodingStatus.Should().Be(GeocodingStatus.Resolved);
         venue.DomainEvents.Should().BeEmpty();
     }

@@ -179,14 +179,8 @@ internal sealed class UpdateMonitoringCommandHandler(
 
             if (sportEntity is not null)
             {
-                if (!MatchesProviderIdentity(
-                        sportEntity.ExternalProviderName,
-                        sportEntity.ExternalProviderId,
-                        sportCommandDto.ProviderName,
-                        sportCommandDto.ProviderId))
-                {
+                if (!sportEntity.HasProviderIdentity(sportCommandDto.ProviderName, sportCommandDto.ProviderId))
                     return Result.Failure(Errors.Catalog.IdentityMismatch);
-                }
             }
             else
             {
@@ -220,14 +214,8 @@ internal sealed class UpdateMonitoringCommandHandler(
 
                 if (leagueEntity is not null)
                 {
-                    if (!MatchesProviderIdentity(
-                            leagueEntity.ExternalProviderName,
-                            leagueEntity.ExternalProviderId,
-                            leagueCommandDto.ProviderName,
-                            leagueCommandDto.ProviderId))
-                    {
+                    if (!leagueEntity.HasProviderIdentity(leagueCommandDto.ProviderName, leagueCommandDto.ProviderId))
                         return Result.Failure(Errors.Catalog.IdentityMismatch);
-                    }
 
                     var statusResult = leagueEntity.ChangeMonitoringStatus(leagueCommandDto.IsMonitored);
                     if (statusResult.IsFailure)
@@ -289,12 +277,4 @@ internal sealed class UpdateMonitoringCommandHandler(
 
         return null;
     }
-
-    private static bool MatchesProviderIdentity(
-        string? entityProviderName,
-        string? entityProviderId,
-        string requestProviderName,
-        string requestProviderId) =>
-        string.Equals(entityProviderName, requestProviderName, StringComparison.Ordinal)
-        && string.Equals(entityProviderId, requestProviderId, StringComparison.Ordinal);
 }

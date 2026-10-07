@@ -151,7 +151,21 @@ public sealed class AdminLeagueCommandsTests
         var result = await new EnableLeagueMonitoringCommandHandler(_leagueLock)
             .Handle(new EnableLeagueMonitoringCommand(league.Id), CancellationToken.None);
 
-        result.Error.Should().Be(AppErrors.Sync.NotLinkedToProvider);
+        result.Error.Should().Be(Errors.League.NotLinkedToProvider);
+        league.IsMonitored.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task DisableMonitoring_OnDeletedLeague_ShouldSucceed()
+    {
+        var league = CreateProviderLeague(isMonitored: true);
+        league.Delete();
+        ArrangeLeague(league);
+
+        var result = await new DisableLeagueMonitoringCommandHandler(_leagueLock)
+            .Handle(new DisableLeagueMonitoringCommand(league.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
         league.IsMonitored.Should().BeFalse();
     }
 
@@ -159,7 +173,7 @@ public sealed class AdminLeagueCommandsTests
     public async Task Unlock_ShouldClearManualEditFlag()
     {
         var league = CreateProviderLeague(isMonitored: true);
-        league.UpdateManually("Renamed", null, league.SportId);
+        league.UpdateManually("Renamed", null);
         ArrangeLeague(league);
 
         var result = await new UnlockLeagueForSyncCommandHandler(_leagueLock)
@@ -177,7 +191,7 @@ public sealed class AdminLeagueCommandsTests
         var result = await new UnlockLeagueForSyncCommandHandler(_leagueLock)
             .Handle(new UnlockLeagueForSyncCommand(league.Id), CancellationToken.None);
 
-        result.Error.Should().Be(AppErrors.Sync.NotLinkedToProvider);
+        result.Error.Should().Be(Errors.League.NotLinkedToProvider);
         league.IsManuallyEdited.Should().BeTrue();
     }
 

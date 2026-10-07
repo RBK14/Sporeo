@@ -60,6 +60,8 @@ internal static class ResultExtensions
                 || code == DomainErrors.Venue.Address.EmptyCity.Code
                 || code == DomainErrors.Venue.Address.EmptyCountry.Code
                 || code == AppErrors.AdminCommands.PayloadRequired.Code
+                || code == AppErrors.AdminCommands.FieldRequired.Code
+                || code == AppErrors.AdminCommands.ValueTooLongCode
                 || code == AppErrors.Venue.GeocodingRetryEmpty.Code
                 || code == AppErrors.Venue.GeocodingRetryTooMany.Code
                 => StatusCodes.Status400BadRequest,
@@ -77,7 +79,9 @@ internal static class ResultExtensions
                 || code == DomainErrors.Fixture.Finished.Code
                 || code == DomainErrors.Fixture.InvalidStatusTransition.Code
                 || code == DomainErrors.Fixture.CancelledCannotBeUnlocked.Code
-                || code == AppErrors.Sync.NotLinkedToProvider.Code
+                || code == DomainErrors.Fixture.NotLinkedToProvider.Code
+                || code == DomainErrors.Venue.NotLinkedToProvider.Code
+                || code == DomainErrors.League.NotLinkedToProvider.Code
                 => StatusCodes.Status409Conflict,
 
             var code when code == AppErrors.ExternalFixtures.Transient.Code

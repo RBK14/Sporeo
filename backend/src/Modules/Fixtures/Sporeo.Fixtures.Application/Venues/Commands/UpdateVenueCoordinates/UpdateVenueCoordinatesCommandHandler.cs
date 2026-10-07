@@ -39,6 +39,6 @@ internal sealed class UpdateVenueCoordinatesCommandHandler(
         if (venue is null)
             return Result.Failure(Errors.Venue.NotFound(request.VenueId));
 
-        return venue.UpdateManually(venue.Name, address, coordinatesResult.Value);
+        return venue.SetLocationManually(address, coordinatesResult.Value);
     }
 }

@@ -112,19 +112,18 @@ public static class Errors
         public static readonly Error PayloadRequired = new(
             "AdminCommands.PayloadRequired",
             "The request payload is required.");
-    }
 
-    /// <summary>
-    /// Errors related to handing catalog entries back to, or out of, external synchronization.
-    /// </summary>
-    public static class Sync
-    {
         /// <summary>
-        /// Returned when a synchronization operation targets an entry that was created manually and has no external provider.
+        /// Returned when a required field of an admin request is missing.
         /// </summary>
-        public static readonly Error NotLinkedToProvider = new(
-            "Sync.NotLinkedToProvider",
-            "The entry is not linked to an external provider, so it cannot be synchronized.");
+        public static readonly Error FieldRequired = new(
+            "AdminCommands.FieldRequired",
+            "The field is required.");
+
+        /// <summary>
+        /// Stable code for values longer than their stored column allows.
+        /// </summary>
+        public const string ValueTooLongCode = "AdminCommands.ValueTooLong";
     }
 
     /// <summary>

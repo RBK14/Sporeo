@@ -106,6 +106,16 @@ public sealed class Sport : AggregateRoot<SportId>, IAuditable, IDeletable
         return Result.Success();
     }
 
+    /// <summary>
+    /// Determines whether the sport originates from the given external provider entry.
+    /// </summary>
+    /// <param name="providerName">The external provider name.</param>
+    /// <param name="providerId">The identifier assigned by the external provider.</param>
+    /// <returns><see langword="true"/> when both values match exactly; otherwise, <see langword="false"/>.</returns>
+    public bool HasProviderIdentity(string providerName, string providerId) =>
+        string.Equals(ExternalProviderName, providerName, StringComparison.Ordinal)
+        && string.Equals(ExternalProviderId, providerId, StringComparison.Ordinal);
+
     private Result EnsureModifiable() =>
         EnsureNotDeleted();
 

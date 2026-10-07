@@ -104,4 +104,15 @@ public class SportTests
         result.Error.Should().Be(Errors.Sport.Deleted);
         sport.Name.Should().Be("Football");
     }
+
+    [Fact]
+    public void HasProviderIdentity_ShouldMatchExactProviderNameAndId()
+    {
+        var sport = SportAggregate.Create("Football", "ProviderA", "sport-1").Value;
+
+        sport.HasProviderIdentity("ProviderA", "sport-1").Should().BeTrue();
+        sport.HasProviderIdentity("ProviderA", "sport-2").Should().BeFalse();
+        sport.HasProviderIdentity("PROVIDERA", "sport-1").Should().BeFalse();
+        SportAggregate.Create("Football").Value.HasProviderIdentity("ProviderA", "sport-1").Should().BeFalse();
+    }
 }

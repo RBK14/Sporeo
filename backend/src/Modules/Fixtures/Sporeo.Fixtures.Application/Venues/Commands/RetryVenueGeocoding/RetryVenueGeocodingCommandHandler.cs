@@ -25,13 +25,14 @@ internal sealed class RetryVenueGeocodingCommandHandler(
         var venues = await venueRepository.GetByIdsAsync(venueIds, cancellationToken);
 
         var queued = 0;
-        foreach (var venue in venues.Where(venue => venue.Coordinates is null))
+        foreach (var venue in venues)
         {
             var retryResult = venue.RequestGeocodingRetry();
             if (retryResult.IsFailure)
                 return Result.Failure<RetryVenueGeocodingResultDto>(retryResult.Error);
 
-            queued++;
+            if (retryResult.Value)
+                queued++;
         }
 
         return new RetryVenueGeocodingResultDto(queued, venueIds.Count - queued);

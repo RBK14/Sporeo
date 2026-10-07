@@ -143,17 +143,88 @@ public class FixtureTests
     }
 
     [Fact]
-    public void UpdateManually_ShouldUpdateCoreFields()
+    public void CorrectManually_ShouldUpdateNameDateAndVenueAndLockFromSync()
     {
         var fixture = CreateProviderFixture();
         var updatedStartDate = StartDate.AddDays(1);
 
-        var result = fixture.UpdateManually(SportId, LeagueId, "Updated Name", updatedStartDate);
+        var result = fixture.CorrectManually("Updated Name", updatedStartDate, VenueId);
 
         result.IsSuccess.Should().BeTrue();
         fixture.Name.Should().Be("Updated Name");
         fixture.StartDate.Should().Be(updatedStartDate);
+        fixture.VenueId.Should().Be(VenueId);
+        fixture.SportId.Should().Be(SportId);
+        fixture.LeagueId.Should().Be(LeagueId);
         fixture.IsManuallyEdited.Should().BeTrue();
+    }
+
+    [Fact]
+    public void CorrectManually_WithoutVenue_ShouldRemoveVenue()
+    {
+        var fixture = CreateProviderFixture();
+        fixture.AssignVenue(VenueId).IsSuccess.Should().BeTrue();
+
+        var result = fixture.CorrectManually("Home vs Away", StartDate, venueId: null);
+
+        result.IsSuccess.Should().BeTrue();
+        fixture.VenueId.Should().BeNull();
+    }
+
+    [Fact]
+    public void CorrectManually_WithEmptyName_ShouldFailWithoutChanges()
+    {
+        var fixture = CreateProviderFixture();
+
+        var result = fixture.CorrectManually(" ", StartDate.AddDays(1), VenueId);
+
+        result.Error.Should().Be(Errors.Fixture.EmptyName);
+        fixture.StartDate.Should().Be(StartDate);
+        fixture.VenueId.Should().BeNull();
+        fixture.IsManuallyEdited.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(FixtureStatus.Postponed, 1)]
+    [InlineData(FixtureStatus.Scheduled, 1)]
+    public void ReleaseDeletedVenue_ForFixtureNotYetPlayed_ShouldRemoveVenue(FixtureStatus status, int daysUntilStart)
+    {
+        var fixture = CreateProviderFixture();
+        fixture.AssignVenue(VenueId).IsSuccess.Should().BeTrue();
+        fixture.ChangeStatus(status).IsSuccess.Should().BeTrue();
+
+        var result = fixture.ReleaseDeletedVenue(VenueId, StartDate.AddDays(-daysUntilStart));
+
+        result.IsSuccess.Should().BeTrue();
+        fixture.VenueId.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(FixtureStatus.Scheduled)]
+    [InlineData(FixtureStatus.Finished)]
+    [InlineData(FixtureStatus.Cancelled)]
+    public void ReleaseDeletedVenue_ForFixtureThatHasTakenPlace_ShouldKeepVenue(FixtureStatus status)
+    {
+        var fixture = CreateProviderFixture();
+        fixture.AssignVenue(VenueId).IsSuccess.Should().BeTrue();
+        fixture.ChangeStatus(status).IsSuccess.Should().BeTrue();
+
+        var result = fixture.ReleaseDeletedVenue(VenueId, StartDate.AddHours(1));
+
+        result.IsSuccess.Should().BeTrue();
+        fixture.VenueId.Should().Be(VenueId);
+    }
+
+    [Fact]
+    public void ReleaseDeletedVenue_ForAnotherVenue_ShouldKeepVenue()
+    {
+        var fixture = CreateProviderFixture();
+        fixture.AssignVenue(VenueId).IsSuccess.Should().BeTrue();
+
+        var result = fixture.ReleaseDeletedVenue(VenueId.New(), StartDate.AddDays(-1));
+
+        result.IsSuccess.Should().BeTrue();
+        fixture.VenueId.Should().Be(VenueId);
     }
 
     [Fact]
@@ -257,7 +328,7 @@ public class FixtureTests
 
         fixture.AssignVenue(VenueId).Error.Should().Be(Errors.Fixture.Finished);
         fixture.SyncExternalData(SportId, LeagueId, SeasonId, "Updated", StartDate).Error.Should().Be(Errors.Fixture.Finished);
-        fixture.UpdateManually(SportId, LeagueId, "Updated", StartDate).Error.Should().Be(Errors.Fixture.Finished);
+        fixture.CorrectManually("Updated", StartDate, null).Error.Should().Be(Errors.Fixture.Finished);
         fixture.ChangeStatus(FixtureStatus.Scheduled).Error.Should().Be(Errors.Fixture.Finished);
     }
 
@@ -292,21 +363,32 @@ public class FixtureTests
 
         fixture.AssignVenue(VenueId).Error.Should().Be(Errors.Fixture.Deleted);
         fixture.SyncExternalData(SportId, LeagueId, SeasonId, "Updated", StartDate).Error.Should().Be(Errors.Fixture.Deleted);
-        fixture.UpdateManually(SportId, LeagueId, "Updated", StartDate).Error.Should().Be(Errors.Fixture.Deleted);
+        fixture.CorrectManually("Updated", StartDate, null).Error.Should().Be(Errors.Fixture.Deleted);
         fixture.ChangeStatus(FixtureStatus.Postponed).Error.Should().Be(Errors.Fixture.Deleted);
     }
 
     [Fact]
     public void UnlockForSync_ShouldAllowExternalSyncAgain()
     {
-        var fixture = CreateManualFixture();
-        fixture.IsManuallyEdited.Should().BeTrue();
+        var fixture = CreateProviderFixture();
+        fixture.CorrectManually("Corrected", StartDate, null).IsSuccess.Should().BeTrue();
 
         var unlock = fixture.UnlockForSync();
 
         unlock.IsSuccess.Should().BeTrue();
         fixture.IsManuallyEdited.Should().BeFalse();
         fixture.SyncExternalData(SportId, LeagueId, SeasonId, "Provider Update", StartDate).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void UnlockForSync_ForManuallyCreatedFixture_ShouldFail()
+    {
+        var fixture = CreateManualFixture();
+
+        var result = fixture.UnlockForSync();
+
+        result.Error.Should().Be(Errors.Fixture.NotLinkedToProvider);
+        fixture.IsManuallyEdited.Should().BeTrue();
     }
 
     [Fact]

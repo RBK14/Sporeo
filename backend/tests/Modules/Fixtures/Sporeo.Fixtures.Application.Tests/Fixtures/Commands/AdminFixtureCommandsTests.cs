@@ -229,7 +229,7 @@ public sealed class AdminFixtureCommandsTests
     public async Task Unlock_ShouldClearManualEditFlag()
     {
         var fixture = ArrangeProviderFixture();
-        fixture.UpdateManually(fixture.SportId, fixture.LeagueId, "Renamed", StartDate);
+        fixture.CorrectManually("Renamed", StartDate, venueId: null);
 
         var result = await new UnlockFixtureForSyncCommandHandler(_fixtureLock)
             .Handle(new UnlockFixtureForSyncCommand(fixture.Id), CancellationToken.None);
@@ -247,7 +247,7 @@ public sealed class AdminFixtureCommandsTests
         var result = await new UnlockFixtureForSyncCommandHandler(_fixtureLock)
             .Handle(new UnlockFixtureForSyncCommand(fixture.Id), CancellationToken.None);
 
-        result.Error.Should().Be(AppErrors.Sync.NotLinkedToProvider);
+        result.Error.Should().Be(Errors.Fixture.NotLinkedToProvider);
         fixture.IsManuallyEdited.Should().BeTrue();
     }
 

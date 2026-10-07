@@ -24,24 +24,17 @@ internal sealed class UpdateFixtureMetadataCommandHandler(
 
         var fixture = fixtureResult.Value;
 
-        // Sport and league stay as they are; moving a fixture between leagues is not an admin correction.
-        var updateResult = fixture.UpdateManually(fixture.SportId, fixture.LeagueId, metadata.Name, metadata.StartDate);
-        if (updateResult.IsFailure)
-            return updateResult;
+        // The venue is another aggregate, so its existence is checked here; only a changed venue needs checking.
+        if (metadata.VenueId is not null && metadata.VenueId != fixture.VenueId)
+        {
+            var venue = await venueRepository.GetByIdIncludingDeletedAsync(metadata.VenueId, cancellationToken);
+            if (venue is null)
+                return Result.Failure(Errors.Venue.NotFound(metadata.VenueId));
 
-        if (metadata.VenueId == fixture.VenueId)
-            return Result.Success();
+            if (venue.IsDeleted)
+                return Result.Failure(Errors.Venue.Deleted);
+        }
 
-        if (metadata.VenueId is null)
-            return fixture.UnassignVenue();
-
-        var venue = await venueRepository.GetByIdIncludingDeletedAsync(metadata.VenueId, cancellationToken);
-        if (venue is null)
-            return Result.Failure(Errors.Venue.NotFound(metadata.VenueId));
-
-        if (venue.IsDeleted)
-            return Result.Failure(Errors.Venue.Deleted);
-
-        return fixture.AssignVenue(venue.Id);
+        return fixture.CorrectManually(metadata.Name, metadata.StartDate, metadata.VenueId);
     }
 }

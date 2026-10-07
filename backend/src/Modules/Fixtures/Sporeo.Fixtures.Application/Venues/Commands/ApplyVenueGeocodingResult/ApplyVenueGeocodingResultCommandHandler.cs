@@ -13,6 +13,7 @@ internal sealed class ApplyVenueGeocodingResultCommandHandler(
 {
     public async Task<Result> Handle(ApplyVenueGeocodingResultCommand request, CancellationToken cancellationToken)
     {
+        // Loaded fresh under the lock, so the venue decides against coordinates stored while geocoding was running.
         var lockResult = await catalogLock.AcquireVenuesAsync([request.VenueId], LockPurpose.Synchronization, cancellationToken);
         if (lockResult.IsFailure)
             return lockResult;
@@ -20,10 +21,6 @@ internal sealed class ApplyVenueGeocodingResultCommandHandler(
         var venue = await venueRepository.GetByIdAsync(request.VenueId, cancellationToken);
         if (venue is null)
             return Result.Failure(Errors.Venue.NotFound(request.VenueId));
-
-        // Coordinates stored while the geocoding call was running (manually or by synchronization) take precedence.
-        if (venue.Coordinates is not null)
-            return Result.Success();
 
         if (request.Location is not null)
             return venue.ApplyGeocodedLocation(request.Location.Address, request.Location.Coordinates);

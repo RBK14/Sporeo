@@ -216,17 +216,42 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
     }
 
     /// <summary>
+    /// Sets the location of the venue entered by an administrator (for example when geocoding found nothing)
+    /// and locks the venue from external synchronization. The name of the venue stays unchanged.
+    /// </summary>
+    /// <param name="address">The postal address of the venue, or <see langword="null"/> to remove it.</param>
+    /// <param name="coordinates">The geographic coordinates of the venue.</param>
+    /// <returns>A successful result when the location is set; otherwise, a failure when the venue is deleted.</returns>
+    public Result SetLocationManually(Address? address, Coordinates coordinates)
+    {
+        var guard = EnsureModifiable();
+        if (guard.IsFailure)
+            return guard;
+
+        UpdateCoreFields(Name, address, coordinates);
+        IsManuallyEdited = true;
+
+        return Result.Success();
+    }
+
+    /// <summary>
     /// Applies a location resolved by geocoding. Manually edited venues receive the coordinates
     /// but keep their manually entered address.
     /// </summary>
     /// <param name="geocodedAddress">The address returned by the geocoding service, if any.</param>
     /// <param name="coordinates">The geographic coordinates resolved by the geocoding service.</param>
-    /// <returns>A successful result when the location is applied; otherwise, a failure when the venue is deleted.</returns>
+    /// <returns>
+    /// A successful result when the location is applied or the venue already has coordinates; otherwise, a failure when the venue is deleted.
+    /// Coordinates stored in the meantime (manually or by synchronization) take precedence over the geocoded ones.
+    /// </returns>
     public Result ApplyGeocodedLocation(Address? geocodedAddress, Coordinates coordinates)
     {
         var guard = EnsureModifiable();
         if (guard.IsFailure)
             return guard;
+
+        if (Coordinates is not null)
+            return Result.Success();
 
         if (!IsManuallyEdited)
             Address = geocodedAddress ?? Address;
@@ -242,7 +267,10 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
     /// </summary>
     /// <param name="status">The failure outcome; must be <see cref="GeocodingStatus.NotFound"/> or <see cref="GeocodingStatus.Failed"/>.</param>
     /// <param name="errorCode">The error code reported by the geocoding service.</param>
-    /// <returns>A successful result when the failure is recorded; otherwise, a failure when the venue is deleted or the status is not a failure outcome.</returns>
+    /// <returns>
+    /// A successful result when the failure is recorded or the venue already has coordinates; otherwise, a failure when the venue
+    /// is deleted or the status is not a failure outcome. A venue with coordinates is never marked as failed.
+    /// </returns>
     public Result MarkGeocodingFailed(GeocodingStatus status, string errorCode)
     {
         var guard = EnsureModifiable();
@@ -251,6 +279,9 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
 
         if (status is not (GeocodingStatus.NotFound or GeocodingStatus.Failed))
             return Result.Failure(Errors.Venue.InvalidGeocodingFailureStatus);
+
+        if (Coordinates is not null)
+            return Result.Success();
 
         GeocodingStatus = status;
         GeocodingErrorCode = errorCode;
@@ -263,33 +294,37 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
     /// Requests another geocoding attempt for a venue that has no coordinates yet.
     /// </summary>
     /// <returns>
-    /// A successful result when the retry is requested or the venue already has coordinates (no retry is needed);
-    /// otherwise, a failure when the venue is deleted.
+    /// A successful result with <see langword="true"/> when the retry is requested, or <see langword="false"/> when the venue
+    /// already has coordinates and needs no retry; otherwise, a failure when the venue is deleted.
     /// </returns>
-    public Result RequestGeocodingRetry()
+    public Result<bool> RequestGeocodingRetry()
     {
         var guard = EnsureModifiable();
         if (guard.IsFailure)
-            return guard;
+            return Result.Failure<bool>(guard.Error);
 
         if (Coordinates is not null)
-            return Result.Success();
+            return false;
 
         GeocodingStatus = GeocodingStatus.Pending;
         GeocodingErrorCode = null;
         AddDomainEvent(new VenueGeocodingRequestedDomainEvent(Id));
 
-        return Result.Success();
+        return true;
     }
 
     /// <summary>
     /// Unlocks the venue for external synchronization, allowing future updates from providers to be applied.
     /// </summary>
-    /// <returns>A successful result when the venue is unlocked; otherwise, a failure when the venue cannot be modified.</returns>
+    /// <returns>A successful result when the venue is unlocked; otherwise, a failure when the venue is deleted or not linked to an external provider.</returns>
     public Result UnlockForSync()
     {
         var guard = EnsureModifiable();
         if (guard.IsFailure) return guard;
+
+        // A manually created venue is never matched by synchronization, so unlocking it would only hide that.
+        if (string.IsNullOrWhiteSpace(ExternalProviderName) || string.IsNullOrWhiteSpace(ExternalProviderId))
+            return Result.Failure(Errors.Venue.NotLinkedToProvider);
 
         IsManuallyEdited = false;
         return Result.Success();

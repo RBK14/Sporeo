@@ -187,7 +187,7 @@ public sealed class AdminVenueCommandsTests
         var result = await new UnlockVenueForSyncCommandHandler(_venueRepository, _catalogLock)
             .Handle(new UnlockVenueForSyncCommand(venue.Id), CancellationToken.None);
 
-        result.Error.Should().Be(AppErrors.Sync.NotLinkedToProvider);
+        result.Error.Should().Be(Errors.Venue.NotLinkedToProvider);
         venue.IsManuallyEdited.Should().BeTrue();
     }
 

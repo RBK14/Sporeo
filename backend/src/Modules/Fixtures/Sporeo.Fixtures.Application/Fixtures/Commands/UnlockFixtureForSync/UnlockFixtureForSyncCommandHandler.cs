@@ -1,6 +1,5 @@
 using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
 using Sporeo.BuildingBlocks.Domain.Results;
-using Sporeo.Fixtures.Application.Common;
 using Sporeo.Fixtures.Application.Fixtures.Common;
 
 namespace Sporeo.Fixtures.Application.Fixtures.Commands.UnlockFixtureForSync;
@@ -14,12 +13,6 @@ internal sealed class UnlockFixtureForSyncCommandHandler(FixtureLock fixtureLock
         if (fixtureResult.IsFailure)
             return fixtureResult;
 
-        var fixture = fixtureResult.Value;
-
-        // A manually created fixture is never matched by synchronization, so unlocking it would only hide that.
-        if (string.IsNullOrWhiteSpace(fixture.ExternalProviderId))
-            return Result.Failure(Errors.Sync.NotLinkedToProvider);
-
-        return fixture.UnlockForSync();
+        return fixtureResult.Value.UnlockForSync();
     }
 }
