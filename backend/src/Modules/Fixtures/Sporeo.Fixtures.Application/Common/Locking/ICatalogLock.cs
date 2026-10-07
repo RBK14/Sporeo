@@ -21,7 +21,7 @@ public interface ICatalogLock
     /// Acquires exclusive locks for the given sports.
     /// </summary>
     /// <param name="sportIds">The sports to lock. Duplicates are ignored.</param>
-    /// <param name="purpose">Decides how long to wait for the locks.</param>
+    /// <param name="purpose">Decides the total time to wait for all the locks of this call.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A successful result when all locks are held; otherwise, <see cref="Errors.Locking.ResourceBusy"/>.</returns>
     Task<Result> AcquireSportsAsync(
@@ -33,7 +33,7 @@ public interface ICatalogLock
     /// Acquires exclusive locks for the given leagues.
     /// </summary>
     /// <param name="leagueIds">The leagues to lock. Duplicates are ignored.</param>
-    /// <param name="purpose">Decides how long to wait for the locks.</param>
+    /// <param name="purpose">Decides the total time to wait for all the locks of this call.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A successful result when all locks are held; otherwise, <see cref="Errors.Locking.ResourceBusy"/>.</returns>
     Task<Result> AcquireLeaguesAsync(
@@ -45,7 +45,7 @@ public interface ICatalogLock
     /// Acquires exclusive locks for the given venues.
     /// </summary>
     /// <param name="venueIds">The venues to lock. Duplicates are ignored.</param>
-    /// <param name="purpose">Decides how long to wait for the locks.</param>
+    /// <param name="purpose">Decides the total time to wait for all the locks of this call.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A successful result when all locks are held; otherwise, <see cref="Errors.Locking.ResourceBusy"/>.</returns>
     Task<Result> AcquireVenuesAsync(

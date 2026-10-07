@@ -13,13 +13,13 @@ public sealed class CatalogLockOptions
     public const string SectionName = "CatalogLock";
 
     /// <summary>
-    /// How long an admin command waits for a lock before giving up. Defaults to 5 seconds.
+    /// How long an admin command waits in total for all locks of one acquisition before giving up. Defaults to 5 seconds.
     /// </summary>
     [Range(100, 300_000)]
     public int AdminCommandTimeoutMilliseconds { get; set; } = 5_000;
 
     /// <summary>
-    /// How long synchronization waits for a lock before giving up. Defaults to 30 seconds.
+    /// How long synchronization waits in total for all locks of one acquisition before giving up. Defaults to 30 seconds.
     /// </summary>
     [Range(100, 300_000)]
     public int SynchronizationTimeoutMilliseconds { get; set; } = 30_000;
