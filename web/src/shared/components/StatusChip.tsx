@@ -22,6 +22,8 @@ export const StatusChip = ({ label, color = 'neutral', icon }: StatusChipProps) 
       typography: 'caption',
       fontWeight: 'fontWeightBold',
       height: 22,
+      // Lets the label truncate with an ellipsis inside a narrow container.
+      maxWidth: '100%',
       bgcolor: color === 'neutral' ? 'background.default' : `${color}.light`,
       color: color === 'neutral' ? 'text.secondary' : `${color}.dark`,
       '& .MuiChip-icon': { color: 'inherit', fontSize: 14, ml: 0.75 },
