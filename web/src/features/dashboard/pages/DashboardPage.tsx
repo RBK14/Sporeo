@@ -10,12 +10,27 @@ import { DashboardCountersGrid } from '../components/DashboardCountersGrid'
 import { FixturesBySportCard } from '../components/FixturesBySportCard'
 import { RecentFixturesCard } from '../components/RecentFixturesCard'
 
-import { useDashboardQuery } from '../model/dashboardQuery'
+import { useGetAdminDashboard } from '../api/generated/dashboardApi'
 import { mapDashboard } from '../model/mapDashboard'
+
+// Number of most recently changed fixtures requested from the API (1–20).
+const RECENT_FIXTURES_LIMIT = 6
+
+// Dashboard aggregates are considered fresh for one minute before React Query refetches them.
+const DASHBOARD_STALE_TIME_MS = 60_000
 
 export const DashboardPage = () => {
   const { t } = useTranslation()
-  const { data, isLoading, isError } = useDashboardQuery(mapDashboard)
+
+  // TODO: Move this query to a dedicated model/dashboardQuery.ts once any of these applies:
+  //  - a second consumer needs a different slice of the same data (e.g. a sidebar badge) → hook with a generic `select`,
+  //  - the dashboard is prefetched (router loader, link hover) or updated via setQueryData → shared query options,
+  //  - the params or staleTime have to be repeated in more than one place → a single definition.
+  // Invalidation after mutations does not need it: invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() }).
+  const { data, isLoading, isError } = useGetAdminDashboard(
+    { RecentFixturesLimit: RECENT_FIXTURES_LIMIT },
+    { query: { staleTime: DASHBOARD_STALE_TIME_MS, select: mapDashboard } },
+  )
 
   const subtitle = data
     ? `${t('dashboard.subtitle')} · ${t('dashboard.generatedOn', { date: formatDateTime(data.generatedOn) })}`
