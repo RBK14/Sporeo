@@ -1,4 +1,5 @@
 // View-ready dashboard data derived from AdminDashboardResponse (counts normalized to numbers).
+import { type AdminDashboardRecentFixtureResponse } from '../api/generated/models'
 
 export interface DashboardCounters {
   fixtures: number
@@ -12,16 +13,8 @@ export interface DashboardCounters {
   postponedOrCancelledFixtures: number
 }
 
-export interface DashboardRecentFixture {
-  id: string
-  name: string
-  startDate: string
-  status: string
-  sportName: string
-  leagueName: string | null
-  syncState: string
-  lastChangedOn: string
-}
+// The API shape is already view-ready – nothing to normalize.
+export type DashboardRecentFixture = AdminDashboardRecentFixtureResponse
 
 export interface DashboardSportFixtures {
   sportId: string

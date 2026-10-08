@@ -42,7 +42,7 @@ const mapFixturesBySport = (items: AdminDashboardSportFixturesResponse[]): Dashb
 
 export const mapDashboard = (response: AdminDashboardResponse): DashboardData => ({
   counters: mapCounters(response.counters),
-  recentFixtures: response.recentFixtures.map((fixture) => ({ ...fixture })),
+  recentFixtures: response.recentFixtures,
   fixturesBySport: mapFixturesBySport(response.fixturesBySport),
   generatedOn: response.generatedOn,
 })
