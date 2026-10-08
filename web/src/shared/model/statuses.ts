@@ -1,0 +1,15 @@
+// Fixture lifecycle statuses and synchronization states as documented by the Fixtures API (OpenAPI).
+// The generated DTOs type them as plain strings, so values outside these lists must still be handled.
+export const FIXTURE_STATUSES = ['Scheduled', 'Postponed', 'Cancelled', 'Finished'] as const
+
+export type FixtureStatus = (typeof FIXTURE_STATUSES)[number]
+
+export const isFixtureStatus = (value: string): value is FixtureStatus =>
+  (FIXTURE_STATUSES as readonly string[]).includes(value)
+
+export const SYNC_STATES = ['Synced', 'ManuallyLocked', 'LocalOnly'] as const
+
+export type SyncState = (typeof SYNC_STATES)[number]
+
+export const isSyncState = (value: string): value is SyncState =>
+  (SYNC_STATES as readonly string[]).includes(value)

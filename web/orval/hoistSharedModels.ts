@@ -3,6 +3,8 @@
  * several tags (ProblemDetails, AuditInfoResponse, ...) end up duplicated across features.
  * This moves every model that is generated identically in two or more features to
  * src/shared/api/generated/models and points the feature models at the shared copy.
+ * A model is moved only together with every model it imports, so the shared folder never
+ * references a model that stayed local.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -21,6 +23,18 @@ const HEADER = `/**
 `
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+// Model files a model imports or re-exports via `from './<name>'`.
+const relativeDependencies = (content: string) =>
+  [...content.matchAll(/from '\.\/([^']+)'/g)].map(([, name]) => `${name}.ts`)
+
+const missingDependencies = (models: Map<string, string>) =>
+  [...models]
+    .map(([file, content]) => ({
+      file,
+      missing: relativeDependencies(content).filter((dependency) => !models.has(dependency)),
+    }))
+    .filter(({ missing }) => missing.length > 0)
 
 const featureModelDirs = fs
   .readdirSync(FEATURES_DIR, { withFileTypes: true })
@@ -60,6 +74,15 @@ for (const [file, copies] of modelsByName) {
   sharedModels.set(file, [...contents][0])
 }
 
+// A model identical across features may still import a model that differs between them and
+// stays local. Drop such models until the set is closed – dropping one can invalidate its importers.
+for (let unresolved = missingDependencies(sharedModels); unresolved.length > 0; unresolved = missingDependencies(sharedModels)) {
+  for (const { file, missing } of unresolved) {
+    console.warn(`[hoistSharedModels] ${file} depends on ${missing.join(', ')} which stay local – kept locally.`)
+    sharedModels.delete(file)
+  }
+}
+
 fs.rmSync(SHARED_MODELS_DIR, { recursive: true, force: true })
 fs.mkdirSync(SHARED_MODELS_DIR, { recursive: true })
 
@@ -73,6 +96,17 @@ fs.writeFileSync(
   path.join(SHARED_MODELS_DIR, INDEX_FILE),
   `${HEADER}\n${sharedNames.map((name) => `export * from './${name}';`).join('\n')}\n`,
 )
+
+// Safety net: stop before touching the feature models if a shared model would not resolve.
+const brokenSharedModels = missingDependencies(sharedModels)
+
+if (brokenSharedModels.length > 0) {
+  for (const { file, missing } of brokenSharedModels) {
+    console.error(`[hoistSharedModels] shared ${file} imports missing ${missing.join(', ')}.`)
+  }
+
+  process.exit(1)
+}
 
 // Matches `from './<shared>'` in imports and re-exports.
 const sharedImportPattern = new RegExp(

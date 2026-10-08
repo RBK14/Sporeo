@@ -1,0 +1,64 @@
+import { useTranslation } from 'react-i18next'
+import { Box, Typography } from '@mui/material'
+
+import { EmptyState } from '@/shared/components/EmptyState'
+import { FixtureStatusChip } from '@/shared/components/FixtureStatusChip'
+import { SectionCard } from '@/shared/components/SectionCard'
+import { SyncStateChip } from '@/shared/components/SyncStateChip'
+import { formatDateTime } from '@/shared/utils/formatters'
+
+import { type DashboardRecentFixture } from '../model/dashboard.types'
+
+interface RecentFixturesCardProps {
+  fixtures: DashboardRecentFixture[]
+}
+
+export const RecentFixturesCard = ({ fixtures }: RecentFixturesCardProps) => {
+  const { t } = useTranslation()
+
+  return (
+    <SectionCard title={t('dashboard.recentFixtures.title')}>
+      {fixtures.length === 0 ? (
+        <EmptyState message={t('dashboard.recentFixtures.empty')} />
+      ) : (
+        <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+          {fixtures.map((fixture) => (
+            <Box
+              component="li"
+              key={fixture.id}
+              sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 2,
+                py: 1.25,
+                px: 1,
+                borderBottom: 1,
+                borderColor: 'divider',
+                '&:last-of-type': { borderBottom: 0 },
+              }}
+            >
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="subtitle2" noWrap>
+                  {fixture.name}
+                </Typography>
+                <Typography variant="caption" component="p" noWrap sx={{ color: 'text.secondary' }}>
+                  {[fixture.sportName, fixture.leagueName, formatDateTime(fixture.startDate)]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Typography>
+                <Typography variant="caption" component="p" sx={{ color: 'text.disabled' }}>
+                  {t('dashboard.recentFixtures.lastChanged', { date: formatDateTime(fixture.lastChangedOn) })}
+                </Typography>
+              </Box>
+              <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', justifyContent: 'flex-end', flexShrink: 0 }}>
+                <FixtureStatusChip status={fixture.status} />
+                <SyncStateChip syncState={fixture.syncState} />
+              </Box>
+            </Box>
+          ))}
+        </Box>
+      )}
+    </SectionCard>
+  )
+}
