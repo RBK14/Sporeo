@@ -30,6 +30,11 @@ export const adminOnlyTransformer = defineTransformer((spec) => {
   return { ...spec, paths, components: prunedComponents }
 })
 
+// JSON Pointer escaping (RFC 6901): ~1 is '/', ~0 is '~'.
+function decodePointerSegment(segment: string): string {
+  return segment.replaceAll('~1', '/').replaceAll('~0', '~')
+}
+
 function collectReachableComponents(root: unknown, components: Components): Set<string> {
   const reachable = new Set<string>()
   const queue: unknown[] = [root]
@@ -44,11 +49,12 @@ function collectReachableComponents(root: unknown, components: Components): Set<
     // Object.entries also walks arrays (index → item).
     for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
       if (key === '$ref' && typeof value === 'string' && value.startsWith(COMPONENT_REF_PREFIX)) {
-        const componentKey = value.slice(COMPONENT_REF_PREFIX.length)
+        // A ref may point inside a component (…/Foo/properties/bar) – the whole component stays reachable.
+        const [section, name] = value.slice(COMPONENT_REF_PREFIX.length).split('/').map(decodePointerSegment)
+        const componentKey = `${section}/${name}`
 
-        if (!reachable.has(componentKey)) {
+        if (section && name && !reachable.has(componentKey)) {
           reachable.add(componentKey)
-          const [section, name] = componentKey.split('/')
           queue.push(components[section]?.[name])
         }
       } else {
