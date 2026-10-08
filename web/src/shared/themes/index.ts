@@ -1,0 +1,115 @@
+import { alpha, createTheme } from '@mui/material/styles'
+
+export const colors = {
+  brand: {
+    primary: '#2584FF',
+    light: '#5CE1FF',
+    dark: '#0D52CD',
+  },
+  common: {
+    white: '#FFFFFF',
+  },
+  neutral: {
+    background: '#F4F7FA',
+    border: '#E2E8F0',
+    textPrimary: '#0F172A',
+    textSecondary: '#475569',
+    // Extensions in the same cool slate family as the base neutrals.
+    textDisabled: '#94A3B8',
+    surfaceHover: '#F1F5F9',
+  },
+  status: {
+    success: '#10B981',
+    warning: '#F59E0B',
+    error: '#EF4444',
+    // Info is not in the base palette – a sky blue that sits between Brand Primary and Brand Light.
+    info: '#0EA5E9',
+  },
+  // Tinted backgrounds and darker text tones for status chips and alerts (e.g. FixtureStatus, GeocodingStatus).
+  statusSurface: {
+    success: { light: '#D1FAE5', dark: '#047857' },
+    warning: { light: '#FEF3C7', dark: '#B45309' },
+    error: { light: '#FEE2E2', dark: '#B91C1C' },
+    info: { light: '#E0F2FE', dark: '#0369A1' },
+  },
+} as const
+
+export const brandGradient = `linear-gradient(135deg, ${colors.brand.dark} 0%, ${colors.brand.primary} 50%, ${colors.brand.light} 100%)`
+
+declare module '@mui/material/styles' {
+  interface Palette {
+    brand: {
+      light: string
+      main: string
+      dark: string
+      gradient: string
+    }
+  }
+
+  interface PaletteOptions {
+    brand?: Partial<Palette['brand']>
+  }
+}
+
+export const theme = createTheme({
+  palette: {
+    mode: 'light',
+    primary: {
+      light: colors.brand.light,
+      main: colors.brand.primary,
+      dark: colors.brand.dark,
+      contrastText: colors.common.white,
+    },
+    secondary: {
+      light: alpha(colors.brand.light, 0.15),
+      main: colors.brand.light,
+      dark: colors.brand.primary,
+      contrastText: colors.neutral.textPrimary,
+    },
+    brand: {
+      light: colors.brand.light,
+      main: colors.brand.primary,
+      dark: colors.brand.dark,
+      gradient: brandGradient,
+    },
+    success: {
+      light: colors.statusSurface.success.light,
+      main: colors.status.success,
+      dark: colors.statusSurface.success.dark,
+      contrastText: colors.common.white,
+    },
+    warning: {
+      light: colors.statusSurface.warning.light,
+      main: colors.status.warning,
+      dark: colors.statusSurface.warning.dark,
+      contrastText: colors.neutral.textPrimary,
+    },
+    error: {
+      light: colors.statusSurface.error.light,
+      main: colors.status.error,
+      dark: colors.statusSurface.error.dark,
+      contrastText: colors.common.white,
+    },
+    info: {
+      light: colors.statusSurface.info.light,
+      main: colors.status.info,
+      dark: colors.statusSurface.info.dark,
+      contrastText: colors.common.white,
+    },
+    background: {
+      default: colors.neutral.background,
+      paper: colors.common.white,
+    },
+    text: {
+      primary: colors.neutral.textPrimary,
+      secondary: colors.neutral.textSecondary,
+      disabled: colors.neutral.textDisabled,
+    },
+    divider: colors.neutral.border,
+    action: {
+      hover: alpha(colors.brand.light, 0.1),
+      selected: alpha(colors.brand.light, 0.15),
+      focus: alpha(colors.brand.primary, 0.12),
+    },
+  },
+})
