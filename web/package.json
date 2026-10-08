@@ -10,8 +10,8 @@
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "api:generate": "node --use-system-ca ./node_modules/orval/dist/bin/orval.mjs --config ./orval.config.ts",
-    "api:watch": "npm run api:generate -- --watch"
+    "api:generate": "node --use-system-ca ./node_modules/orval/dist/bin/orval.mjs --config ./orval.config.ts && node orval/hoistSharedModels.ts",
+    "api:watch": "node --use-system-ca ./node_modules/orval/dist/bin/orval.mjs --config ./orval.config.ts --watch"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

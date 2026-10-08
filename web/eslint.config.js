@@ -36,6 +36,10 @@ export default defineConfig([
     languageOptions: {
       globals: globals.node,
     },
+    rules: {
+      // Build-time scripts report progress to the terminal.
+      'no-console': 'off',
+    },
   },
   {
     files: ['**/*.js'],
