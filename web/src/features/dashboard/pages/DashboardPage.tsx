@@ -42,9 +42,12 @@ export const DashboardPage = () => {
 
       {isLoading && <LoadingState label={t('common.states.loading')} />}
 
-      {isError && <ErrorState title={t('common.states.errorTitle')} message={t('common.states.errorMessage')} />}
+      {/* A failed background refetch keeps the cached data, so the error replaces content only without data. */}
+      {isError && !data && (
+        <ErrorState title={t('common.states.errorTitle')} message={t('common.states.errorMessage')} />
+      )}
 
-      {data && !isError && (
+      {data && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <DashboardCountersGrid counters={data.counters} />
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '3fr 2fr' }, gap: 2 }}>
