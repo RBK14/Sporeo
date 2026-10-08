@@ -8,6 +8,7 @@ import '@fontsource/roboto/400.css';
 import '@fontsource/roboto/500.css';
 import '@fontsource/roboto/700.css';
 
+import '@/shared/i18n';
 import { theme } from '@/shared/themes';
 
 import App from './App.tsx';
