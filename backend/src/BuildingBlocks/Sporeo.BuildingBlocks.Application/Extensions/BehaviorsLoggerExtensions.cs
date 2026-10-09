@@ -33,6 +33,14 @@ public static partial class BehaviorsLoggerExtensions
     public static partial void LogProcessingRequestFailed(this ILogger logger, Exception ex, string requestName);
 
     /// <summary>
+    /// Logs that request processing was cancelled through its cancellation token (e.g. the client disconnected).
+    /// </summary>
+    /// <param name="logger">The logger instance.</param>
+    /// <param name="requestName">The name of the request that was cancelled.</param>
+    [LoggerMessage(Level = LogLevel.Information, Message = "Request was cancelled: {RequestName}.")]
+    public static partial void LogRequestCancelled(this ILogger logger, string requestName);
+
+    /// <summary>
     /// Logs that a request exceeded the configured performance threshold.
     /// </summary>
     /// <param name="logger">The logger instance.</param>

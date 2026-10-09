@@ -10,12 +10,28 @@ internal sealed class GlobalExceptionHandler(
     IProblemDetailsService problemDetailsService,
     ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
+    // Non-standard "Client Closed Request" status (nginx convention); recorded for logs and telemetry only.
+    private const int StatusClientClosedRequest = 499;
+
     /// <inheritdoc />
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
         Exception exception,
         CancellationToken cancellationToken)
     {
+        // The client disconnected before the response was ready, so there is nobody to send a problem response to.
+        if (exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested)
+        {
+            logger.LogInformation(
+                "Request {Method} {Path} was cancelled by the client",
+                httpContext.Request.Method,
+                httpContext.Request.Path);
+
+            httpContext.Response.StatusCode = StatusClientClosedRequest;
+
+            return true;
+        }
+
         logger.LogError(
             exception,
             "Unhandled exception for {Method} {Path}",
