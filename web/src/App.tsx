@@ -1,11 +1,7 @@
-import { Box } from '@mui/material'
+import { RouterProvider } from '@tanstack/react-router'
 
-import { DashboardPage } from '@/features/dashboard/pages/DashboardPage'
+import { router } from '@/app/router'
 
-const App = () => (
-  <Box component="main" sx={{ minHeight: '100vh', bgcolor: 'background.default', p: 3 }}>
-    <DashboardPage />
-  </Box>
-)
+const App = () => <RouterProvider router={router} />
 
 export default App
