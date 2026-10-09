@@ -12,6 +12,13 @@ const common: Translation['common'] = {
     ManuallyLocked: 'Zablokowane ręcznie',
     LocalOnly: 'Tylko lokalne',
   },
+  pagination: {
+    displayedRows: '{{from}}–{{to}} z {{count}}',
+    first: 'Pierwsza strona',
+    previous: 'Poprzednia strona',
+    next: 'Następna strona',
+    last: 'Ostatnia strona',
+  },
   states: {
     loading: 'Ładowanie…',
     errorTitle: 'Coś poszło nie tak',

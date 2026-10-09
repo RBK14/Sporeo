@@ -10,6 +10,13 @@ export default {
     ManuallyLocked: 'Manually locked',
     LocalOnly: 'Local only',
   },
+  pagination: {
+    displayedRows: '{{from}}–{{to}} of {{count}}',
+    first: 'Go to first page',
+    previous: 'Go to previous page',
+    next: 'Go to next page',
+    last: 'Go to last page',
+  },
   states: {
     loading: 'Loading…',
     errorTitle: 'Something went wrong',

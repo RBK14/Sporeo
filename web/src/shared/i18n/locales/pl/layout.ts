@@ -22,7 +22,7 @@ const layout: Translation['layout'] = {
     settings: 'Ustawienia',
   },
   pages: {
-    catalog: 'Katalog TheSportsDB',
+    catalog: 'Katalog dostawcy',
   },
   comingSoon: {
     title: 'Wkrótce',

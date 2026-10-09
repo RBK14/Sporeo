@@ -20,7 +20,7 @@ export default {
     settings: 'Settings',
   },
   pages: {
-    catalog: 'TheSportsDB catalog',
+    catalog: 'Provider catalog',
   },
   comingSoon: {
     title: 'Coming soon',
