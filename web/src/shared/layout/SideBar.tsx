@@ -103,7 +103,7 @@ const SideBarContent = ({ isCollapsed, onToggleCollapsed, onNavigate }: SideBarC
               <ListItemText
                 primary={t('layout.collapseSidebar')}
                 sx={{ my: 0 }}
-                slotProps={{ primary: { noWrap: true, sx: { fontSize: '0.875rem', lineHeight: '20px' } } }}
+                slotProps={{ primary: { noWrap: true, sx: { fontSize: '0.75rem' } } }}
               />
             )}
           </ListItemButton>
@@ -144,24 +144,17 @@ export const SideBar = () => {
   }
 
   const width = isSidebarCollapsed ? SIDEBAR_MINI_WIDTH : SIDEBAR_WIDTH
+  // The root reserves the space in the flex layout, the fixed-position paper is what users see – both animate together.
+  const widthSx = (theme: Theme) => ({
+    width,
+    transition: theme.transitions.create('width', { duration: theme.transitions.duration.shorter }),
+  })
 
   return (
     <Drawer
       variant="permanent"
-      sx={(theme) => ({
-        width,
-        flexShrink: 0,
-        transition: theme.transitions.create('width', { duration: theme.transitions.duration.shorter }),
-      })}
-      slotProps={{
-        paper: {
-          sx: (theme: Theme) => ({
-            ...paperSx,
-            width,
-            transition: theme.transitions.create('width', { duration: theme.transitions.duration.shorter }),
-          }),
-        },
-      }}
+      sx={(theme) => ({ ...widthSx(theme), flexShrink: 0 })}
+      slotProps={{ paper: { sx: (theme: Theme) => ({ ...paperSx, ...widthSx(theme) }) } }}
     >
       <SideBarContent isCollapsed={isSidebarCollapsed} onToggleCollapsed={toggleSidebarCollapsed} />
     </Drawer>
