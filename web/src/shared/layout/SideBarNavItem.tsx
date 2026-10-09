@@ -3,6 +3,7 @@ import { createLink, useMatchRoute } from '@tanstack/react-router'
 import { ListItemButton, type ListItemButtonProps, ListItemIcon, ListItemText, Tooltip, alpha } from '@mui/material'
 
 import { type NavItem } from './navItems'
+import { SIDEBAR_ICON_SIZE, sideBarIconSx, sideBarRowSx } from './sideBarRowStyles'
 
 const ListItemButtonAnchor = (props: ListItemButtonProps<'a'>) => <ListItemButton component="a" {...props} />
 
@@ -30,18 +31,8 @@ export const SideBarNavItem = ({ item: { to, labelKey, icon: Icon }, isCollapsed
         selected={isActive}
         aria-label={isCollapsed ? label : undefined}
         sx={(theme) => ({
-          gap: 1.5,
+          ...sideBarRowSx(theme, 0.6),
           minHeight: 44,
-          // Fixed horizontal padding keeps the icons in place while the sidebar collapses.
-          px: '26px',
-          color: alpha(theme.palette.common.white, 0.6),
-          transition: theme.transitions.create(['background-color', 'color'], {
-            duration: theme.transitions.duration.shortest,
-          }),
-          '&:hover': {
-            bgcolor: alpha(theme.palette.common.white, 0.05),
-            color: alpha(theme.palette.common.white, 0.9),
-          },
           '&.Mui-selected, &.Mui-selected:hover': {
             bgcolor: alpha(theme.palette.brand.main, 0.16),
             color: theme.palette.brand.light,
@@ -52,8 +43,8 @@ export const SideBarNavItem = ({ item: { to, labelKey, icon: Icon }, isCollapsed
           },
         })}
       >
-        <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
-          <Icon sx={{ fontSize: 20 }} />
+        <ListItemIcon sx={sideBarIconSx}>
+          <Icon sx={{ fontSize: SIDEBAR_ICON_SIZE }} />
         </ListItemIcon>
         {!isCollapsed && (
           <ListItemText

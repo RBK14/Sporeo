@@ -11,6 +11,7 @@ import { SIDEBAR_MINI_WIDTH, SIDEBAR_WIDTH, TOPBAR_HEIGHT } from './layoutConsta
 import { useLayoutStore } from './layoutStore'
 import { bottomNavItems, mainNavItems } from './navItems'
 import { SideBarNavItem } from './SideBarNavItem'
+import { SIDEBAR_ICON_SIZE, sideBarIconSx, sideBarRowSx } from './sideBarRowStyles'
 
 const dividerSx = { borderColor: (theme: Theme) => alpha(theme.palette.common.white, 0.08) }
 
@@ -89,18 +90,14 @@ const SideBarContent = ({ isCollapsed, onToggleCollapsed, onNavigate }: SideBarC
           <ListItemButton
             onClick={onToggleCollapsed}
             aria-label={isCollapsed ? t('layout.expandSidebar') : t('layout.collapseSidebar')}
-            sx={(theme) => ({
-              flexGrow: 0,
-              gap: 1.5,
-              minHeight: 48,
-              py: 0,
-              px: '26px',
-              color: alpha(theme.palette.common.white, 0.4),
-              '&:hover': { bgcolor: alpha(theme.palette.common.white, 0.05), color: alpha(theme.palette.common.white, 0.9) },
-            })}
+            sx={(theme) => ({ ...sideBarRowSx(theme, 0.4), flexGrow: 0, minHeight: 48, py: 0 })}
           >
-            <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
-              {isCollapsed ? <ChevronRightIcon sx={{ fontSize: 20 }} /> : <ChevronLeftIcon sx={{ fontSize: 20 }} />}
+            <ListItemIcon sx={sideBarIconSx}>
+              {isCollapsed ? (
+                <ChevronRightIcon sx={{ fontSize: SIDEBAR_ICON_SIZE }} />
+              ) : (
+                <ChevronLeftIcon sx={{ fontSize: SIDEBAR_ICON_SIZE }} />
+              )}
             </ListItemIcon>
             {!isCollapsed && (
               <ListItemText
