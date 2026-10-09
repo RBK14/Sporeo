@@ -27,54 +27,16 @@ const dashboardRoute = createRoute({
 })
 
 // TODO: Replace ComingSoonPage with the feature pages as they are built.
-const eventsRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/events',
-  component: ComingSoonPage,
-  staticData: { titleKey: 'layout.nav.events' },
-})
+const createPlaceholderRoute = <TPath extends string>(path: TPath, titleKey: ParseKeys) =>
+  createRoute({ getParentRoute: () => rootRoute, path, component: ComingSoonPage, staticData: { titleKey } })
 
-const sportsRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/sports',
-  component: ComingSoonPage,
-  staticData: { titleKey: 'layout.nav.sports' },
-})
-
-const leaguesRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/leagues',
-  component: ComingSoonPage,
-  staticData: { titleKey: 'layout.nav.leagues' },
-})
-
-const seasonsRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/seasons',
-  component: ComingSoonPage,
-  staticData: { titleKey: 'layout.nav.seasons' },
-})
-
-const venuesRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/venues',
-  component: ComingSoonPage,
-  staticData: { titleKey: 'layout.nav.venues' },
-})
-
-const catalogRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/catalog',
-  component: ComingSoonPage,
-  staticData: { titleKey: 'layout.pages.catalog' },
-})
-
-const settingsRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/settings',
-  component: ComingSoonPage,
-  staticData: { titleKey: 'layout.nav.settings' },
-})
+const eventsRoute = createPlaceholderRoute('/events', 'layout.nav.events')
+const sportsRoute = createPlaceholderRoute('/sports', 'layout.nav.sports')
+const leaguesRoute = createPlaceholderRoute('/leagues', 'layout.nav.leagues')
+const seasonsRoute = createPlaceholderRoute('/seasons', 'layout.nav.seasons')
+const venuesRoute = createPlaceholderRoute('/venues', 'layout.nav.venues')
+const catalogRoute = createPlaceholderRoute('/catalog', 'layout.pages.catalog')
+const settingsRoute = createPlaceholderRoute('/settings', 'layout.nav.settings')
 
 const routeTree = rootRoute.addChildren([
   dashboardRoute,
