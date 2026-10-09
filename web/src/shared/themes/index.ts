@@ -32,6 +32,10 @@ export const colors = {
     error: { light: '#FEE2E2', dark: '#B91C1C' },
     info: { light: '#E0F2FE', dark: '#0369A1' },
   },
+  // Dark slate surface for the side navigation – sits between Text Primary and Text Secondary in the neutral family.
+  navigation: {
+    background: '#1E293B',
+  },
 } as const
 
 // Palette entries with light / main / dark tones that components may receive as a `color` prop.
@@ -53,10 +57,14 @@ declare module '@mui/material/styles' {
       dark: string
       gradient: string
     }
+    navigation: {
+      background: string
+    }
   }
 
   interface PaletteOptions {
     brand?: Partial<Palette['brand']>
+    navigation?: Partial<Palette['navigation']>
   }
 }
 
@@ -80,6 +88,9 @@ export const theme = createTheme({
       main: colors.brand.primary,
       dark: colors.brand.dark,
       gradient: brandGradient,
+    },
+    navigation: {
+      background: colors.navigation.background,
     },
     success: {
       light: colors.statusSurface.success.light,
