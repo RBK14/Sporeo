@@ -26,4 +26,9 @@ export default {
     title: 'Coming soon',
     message: 'This section is under construction.',
   },
+  notFound: {
+    title: 'Page not found',
+    message: "The page you're looking for doesn't exist.",
+    backToDashboard: 'Back to dashboard',
+  },
 } as const

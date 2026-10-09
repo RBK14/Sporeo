@@ -28,6 +28,11 @@ const layout: Translation['layout'] = {
     title: 'Wkrótce',
     message: 'Ta sekcja jest w przygotowaniu.',
   },
+  notFound: {
+    title: 'Nie znaleziono strony',
+    message: 'Strona, której szukasz, nie istnieje.',
+    backToDashboard: 'Wróć do dashboardu',
+  },
 }
 
 export default layout

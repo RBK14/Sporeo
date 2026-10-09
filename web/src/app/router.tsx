@@ -3,6 +3,7 @@ import { createRootRoute, createRoute, createRouter } from '@tanstack/react-rout
 
 import { DashboardPage } from '@/features/dashboard/pages/DashboardPage'
 import { ComingSoonPage } from '@/shared/components/ComingSoonPage'
+import { NotFoundPage } from '@/shared/components/NotFoundPage'
 import { AppLayout } from '@/shared/layout/AppLayout'
 
 declare module '@tanstack/react-router' {
@@ -16,7 +17,7 @@ declare module '@tanstack/react-router' {
   }
 }
 
-const rootRoute = createRootRoute({ component: AppLayout })
+const rootRoute = createRootRoute({ component: AppLayout, notFoundComponent: NotFoundPage })
 
 const dashboardRoute = createRoute({
   getParentRoute: () => rootRoute,

@@ -14,10 +14,9 @@ export const TopBarTitle = () => {
       ),
   })
 
+  // Only an unmatched URL has no titled route – it renders the root's not-found page.
   const current = titledMatches.at(-1)
-  if (!current) {
-    return null
-  }
+  const titleKey = current?.titleKey ?? 'layout.notFound.title'
 
   const title = (
     <Typography
@@ -26,11 +25,11 @@ export const TopBarTitle = () => {
       noWrap
       sx={{ fontWeight: 'fontWeightBold', fontSize: '1.125rem', letterSpacing: '-0.015em', color: 'text.primary' }}
     >
-      {t(current.titleKey)}
+      {t(titleKey)}
     </Typography>
   )
 
-  if (titledMatches.length === 1) {
+  if (titledMatches.length <= 1) {
     return title
   }
 
