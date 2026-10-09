@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Box, Divider, Drawer, List, ListItemButton, ListItemIcon, ListItemText, Typography, alpha, useMediaQuery } from '@mui/material'
 import { type Theme } from '@mui/material/styles'
@@ -123,6 +124,13 @@ export const SideBar = () => {
   const toggleSidebarCollapsed = useLayoutStore((state) => state.toggleSidebarCollapsed)
   const isMobileNavOpen = useLayoutStore((state) => state.isMobileNavOpen)
   const setMobileNavOpen = useLayoutStore((state) => state.setMobileNavOpen)
+
+  // The temporary drawer is not rendered on desktop – close it so it doesn't pop open again after resizing back.
+  useEffect(() => {
+    if (isDesktop) {
+      setMobileNavOpen(false)
+    }
+  }, [isDesktop, setMobileNavOpen])
 
   if (!isDesktop) {
     return (
