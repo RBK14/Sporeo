@@ -1,7 +1,6 @@
 import { type Translation } from '../en'
 
 const dashboard: Translation['dashboard'] = {
-  greeting: 'Dzień dobry 👋',
   subtitle: 'Przegląd stanu danych Sporeo',
   generatedOn: 'Dane z {{date}}',
   counters: {

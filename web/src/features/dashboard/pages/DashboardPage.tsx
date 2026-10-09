@@ -38,7 +38,7 @@ export const DashboardPage = () => {
 
   return (
     <Box>
-      <PageHeader title={t('dashboard.greeting')} subtitle={subtitle} />
+      <PageHeader description={subtitle} />
 
       {isLoading && <LoadingState label={t('common.states.loading')} />}
 
