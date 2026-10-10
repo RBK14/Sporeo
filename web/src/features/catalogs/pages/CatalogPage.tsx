@@ -4,12 +4,13 @@ import { Alert, Box, Button, LinearProgress, Snackbar } from '@mui/material'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
+import { PaginationBar } from '@/shared/components/PaginationBar'
 import { usePageSubtitle } from '@/shared/layout/usePageSubtitle'
 
-import { CatalogPagination } from '../components/CatalogPagination'
 import { CatalogSportAccordion } from '../components/CatalogSportAccordion'
 import { MonitoringChangesBar } from '../components/MonitoringChangesBar'
 
+import { CATALOG_PAGE_SIZE_OPTIONS } from '../model/catalogSearch'
 import { useCatalogViewModel } from '../model/useCatalogViewModel'
 
 export const CatalogPage = () => {
@@ -80,10 +81,12 @@ export const CatalogPage = () => {
                   />
                 ))}
               </Box>
-              <CatalogPagination
+              <PaginationBar
                 page={vm.page}
                 pageSize={vm.pageSize}
+                pageSizeOptions={CATALOG_PAGE_SIZE_OPTIONS}
                 totalCount={vm.catalog.totalCount}
+                labelRowsPerPage={t('catalog.pagination.sportsPerPage')}
                 onPageChange={vm.changePage}
                 onPageSizeChange={vm.changePageSize}
               />
