@@ -31,6 +31,11 @@ public class LoggingBehavior<TRequest, TResponse>(
 
             return response;
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogRequestCancelled(requestName);
+            throw;
+        }
         catch (Exception ex)
         {
             _logger.LogProcessingRequestFailed(ex, requestName);

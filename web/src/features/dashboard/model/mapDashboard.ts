@@ -1,16 +1,11 @@
+import { toCount } from '@/shared/utils/toCount'
+
 import {
   type AdminDashboardCountersResponse,
   type AdminDashboardResponse,
   type AdminDashboardSportFixturesResponse,
 } from '../api/generated/models'
 import { type DashboardCounters, type DashboardData, type DashboardSportFixtures } from './dashboard.types'
-
-// The API serializes 64-bit counts as `number | string`.
-const toCount = (value: number | string): number => {
-  const count = Number(value)
-
-  return Number.isFinite(count) ? count : 0
-}
 
 const mapCounters = (counters: AdminDashboardCountersResponse): DashboardCounters => ({
   fixtures: toCount(counters.fixtures),

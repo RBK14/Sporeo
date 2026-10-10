@@ -1,6 +1,8 @@
 import { type ParseKeys } from 'i18next'
-import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
+import { createRootRoute, createRoute, createRouter, stripSearchParams } from '@tanstack/react-router'
 
+import { catalogSearchDefaults, catalogSearchSchema } from '@/features/catalogs/model/catalogSearch'
+import { CatalogPage } from '@/features/catalogs/pages/CatalogPage'
 import { DashboardPage } from '@/features/dashboard/pages/DashboardPage'
 import { ComingSoonPage } from '@/shared/components/ComingSoonPage'
 import { NotFoundPage } from '@/shared/components/NotFoundPage'
@@ -26,6 +28,16 @@ const dashboardRoute = createRoute({
   staticData: { titleKey: 'layout.nav.dashboard' },
 })
 
+const catalogRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/catalog',
+  component: CatalogPage,
+  validateSearch: catalogSearchSchema,
+  // Default paging is left out of the URL.
+  search: { middlewares: [stripSearchParams(catalogSearchDefaults)] },
+  staticData: { titleKey: 'layout.pages.catalog' },
+})
+
 // TODO: Replace ComingSoonPage with the feature pages as they are built.
 const createPlaceholderRoute = <TPath extends string>(path: TPath, titleKey: ParseKeys) =>
   createRoute({ getParentRoute: () => rootRoute, path, component: ComingSoonPage, staticData: { titleKey } })
@@ -35,7 +47,6 @@ const sportsRoute = createPlaceholderRoute('/sports', 'layout.nav.sports')
 const leaguesRoute = createPlaceholderRoute('/leagues', 'layout.nav.leagues')
 const seasonsRoute = createPlaceholderRoute('/seasons', 'layout.nav.seasons')
 const venuesRoute = createPlaceholderRoute('/venues', 'layout.nav.venues')
-const catalogRoute = createPlaceholderRoute('/catalog', 'layout.pages.catalog')
 const settingsRoute = createPlaceholderRoute('/settings', 'layout.nav.settings')
 
 const routeTree = rootRoute.addChildren([

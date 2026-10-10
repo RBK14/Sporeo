@@ -1,5 +1,4 @@
 export default {
-  greeting: 'Good day 👋',
   subtitle: 'Overview of Sporeo data',
   generatedOn: 'Data as of {{date}}',
   counters: {

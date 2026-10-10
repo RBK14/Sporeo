@@ -3,7 +3,7 @@ import { Box } from '@mui/material'
 
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
-import { PageHeader } from '@/shared/components/PageHeader'
+import { usePageSubtitle } from '@/shared/layout/usePageSubtitle'
 import { formatDateTime } from '@/shared/utils/formatters'
 
 import { DashboardCountersGrid } from '../components/DashboardCountersGrid'
@@ -35,11 +35,10 @@ export const DashboardPage = () => {
   const subtitle = data
     ? `${t('dashboard.subtitle')} · ${t('dashboard.generatedOn', { date: formatDateTime(data.generatedOn) })}`
     : t('dashboard.subtitle')
+  usePageSubtitle(subtitle)
 
   return (
     <Box>
-      <PageHeader title={t('dashboard.greeting')} subtitle={subtitle} />
-
       {isLoading && <LoadingState label={t('common.states.loading')} />}
 
       {/* A failed background refetch keeps the cached data, so the error replaces content only without data. */}
