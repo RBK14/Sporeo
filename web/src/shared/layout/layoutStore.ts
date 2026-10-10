@@ -4,9 +4,11 @@ import { persist } from 'zustand/middleware'
 interface LayoutState {
   isSidebarCollapsed: boolean
   isMobileNavOpen: boolean
+  pageTitle?: string
   pageSubtitle?: string
   toggleSidebarCollapsed: () => void
   setMobileNavOpen: (isOpen: boolean) => void
+  setPageTitle: (title?: string) => void
   setPageSubtitle: (subtitle?: string) => void
 }
 
@@ -17,6 +19,7 @@ export const useLayoutStore = create<LayoutState>()(
       isMobileNavOpen: false,
       toggleSidebarCollapsed: () => set((state) => ({ isSidebarCollapsed: !state.isSidebarCollapsed })),
       setMobileNavOpen: (isMobileNavOpen) => set({ isMobileNavOpen }),
+      setPageTitle: (pageTitle) => set({ pageTitle }),
       setPageSubtitle: (pageSubtitle) => set({ pageSubtitle }),
     }),
     {
