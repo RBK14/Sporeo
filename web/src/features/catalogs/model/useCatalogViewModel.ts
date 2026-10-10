@@ -53,11 +53,24 @@ export const useCatalogViewModel = () => {
         dispatch({ type: 'reset' })
         setSaveSuccessVisible(true)
       },
+      onError: (error) => {
+        // A conflict means the catalog changed meanwhile – reload it so `sync` updates the draft's ids and statuses.
+        if (error.response?.status === 409) {
+          void queryClient.invalidateQueries({ queryKey: getGetCatalogQueryKey() })
+        }
+      },
     },
   })
 
   const changesCount = getChangesCount(draft)
   const lastPage = data ? Math.max(1, Math.ceil(data.totalCount / pageSize)) : undefined
+
+  // Keeps the draft's snapshots in line with every freshly loaded page.
+  useEffect(() => {
+    if (data && !isPlaceholderData) {
+      dispatch({ type: 'sync', sports: data.sports })
+    }
+  }, [data, isPlaceholderData])
 
   // A page beyond the end (stale link, smaller catalog) is replaced with the last existing one.
   useEffect(() => {
@@ -95,8 +108,13 @@ export const useCatalogViewModel = () => {
     isLeagueMonitored: (league: CatalogLeague) => isLeagueMonitored(draft, league),
     isLeagueChanged: (league: CatalogLeague) => isLeagueChanged(draft, league),
 
-    toggleLeague: (sport: CatalogSport, league: CatalogLeague, isMonitored: boolean) =>
-      dispatch({ type: 'toggle', sport, league, isMonitored }),
+    toggleLeague: (sport: CatalogSport, league: CatalogLeague, isMonitored: boolean) => {
+      // A failed save refers to the previous draft, not to the edited one.
+      if (updateMonitoring.isError) {
+        updateMonitoring.reset()
+      }
+      dispatch({ type: 'toggle', sport, league, isMonitored })
+    },
     discardChanges: () => {
       dispatch({ type: 'reset' })
       updateMonitoring.reset()
