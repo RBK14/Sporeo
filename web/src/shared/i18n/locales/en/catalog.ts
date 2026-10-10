@@ -13,7 +13,8 @@ export default {
   columns: {
     league: 'League',
     providerId: 'Provider ID',
-    inSporeo: 'In Sporeo',
+    providerName: 'Provider name',
+    status: 'Status',
     monitor: 'Monitor',
   },
   monitorLeague: 'Monitor {{name}}',

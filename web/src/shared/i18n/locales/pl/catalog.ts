@@ -14,7 +14,8 @@ const catalog: Translation['catalog'] = {
   columns: {
     league: 'Liga',
     providerId: 'ID dostawcy',
-    inSporeo: 'W Sporeo',
+    providerName: 'Nazwa dostawcy',
+    status: 'Status',
     monitor: 'Monitoruj',
   },
   monitorLeague: 'Monitoruj {{name}}',
