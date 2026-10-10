@@ -48,19 +48,20 @@ internal sealed class GetCatalogQueryHandler(
             await cacheService.SetAsync(leaguesCacheKey, externalLeagues.Value, TimeSpan.FromHours(12), cancellationToken);
         }
 
-        // Catalog size is small (dozens of sports); page in memory after cache load.
-        var pagedSportDtos = cachedSports
-            .Skip((int)request.Pagination.Offset)
-            .Take(request.Pagination.PageSize)
-            .ToList();
-
-        if (pagedSportDtos.Count == 0)
+        // A page beyond the end is empty. Checked on the long offset, so a huge PageNumber cannot overflow the int cast below.
+        if (request.Pagination.Offset >= cachedSports.Count)
         {
             return Result.Success(new PagedResult<CatalogSportReadModel>(
                 [],
                 cachedSports.Count,
                 request.Pagination));
         }
+
+        // Catalog size is small (dozens of sports); page in memory after cache load.
+        var pagedSportDtos = cachedSports
+            .Skip((int)request.Pagination.Offset)
+            .Take(request.Pagination.PageSize)
+            .ToList();
 
         var sportKeys = pagedSportDtos
             .Select(s => (s.ProviderName, s.Name))
