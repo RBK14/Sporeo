@@ -1,12 +1,16 @@
 import { useTranslation } from 'react-i18next'
 import { createLink, useMatches } from '@tanstack/react-router'
-import { Breadcrumbs, Link, Typography } from '@mui/material'
+import { Box, Breadcrumbs, Link, Typography } from '@mui/material'
+
+import { useLayoutStore } from './layoutStore'
 
 const BreadcrumbLink = createLink(Link)
 
 // Title of the deepest matched route; its titled ancestors (e.g. Leagues for a league detail page) become breadcrumbs.
+// The optional subtitle below it is set by the page via usePageSubtitle.
 export const TopBarTitle = () => {
   const { t } = useTranslation()
+  const subtitle = useLayoutStore((state) => state.pageSubtitle)
   const titledMatches = useMatches({
     select: (matches) =>
       matches.flatMap(({ id, pathname, staticData }) =>
@@ -29,18 +33,25 @@ export const TopBarTitle = () => {
     </Typography>
   )
 
-  if (titledMatches.length <= 1) {
-    return title
-  }
-
   return (
-    <Breadcrumbs sx={{ minWidth: 0, '& .MuiBreadcrumbs-ol': { flexWrap: 'nowrap' } }}>
-      {titledMatches.slice(0, -1).map(({ id, pathname, titleKey }) => (
-        <BreadcrumbLink key={id} to={pathname} underline="hover" sx={{ color: 'text.secondary', fontWeight: 'fontWeightMedium' }}>
-          {t(titleKey)}
-        </BreadcrumbLink>
-      ))}
-      {title}
-    </Breadcrumbs>
+    <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+      {titledMatches.length <= 1 ? (
+        title
+      ) : (
+        <Breadcrumbs sx={{ minWidth: 0, '& .MuiBreadcrumbs-ol': { flexWrap: 'nowrap' } }}>
+          {titledMatches.slice(0, -1).map(({ id, pathname, titleKey }) => (
+            <BreadcrumbLink key={id} to={pathname} underline="hover" sx={{ color: 'text.secondary', fontWeight: 'fontWeightMedium' }}>
+              {t(titleKey)}
+            </BreadcrumbLink>
+          ))}
+          {title}
+        </Breadcrumbs>
+      )}
+      {subtitle && (
+        <Typography variant="caption" component="p" noWrap title={subtitle} sx={{ color: 'text.secondary' }}>
+          {subtitle}
+        </Typography>
+      )}
+    </Box>
   )
 }

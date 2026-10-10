@@ -4,7 +4,7 @@ import { Alert, Box, Button, LinearProgress, Snackbar } from '@mui/material'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
-import { PageHeader } from '@/shared/components/PageHeader'
+import { usePageSubtitle } from '@/shared/layout/usePageSubtitle'
 
 import { CatalogPagination } from '../components/CatalogPagination'
 import { CatalogSportAccordion } from '../components/CatalogSportAccordion'
@@ -15,11 +15,10 @@ import { useCatalogViewModel } from '../model/useCatalogViewModel'
 export const CatalogPage = () => {
   const { t } = useTranslation()
   const vm = useCatalogViewModel()
+  usePageSubtitle(t('catalog.description'))
 
   return (
     <Box>
-      <PageHeader description={t('catalog.description')} />
-
       <Alert severity="info" sx={{ mb: 2, borderRadius: 2 }}>
         {t('catalog.info')}
       </Alert>

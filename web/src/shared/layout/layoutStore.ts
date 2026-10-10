@@ -4,8 +4,10 @@ import { persist } from 'zustand/middleware'
 interface LayoutState {
   isSidebarCollapsed: boolean
   isMobileNavOpen: boolean
+  pageSubtitle?: string
   toggleSidebarCollapsed: () => void
   setMobileNavOpen: (isOpen: boolean) => void
+  setPageSubtitle: (subtitle?: string) => void
 }
 
 export const useLayoutStore = create<LayoutState>()(
@@ -15,6 +17,7 @@ export const useLayoutStore = create<LayoutState>()(
       isMobileNavOpen: false,
       toggleSidebarCollapsed: () => set((state) => ({ isSidebarCollapsed: !state.isSidebarCollapsed })),
       setMobileNavOpen: (isMobileNavOpen) => set({ isMobileNavOpen }),
+      setPageSubtitle: (pageSubtitle) => set({ pageSubtitle }),
     }),
     {
       name: 'sporeo.layout',
