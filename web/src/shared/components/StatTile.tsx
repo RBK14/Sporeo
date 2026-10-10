@@ -1,48 +1,72 @@
 import { type ReactNode } from 'react'
-import { Box, Card, Typography } from '@mui/material'
+import { createLink, type LinkOptions } from '@tanstack/react-router'
+import { Box, Card, CardActionArea, Typography } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 
 import { type PaletteColorKey } from '@/shared/themes'
+
+const CardActionLink = createLink(CardActionArea)
 
 interface StatTileProps {
   label: string
   value: ReactNode
   icon: ReactNode
   color?: PaletteColorKey
+  // Makes the whole tile a link, e.g. to a list filtered by the counted records.
+  link?: LinkOptions
 }
 
-export const StatTile = ({ label, value, icon, color = 'primary' }: StatTileProps) => (
-  <Card
-    variant="outlined"
-    sx={{ borderRadius: 2, height: '100%', p: 2.25, display: 'flex', alignItems: 'center', gap: 2 }}
-  >
-    <Box
-      aria-hidden
+export const StatTile = ({ label, value, icon, color = 'primary', link }: StatTileProps) => {
+  const content = (
+    <Box sx={{ p: 2.25, height: '100%', display: 'flex', alignItems: 'center', gap: 2 }}>
+      <Box
+        aria-hidden
+        sx={{
+          width: 44,
+          height: 44,
+          borderRadius: 2,
+          flexShrink: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: `${color}.main`,
+          bgcolor: (theme) => alpha(theme.palette[color].main, 0.1),
+        }}
+      >
+        {icon}
+      </Box>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography
+          variant="h5"
+          component="p"
+          sx={{ fontWeight: 'fontWeightBold', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}
+        >
+          {value}
+        </Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 'fontWeightMedium' }}>
+          {label}
+        </Typography>
+      </Box>
+    </Box>
+  )
+
+  return (
+    <Card
+      variant="outlined"
       sx={{
-        width: 44,
-        height: 44,
         borderRadius: 2,
-        flexShrink: 0,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: `${color}.main`,
-        bgcolor: (theme) => alpha(theme.palette[color].main, 0.1),
+        height: '100%',
+        transition: (theme) => theme.transitions.create(['border-color', 'transform']),
+        ...(link && { '&:hover': { borderColor: `${color}.main`, transform: 'translateY(-1px)' } }),
       }}
     >
-      {icon}
-    </Box>
-    <Box sx={{ minWidth: 0 }}>
-      <Typography
-        variant="h5"
-        component="p"
-        sx={{ fontWeight: 'fontWeightBold', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}
-      >
-        {value}
-      </Typography>
-      <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 'fontWeightMedium' }}>
-        {label}
-      </Typography>
-    </Box>
-  </Card>
-)
+      {link ? (
+        <CardActionLink {...link} sx={{ height: '100%' }}>
+          {content}
+        </CardActionLink>
+      ) : (
+        content
+      )}
+    </Card>
+  )
+}

@@ -14,6 +14,7 @@ const dashboard: Translation['dashboard'] = {
     postponedOrCancelledFixtures: 'Przełożone / odwołane',
   },
   recentFixtures: {
+    viewAll: 'Zobacz wszystkie',
     title: 'Ostatnio zmienione wydarzenia',
     lastChanged: 'Zmieniono {{date}}',
     empty: 'Brak ostatnio zmienionych wydarzeń.',

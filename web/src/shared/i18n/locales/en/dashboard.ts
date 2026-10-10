@@ -12,6 +12,7 @@ export default {
     postponedOrCancelledFixtures: 'Postponed / cancelled',
   },
   recentFixtures: {
+    viewAll: 'View all',
     title: 'Recently changed fixtures',
     lastChanged: 'Changed {{date}}',
     empty: 'No recently changed fixtures.',

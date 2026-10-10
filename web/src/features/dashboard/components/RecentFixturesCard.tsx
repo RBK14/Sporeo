@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { Box, Typography } from '@mui/material'
+import { createLink } from '@tanstack/react-router'
+import { Box, Button, Typography } from '@mui/material'
 
 import { EmptyState } from '@/shared/components/EmptyState'
 import { FixtureStatusChip } from '@/shared/components/FixtureStatusChip'
@@ -9,6 +10,8 @@ import { formatDateTime } from '@/shared/utils/formatters'
 
 import { type DashboardRecentFixture } from '../model/dashboard.types'
 
+const ButtonLink = createLink(Button)
+
 interface RecentFixturesCardProps {
   fixtures: DashboardRecentFixture[]
 }
@@ -17,7 +20,14 @@ export const RecentFixturesCard = ({ fixtures }: RecentFixturesCardProps) => {
   const { t } = useTranslation()
 
   return (
-    <SectionCard title={t('dashboard.recentFixtures.title')}>
+    <SectionCard
+      title={t('dashboard.recentFixtures.title')}
+      action={
+        <ButtonLink to="/fixtures" size="small" sx={{ flexShrink: 0 }}>
+          {t('dashboard.recentFixtures.viewAll')}
+        </ButtonLink>
+      }
+    >
       {fixtures.length === 0 ? (
         <EmptyState message={t('dashboard.recentFixtures.empty')} />
       ) : (
