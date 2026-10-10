@@ -13,7 +13,7 @@ const layout: Translation['layout'] = {
   },
   nav: {
     dashboard: 'Dashboard',
-    events: 'Wydarzenia',
+    fixtures: 'Wydarzenia',
     sports: 'Sporty',
     leagues: 'Ligi',
     seasons: 'Sezony',

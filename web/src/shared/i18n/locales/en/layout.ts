@@ -11,7 +11,7 @@ export default {
   },
   nav: {
     dashboard: 'Dashboard',
-    events: 'Events',
+    fixtures: 'Fixtures',
     sports: 'Sports',
     leagues: 'Leagues',
     seasons: 'Seasons',
