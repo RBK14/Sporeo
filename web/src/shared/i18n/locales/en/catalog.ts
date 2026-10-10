@@ -2,7 +2,6 @@
 export default {
   description: 'Sports and leagues offered by the data provider. The catalog is cached for up to 12 hours.',
   info: 'Enabling monitoring imports the missing sport and league, and the first fixture sync starts in the background.',
-  refresh: 'Refresh',
   empty: 'The provider catalog is empty.',
   noLeagues: 'This sport has no leagues.',
   importedSport: 'Imported',
@@ -26,7 +25,10 @@ export default {
   save: 'Save',
   saved: 'Monitoring changes saved.',
   saveError: 'The changes could not be saved. Please try again.',
-  saveConflict: 'The catalog has changed or its cache has expired. Refresh the catalog and try again.',
+  saveConflict: 'The catalog has changed meanwhile and has been reloaded. Check your changes and save again.',
+  staleData: 'The catalog could not be reloaded – the data shown may be out of date.',
+  retry: 'Try again',
+  firstPage: 'Go to first page',
   unsavedChanges: 'You have unsaved monitoring changes. Leave the page and discard them?',
   pagination: {
     sportsPerPage: 'Sports per page:',

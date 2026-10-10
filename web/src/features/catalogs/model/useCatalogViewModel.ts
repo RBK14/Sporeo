@@ -95,8 +95,10 @@ export const useCatalogViewModel = () => {
   return {
     catalog: data,
     isLoading,
-    // Previous page data is shown while the next page loads, so a failed page load must still show the error.
-    isError: isError && (!data || isPlaceholderData),
+    // The requested page cannot be shown (previous page data is only a placeholder while the next page loads).
+    isLoadError: isError && (!data || isPlaceholderData),
+    // A background refetch (e.g. after a save) failed – the loaded data stays visible but may be outdated.
+    isStale: isError && !!data && !isPlaceholderData,
     isFetching,
     page,
     pageSize,
@@ -121,7 +123,7 @@ export const useCatalogViewModel = () => {
     },
     saveChanges: () => updateMonitoring.mutate({ data: buildUpdateMonitoringRequest(draft) }),
     dismissSaveSuccess: () => setSaveSuccessVisible(false),
-    refresh: () => void refetch(),
+    retry: () => void refetch(),
     changePage: (nextPage: number) => void navigate({ search: (prev) => ({ ...prev, page: nextPage }) }),
     changePageSize: (nextPageSize: number) =>
       void navigate({ search: (prev) => ({ ...prev, page: 1, pageSize: nextPageSize }) }),

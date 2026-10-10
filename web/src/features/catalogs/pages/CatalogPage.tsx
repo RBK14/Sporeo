@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next'
 import { Alert, Box, Button, LinearProgress, Snackbar } from '@mui/material'
-import RefreshIcon from '@mui/icons-material/Refresh'
 
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -19,14 +18,7 @@ export const CatalogPage = () => {
 
   return (
     <Box>
-      <PageHeader
-        description={t('catalog.description')}
-        actions={
-          <Button variant="outlined" startIcon={<RefreshIcon />} onClick={vm.refresh} disabled={vm.isFetching}>
-            {t('catalog.refresh')}
-          </Button>
-        }
-      />
+      <PageHeader description={t('catalog.description')} />
 
       <Alert severity="info" sx={{ mb: 2, borderRadius: 2 }}>
         {t('catalog.info')}
@@ -34,10 +26,41 @@ export const CatalogPage = () => {
 
       {vm.isLoading && <LoadingState label={t('common.states.loading')} />}
 
-      {vm.isError && <ErrorState title={t('common.states.errorTitle')} message={t('common.states.errorMessage')} />}
+      {vm.isLoadError && (
+        <ErrorState
+          title={t('common.states.errorTitle')}
+          message={t('common.states.errorMessage')}
+          action={
+            <>
+              {vm.page > 1 && (
+                <Button color="inherit" size="small" onClick={() => vm.changePage(1)}>
+                  {t('catalog.firstPage')}
+                </Button>
+              )}
+              <Button color="inherit" size="small" onClick={vm.retry} disabled={vm.isFetching}>
+                {t('catalog.retry')}
+              </Button>
+            </>
+          }
+        />
+      )}
 
-      {vm.catalog && !vm.isError && (
+      {vm.catalog && !vm.isLoadError && (
         <>
+          {vm.isStale && (
+            <Alert
+              severity="warning"
+              sx={{ mb: 2, borderRadius: 2 }}
+              action={
+                <Button color="inherit" size="small" onClick={vm.retry} disabled={vm.isFetching}>
+                  {t('catalog.retry')}
+                </Button>
+              }
+            >
+              {t('catalog.staleData')}
+            </Alert>
+          )}
+
           {/* Always rendered, so showing it during a page change does not shift the list. */}
           <LinearProgress sx={{ mb: 1, borderRadius: 1, visibility: vm.isFetching ? 'visible' : 'hidden' }} />
 

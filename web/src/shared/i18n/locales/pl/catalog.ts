@@ -3,7 +3,6 @@ import { type Translation } from '../en'
 const catalog: Translation['catalog'] = {
   description: 'Sporty i ligi oferowane przez dostawcę danych. Katalog jest przechowywany w cache do 12 godzin.',
   info: 'Włączenie monitorowania importuje brakujący sport i ligę, a pierwsza synchronizacja wydarzeń rozpocznie się w tle.',
-  refresh: 'Odśwież',
   empty: 'Katalog dostawcy jest pusty.',
   noLeagues: 'Ten sport nie ma lig.',
   importedSport: 'Zaimportowany',
@@ -27,7 +26,10 @@ const catalog: Translation['catalog'] = {
   save: 'Zapisz',
   saved: 'Zapisano zmiany monitorowania.',
   saveError: 'Nie udało się zapisać zmian. Spróbuj ponownie.',
-  saveConflict: 'Katalog zmienił się lub wygasł jego cache. Odśwież katalog i spróbuj ponownie.',
+  saveConflict: 'Katalog zmienił się w międzyczasie — dane zostały odświeżone. Sprawdź zmiany i zapisz ponownie.',
+  staleData: 'Nie udało się odświeżyć katalogu — widoczne dane mogą być nieaktualne.',
+  retry: 'Spróbuj ponownie',
+  firstPage: 'Przejdź do pierwszej strony',
   unsavedChanges: 'Masz niezapisane zmiany monitorowania. Opuścić stronę i je odrzucić?',
   pagination: {
     sportsPerPage: 'Sportów na stronę:',
