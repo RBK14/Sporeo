@@ -16,20 +16,19 @@ import {
 import { LoadingState } from '@/shared/components/LoadingState'
 
 import { FIXTURE_NAME_MAX_LENGTH, type FixtureEditErrorKey } from '../model/fixtureEditForm'
-import { type Fixture } from '../model/fixtures.types'
 import { useFixtureEditViewModel } from '../model/useFixtureEditViewModel'
 import { getVenueOptionLabel } from '../model/venueOption'
 
 interface FixtureEditDialogProps {
-  fixture: Fixture
+  fixtureId: string
   onClose: () => void
   onSaved: () => void
 }
 
 // View of useFixtureEditViewModel – mounted only while the dialog is open.
-export const FixtureEditDialog = ({ fixture, onClose, onSaved }: FixtureEditDialogProps) => {
+export const FixtureEditDialog = ({ fixtureId, onClose, onSaved }: FixtureEditDialogProps) => {
   const { t } = useTranslation()
-  const vm = useFixtureEditViewModel(fixture.id, onSaved)
+  const vm = useFixtureEditViewModel(fixtureId, onSaved)
   const { control } = vm.form
 
   const errorText = (message?: string) => message && t(`fixtures.edit.errors.${message as FixtureEditErrorKey}`)

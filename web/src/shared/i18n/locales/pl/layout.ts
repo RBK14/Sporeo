@@ -23,6 +23,10 @@ const layout: Translation['layout'] = {
   },
   pages: {
     catalog: 'Katalog dostawcy',
+    sportDetails: 'Szczegóły sportu',
+    leagueDetails: 'Szczegóły ligi',
+    seasonDetails: 'Szczegóły sezonu',
+    venueDetails: 'Szczegóły obiektu',
   },
   comingSoon: {
     title: 'Wkrótce',

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { createLink } from '@tanstack/react-router'
-import { Box, Button, Typography } from '@mui/material'
+import { Box, Button, Link, Typography } from '@mui/material'
 
 import { EmptyState } from '@/shared/components/EmptyState'
 import { FixtureStatusChip } from '@/shared/components/FixtureStatusChip'
@@ -11,6 +11,7 @@ import { formatDateTime } from '@/shared/utils/formatters'
 import { type DashboardRecentFixture } from '../model/dashboard.types'
 
 const ButtonLink = createLink(Button)
+const RouterLink = createLink(Link)
 
 interface RecentFixturesCardProps {
   fixtures: DashboardRecentFixture[]
@@ -49,9 +50,17 @@ export const RecentFixturesCard = ({ fixtures }: RecentFixturesCardProps) => {
               }}
             >
               <Box sx={{ minWidth: 0 }}>
-                <Typography variant="subtitle2" noWrap>
+                <RouterLink
+                  to="/fixtures/$fixtureId"
+                  params={{ fixtureId: fixture.id }}
+                  variant="subtitle2"
+                  color="textPrimary"
+                  underline="hover"
+                  noWrap
+                  sx={{ display: 'block' }}
+                >
                   {fixture.name}
-                </Typography>
+                </RouterLink>
                 <Typography variant="caption" component="p" noWrap sx={{ color: 'text.secondary' }}>
                   {[fixture.sportName, fixture.leagueName, formatDateTime(fixture.startDate)]
                     .filter(Boolean)

@@ -103,7 +103,7 @@ export const FixturesPage = () => {
       )}
 
       {vm.dialog?.kind === 'edit' && (
-        <FixtureEditDialog fixture={vm.dialog.fixture} onClose={vm.closeDialog} onSaved={vm.completeEdit} />
+        <FixtureEditDialog fixtureId={vm.dialog.fixture.id} onClose={vm.closeDialog} onSaved={vm.completeEdit} />
       )}
       {vm.dialog && vm.dialog.kind !== 'edit' && (
         <FixtureConfirmDialog

@@ -1,6 +1,7 @@
 import { type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, IconButton, Paper, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography } from '@mui/material'
+import { createLink } from '@tanstack/react-router'
+import { Box, IconButton, Link, Paper, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography } from '@mui/material'
 import BlockIcon from '@mui/icons-material/Block'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditIcon from '@mui/icons-material/Edit'
@@ -12,8 +13,8 @@ import { SyncStateChip } from '@/shared/components/SyncStateChip'
 import { visuallyHidden } from '@/shared/styles/visuallyHidden'
 import { formatDateTime } from '@/shared/utils/formatters'
 
-import { canCancelFixture, canDeleteFixture, canEditFixture, canUnlockFixture } from '../model/fixtureActions'
-import { type Fixture, type FixtureDialog } from '../model/fixtures.types'
+import { canRunFixtureAction, fromFixtureListItem } from '../model/fixtureActions'
+import { type Fixture, type FixtureDialog, type FixtureDialogKind } from '../model/fixtures.types'
 import { ProviderChip } from './ProviderChip'
 
 // Fixed layout: column widths do not depend on the rows of the current page, and long texts are truncated
@@ -46,18 +47,19 @@ const headerCellSx = {
   letterSpacing: '0.05em',
 } as const
 
+const RouterLink = createLink(Link)
+
 interface RowAction {
-  kind: FixtureDialog['kind']
-  isAvailable: (fixture: Fixture) => boolean
+  kind: FixtureDialogKind
   icon: ReactElement
   color?: 'warning' | 'error'
 }
 
 const rowActions: readonly RowAction[] = [
-  { kind: 'edit', isAvailable: canEditFixture, icon: <EditIcon fontSize="small" /> },
-  { kind: 'unlock', isAvailable: canUnlockFixture, icon: <LockOpenIcon fontSize="small" />, color: 'warning' },
-  { kind: 'cancel', isAvailable: canCancelFixture, icon: <BlockIcon fontSize="small" />, color: 'error' },
-  { kind: 'delete', isAvailable: canDeleteFixture, icon: <DeleteOutlinedIcon fontSize="small" />, color: 'error' },
+  { kind: 'edit', icon: <EditIcon fontSize="small" /> },
+  { kind: 'unlock', icon: <LockOpenIcon fontSize="small" />, color: 'warning' },
+  { kind: 'cancel', icon: <BlockIcon fontSize="small" />, color: 'error' },
+  { kind: 'delete', icon: <DeleteOutlinedIcon fontSize="small" />, color: 'error' },
 ]
 
 interface FixturesTableProps {
@@ -100,6 +102,7 @@ export const FixturesTable = ({ fixtures, onOpenDialog }: FixturesTableProps) =>
           <TableBody>
             {fixtures.map((fixture) => {
               const hierarchy = [fixture.sportName, fixture.leagueName, fixture.seasonName].filter(Boolean).join(' · ')
+              const actionState = fromFixtureListItem(fixture)
 
               return (
                 <TableRow
@@ -112,14 +115,17 @@ export const FixturesTable = ({ fixtures, onOpenDialog }: FixturesTableProps) =>
                 >
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-                      <Typography
+                      <RouterLink
+                        to="/fixtures/$fixtureId"
+                        params={{ fixtureId: fixture.id }}
                         variant="subtitle2"
-                        component="span"
+                        color="textPrimary"
+                        underline="hover"
                         title={fixture.name}
                         sx={{ ...truncateSx, minWidth: 0 }}
                       >
                         {fixture.name}
-                      </Typography>
+                      </RouterLink>
                       {fixture.audit.isDeleted && (
                         <Tooltip
                           title={
@@ -161,8 +167,8 @@ export const FixturesTable = ({ fixtures, onOpenDialog }: FixturesTableProps) =>
                   </TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>
                     {/* Every action keeps its slot, so the icons line up across rows. */}
-                    {rowActions.map(({ kind, isAvailable, icon, color }) =>
-                      isAvailable(fixture) ? (
+                    {rowActions.map(({ kind, icon, color }) =>
+                      canRunFixtureAction(kind, actionState) ? (
                         <Tooltip key={kind} title={t(`fixtures.actions.${kind}Hint`)}>
                           <IconButton
                             size="small"

@@ -13,11 +13,11 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 
 import { type ProblemKind } from '@/shared/api/problemKind'
 
-import { type Fixture, type FixtureCommand } from '../model/fixtures.types'
+import { type FixtureCommand, type FixtureDialogTarget } from '../model/fixtures.types'
 
 interface FixtureConfirmDialogProps {
   command: FixtureCommand
-  fixture: Fixture
+  fixture: FixtureDialogTarget
   isPending: boolean
   error?: ProblemKind
   onClose: () => void

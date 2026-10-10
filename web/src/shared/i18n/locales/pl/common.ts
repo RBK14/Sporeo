@@ -12,6 +12,12 @@ const common: Translation['common'] = {
     ManuallyLocked: 'Zablokowane ręcznie',
     LocalOnly: 'Tylko lokalne',
   },
+  geocodingStatus: {
+    Pending: 'Oczekuje',
+    Resolved: 'Zlokalizowany',
+    NotFound: 'Nie znaleziono',
+    Failed: 'Błąd',
+  },
   pagination: {
     displayedRows: '{{from}}–{{to}} z {{count}}',
     first: 'Pierwsza strona',
