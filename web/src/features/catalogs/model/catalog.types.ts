@@ -1,7 +1,7 @@
-// View-ready catalog data derived from PagedResponseOfCatalogSportResponse (counts normalized to numbers).
+// View types of the catalog page. Sports and leagues are used as returned by the API; only the paging counts
+// are normalized in mapCatalog.
 import { type CatalogLeagueResponse, type CatalogSportResponse } from '../api/generated/models'
 
-// The API shapes are already view-ready – nothing to normalize.
 export type CatalogSport = CatalogSportResponse
 export type CatalogLeague = CatalogLeagueResponse
 
