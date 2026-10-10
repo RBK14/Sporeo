@@ -21,8 +21,7 @@ const dashboard: Translation['dashboard'] = {
   },
   fixturesBySport: {
     title: 'Wydarzenia wg sportu',
-    legend: 'Pełny słupek: wszystkie · wypełniona część: nadchodzące',
-    tooltip: 'Wszystkie: {{fixtures}} · nadchodzące: {{upcoming}}',
+    tooltip: 'Wydarzenia: {{fixtures}}',
     empty: 'Brak sportów.',
   },
 }

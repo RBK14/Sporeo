@@ -19,8 +19,7 @@ export default {
   },
   fixturesBySport: {
     title: 'Fixtures by sport',
-    legend: 'Full bar: all fixtures · filled part: upcoming',
-    tooltip: '{{fixtures}} fixtures · {{upcoming}} upcoming',
+    tooltip: '{{fixtures}} fixtures',
     empty: 'No sports yet.',
   },
 } as const

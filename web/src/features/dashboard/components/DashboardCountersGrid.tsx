@@ -39,7 +39,7 @@ const tiles = [
     link: linkOptions({ to: '/fixtures', search: { statuses: ['Postponed', 'Cancelled'] } }),
   },
 ] as const satisfies readonly {
-  counter: Exclude<keyof DashboardCounters, 'upcomingFixtures'>
+  counter: keyof DashboardCounters
   Icon: SvgIconComponent
   color: PaletteColorKey
   link: LinkOptions

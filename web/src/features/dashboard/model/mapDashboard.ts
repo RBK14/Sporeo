@@ -9,7 +9,6 @@ import { type DashboardCounters, type DashboardData, type DashboardSportFixtures
 
 const mapCounters = (counters: AdminDashboardCountersResponse): DashboardCounters => ({
   fixtures: toCount(counters.fixtures),
-  upcomingFixtures: toCount(counters.upcomingFixtures),
   sports: toCount(counters.sports),
   leagues: toCount(counters.leagues),
   seasons: toCount(counters.seasons),
@@ -24,15 +23,13 @@ const mapFixturesBySport = (items: AdminDashboardSportFixturesResponse[]): Dashb
     sportId: item.sportId,
     sportName: item.sportName,
     fixtures: toCount(item.fixtures),
-    upcomingFixtures: toCount(item.upcomingFixtures),
   }))
   const maxFixtures = Math.max(1, ...counted.map(({ fixtures }) => fixtures))
 
-  return counted.map((item) => ({
-    ...item,
-    fixturesRatio: item.fixtures / maxFixtures,
-    upcomingRatio: item.fixtures > 0 ? Math.min(1, item.upcomingFixtures / item.fixtures) : 0,
-  }))
+  // Largest first, so the chart reads as a ranking; ties keep a stable alphabetical order.
+  return counted
+    .sort((a, b) => b.fixtures - a.fixtures || a.sportName.localeCompare(b.sportName))
+    .map((item) => ({ ...item, fixturesRatio: item.fixtures / maxFixtures }))
 }
 
 export const mapDashboard = (response: AdminDashboardResponse): DashboardData => ({
