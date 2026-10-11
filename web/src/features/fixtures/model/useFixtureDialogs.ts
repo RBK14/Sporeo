@@ -78,3 +78,5 @@ export const useFixtureDialogs = () => {
     dismissFeedback: () => setFeedbackVisible(false),
   }
 }
+
+export type FixtureDialogsState = ReturnType<typeof useFixtureDialogs>

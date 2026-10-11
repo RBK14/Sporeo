@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Alert, Box, Button, LinearProgress, Snackbar } from '@mui/material'
+import { Alert, Box, Button, LinearProgress } from '@mui/material'
 
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -7,8 +7,7 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PaginationBar } from '@/shared/components/PaginationBar'
 import { usePageSubtitle } from '@/shared/layout/usePageSubtitle'
 
-import { FixtureConfirmDialog } from '../components/FixtureConfirmDialog'
-import { FixtureEditDialog } from '../components/FixtureEditDialog'
+import { FixtureDialogs } from '../components/FixtureDialogs'
 import { FixturesFilterBar } from '../components/FixturesFilterBar'
 import { FixturesTable } from '../components/FixturesTable'
 
@@ -88,7 +87,7 @@ export const FixturesPage = () => {
             <>
               {/* Takes only the height of its rows, shrinking to the space left when they do not fit. */}
               <Box sx={{ flex: '0 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-                <FixturesTable fixtures={vm.fixtures.fixtures} onOpenDialog={vm.openDialog} />
+                <FixturesTable fixtures={vm.fixtures.fixtures} onOpenDialog={vm.dialogs.openDialog} />
               </Box>
               <PaginationBar
                 page={vm.search.page}
@@ -104,30 +103,7 @@ export const FixturesPage = () => {
         </>
       )}
 
-      {vm.dialog?.kind === 'edit' && (
-        <FixtureEditDialog fixtureId={vm.dialog.fixture.id} onClose={vm.closeDialog} onSaved={vm.completeEdit} />
-      )}
-      {vm.dialog && vm.dialog.kind !== 'edit' && (
-        <FixtureConfirmDialog
-          command={vm.dialog.kind}
-          fixture={vm.dialog.fixture}
-          isPending={vm.isCommandPending}
-          error={vm.commandError}
-          onClose={vm.closeDialog}
-          onConfirm={vm.confirmCommand}
-        />
-      )}
-
-      <Snackbar
-        open={vm.isFeedbackVisible}
-        autoHideDuration={4000}
-        onClose={vm.dismissFeedback}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert severity="success" variant="filled" onClose={vm.dismissFeedback}>
-          {vm.feedback && t(`fixtures.feedback.${vm.feedback}`)}
-        </Alert>
-      </Snackbar>
+      <FixtureDialogs dialogs={vm.dialogs} />
     </Box>
   )
 }

@@ -71,6 +71,6 @@ export const useFixturesViewModel = () => {
     changePageSize: (pageSize: number) => void navigate({ search: (prev) => ({ ...prev, page: 1, pageSize }) }),
     retry: () => void refetch(),
 
-    ...dialogs,
+    dialogs,
   }
 }

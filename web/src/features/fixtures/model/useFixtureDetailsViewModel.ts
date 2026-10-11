@@ -41,6 +41,6 @@ export const useFixtureDetailsViewModel = () => {
     isFetching,
     retry: () => void refetch(),
 
-    ...dialogs,
+    dialogs,
   }
 }

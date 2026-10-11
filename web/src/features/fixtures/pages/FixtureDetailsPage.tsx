@@ -1,14 +1,13 @@
 import { useTranslation } from 'react-i18next'
 import { createLink } from '@tanstack/react-router'
-import { Alert, Box, Button, Snackbar } from '@mui/material'
+import { Alert, Box, Button } from '@mui/material'
 
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { usePageTitle } from '@/shared/layout/usePageTitle'
 import { formatDateTime } from '@/shared/utils/formatters'
 
-import { FixtureConfirmDialog } from '../components/FixtureConfirmDialog'
-import { FixtureEditDialog } from '../components/FixtureEditDialog'
+import { FixtureDialogs } from '../components/FixtureDialogs'
 import { FixtureDescriptionCard } from '../components/details/FixtureDescriptionCard'
 import { FixtureGalleryCard } from '../components/details/FixtureGalleryCard'
 import { FixtureHero } from '../components/details/FixtureHero'
@@ -73,7 +72,7 @@ export const FixtureDetailsPage = () => {
           <FixtureHero
             fixture={fixture}
             onAction={(kind) =>
-              vm.openDialog({ kind, fixture: { id: fixture.id, name: fixture.name, externalProvider: provider ?? null } })
+              vm.dialogs.openDialog({ kind, fixture: { id: fixture.id, name: fixture.name, externalProvider: provider ?? null } })
             }
           />
 
@@ -110,30 +109,7 @@ export const FixtureDetailsPage = () => {
         </Box>
       )}
 
-      {vm.dialog?.kind === 'edit' && (
-        <FixtureEditDialog fixtureId={vm.dialog.fixture.id} onClose={vm.closeDialog} onSaved={vm.completeEdit} />
-      )}
-      {vm.dialog && vm.dialog.kind !== 'edit' && (
-        <FixtureConfirmDialog
-          command={vm.dialog.kind}
-          fixture={vm.dialog.fixture}
-          isPending={vm.isCommandPending}
-          error={vm.commandError}
-          onClose={vm.closeDialog}
-          onConfirm={vm.confirmCommand}
-        />
-      )}
-
-      <Snackbar
-        open={vm.isFeedbackVisible}
-        autoHideDuration={4000}
-        onClose={vm.dismissFeedback}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert severity="success" variant="filled" onClose={vm.dismissFeedback}>
-          {vm.feedback && t(`fixtures.feedback.${vm.feedback}`)}
-        </Alert>
-      </Snackbar>
+      <FixtureDialogs dialogs={vm.dialogs} />
     </Box>
   )
 }
