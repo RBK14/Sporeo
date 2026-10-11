@@ -44,9 +44,6 @@ export type PaletteColorKey = 'primary' | 'secondary' | 'success' | 'warning' | 
 // Palette entries backed by `colors.status` / `colors.statusSurface` – used for status chips and alerts.
 export type StatusColorKey = keyof typeof colors.status
 
-// Order in which categorical series (e.g. bars of a chart) take palette colors.
-export const chartColorCycle: readonly PaletteColorKey[] = ['primary', 'info', 'success', 'warning', 'error', 'secondary']
-
 export const brandGradient =`linear-gradient(135deg, ${colors.brand.dark} 0%, ${colors.brand.primary} 50%, ${colors.brand.light} 100%)`
 
 declare module '@mui/material/styles' {

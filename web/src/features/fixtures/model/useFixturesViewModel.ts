@@ -1,0 +1,76 @@
+import { useEffect, useState } from 'react'
+import { getRouteApi } from '@tanstack/react-router'
+import { keepPreviousData } from '@tanstack/react-query'
+
+import { useGetAdminFixtures } from '../api/generated/fixturesApi'
+import { type FixturesFilters, hasActiveFilters } from './fixturesSearch'
+import { mapFixtures } from './mapFixtures'
+import { toFixturesParams } from './toFixturesParams'
+import { useFixtureDialogs } from './useFixtureDialogs'
+import { useFixtureFilterOptions } from './useFixtureFilterOptions'
+import { useVenueOptions } from './useVenueOptions'
+
+const fixturesRoute = getRouteApi('/fixtures/')
+
+// ViewModel of the fixtures page. Owns:
+//  - server state via React Query (every change is a single mutation followed by invalidation – no draft),
+//  - paging and filters via URL search params,
+//  - the dialog opened for a row and the last success message via useFixtureDialogs (shared with the details page).
+// The edit form has its own ViewModel (useFixtureEditViewModel), mounted only while the dialog is open.
+export const useFixturesViewModel = () => {
+  const navigate = fixturesRoute.useNavigate()
+  const search = fixturesRoute.useSearch()
+  const dialogs = useFixtureDialogs()
+  const [venueFilterInput, setVenueFilterInput] = useState('')
+  // Never reset, so reopening the picker shows the cached options right away.
+  const [isVenuePickerOpen, setVenuePickerOpen] = useState(false)
+
+  const filterOptions = useFixtureFilterOptions(search)
+  const venueFilterOptions = useVenueOptions(venueFilterInput, isVenuePickerOpen)
+
+  const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetAdminFixtures(
+    toFixturesParams(search),
+    { query: { select: mapFixtures, placeholderData: keepPreviousData } },
+  )
+
+  const lastPage = data ? Math.max(1, Math.ceil(data.totalCount / search.pageSize)) : undefined
+
+  // A page beyond the end (stale link, narrower filters) is replaced with the last existing one.
+  useEffect(() => {
+    if (lastPage !== undefined && !isPlaceholderData && search.page > lastPage) {
+      void navigate({ search: (prev) => ({ ...prev, page: lastPage }), replace: true })
+    }
+  }, [lastPage, isPlaceholderData, search.page, navigate])
+
+  // Any filter change starts again from the first page.
+  const changeFilters = (patch: Partial<FixturesFilters>) =>
+    void navigate({ search: (prev) => ({ ...prev, ...patch, page: 1 }) })
+
+  return {
+    fixtures: data,
+    isLoading,
+    // The requested page cannot be shown (previous page data is only a placeholder while the next page loads).
+    isLoadError: isError && (!data || isPlaceholderData),
+    // A background refetch (e.g. after a change) failed – the loaded data stays visible but may be outdated.
+    isStale: isError && !!data && !isPlaceholderData,
+    isFetching,
+
+    search,
+    hasActiveFilters: hasActiveFilters(search),
+    ...filterOptions,
+    venueOptions: venueFilterOptions.venueOptions,
+    isVenuesLoading: venueFilterOptions.isLoading,
+    changeVenueInput: setVenueFilterInput,
+    openVenuePicker: () => setVenuePickerOpen(true),
+    changeFilters,
+    // Leagues and seasons belong to the selected parent, so they are cleared with it.
+    changeSport: (sportId?: string) => changeFilters({ sportId, leagueId: undefined, seasonId: undefined }),
+    changeLeague: (leagueId?: string) => changeFilters({ leagueId, seasonId: undefined }),
+    clearFilters: () => void navigate({ search: ({ pageSize }) => ({ page: 1, pageSize }) }),
+    changePage: (page: number) => void navigate({ search: (prev) => ({ ...prev, page }) }),
+    changePageSize: (pageSize: number) => void navigate({ search: (prev) => ({ ...prev, page: 1, pageSize }) }),
+    retry: () => void refetch(),
+
+    dialogs,
+  }
+}

@@ -1,13 +1,13 @@
 import { useTranslation } from 'react-i18next'
 
 import { type FixtureStatus, isFixtureStatus } from '@/shared/model/statuses'
-import { type StatusColorKey } from '@/shared/themes'
 
-import { StatusChip } from './StatusChip'
+import { StatusChip, type StatusChipColor } from './StatusChip'
 
-const colorByStatus: Record<FixtureStatus, StatusColorKey> = {
+// A finished fixture needs no attention, so it stays neutral.
+const colorByStatus: Record<FixtureStatus, StatusChipColor> = {
   Scheduled: 'info',
-  Finished: 'success',
+  Finished: 'neutral',
   Postponed: 'warning',
   Cancelled: 'error',
 }

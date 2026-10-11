@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { type LinkOptions, linkOptions } from '@tanstack/react-router'
 import { Box } from '@mui/material'
 import { type SvgIconComponent } from '@mui/icons-material'
 import DateRangeIcon from '@mui/icons-material/DateRange'
@@ -16,20 +17,36 @@ import { formatNumber } from '@/shared/utils/formatters'
 
 import { type DashboardCounters } from '../model/dashboard.types'
 
-// Upcoming fixtures are not shown as a tile – they are part of the fixtures-by-sport chart.
+// Each tile links to the list of the records it counts, filtered where the list supports it.
 const tiles = [
-  { counter: 'fixtures', Icon: EventIcon, color: 'primary' },
-  { counter: 'sports', Icon: SportsSoccerIcon, color: 'info' },
-  { counter: 'leagues', Icon: EmojiEventsIcon, color: 'warning' },
-  { counter: 'seasons', Icon: DateRangeIcon, color: 'success' },
-  { counter: 'monitoredLeagues', Icon: VisibilityIcon, color: 'secondary' },
-  { counter: 'venuesNeedingReview', Icon: WrongLocationIcon, color: 'error' },
-  { counter: 'manuallyLockedFixtures', Icon: LockIcon, color: 'warning' },
-  { counter: 'postponedOrCancelledFixtures', Icon: EventBusyIcon, color: 'error' },
+  { counter: 'fixtures', Icon: EventIcon, color: 'primary', link: linkOptions({ to: '/fixtures' }) },
+  { counter: 'sports', Icon: SportsSoccerIcon, color: 'info', link: linkOptions({ to: '/sports' }) },
+  { counter: 'leagues', Icon: EmojiEventsIcon, color: 'warning', link: linkOptions({ to: '/leagues' }) },
+  { counter: 'seasons', Icon: DateRangeIcon, color: 'success', link: linkOptions({ to: '/seasons' }) },
+  { counter: 'monitoredLeagues', Icon: VisibilityIcon, color: 'secondary', link: linkOptions({ to: '/catalog' }) },
+  // TODO: Filter to the venues needing review once the venues page exists.
+  { counter: 'venuesNeedingReview', Icon: WrongLocationIcon, color: 'error', link: linkOptions({ to: '/venues' }) },
+  {
+    counter: 'manuallyLockedFixtures',
+    Icon: LockIcon,
+    color: 'warning',
+    // TODO: Filter to provider fixtures only once GET /admin/fixtures offers a sync state filter; until then
+    // the list also shows manually edited local fixtures, which the counter skips.
+    link: linkOptions({ to: '/fixtures', search: { manual: true } }),
+    hint: 'manuallyLockedHint',
+  },
+  {
+    counter: 'postponedOrCancelledFixtures',
+    Icon: EventBusyIcon,
+    color: 'error',
+    link: linkOptions({ to: '/fixtures', search: { statuses: ['Postponed', 'Cancelled'] } }),
+  },
 ] as const satisfies readonly {
-  counter: Exclude<keyof DashboardCounters, 'upcomingFixtures'>
+  counter: keyof DashboardCounters
   Icon: SvgIconComponent
   color: PaletteColorKey
+  link: LinkOptions
+  hint?: 'manuallyLockedHint'
 }[]
 
 interface DashboardCountersGridProps {
@@ -49,15 +66,20 @@ export const DashboardCountersGrid = ({ counters }: DashboardCountersGridProps) 
         gap: 2,
       }}
     >
-      {tiles.map(({ counter, Icon, color }) => (
-        <StatTile
-          key={counter}
-          label={t(`dashboard.counters.${counter}`)}
-          value={formatNumber(counters[counter])}
-          icon={<Icon />}
-          color={color}
-        />
-      ))}
+      {tiles.map((tile) => {
+        const { counter, Icon, color, link } = tile
+        return (
+          <StatTile
+            key={counter}
+            label={t(`dashboard.counters.${counter}`)}
+            value={formatNumber(counters[counter])}
+            icon={<Icon />}
+            color={color}
+            link={link}
+            hint={'hint' in tile ? t(`dashboard.counters.${tile.hint}`) : undefined}
+          />
+        )
+      })}
     </Box>
   )
 }

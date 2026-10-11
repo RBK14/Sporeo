@@ -3,7 +3,6 @@ import { type AdminDashboardRecentFixtureResponse } from '../api/generated/model
 
 export interface DashboardCounters {
   fixtures: number
-  upcomingFixtures: number
   sports: number
   leagues: number
   seasons: number
@@ -20,16 +19,14 @@ export interface DashboardSportFixtures {
   sportId: string
   sportName: string
   fixtures: number
-  upcomingFixtures: number
   // Fixtures of the sport relative to the sport with the most fixtures (0–1).
   fixturesRatio: number
-  // Upcoming fixtures relative to all fixtures of the sport (0–1).
-  upcomingRatio: number
 }
 
 export interface DashboardData {
   counters: DashboardCounters
   recentFixtures: DashboardRecentFixture[]
+  // Sorted by the number of fixtures, largest first.
   fixturesBySport: DashboardSportFixtures[]
   generatedOn: string
 }

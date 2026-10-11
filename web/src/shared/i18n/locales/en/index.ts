@@ -1,9 +1,10 @@
 import catalog from './catalog'
 import common from './common'
 import dashboard from './dashboard'
+import fixtures from './fixtures'
 import layout from './layout'
 
-const en = { catalog, common, dashboard, layout }
+const en = { catalog, common, dashboard, fixtures, layout }
 
 export default en
 

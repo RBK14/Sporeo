@@ -19,7 +19,7 @@ export interface NavItem {
 
 export const mainNavItems = [
   { to: '/', labelKey: 'layout.nav.dashboard', icon: DashboardIcon },
-  { to: '/events', labelKey: 'layout.nav.events', icon: EventIcon },
+  { to: '/fixtures', labelKey: 'layout.nav.fixtures', icon: EventIcon },
   { to: '/sports', labelKey: 'layout.nav.sports', icon: SportsSoccerIcon },
   { to: '/leagues', labelKey: 'layout.nav.leagues', icon: EmojiEventsIcon },
   { to: '/seasons', labelKey: 'layout.nav.seasons', icon: DateRangeIcon },

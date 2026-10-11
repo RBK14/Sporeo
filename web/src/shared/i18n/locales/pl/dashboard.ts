@@ -11,17 +11,18 @@ const dashboard: Translation['dashboard'] = {
     monitoredLeagues: 'Monitorowane ligi',
     venuesNeedingReview: 'Obiekty do weryfikacji',
     manuallyLockedFixtures: 'Zablokowane ręcznie',
+    manuallyLockedHint: 'Liczy tylko wydarzenia od dostawców. Lista pokazuje też ręcznie edytowane wydarzenia lokalne.',
     postponedOrCancelledFixtures: 'Przełożone / odwołane',
   },
   recentFixtures: {
+    viewAll: 'Zobacz wszystkie',
     title: 'Ostatnio zmienione wydarzenia',
     lastChanged: 'Zmieniono {{date}}',
     empty: 'Brak ostatnio zmienionych wydarzeń.',
   },
   fixturesBySport: {
     title: 'Wydarzenia wg sportu',
-    legend: 'Pełny słupek: wszystkie · wypełniona część: nadchodzące',
-    tooltip: 'Wszystkie: {{fixtures}} · nadchodzące: {{upcoming}}',
+    tooltip: 'Wydarzenia: {{fixtures}}',
     empty: 'Brak sportów.',
   },
 }

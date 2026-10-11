@@ -4,6 +4,9 @@ import { createRootRoute, createRoute, createRouter, stripSearchParams } from '@
 import { catalogSearchDefaults, catalogSearchSchema } from '@/features/catalogs/model/catalogSearch'
 import { CatalogPage } from '@/features/catalogs/pages/CatalogPage'
 import { DashboardPage } from '@/features/dashboard/pages/DashboardPage'
+import { fixturesSearchDefaults, fixturesSearchSchema } from '@/features/fixtures/model/fixturesSearch'
+import { FixtureDetailsPage } from '@/features/fixtures/pages/FixtureDetailsPage'
+import { FixturesPage } from '@/features/fixtures/pages/FixturesPage'
 import { ComingSoonPage } from '@/shared/components/ComingSoonPage'
 import { NotFoundPage } from '@/shared/components/NotFoundPage'
 import { AppLayout } from '@/shared/layout/AppLayout'
@@ -38,24 +41,97 @@ const catalogRoute = createRoute({
   staticData: { titleKey: 'layout.pages.catalog' },
 })
 
+// Layout route without a component (renders its child): gives the details page the "Fixtures" breadcrumb.
+const fixturesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/fixtures',
+  staticData: { titleKey: 'layout.nav.fixtures' },
+})
+
+const fixturesIndexRoute = createRoute({
+  getParentRoute: () => fixturesRoute,
+  path: '/',
+  component: FixturesPage,
+  validateSearch: fixturesSearchSchema,
+  // Default paging is left out of the URL.
+  search: { middlewares: [stripSearchParams(fixturesSearchDefaults)] },
+})
+
+const fixtureDetailsRoute = createRoute({
+  getParentRoute: () => fixturesRoute,
+  path: '$fixtureId',
+  component: FixtureDetailsPage,
+  // Shown until the fixture is loaded – the page then replaces it with the fixture name.
+  staticData: { titleKey: 'fixtures.details.title' },
+})
+
 // TODO: Replace ComingSoonPage with the feature pages as they are built.
 const createPlaceholderRoute = <TPath extends string>(path: TPath, titleKey: ParseKeys) =>
   createRoute({ getParentRoute: () => rootRoute, path, component: ComingSoonPage, staticData: { titleKey } })
 
-const eventsRoute = createPlaceholderRoute('/events', 'layout.nav.events')
-const sportsRoute = createPlaceholderRoute('/sports', 'layout.nav.sports')
-const leaguesRoute = createPlaceholderRoute('/leagues', 'layout.nav.leagues')
-const seasonsRoute = createPlaceholderRoute('/seasons', 'layout.nav.seasons')
-const venuesRoute = createPlaceholderRoute('/venues', 'layout.nav.venues')
+// Lists with a details page, all still placeholders. Already routed, so other pages (e.g. fixture details) can link
+// to a record now; each details page gets its list as the breadcrumb.
+const sportsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sports',
+  staticData: { titleKey: 'layout.nav.sports' },
+})
+const sportsIndexRoute = createRoute({ getParentRoute: () => sportsRoute, path: '/', component: ComingSoonPage })
+const sportDetailsRoute = createRoute({
+  getParentRoute: () => sportsRoute,
+  path: '$sportId',
+  component: ComingSoonPage,
+  staticData: { titleKey: 'layout.pages.sportDetails' },
+})
+
+const leaguesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/leagues',
+  staticData: { titleKey: 'layout.nav.leagues' },
+})
+const leaguesIndexRoute = createRoute({ getParentRoute: () => leaguesRoute, path: '/', component: ComingSoonPage })
+const leagueDetailsRoute = createRoute({
+  getParentRoute: () => leaguesRoute,
+  path: '$leagueId',
+  component: ComingSoonPage,
+  staticData: { titleKey: 'layout.pages.leagueDetails' },
+})
+
+const seasonsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/seasons',
+  staticData: { titleKey: 'layout.nav.seasons' },
+})
+const seasonsIndexRoute = createRoute({ getParentRoute: () => seasonsRoute, path: '/', component: ComingSoonPage })
+const seasonDetailsRoute = createRoute({
+  getParentRoute: () => seasonsRoute,
+  path: '$seasonId',
+  component: ComingSoonPage,
+  staticData: { titleKey: 'layout.pages.seasonDetails' },
+})
+
+const venuesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/venues',
+  staticData: { titleKey: 'layout.nav.venues' },
+})
+const venuesIndexRoute = createRoute({ getParentRoute: () => venuesRoute, path: '/', component: ComingSoonPage })
+const venueDetailsRoute = createRoute({
+  getParentRoute: () => venuesRoute,
+  path: '$venueId',
+  component: ComingSoonPage,
+  staticData: { titleKey: 'layout.pages.venueDetails' },
+})
+
 const settingsRoute = createPlaceholderRoute('/settings', 'layout.nav.settings')
 
 const routeTree = rootRoute.addChildren([
   dashboardRoute,
-  eventsRoute,
-  sportsRoute,
-  leaguesRoute,
-  seasonsRoute,
-  venuesRoute,
+  fixturesRoute.addChildren([fixturesIndexRoute, fixtureDetailsRoute]),
+  sportsRoute.addChildren([sportsIndexRoute, sportDetailsRoute]),
+  leaguesRoute.addChildren([leaguesIndexRoute, leagueDetailsRoute]),
+  seasonsRoute.addChildren([seasonsIndexRoute, seasonDetailsRoute]),
+  venuesRoute.addChildren([venuesIndexRoute, venueDetailsRoute]),
   catalogRoute,
   settingsRoute,
 ])

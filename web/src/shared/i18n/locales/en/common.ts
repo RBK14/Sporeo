@@ -10,6 +10,12 @@ export default {
     ManuallyLocked: 'Manually locked',
     LocalOnly: 'Local only',
   },
+  geocodingStatus: {
+    Pending: 'Pending',
+    Resolved: 'Located',
+    NotFound: 'Not found',
+    Failed: 'Failed',
+  },
   pagination: {
     displayedRows: '{{from}}–{{to}} of {{count}}',
     first: 'Go to first page',

@@ -5,6 +5,8 @@ import { useAuthStore } from '@/features/auth/stores/authStore'
 export const AdminApi = axios.create({
   baseURL: import.meta.env.VITE_FIXTURES_API_URL,
   headers: { 'Content-Type': 'application/json' },
+  // Arrays as repeated keys (Statuses=a&Statuses=b) – ASP.NET Core does not bind the default `Statuses[]=a`.
+  paramsSerializer: { indexes: null },
 })
 
 AdminApi.interceptors.request.use((config) => {

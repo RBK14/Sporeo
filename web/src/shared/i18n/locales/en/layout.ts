@@ -11,7 +11,7 @@ export default {
   },
   nav: {
     dashboard: 'Dashboard',
-    events: 'Events',
+    fixtures: 'Fixtures',
     sports: 'Sports',
     leagues: 'Leagues',
     seasons: 'Seasons',
@@ -21,6 +21,10 @@ export default {
   },
   pages: {
     catalog: 'Provider catalog',
+    sportDetails: 'Sport details',
+    leagueDetails: 'League details',
+    seasonDetails: 'Season details',
+    venueDetails: 'Venue details',
   },
   comingSoon: {
     title: 'Coming soon',

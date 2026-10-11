@@ -13,7 +13,7 @@ const layout: Translation['layout'] = {
   },
   nav: {
     dashboard: 'Dashboard',
-    events: 'Wydarzenia',
+    fixtures: 'Wydarzenia',
     sports: 'Sporty',
     leagues: 'Ligi',
     seasons: 'Sezony',
@@ -23,6 +23,10 @@ const layout: Translation['layout'] = {
   },
   pages: {
     catalog: 'Katalog dostawcy',
+    sportDetails: 'Szczegóły sportu',
+    leagueDetails: 'Szczegóły ligi',
+    seasonDetails: 'Szczegóły sezonu',
+    venueDetails: 'Szczegóły obiektu',
   },
   comingSoon: {
     title: 'Wkrótce',
