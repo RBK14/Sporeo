@@ -85,12 +85,14 @@ public sealed class FixtureAdminEndpoints : IEndpoint
             .ProducesProblem(StatusCodes.Status500InternalServerError)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
-        group.MapPost("{fixtureId:guid}/cancel", CancelFixtureAsync)
-            .WithName("CancelFixture")
-            .WithSummary("Cancels a fixture regardless of provider data.")
-            .WithDescription("Sets the fixture status to Cancelled and locks it from external synchronization, " +
-                "so the provider cannot reschedule it. Finished and deleted fixtures cannot be cancelled. " +
-                "The operation is idempotent: cancelling an already cancelled fixture returns 204 as well.")
+        group.MapPut("{fixtureId:guid}/status", ChangeFixtureStatusAsync)
+            .WithName("ChangeFixtureStatus")
+            .WithSummary("Changes the status of a fixture regardless of provider data.")
+            .WithDescription("Sets the fixture status and locks the fixture from external synchronization, " +
+                "so the provider cannot overwrite it. Scheduled and postponed fixtures can move between each other " +
+                "or become cancelled or finished; a cancelled fixture can be restored to scheduled or postponed. " +
+                "Finished and deleted fixtures cannot be changed. " +
+                "The operation is idempotent: requesting the current status returns 204 as well.")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -265,20 +267,26 @@ public sealed class FixtureAdminEndpoints : IEndpoint
         return Results.NoContent();
     }
 
-    private static async Task<IResult> CancelFixtureAsync(
+    private static async Task<IResult> ChangeFixtureStatusAsync(
         Guid fixtureId,
+        [FromBody] ChangeFixtureStatusRequest request,
         ISender sender,
         CancellationToken cancellationToken)
     {
         var errors = new List<Error>();
         AdminRequestValidation.AddIfEmpty(fixtureId, "fixtureId", errors);
+        AdminRequestValidation.AddIfInvalidEnum<FixtureStatus>(
+            request.Status, "status", AppErrors.Fixture.InvalidStatus, errors);
 
         if (errors.ToProblemResultOrNull() is { } validationProblem)
         {
             return validationProblem;
         }
 
-        var result = await sender.Send(new CancelFixtureCommand(FixtureId.FromValue(fixtureId)), cancellationToken);
+        AdminRequestValidation.TryParseEnum<FixtureStatus>(request.Status!.Trim(), out var status);
+        var command = new ChangeFixtureStatusCommand(FixtureId.FromValue(fixtureId), status);
+
+        var result = await sender.Send(command, cancellationToken);
 
         if (result.IsFailure)
         {

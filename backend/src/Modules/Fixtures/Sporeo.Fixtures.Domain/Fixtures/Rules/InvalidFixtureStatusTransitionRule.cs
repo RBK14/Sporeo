@@ -6,7 +6,9 @@ using Sporeo.Fixtures.Domain.Fixtures.Enums;
 namespace Sporeo.Fixtures.Domain.Fixtures.Rules;
 
 /// <summary>
-/// Ensures that a fixture status transition follows the allowed lifecycle rules.
+/// Ensures that a fixture status transition follows the allowed lifecycle rules:
+/// scheduled and postponed fixtures can move between each other or end as cancelled or finished;
+/// cancelled and finished are terminal.
 /// </summary>
 /// <param name="currentStatus">The current fixture status.</param>
 /// <param name="newStatus">The requested fixture status.</param>
@@ -15,12 +17,18 @@ public sealed class InvalidFixtureStatusTransitionRule(
     FixtureStatus newStatus) : IBusinessRule
 {
     /// <inheritdoc />
-    public bool IsBroken() => !IsValidTransition(currentStatus, newStatus);
+    public bool IsBroken() => !IsAllowed(currentStatus, newStatus);
 
     /// <inheritdoc />
     public Error Error => Errors.Fixture.InvalidStatusTransition;
 
-    private static bool IsValidTransition(FixtureStatus currentStatus, FixtureStatus newStatus)
+    /// <summary>
+    /// Checks a transition against the lifecycle rules.
+    /// </summary>
+    /// <param name="currentStatus">The current fixture status.</param>
+    /// <param name="newStatus">The requested fixture status.</param>
+    /// <returns><see langword="true"/> when the transition is allowed.</returns>
+    internal static bool IsAllowed(FixtureStatus currentStatus, FixtureStatus newStatus)
     {
         if (currentStatus == newStatus)
             return true;
