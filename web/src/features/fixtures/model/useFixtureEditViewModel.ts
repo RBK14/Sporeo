@@ -11,7 +11,7 @@ import {
   toFixtureEditValues,
   toUpdateFixtureMetadataRequest,
 } from './fixtureEditForm'
-import { useInvalidateFixtureQueries } from './useInvalidateFixtureQueries'
+import { useFixtureMutationCallbacks } from './useFixtureMutationCallbacks'
 import { useVenueOptions } from './useVenueOptions'
 
 const emptyValues: FixtureEditValues = { name: '', startDate: '', venue: null }
@@ -19,7 +19,7 @@ const emptyValues: FixtureEditValues = { name: '', startDate: '', venue: null }
 // ViewModel of the fixture edit dialog. The list item lacks the venue id, so the form is filled from the fixture
 // details. Lives only while the dialog is open, so every opening starts from fresh server data.
 export const useFixtureEditViewModel = (fixtureId: string, onSaved: () => void) => {
-  const invalidateFixture = useInvalidateFixtureQueries()
+  const mutationCallbacks = useFixtureMutationCallbacks()
   const [venueInput, setVenueInput] = useState('')
   // Never reset, so reopening the picker shows the cached options right away.
   const [isVenuePickerOpen, setVenuePickerOpen] = useState(false)
@@ -36,20 +36,7 @@ export const useFixtureEditViewModel = (fixtureId: string, onSaved: () => void) 
     resetOptions: { keepDirtyValues: true },
   })
 
-  const update = useUpdateFixtureMetadata({
-    mutation: {
-      onSuccess: async (_, { fixtureId: id }) => {
-        await invalidateFixture(id)
-        onSaved()
-      },
-      onError: (error, { fixtureId: id }) => {
-        const kind = getProblemKind(error)
-        if (kind === 'conflict' || kind === 'notFound') {
-          void invalidateFixture(id)
-        }
-      },
-    },
-  })
+  const update = useUpdateFixtureMetadata({ mutation: mutationCallbacks(onSaved) })
 
   return {
     form,

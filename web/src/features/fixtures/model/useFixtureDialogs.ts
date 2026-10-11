@@ -4,7 +4,7 @@ import { getProblemKind } from '@/shared/api/problemKind'
 
 import { useCancelFixture, useDeleteFixture, useUnlockFixtureForSync } from '../api/generated/fixturesApi'
 import { type FixtureCommand, type FixtureDialog } from './fixtures.types'
-import { useInvalidateFixtureQueries } from './useInvalidateFixtureQueries'
+import { useFixtureMutationCallbacks } from './useFixtureMutationCallbacks'
 
 // Confirmation shown in a snackbar after a successful change.
 export type FixtureFeedback = 'edit' | FixtureCommand
@@ -13,7 +13,7 @@ export type FixtureFeedback = 'edit' | FixtureCommand
 // Owns the open dialog, the command mutations and the last success message; every change is a single mutation
 // followed by invalidation of everything that shows the fixture.
 export const useFixtureDialogs = () => {
-  const invalidateFixture = useInvalidateFixtureQueries()
+  const mutationCallbacks = useFixtureMutationCallbacks()
 
   const [dialog, setDialog] = useState<FixtureDialog | null>(null)
   const [feedback, setFeedback] = useState<FixtureFeedback | null>(null)
@@ -26,22 +26,7 @@ export const useFixtureDialogs = () => {
     setFeedbackVisible(true)
   }
 
-  const commandOptions = (command: FixtureCommand) => ({
-    mutation: {
-      onSuccess: async (_: void, { fixtureId }: { fixtureId: string }) => {
-        // Stays pending until the data is reloaded, so the fixture never shows its old state after the dialog closes.
-        await invalidateFixture(fixtureId)
-        complete(command)
-      },
-      onError: (error: Parameters<typeof getProblemKind>[0], { fixtureId }: { fixtureId: string }) => {
-        // The fixture was changed or removed meanwhile – reload it, so the view shows why the command failed.
-        const kind = getProblemKind(error)
-        if (kind === 'conflict' || kind === 'notFound') {
-          void invalidateFixture(fixtureId)
-        }
-      },
-    },
-  })
+  const commandOptions = (command: FixtureCommand) => ({ mutation: mutationCallbacks(() => complete(command)) })
 
   const commands = {
     cancel: useCancelFixture(commandOptions('cancel')),
