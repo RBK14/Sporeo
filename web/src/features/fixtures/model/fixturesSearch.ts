@@ -23,19 +23,23 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 export const fixturesSearchSchema = createPagingSearchSchema(
   FIXTURES_PAGE_SIZE_OPTIONS,
   fixturesSearchDefaults.pageSize,
-).extend({
-  search: optional(filterText),
-  statuses: optional(z.array(z.enum(FIXTURE_STATUSES)).min(1)),
-  from: optional(day),
-  to: optional(day),
-  sportId: optional(z.string().uuid()),
-  leagueId: optional(z.string().uuid()),
-  seasonId: optional(z.string().uuid()),
-  venueId: optional(z.string().uuid()),
-  provider: optional(filterText),
-  manual: optional(z.literal(true)),
-  deleted: optional(z.literal(true)),
-})
+)
+  .extend({
+    search: optional(filterText),
+    statuses: optional(z.array(z.enum(FIXTURE_STATUSES)).min(1)),
+    from: optional(day),
+    to: optional(day),
+    sportId: optional(z.string().uuid()),
+    leagueId: optional(z.string().uuid()),
+    seasonId: optional(z.string().uuid()),
+    venueId: optional(z.string().uuid()),
+    provider: optional(filterText),
+    manual: optional(z.literal(true)),
+    deleted: optional(z.literal(true)),
+  })
+  // The API rejects a reversed date range, so its end is dropped like any other invalid filter
+  // (yyyy-mm-dd days compare correctly as strings).
+  .transform((search) => (search.from && search.to && search.from > search.to ? { ...search, to: undefined } : search))
 
 export type FixturesSearch = z.infer<typeof fixturesSearchSchema>
 
