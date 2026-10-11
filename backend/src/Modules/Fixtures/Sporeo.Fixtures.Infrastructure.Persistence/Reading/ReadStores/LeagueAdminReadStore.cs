@@ -146,10 +146,10 @@ internal sealed class LeagueAdminReadStore(ISqlConnectionFactory sqlConnectionFa
             parameters.Add("IsManuallyEdited", filters.IsManuallyEdited.Value);
         }
 
-        if (filters.ExternalProviderName is not null)
+        if (!string.IsNullOrWhiteSpace(filters.ExternalProviderName))
         {
-            whereClauses.Add("l.ExternalProviderName = @ExternalProviderName");
-            parameters.Add("ExternalProviderName", filters.ExternalProviderName);
+            whereClauses.Add($"l.ExternalProviderName LIKE @ExternalProviderName {SqlLikePattern.EscapeClause}");
+            parameters.Add("ExternalProviderName", SqlLikePattern.Contains(filters.ExternalProviderName.Trim()));
         }
 
         if (!string.IsNullOrWhiteSpace(filters.SearchTerm))
