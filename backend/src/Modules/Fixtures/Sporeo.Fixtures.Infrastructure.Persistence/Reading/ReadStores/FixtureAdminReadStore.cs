@@ -191,6 +191,11 @@ internal sealed class FixtureAdminReadStore(ISqlConnectionFactory sqlConnectionF
             parameters.Add("ExternalProviderId", filters.ExternalProviderId);
         }
 
+        if (filters.SyncStates is { Count: > 0 })
+        {
+            whereClauses.Add($"({string.Join(" OR ", filters.SyncStates.Distinct().Select(SyncStateSql))})");
+        }
+
         if (filters.IsManuallyEdited is not null)
         {
             whereClauses.Add("f.IsManuallyEdited = @IsManuallyEdited");
@@ -205,6 +210,15 @@ internal sealed class FixtureAdminReadStore(ISqlConnectionFactory sqlConnectionF
 
         return string.Join(" AND ", whereClauses);
     }
+
+    // Mirrors SyncStateResolver: a fixture without a provider is local, otherwise the manual-edit flag decides.
+    private static string SyncStateSql(SyncState syncState) => syncState switch
+    {
+        SyncState.LocalOnly => "f.ExternalProviderName IS NULL",
+        SyncState.ManuallyLocked => "(f.ExternalProviderName IS NOT NULL AND f.IsManuallyEdited = 1)",
+        SyncState.Synced => "(f.ExternalProviderName IS NOT NULL AND f.IsManuallyEdited = 0)",
+        _ => throw new ArgumentOutOfRangeException(nameof(syncState), syncState, "Unknown synchronization state."),
+    };
 
     private sealed class AdminFixtureListItemRow
     {

@@ -1,3 +1,4 @@
+using Sporeo.Fixtures.Application.Common.ReadModels;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
@@ -21,6 +22,7 @@ namespace Sporeo.Fixtures.Application.Fixtures.Queries.Common;
 /// <param name="IsManuallyEdited">When set, only fixtures with the matching manual-edit flag are returned.</param>
 /// <param name="IncludeDeleted">When <see langword="true"/>, soft-deleted fixtures are included.</param>
 /// <param name="SearchTerm">When set, only fixtures whose name contains this text are returned.</param>
+/// <param name="SyncStates">When non-empty, only fixtures in one of the specified synchronization states are returned.</param>
 public sealed record AdminFixtureFilters(
     SportId? SportId = null,
     LeagueId? LeagueId = null,
@@ -33,4 +35,5 @@ public sealed record AdminFixtureFilters(
     string? ExternalProviderId = null,
     bool? IsManuallyEdited = null,
     bool IncludeDeleted = false,
-    string? SearchTerm = null);
+    string? SearchTerm = null,
+    IReadOnlyCollection<SyncState>? SyncStates = null);

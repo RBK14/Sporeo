@@ -36,6 +36,12 @@ internal sealed class GetAdminFixturesQueryValidator : AbstractValidator<GetAdmi
                 .WithErrorCode("AdminFixtureFilters.InvalidStatus")
                 .WithMessage("Status filter contains an unknown fixture status.");
 
+            RuleForEach(query => query.Filters.SyncStates)
+                .IsInEnum()
+                .OverridePropertyName("SyncStates")
+                .WithErrorCode("AdminFixtureFilters.InvalidSyncState")
+                .WithMessage("Synchronization state filter contains an unknown state.");
+
             RuleFor(query => query.Filters.ExternalProviderName)
                 .NotEmpty()
                 .OverridePropertyName("ExternalProviderName")

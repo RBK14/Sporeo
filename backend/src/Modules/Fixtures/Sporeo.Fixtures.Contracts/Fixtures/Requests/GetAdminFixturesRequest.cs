@@ -17,6 +17,7 @@ namespace Sporeo.Fixtures.Contracts.Fixtures.Requests;
 /// <param name="IsManuallyEdited">When set, only fixtures with the matching manual-edit flag are returned.</param>
 /// <param name="IncludeDeleted">When <see langword="true"/>, soft-deleted fixtures are included. Defaults to <see langword="false"/>.</param>
 /// <param name="SearchTerm">When set, only fixtures whose name contains this text are returned.</param>
+/// <param name="SyncStates">When non-empty, only fixtures in one of the specified synchronization states are returned (Synced, ManuallyLocked, LocalOnly). <c>LocalOnly</c> selects fixtures without a provider. Accepts repeated parameters and comma-separated lists.</param>
 public sealed record GetAdminFixturesRequest(
     int PageNumber = 1,
     int PageSize = 10,
@@ -31,4 +32,5 @@ public sealed record GetAdminFixturesRequest(
     string? ExternalProviderId = null,
     bool? IsManuallyEdited = null,
     bool IncludeDeleted = false,
-    string? SearchTerm = null);
+    string? SearchTerm = null,
+    string[]? SyncStates = null);

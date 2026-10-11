@@ -3,7 +3,9 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Api.Extensions;
-using Sporeo.Fixtures.Application.Fixtures.Commands.CancelFixture;
+using Sporeo.Fixtures.Application.Common.ReadModels;
+using Sporeo.Fixtures.Application.Fixtures.Commands.ChangeFixtureStatus;
+using Sporeo.Fixtures.Application.Fixtures.Commands.CreateFixture;
 using Sporeo.Fixtures.Application.Fixtures.Commands.DeleteFixture;
 using Sporeo.Fixtures.Application.Fixtures.Commands.UnlockFixtureForSync;
 using Sporeo.Fixtures.Application.Fixtures.Commands.UpdateFixtureMetadata;
@@ -109,6 +111,8 @@ public sealed class FixtureAdminEndpoints : IEndpoint
         AdminRequestValidation.AddIfEmpty(request.VenueId, "venueId", errors);
         AdminRequestValidation.AddIfInvalidEnum<FixtureStatus>(
             request.Statuses, "statuses", AppErrors.AdminFilters.InvalidFixtureStatus, errors);
+        AdminRequestValidation.AddIfInvalidEnum<SyncState>(
+            request.SyncStates, "syncStates", AppErrors.AdminFilters.InvalidSyncState, errors);
 
         if (errors.ToProblemResultOrNull() is { } validationProblem)
         {

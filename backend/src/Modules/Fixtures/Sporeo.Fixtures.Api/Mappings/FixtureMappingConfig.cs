@@ -1,6 +1,8 @@
 using Mapster;
 using Sporeo.BuildingBlocks.Application.Pagination;
 using Sporeo.Fixtures.Api.Extensions;
+using Sporeo.Fixtures.Application.Common.ReadModels;
+using Sporeo.Fixtures.Application.Fixtures.Commands.CreateFixture;
 using Sporeo.Fixtures.Application.Fixtures.Commands.DeleteFixture;
 using Sporeo.Fixtures.Application.Fixtures.Commands.UpdateFixtureMetadata;
 using Sporeo.Fixtures.Application.Fixtures.Queries.Common;
@@ -102,7 +104,8 @@ internal sealed class FixtureMappingConfig : IRegister
             request.ExternalProviderId,
             request.IsManuallyEdited,
             request.IncludeDeleted,
-            request.SearchTerm);
+            request.SearchTerm,
+            AdminRequestValidation.ParseEnums<SyncState>(request.SyncStates));
 
         return new GetAdminFixturesQuery(new PaginationParams(request.PageNumber, request.PageSize), filters);
     }

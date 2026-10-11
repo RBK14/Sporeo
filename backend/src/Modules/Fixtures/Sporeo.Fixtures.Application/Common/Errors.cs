@@ -60,6 +60,13 @@ public static class Errors
             "Status filter contains an unknown fixture status.");
 
         /// <summary>
+        /// Returned when a synchronization state filter contains an unknown state name.
+        /// </summary>
+        public static readonly Error InvalidSyncState = new(
+            "AdminFilters.InvalidSyncState",
+            "Synchronization state filter contains an unknown state.");
+
+        /// <summary>
         /// Returned when a geocoding status filter contains an unknown status name.
         /// </summary>
         public static readonly Error InvalidGeocodingStatus = new(
