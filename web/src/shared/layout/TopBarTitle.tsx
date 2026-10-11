@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { createLink, useMatches } from '@tanstack/react-router'
+import { createLink, useLocation, useMatches } from '@tanstack/react-router'
 import { Box, Breadcrumbs, Link, Typography } from '@mui/material'
 
 import { useLayoutStore } from './layoutStore'
@@ -11,8 +11,12 @@ const BreadcrumbLink = createLink(Link)
 // usePageSubtitle.
 export const TopBarTitle = () => {
   const { t } = useTranslation()
-  const pageTitle = useLayoutStore((state) => state.pageTitle)
-  const subtitle = useLayoutStore((state) => state.pageSubtitle)
+  const pathname = useLocation({ select: (location) => location.pathname })
+  // Texts of the previous page are ignored while its cleanup has not cleared them yet.
+  const pageTitle = useLayoutStore((state) => (state.pageTitle?.pathname === pathname ? state.pageTitle.text : undefined))
+  const subtitle = useLayoutStore((state) =>
+    state.pageSubtitle?.pathname === pathname ? state.pageSubtitle.text : undefined,
+  )
   const titledMatches = useMatches({
     select: (matches) =>
       matches.flatMap(({ id, pathname, staticData }) =>

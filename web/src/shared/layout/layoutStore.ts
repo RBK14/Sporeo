@@ -1,15 +1,22 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
+// A TopBar text set by a page, tagged with the path it belongs to, so the next page never shows it – even before
+// the setting page's cleanup has run.
+export interface PageText {
+  pathname: string
+  text: string
+}
+
 interface LayoutState {
   isSidebarCollapsed: boolean
   isMobileNavOpen: boolean
-  pageTitle?: string
-  pageSubtitle?: string
+  pageTitle?: PageText
+  pageSubtitle?: PageText
   toggleSidebarCollapsed: () => void
   setMobileNavOpen: (isOpen: boolean) => void
-  setPageTitle: (title?: string) => void
-  setPageSubtitle: (subtitle?: string) => void
+  setPageTitle: (title?: PageText) => void
+  setPageSubtitle: (subtitle?: PageText) => void
 }
 
 export const useLayoutStore = create<LayoutState>()(

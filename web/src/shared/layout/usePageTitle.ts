@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useLocation } from '@tanstack/react-router'
 
 import { useLayoutStore } from './layoutStore'
 
@@ -6,10 +7,11 @@ import { useLayoutStore } from './layoutStore'
 // Until the title is known, the route's staticData title is shown.
 export const usePageTitle = (title?: string) => {
   const setPageTitle = useLayoutStore((state) => state.setPageTitle)
+  const pathname = useLocation({ select: (location) => location.pathname })
 
   useEffect(() => {
-    setPageTitle(title)
+    setPageTitle(title === undefined ? undefined : { pathname, text: title })
     // Cleared on unmount, so the next page does not inherit it.
     return () => setPageTitle(undefined)
-  }, [title, setPageTitle])
+  }, [title, pathname, setPageTitle])
 }
