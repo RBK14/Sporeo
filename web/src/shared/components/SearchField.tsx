@@ -20,6 +20,9 @@ export const SearchField = ({ value, onChange, label, maxLength, startIcon, minW
   const [text, setText] = useState(value ?? '')
   const [syncedValue, setSyncedValue] = useState(value)
   const commitTimeout = useRef<number | undefined>(undefined)
+  // Latest typed text and committed value, read by effects and a pending commit instead of stale closures.
+  const typedText = useRef(text)
+  const committedValue = useRef(value)
 
   // An outside change (clearing filters, history navigation) replaces the text; an own commit already matches it.
   if (value !== syncedValue) {
@@ -28,6 +31,15 @@ export const SearchField = ({ value, onChange, label, maxLength, startIcon, minW
       setText(value ?? '')
     }
   }
+
+  useEffect(() => {
+    committedValue.current = value
+    // An outside change wins over a pending commit, so e.g. clearing the filters is not undone by it.
+    if (value !== normalize(typedText.current)) {
+      window.clearTimeout(commitTimeout.current)
+      typedText.current = value ?? ''
+    }
+  }, [value])
 
   useEffect(() => () => window.clearTimeout(commitTimeout.current), [])
 
@@ -39,8 +51,15 @@ export const SearchField = ({ value, onChange, label, maxLength, startIcon, minW
       onChange={(event) => {
         const next = event.target.value
         setText(next)
+        typedText.current = next
         window.clearTimeout(commitTimeout.current)
-        commitTimeout.current = window.setTimeout(() => onChange(normalize(next)), COMMIT_DELAY_MS)
+        commitTimeout.current = window.setTimeout(() => {
+          // A commit that changes nothing (e.g. an added space) is skipped – it would still reset the page.
+          const committed = normalize(next)
+          if (committed !== committedValue.current) {
+            onChange(committed)
+          }
+        }, COMMIT_DELAY_MS)
       }}
       sx={{ minWidth, flex: `1 1 ${minWidth}px`, maxWidth: 360 }}
       slotProps={{
