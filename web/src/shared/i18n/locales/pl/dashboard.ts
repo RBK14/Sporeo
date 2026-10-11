@@ -11,6 +11,7 @@ const dashboard: Translation['dashboard'] = {
     monitoredLeagues: 'Monitorowane ligi',
     venuesNeedingReview: 'Obiekty do weryfikacji',
     manuallyLockedFixtures: 'Zablokowane ręcznie',
+    manuallyLockedHint: 'Liczy tylko wydarzenia od dostawców. Lista pokazuje też ręcznie edytowane wydarzenia lokalne.',
     postponedOrCancelledFixtures: 'Przełożone / odwołane',
   },
   recentFixtures: {

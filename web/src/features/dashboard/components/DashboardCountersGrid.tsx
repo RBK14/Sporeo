@@ -30,7 +30,10 @@ const tiles = [
     counter: 'manuallyLockedFixtures',
     Icon: LockIcon,
     color: 'warning',
+    // TODO: Filter to provider fixtures only once GET /admin/fixtures offers a sync state filter; until then
+    // the list also shows manually edited local fixtures, which the counter skips.
     link: linkOptions({ to: '/fixtures', search: { manual: true } }),
+    hint: 'manuallyLockedHint',
   },
   {
     counter: 'postponedOrCancelledFixtures',
@@ -43,6 +46,7 @@ const tiles = [
   Icon: SvgIconComponent
   color: PaletteColorKey
   link: LinkOptions
+  hint?: 'manuallyLockedHint'
 }[]
 
 interface DashboardCountersGridProps {
@@ -62,16 +66,20 @@ export const DashboardCountersGrid = ({ counters }: DashboardCountersGridProps) 
         gap: 2,
       }}
     >
-      {tiles.map(({ counter, Icon, color, link }) => (
-        <StatTile
-          key={counter}
-          label={t(`dashboard.counters.${counter}`)}
-          value={formatNumber(counters[counter])}
-          icon={<Icon />}
-          color={color}
-          link={link}
-        />
-      ))}
+      {tiles.map((tile) => {
+        const { counter, Icon, color, link } = tile
+        return (
+          <StatTile
+            key={counter}
+            label={t(`dashboard.counters.${counter}`)}
+            value={formatNumber(counters[counter])}
+            icon={<Icon />}
+            color={color}
+            link={link}
+            hint={'hint' in tile ? t(`dashboard.counters.${tile.hint}`) : undefined}
+          />
+        )
+      })}
     </Box>
   )
 }

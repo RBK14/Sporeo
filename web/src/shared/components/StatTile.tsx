@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react'
 import { createLink, type LinkOptions } from '@tanstack/react-router'
-import { Box, Card, CardActionArea, Typography } from '@mui/material'
+import { Box, Card, CardActionArea, Tooltip, Typography } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 
 import { type PaletteColorKey } from '@/shared/themes'
@@ -14,9 +14,11 @@ interface StatTileProps {
   color?: PaletteColorKey
   // Makes the whole tile a link, e.g. to a list filtered by the counted records.
   link?: LinkOptions
+  // Explains how the value is counted; shown as a tooltip and announced by screen readers.
+  hint?: string
 }
 
-export const StatTile = ({ label, value, icon, color = 'primary', link }: StatTileProps) => {
+export const StatTile = ({ label, value, icon, color = 'primary', link, hint }: StatTileProps) => {
   const content = (
     <Box sx={{ p: 2.25, height: '100%', display: 'flex', alignItems: 'center', gap: 2 }}>
       <Box
@@ -50,9 +52,10 @@ export const StatTile = ({ label, value, icon, color = 'primary', link }: StatTi
     </Box>
   )
 
-  return (
+  const card = (
     <Card
       variant="outlined"
+      aria-description={link ? undefined : hint}
       sx={{
         borderRadius: 2,
         height: '100%',
@@ -61,12 +64,21 @@ export const StatTile = ({ label, value, icon, color = 'primary', link }: StatTi
       }}
     >
       {link ? (
-        <CardActionLink {...link} sx={{ height: '100%' }}>
+        <CardActionLink {...link} aria-description={hint} sx={{ height: '100%' }}>
           {content}
         </CardActionLink>
       ) : (
         content
       )}
     </Card>
+  )
+
+  // describeChild keeps the label as the accessible name instead of replacing it with the hint.
+  return hint ? (
+    <Tooltip title={hint} describeChild>
+      {card}
+    </Tooltip>
+  ) : (
+    card
   )
 }
