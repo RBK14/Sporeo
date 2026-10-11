@@ -21,7 +21,7 @@ const fixtures: Translation['fixtures'] = {
     season: 'Sezon',
     venue: 'Obiekt',
     provider: 'Dostawca',
-    manualOnly: 'Tylko edytowane ręcznie',
+    syncState: 'Synchronizacja',
     showDeleted: 'Pokaż usunięte',
     clear: 'Wyczyść filtry',
     all: 'Wszystkie',

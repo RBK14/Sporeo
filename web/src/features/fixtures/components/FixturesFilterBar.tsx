@@ -14,13 +14,56 @@ import {
 import SearchIcon from '@mui/icons-material/Search'
 
 import { SearchField } from '@/shared/components/SearchField'
-import { FIXTURE_STATUSES, type FixtureStatus } from '@/shared/model/statuses'
+import { FIXTURE_STATUSES, SYNC_STATES } from '@/shared/model/statuses'
 
 import { type FixturesFilters, MAX_FILTER_TEXT_LENGTH } from '../model/fixturesSearch'
 import { type LookupOption, type SeasonOption } from '../model/useFixtureFilterOptions'
 import { getVenueOptionLabel, type VenueOption, withSelectedVenue } from '../model/venueOption'
 
 const selectSx = { minWidth: 150 } as const
+
+interface MultiSelectFilterProps<T extends string> {
+  label: string
+  options: readonly T[]
+  value: T[] | undefined
+  getOptionLabel: (option: T) => string
+  // Called with undefined once nothing is selected, so the filter is dropped.
+  onChange: (value: T[] | undefined) => void
+}
+
+const MultiSelectFilter = <T extends string>({
+  label,
+  options,
+  value,
+  getOptionLabel,
+  onChange,
+}: MultiSelectFilterProps<T>) => (
+  <TextField
+    select
+    size="small"
+    label={label}
+    value={value ?? []}
+    onChange={(event) => {
+      // A multiple select reports an array of the chosen values.
+      const selected = event.target.value as unknown as T[]
+      onChange(selected.length > 0 ? selected : undefined)
+    }}
+    sx={selectSx}
+    slotProps={{
+      select: {
+        multiple: true,
+        renderValue: (selected) => (selected as T[]).map(getOptionLabel).join(', '),
+      },
+    }}
+  >
+    {options.map((option) => (
+      <MenuItem key={option} value={option}>
+        <Checkbox size="small" checked={value?.includes(option) ?? false} sx={{ p: 0.5, mr: 1 }} />
+        {getOptionLabel(option)}
+      </MenuItem>
+    ))}
+  </TextField>
+)
 
 interface FixturesFilterBarProps {
   filters: FixturesFilters
@@ -81,32 +124,13 @@ export const FixturesFilterBar = ({
         minWidth={240}
       />
 
-      <TextField
-        select
-        size="small"
+      <MultiSelectFilter
         label={t('fixtures.filters.status')}
-        value={filters.statuses ?? []}
-        onChange={(event) => {
-          // A multiple select reports an array of the chosen values.
-          const statuses = event.target.value as unknown as FixtureStatus[]
-          onChange({ statuses: statuses.length > 0 ? statuses : undefined })
-        }}
-        sx={selectSx}
-        slotProps={{
-          select: {
-            multiple: true,
-            renderValue: (selected) =>
-              (selected as FixtureStatus[]).map((status) => t(`common.fixtureStatus.${status}`)).join(', '),
-          },
-        }}
-      >
-        {FIXTURE_STATUSES.map((status) => (
-          <MenuItem key={status} value={status}>
-            <Checkbox size="small" checked={filters.statuses?.includes(status) ?? false} sx={{ p: 0.5, mr: 1 }} />
-            {t(`common.fixtureStatus.${status}`)}
-          </MenuItem>
-        ))}
-      </TextField>
+        options={FIXTURE_STATUSES}
+        value={filters.statuses}
+        getOptionLabel={(status) => t(`common.fixtureStatus.${status}`)}
+        onChange={(statuses) => onChange({ statuses })}
+      />
 
       <TextField
         type="date"
@@ -204,15 +228,12 @@ export const FixturesFilterBar = ({
         minWidth={150}
       />
 
-      <FormControlLabel
-        control={
-          <Checkbox
-            size="small"
-            checked={filters.manual ?? false}
-            onChange={(_, checked) => onChange({ manual: checked || undefined })}
-          />
-        }
-        label={<Typography variant="body2">{t('fixtures.filters.manualOnly')}</Typography>}
+      <MultiSelectFilter
+        label={t('fixtures.filters.syncState')}
+        options={SYNC_STATES}
+        value={filters.syncStates}
+        getOptionLabel={(syncState) => t(`common.syncState.${syncState}`)}
+        onChange={(syncStates) => onChange({ syncStates })}
       />
 
       <Box sx={{ flex: 1 }} />
