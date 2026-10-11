@@ -41,6 +41,40 @@ public static class Errors
     }
 
     /// <summary>
+    /// Errors related to fixture create command validation.
+    /// </summary>
+    public static class Fixture
+    {
+        /// <summary>
+        /// Returned when a create-fixture request omits the required sport identifier.
+        /// </summary>
+        public static readonly Error SportIdRequired = new(
+            "Fixture.SportIdRequired",
+            "Sport id is required.");
+
+        /// <summary>
+        /// Returned when a create-fixture request specifies a season without its league.
+        /// </summary>
+        public static readonly Error LeagueIdRequiredForSeason = new(
+            "Fixture.LeagueIdRequiredForSeason",
+            "League id is required when a season is specified.");
+
+        /// <summary>
+        /// Returned when a create-fixture request omits the start date.
+        /// </summary>
+        public static readonly Error StartDateRequired = new(
+            "Fixture.StartDateRequired",
+            "Start date is required.");
+
+        /// <summary>
+        /// Returned when a change-status request specifies an unknown fixture status.
+        /// </summary>
+        public static readonly Error InvalidStatus = new(
+            "Fixture.InvalidStatus",
+            "Status must be one of: Scheduled, Postponed, Cancelled, Finished.");
+    }
+
+    /// <summary>
     /// Errors related to admin read endpoint request parameters that cannot be converted into query filters.
     /// </summary>
     public static class AdminFilters

@@ -30,6 +30,16 @@ internal sealed class FixtureMappingConfig : IRegister
         config.NewConfig<DeleteFixtureRequest, DeleteFixtureCommand>()
             .MapWith(src => new DeleteFixtureCommand(FixtureId.FromValue(src.FixtureId)));
 
+        // Callers must run AdminRequestValidation first: typed ids throw on Guid.Empty, the sport and start date are required.
+        config.NewConfig<CreateFixtureRequest, CreateFixtureCommand>()
+            .MapWith(src => new CreateFixtureCommand(
+                SportId.FromValue(src.SportId!.Value),
+                src.LeagueId.HasValue ? LeagueId.FromValue(src.LeagueId.Value) : null,
+                src.SeasonId.HasValue ? SeasonId.FromValue(src.SeasonId.Value) : null,
+                src.Name,
+                src.StartDate!.Value,
+                src.VenueId.HasValue ? VenueId.FromValue(src.VenueId.Value) : null));
+
         // Callers must run AdminRequestValidation first: typed ids throw on Guid.Empty and the start date is required.
         config.NewConfig<UpdateFixtureMetadataRequest, UpdateFixtureMetadataDto>()
             .MapWith(src => new UpdateFixtureMetadataDto(

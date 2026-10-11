@@ -38,6 +38,20 @@ public sealed class FixtureAdminEndpoints : IEndpoint
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 
+        group.MapPost("", CreateFixtureAsync)
+            .WithName("CreateFixture")
+            .WithSummary("Creates a fixture manually.")
+            .WithDescription("Creates a fixture without a provider under the specified sport and, optionally, league, season and venue. " +
+                "The league must belong to the sport and the season to the league; a season requires its league. " +
+                "Synchronization never changes the created fixture.")
+            .Produces<CreateFixtureResponse>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
         group.MapGet("{fixtureId:guid}", GetAdminFixtureDetailsAsync)
             .WithName("GetAdminFixtureDetails")
             .WithSummary("Gets the full administrative view of a fixture.")
@@ -185,6 +199,39 @@ public sealed class FixtureAdminEndpoints : IEndpoint
         }
 
         return Results.NoContent();
+    }
+
+    private static async Task<IResult> CreateFixtureAsync(
+        [FromBody] CreateFixtureRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken)
+    {
+        var errors = new List<Error>();
+        AdminRequestValidation.AddIfMissing(request.SportId, "sportId", errors);
+        AdminRequestValidation.AddIfEmpty(request.SportId, "sportId", errors);
+        AdminRequestValidation.AddIfEmpty(request.LeagueId, "leagueId", errors);
+        AdminRequestValidation.AddIfEmpty(request.SeasonId, "seasonId", errors);
+        AdminRequestValidation.AddIfMissing(request.StartDate, "startDate", errors);
+        AdminRequestValidation.AddIfEmpty(request.VenueId, "venueId", errors);
+
+        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        var command = mapper.Map<CreateFixtureCommand>(request);
+
+        var result = await sender.Send(command, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblemResult();
+        }
+
+        var response = new CreateFixtureResponse(result.Value.Value);
+
+        return Results.Created($"/api/v1/admin/fixtures/{result.Value.Value}", response);
     }
 
     private static async Task<IResult> UpdateFixtureMetadataAsync(
