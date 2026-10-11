@@ -41,8 +41,10 @@ export const FixturesPage = () => {
         leagues={vm.leagues}
         seasons={vm.seasons}
         selectedVenue={vm.selectedVenue}
+        isSelectedVenueLoading={vm.isSelectedVenueLoading}
         venueOptions={vm.venueOptions}
         isVenuesLoading={vm.isVenuesLoading}
+        onVenuePickerOpen={vm.openVenuePicker}
         onVenueInputChange={vm.changeVenueInput}
         onChange={vm.changeFilters}
         onSportChange={vm.changeSport}

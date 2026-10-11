@@ -59,5 +59,6 @@ export const useFixtureFilterOptions = ({ sportId, leagueId, seasonId, venueId }
     leagues: leagues.data ?? [],
     seasons: seasons.data ?? [],
     selectedVenue: selectedVenue.data ?? null,
+    isSelectedVenueLoading: selectedVenue.isLoading,
   }
 }

@@ -22,9 +22,11 @@ export const useFixturesViewModel = () => {
   const search = fixturesRoute.useSearch()
   const dialogs = useFixtureDialogs()
   const [venueFilterInput, setVenueFilterInput] = useState('')
+  // Never reset, so reopening the picker shows the cached options right away.
+  const [isVenuePickerOpen, setVenuePickerOpen] = useState(false)
 
   const filterOptions = useFixtureFilterOptions(search)
-  const venueFilterOptions = useVenueOptions(venueFilterInput)
+  const venueFilterOptions = useVenueOptions(venueFilterInput, isVenuePickerOpen)
 
   const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetAdminFixtures(
     toFixturesParams(search),
@@ -59,6 +61,7 @@ export const useFixturesViewModel = () => {
     venueOptions: venueFilterOptions.venueOptions,
     isVenuesLoading: venueFilterOptions.isLoading,
     changeVenueInput: setVenueFilterInput,
+    openVenuePicker: () => setVenuePickerOpen(true),
     changeFilters,
     // Leagues and seasons belong to the selected parent, so they are cleared with it.
     changeSport: (sportId?: string) => changeFilters({ sportId, leagueId: undefined, seasonId: undefined }),

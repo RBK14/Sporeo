@@ -18,7 +18,7 @@ import { FIXTURE_STATUSES, type FixtureStatus } from '@/shared/model/statuses'
 
 import { type FixturesFilters, MAX_FILTER_TEXT_LENGTH } from '../model/fixturesSearch'
 import { type LookupOption, type SeasonOption } from '../model/useFixtureFilterOptions'
-import { getVenueOptionLabel, type VenueOption } from '../model/venueOption'
+import { getVenueOptionLabel, type VenueOption, withSelectedVenue } from '../model/venueOption'
 
 const selectSx = { minWidth: 150 } as const
 
@@ -30,8 +30,11 @@ interface FixturesFilterBarProps {
   leagues: LookupOption[]
   seasons: SeasonOption[]
   selectedVenue: VenueOption | null
+  // The venue from the URL is being loaded – the filter already applies, only its label is missing.
+  isSelectedVenueLoading: boolean
   venueOptions: VenueOption[]
   isVenuesLoading: boolean
+  onVenuePickerOpen: () => void
   onVenueInputChange: (text: string) => void
   onChange: (patch: Partial<FixturesFilters>) => void
   onSportChange: (sportId?: string) => void
@@ -50,8 +53,10 @@ export const FixturesFilterBar = ({
   leagues,
   seasons,
   selectedVenue,
+  isSelectedVenueLoading,
   venueOptions,
   isVenuesLoading,
+  onVenuePickerOpen,
   onVenueInputChange,
   onChange,
   onSportChange,
@@ -172,9 +177,10 @@ export const FixturesFilterBar = ({
 
       <Autocomplete
         size="small"
-        options={venueOptions}
+        options={withSelectedVenue(venueOptions, selectedVenue)}
         value={selectedVenue}
-        loading={isVenuesLoading}
+        loading={isVenuesLoading || isSelectedVenueLoading}
+        onOpen={onVenuePickerOpen}
         // The API already filters by the typed text.
         filterOptions={(options) => options}
         getOptionLabel={getVenueOptionLabel}

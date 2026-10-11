@@ -21,9 +21,11 @@ const emptyValues: FixtureEditValues = { name: '', startDate: '', venue: null }
 export const useFixtureEditViewModel = (fixtureId: string, onSaved: () => void) => {
   const invalidateFixture = useInvalidateFixtureQueries()
   const [venueInput, setVenueInput] = useState('')
+  // Never reset, so reopening the picker shows the cached options right away.
+  const [isVenuePickerOpen, setVenuePickerOpen] = useState(false)
 
   const details = useGetAdminFixtureDetails(fixtureId)
-  const { venueOptions, isLoading: isVenuesLoading } = useVenueOptions(venueInput)
+  const { venueOptions, isLoading: isVenuesLoading } = useVenueOptions(venueInput, isVenuePickerOpen)
 
   const values = useMemo(() => details.data && toFixtureEditValues(details.data), [details.data])
   const form = useForm<FixtureEditValues>({
@@ -59,6 +61,7 @@ export const useFixtureEditViewModel = (fixtureId: string, onSaved: () => void) 
     venueOptions,
     isVenuesLoading,
     changeVenueInput: setVenueInput,
+    openVenuePicker: () => setVenuePickerOpen(true),
     save: form.handleSubmit((values) => {
       if (details.data) {
         update.mutate({ fixtureId, data: toUpdateFixtureMetadataRequest(values, details.data) })

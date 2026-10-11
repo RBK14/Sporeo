@@ -11,14 +11,15 @@ const VENUE_OPTIONS_LIMIT = 20
 const SEARCH_DEBOUNCE_MS = 300
 export const LOOKUP_STALE_TIME_MS = 5 * 60_000
 
-// Venues matching the text typed into a venue picker.
-export const useVenueOptions = (inputText: string) => {
+// Venues matching the text typed into a venue picker. Loaded only once the picker has been opened (isEnabled).
+export const useVenueOptions = (inputText: string, isEnabled: boolean) => {
   const searchTerm = useDebouncedValue(inputText.trim().slice(0, MAX_FILTER_TEXT_LENGTH), SEARCH_DEBOUNCE_MS)
 
   const { data, isFetching } = useGetAdminVenues(
     { SearchTerm: searchTerm || undefined, PageSize: VENUE_OPTIONS_LIMIT },
     {
       query: {
+        enabled: isEnabled,
         select: (response): VenueOption[] => response.items.map(({ id, name, city }) => ({ id, name, city })),
         placeholderData: keepPreviousData,
         staleTime: LOOKUP_STALE_TIME_MS,

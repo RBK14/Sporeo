@@ -17,7 +17,7 @@ import { LoadingState } from '@/shared/components/LoadingState'
 
 import { FIXTURE_NAME_MAX_LENGTH, type FixtureEditErrorKey } from '../model/fixtureEditForm'
 import { useFixtureEditViewModel } from '../model/useFixtureEditViewModel'
-import { getVenueOptionLabel } from '../model/venueOption'
+import { getVenueOptionLabel, withSelectedVenue } from '../model/venueOption'
 
 interface FixtureEditDialogProps {
   fixtureId: string
@@ -92,9 +92,10 @@ export const FixtureEditDialog = ({ fixtureId, onClose, onSaved }: FixtureEditDi
                 render={({ field }) => (
                   <Autocomplete
                     size="small"
-                    options={vm.venueOptions}
+                    options={withSelectedVenue(vm.venueOptions, field.value)}
                     value={field.value}
                     loading={vm.isVenuesLoading}
+                    onOpen={vm.openVenuePicker}
                     // The API already filters by the typed text.
                     filterOptions={(options) => options}
                     getOptionLabel={getVenueOptionLabel}
