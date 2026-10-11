@@ -2,7 +2,7 @@ using FluentAssertions;
 using NSubstitute;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Common.Locking;
-using Sporeo.Fixtures.Application.Fixtures.Commands.CancelFixture;
+using Sporeo.Fixtures.Application.Fixtures.Commands.ChangeFixtureStatus;
 using Sporeo.Fixtures.Application.Fixtures.Commands.UnlockFixtureForSync;
 using Sporeo.Fixtures.Application.Fixtures.Commands.UpdateFixtureMetadata;
 using Sporeo.Fixtures.Application.Fixtures.Common;
@@ -190,15 +190,15 @@ public sealed class AdminFixtureCommandsTests
     }
 
     [Fact]
-    public async Task Cancel_ShouldCancelFixtureUnderLeagueLock()
+    public async Task ChangeStatus_ShouldChangeStatusUnderLeagueLock()
     {
         var fixture = ArrangeProviderFixture();
 
-        var result = await new CancelFixtureCommandHandler(_fixtureLock)
-            .Handle(new CancelFixtureCommand(fixture.Id), CancellationToken.None);
+        var result = await new ChangeFixtureStatusCommandHandler(_fixtureLock)
+            .Handle(new ChangeFixtureStatusCommand(fixture.Id, FixtureStatus.Postponed), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        fixture.Status.Should().Be(FixtureStatus.Cancelled);
+        fixture.Status.Should().Be(FixtureStatus.Postponed);
         fixture.IsManuallyEdited.Should().BeTrue();
         Received.InOrder(() =>
         {
@@ -212,17 +212,55 @@ public sealed class AdminFixtureCommandsTests
     }
 
     [Fact]
-    public async Task Cancel_ShouldBeIdempotent()
+    public async Task ChangeStatus_ShouldBeIdempotent()
     {
         var fixture = ArrangeProviderFixture();
-        var handler = new CancelFixtureCommandHandler(_fixtureLock);
+        var handler = new ChangeFixtureStatusCommandHandler(_fixtureLock);
 
-        var first = await handler.Handle(new CancelFixtureCommand(fixture.Id), CancellationToken.None);
-        var second = await handler.Handle(new CancelFixtureCommand(fixture.Id), CancellationToken.None);
+        var first = await handler.Handle(new ChangeFixtureStatusCommand(fixture.Id, FixtureStatus.Cancelled), CancellationToken.None);
+        var second = await handler.Handle(new ChangeFixtureStatusCommand(fixture.Id, FixtureStatus.Cancelled), CancellationToken.None);
 
         first.IsSuccess.Should().BeTrue();
         second.IsSuccess.Should().BeTrue();
         fixture.Status.Should().Be(FixtureStatus.Cancelled);
+    }
+
+    [Fact]
+    public async Task ChangeStatus_ShouldRestoreCancelledFixture()
+    {
+        var fixture = ArrangeProviderFixture();
+        var handler = new ChangeFixtureStatusCommandHandler(_fixtureLock);
+        await handler.Handle(new ChangeFixtureStatusCommand(fixture.Id, FixtureStatus.Cancelled), CancellationToken.None);
+
+        var result = await handler.Handle(new ChangeFixtureStatusCommand(fixture.Id, FixtureStatus.Scheduled), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        fixture.Status.Should().Be(FixtureStatus.Scheduled);
+        fixture.IsManuallyEdited.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ChangeStatus_WithDisallowedTransition_ShouldReturnInvalidStatusTransition()
+    {
+        var fixture = ArrangeProviderFixture();
+        var handler = new ChangeFixtureStatusCommandHandler(_fixtureLock);
+        await handler.Handle(new ChangeFixtureStatusCommand(fixture.Id, FixtureStatus.Cancelled), CancellationToken.None);
+
+        var result = await handler.Handle(new ChangeFixtureStatusCommand(fixture.Id, FixtureStatus.Finished), CancellationToken.None);
+
+        result.Error.Should().Be(Errors.Fixture.InvalidStatusTransition);
+        fixture.Status.Should().Be(FixtureStatus.Cancelled);
+    }
+
+    [Fact]
+    public async Task ChangeStatus_WhenFixtureDoesNotExist_ShouldReturnNotFound()
+    {
+        var fixtureId = FixtureId.New();
+
+        var result = await new ChangeFixtureStatusCommandHandler(_fixtureLock)
+            .Handle(new ChangeFixtureStatusCommand(fixtureId, FixtureStatus.Cancelled), CancellationToken.None);
+
+        result.Error.Code.Should().Be(Errors.Fixture.NotFoundCode);
     }
 
     [Fact]

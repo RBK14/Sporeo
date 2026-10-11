@@ -1,16 +1,22 @@
 using FluentAssertions;
 using MediatR;
+using Sporeo.BuildingBlocks.Application.Pagination;
+using Sporeo.Fixtures.Application.Common.ReadModels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Abstractions;
-using Sporeo.Fixtures.Application.Fixtures.Commands.CancelFixture;
+using Sporeo.Fixtures.Application.Fixtures.Commands.ChangeFixtureStatus;
+using Sporeo.Fixtures.Application.Fixtures.Commands.CreateFixture;
 using Sporeo.Fixtures.Application.Fixtures.Commands.UpdateFixtureMetadata;
 using Sporeo.Fixtures.Application.Fixtures.Data;
+using Sporeo.Fixtures.Application.Fixtures.Queries.Common;
+using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtures;
 using Sporeo.Fixtures.Application.Venues.Commands.RetryVenueGeocoding;
 using Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueCoordinates;
 using Sporeo.Fixtures.Application.Venues.Data;
 using Sporeo.Fixtures.Domain.Fixtures;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
+using Sporeo.Fixtures.Domain.Fixtures.ValueObjects;
 using Sporeo.Fixtures.Domain.Leagues;
 using Sporeo.Fixtures.Domain.Sports;
 using Sporeo.Fixtures.Domain.Venues;
@@ -104,7 +110,7 @@ public sealed class AdminCommandsSqlServerTests
     }
 
     [Fact]
-    public async Task UpdateFixtureMetadataAndCancel_ShouldPersistThroughTransactionalPipeline()
+    public async Task UpdateFixtureMetadataAndChangeStatus_ShouldPersistThroughTransactionalPipeline()
     {
         await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Fixture");
         var seeded = await SeedAsync(provider);
@@ -129,8 +135,18 @@ public sealed class AdminCommandsSqlServerTests
         await using (var scope = provider.CreateAsyncScope())
         {
             var sender = scope.ServiceProvider.GetRequiredService<ISender>();
-            (await sender.Send(new CancelFixtureCommand(seeded.Fixture.Id))).IsSuccess.Should().BeTrue();
-            (await sender.Send(new CancelFixtureCommand(seeded.Fixture.Id))).IsSuccess.Should().BeTrue();
+            (await sender.Send(new ChangeFixtureStatusCommand(seeded.Fixture.Id, FixtureStatus.Cancelled))).IsSuccess.Should().BeTrue();
+            (await sender.Send(new ChangeFixtureStatusCommand(seeded.Fixture.Id, FixtureStatus.Cancelled))).IsSuccess.Should().BeTrue();
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            (await db.Fixtures.AsNoTracking().SingleAsync(f => f.Id == seeded.Fixture.Id))
+                .Status.Should().Be(FixtureStatus.Cancelled);
+
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+            (await sender.Send(new ChangeFixtureStatusCommand(seeded.Fixture.Id, FixtureStatus.Postponed))).IsSuccess.Should().BeTrue();
         }
 
         await using (var scope = provider.CreateAsyncScope())
@@ -141,8 +157,51 @@ public sealed class AdminCommandsSqlServerTests
             fixture.Name.Should().Be("Renamed");
             fixture.StartDate.Should().Be(StartDate.AddDays(1));
             fixture.VenueId.Should().Be(newVenue.Id);
-            fixture.Status.Should().Be(FixtureStatus.Cancelled);
+            fixture.Status.Should().Be(FixtureStatus.Postponed);
             fixture.IsManuallyEdited.Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public async Task CreateFixture_ShouldPersistLocalFixtureThroughTransactionalPipeline()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_CreateFixture");
+        var seeded = await SeedAsync(provider);
+
+        FixtureId fixtureId;
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+            var result = await sender.Send(new CreateFixtureCommand(
+                seeded.Sport.Id,
+                seeded.League.Id,
+                null,
+                "Local Derby",
+                StartDate.AddDays(3),
+                seeded.Venue.Id));
+            result.IsSuccess.Should().BeTrue();
+            fixtureId = result.Value;
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            var fixture = await db.Fixtures.AsNoTracking().SingleAsync(f => f.Id == fixtureId);
+
+            fixture.SportId.Should().Be(seeded.Sport.Id);
+            fixture.LeagueId.Should().Be(seeded.League.Id);
+            fixture.SeasonId.Should().BeNull();
+            fixture.VenueId.Should().Be(seeded.Venue.Id);
+            fixture.Name.Should().Be("Local Derby");
+            fixture.StartDate.Should().Be(StartDate.AddDays(3));
+            fixture.Status.Should().Be(FixtureStatus.Scheduled);
+            fixture.ExternalProviderName.Should().BeNull();
+
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+            var localOnly = await sender.Send(new GetAdminFixturesQuery(
+                new PaginationParams(1, 10),
+                new AdminFixtureFilters(SyncStates: [SyncState.LocalOnly])));
+            localOnly.Value.Items.Should().ContainSingle().Which.Id.Should().Be(fixtureId);
         }
     }
 
@@ -240,8 +299,8 @@ public sealed class AdminCommandsSqlServerTests
         db.Fixtures.Add(fixture);
         await db.SaveChangesAsync();
 
-        return new SeededCatalog(league, venue, fixture);
+        return new SeededCatalog(league, venue, fixture, sport);
     }
 
-    private sealed record SeededCatalog(League League, Venue Venue, Fixture Fixture);
+    private sealed record SeededCatalog(League League, Venue Venue, Fixture Fixture, Sport Sport);
 }

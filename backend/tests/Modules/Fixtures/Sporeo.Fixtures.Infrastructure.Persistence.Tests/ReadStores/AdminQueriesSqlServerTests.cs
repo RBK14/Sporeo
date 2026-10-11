@@ -71,6 +71,32 @@ public sealed class AdminQueriesSqlServerTests
             new AdminFixtureFilters(ExternalProviderName: "TheSportsDB", ExternalProviderId: "fx-1")));
         byProvider.Value.Items.Should().ContainSingle().Which.Id.Should().Be(seed.FixtureProvider.Id);
 
+        var byPartialProviderName = await sender.Send(new GetAdminFixturesQuery(
+            new PaginationParams(1, 10),
+            new AdminFixtureFilters(ExternalProviderName: " sportsdb ")));
+        byPartialProviderName.Value.Items.Select(item => item.Id).Should().BeEquivalentTo([seed.FixtureProvider.Id]);
+
+        var byPartialProviderNameWithId = await sender.Send(new GetAdminFixturesQuery(
+            new PaginationParams(1, 10),
+            new AdminFixtureFilters(ExternalProviderName: "sportsdb", ExternalProviderId: "fx-1")));
+        byPartialProviderNameWithId.Value.TotalCount.Should().Be(0);
+
+        var localOnly = await sender.Send(new GetAdminFixturesQuery(
+            new PaginationParams(1, 10),
+            new AdminFixtureFilters(SyncStates: [SyncState.LocalOnly])));
+        localOnly.Value.Items.Select(item => item.Id).Should().BeEquivalentTo(
+            [seed.FixtureCancelled.Id, seed.FixtureManual.Id]);
+
+        var fromProvider = await sender.Send(new GetAdminFixturesQuery(
+            new PaginationParams(1, 10),
+            new AdminFixtureFilters(SyncStates: [SyncState.Synced, SyncState.ManuallyLocked])));
+        fromProvider.Value.Items.Select(item => item.Id).Should().BeEquivalentTo([seed.FixtureProvider.Id]);
+
+        var manuallyLocked = await sender.Send(new GetAdminFixturesQuery(
+            new PaginationParams(1, 10),
+            new AdminFixtureFilters(SyncStates: [SyncState.ManuallyLocked])));
+        manuallyLocked.Value.TotalCount.Should().Be(0);
+
         var byManualEdit = await sender.Send(new GetAdminFixturesQuery(
             new PaginationParams(1, 10),
             new AdminFixtureFilters(IsManuallyEdited: false)));
@@ -163,6 +189,11 @@ public sealed class AdminQueriesSqlServerTests
             new PaginationParams(1, 10),
             new AdminLeagueFilters(SportId: seed.SportFootball.Id, IsMonitored: false)));
         notMonitored.Value.TotalCount.Should().Be(0);
+
+        var byPartialProviderName = await sender.Send(new GetAdminLeaguesQuery(
+            new PaginationParams(1, 10),
+            new AdminLeagueFilters(SportId: seed.SportFootball.Id, ExternalProviderName: "sportsdb", IncludeDeleted: true)));
+        byPartialProviderName.Value.Items.Should().ContainSingle().Which.Id.Should().Be(seed.LeagueProvider.Id);
     }
 
     [Fact]
@@ -241,7 +272,7 @@ public sealed class AdminQueriesSqlServerTests
 
         var byProvider = await sender.Send(new GetAdminSportsQuery(
             new PaginationParams(1, 100),
-            new AdminSportFilters(ExternalProviderName: "TheSportsDB")));
+            new AdminSportFilters(ExternalProviderName: "sportsdb")));
         byProvider.Value.Items.Should().OnlyContain(item => item.ExternalProvider!.Name == "TheSportsDB");
         byProvider.Value.Items.Select(item => item.Id).Should().Contain(sportBasketball.Id)
             .And.NotContain(seed.SportFootball.Id);

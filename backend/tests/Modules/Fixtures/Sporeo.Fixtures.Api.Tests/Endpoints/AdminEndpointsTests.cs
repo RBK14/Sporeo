@@ -65,6 +65,15 @@ public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Pr
     }
 
     [Theory]
+    [InlineData("/api/v1/admin/fixtures?syncStates=Bogus")]
+    [InlineData("/api/v1/admin/fixtures?syncStates=LocalOnly,Bogus")]
+    [InlineData("/api/v1/admin/fixtures?syncStates=2")]
+    public async Task GetAdminFixtures_WithUnknownSyncState_ShouldReturnValidationProblem(string url)
+    {
+        using var _ = await AssertValidationProblemAsync(url, "syncStates", "AdminFilters.InvalidSyncState");
+    }
+
+    [Theory]
     [InlineData("/api/v1/admin/venues?geocodingStatuses=Bogus")]
     [InlineData("/api/v1/admin/venues?geocodingStatuses=NotFound,Bogus")]
     public async Task GetAdminVenues_WithUnknownGeocodingStatus_ShouldReturnValidationProblem(string url)
@@ -117,7 +126,7 @@ public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Pr
 
     [Theory]
     [InlineData("PUT", "/api/v1/admin/fixtures/00000000-0000-0000-0000-000000000000", """{"name":"A vs B","startDate":"2026-11-01T18:00:00Z"}""", "fixtureId")]
-    [InlineData("POST", "/api/v1/admin/fixtures/00000000-0000-0000-0000-000000000000/cancel", null, "fixtureId")]
+    [InlineData("PUT", "/api/v1/admin/fixtures/00000000-0000-0000-0000-000000000000/status", """{"status":"Cancelled"}""", "fixtureId")]
     [InlineData("POST", "/api/v1/admin/fixtures/00000000-0000-0000-0000-000000000000/unlock-sync", null, "fixtureId")]
     [InlineData("PUT", "/api/v1/admin/venues/00000000-0000-0000-0000-000000000000/location", """{"latitude":52.2,"longitude":21.0}""", "venueId")]
     [InlineData("POST", "/api/v1/admin/venues/00000000-0000-0000-0000-000000000000/unlock-sync", null, "venueId")]
@@ -149,6 +158,37 @@ public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Pr
             string.Format(System.Globalization.CultureInfo.InvariantCulture, urlTemplate, Guid.NewGuid()),
             propertyName,
             "AdminCommands.FieldRequired",
+            json);
+    }
+
+    [Theory]
+    [InlineData("""{"name":"A vs B","startDate":"2026-11-01T18:00:00Z"}""", "sportId", "AdminCommands.FieldRequired")]
+    [InlineData("""{"sportId":"00000000-0000-0000-0000-000000000000","name":"A vs B","startDate":"2026-11-01T18:00:00Z"}""", "sportId", "AdminFilters.EmptyId")]
+    [InlineData("""{"sportId":"55555555-5555-5555-5555-555555555555","leagueId":"00000000-0000-0000-0000-000000000000","name":"A vs B","startDate":"2026-11-01T18:00:00Z"}""", "leagueId", "AdminFilters.EmptyId")]
+    [InlineData("""{"sportId":"55555555-5555-5555-5555-555555555555","seasonId":"00000000-0000-0000-0000-000000000000","name":"A vs B","startDate":"2026-11-01T18:00:00Z"}""", "seasonId", "AdminFilters.EmptyId")]
+    [InlineData("""{"sportId":"55555555-5555-5555-5555-555555555555","venueId":"00000000-0000-0000-0000-000000000000","name":"A vs B","startDate":"2026-11-01T18:00:00Z"}""", "venueId", "AdminFilters.EmptyId")]
+    [InlineData("""{"sportId":"55555555-5555-5555-5555-555555555555","name":"A vs B"}""", "startDate", "AdminCommands.FieldRequired")]
+    public async Task CreateFixture_WithMissingOrEmptyField_ShouldReturnValidationProblem(
+        string json,
+        string propertyName,
+        string code)
+    {
+        using var _ = await AssertValidationProblemAsync(HttpMethod.Post, "/api/v1/admin/fixtures", propertyName, code, json);
+    }
+
+    [Theory]
+    [InlineData("""{}""", "AdminCommands.FieldRequired")]
+    [InlineData("""{"status":" "}""", "AdminCommands.FieldRequired")]
+    [InlineData("""{"status":"Bogus"}""", "Fixture.InvalidStatus")]
+    [InlineData("""{"status":"1"}""", "Fixture.InvalidStatus")]
+    [InlineData("""{"status":"Scheduled,Cancelled"}""", "Fixture.InvalidStatus")]
+    public async Task ChangeFixtureStatus_WithMissingOrUnknownStatus_ShouldReturnValidationProblem(string json, string code)
+    {
+        using var _ = await AssertValidationProblemAsync(
+            HttpMethod.Put,
+            $"/api/v1/admin/fixtures/{Guid.NewGuid()}/status",
+            "status",
+            code,
             json);
     }
 

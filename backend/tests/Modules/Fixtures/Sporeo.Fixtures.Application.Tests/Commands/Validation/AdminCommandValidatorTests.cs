@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Sporeo.Fixtures.Application.Common;
+using Sporeo.Fixtures.Application.Fixtures.Commands.ChangeFixtureStatus;
 using Sporeo.Fixtures.Application.Fixtures.Commands.UpdateFixtureMetadata;
 using Sporeo.Fixtures.Application.Leagues.Commands.CreateLeague;
 using Sporeo.Fixtures.Application.Leagues.Commands.UpdateLeagueMetadata;
@@ -8,6 +9,7 @@ using Sporeo.Fixtures.Application.Sports.Commands.CreateSport;
 using Sporeo.Fixtures.Application.Sports.Commands.UpdateSport;
 using Sporeo.Fixtures.Application.Venues.Commands.RetryVenueGeocoding;
 using Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueCoordinates;
+using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Domain.Fixtures.ValueObjects;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
@@ -95,6 +97,26 @@ public sealed class AdminCommandValidatorTests
         var command = new UpdateFixtureMetadataCommand(FixtureId.New(), new UpdateFixtureMetadataDto("Home vs Away", StartDate, VenueId.New()));
 
         var result = await new UpdateFixtureMetadataCommandValidator().ValidateAsync(command);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ChangeFixtureStatus_WithUndefinedStatus_ShouldReturnInvalidStatusCode()
+    {
+        var command = new ChangeFixtureStatusCommand(FixtureId.New(), (FixtureStatus)42);
+
+        var result = await new ChangeFixtureStatusCommandValidator().ValidateAsync(command);
+
+        result.Errors.Should().ContainSingle(e => e.ErrorCode == Errors.Fixture.InvalidStatus.Code);
+    }
+
+    [Fact]
+    public async Task ChangeFixtureStatus_WithKnownStatus_ShouldSucceed()
+    {
+        var command = new ChangeFixtureStatusCommand(FixtureId.New(), FixtureStatus.Postponed);
+
+        var result = await new ChangeFixtureStatusCommandValidator().ValidateAsync(command);
 
         result.IsValid.Should().BeTrue();
     }
