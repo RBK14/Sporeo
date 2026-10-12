@@ -5,6 +5,7 @@ import { Alert, Box, Button } from '@mui/material'
 import { DescriptionPlaceholderCard } from '@/shared/components/details/DescriptionPlaceholderCard'
 import { GalleryPlaceholderCard } from '@/shared/components/details/GalleryPlaceholderCard'
 import { ErrorState } from '@/shared/components/ErrorState'
+import { FeedbackSnackbar } from '@/shared/components/FeedbackSnackbar'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { usePageTitle } from '@/shared/layout/usePageTitle'
 import { formatDateTime } from '@/shared/utils/formatters'
@@ -111,6 +112,7 @@ export const LeagueDetailsPage = () => {
 
       <LeagueDialogs dialogs={vm.dialogs} />
       <LeagueSeasonDialogs league={league} dialogs={vm.seasonDialogs} />
+      <FeedbackSnackbar feedback={vm.feedback} />
     </Box>
   )
 }

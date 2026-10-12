@@ -30,7 +30,7 @@ export const useLeagueFormViewModel = (league: LeagueDialogTarget | undefined, o
   const mutationCallbacks = useLeagueMutationCallbacks()
   const isEdit = league !== undefined
   // Only a new league gets its sport chosen.
-  const sportOptions = useSportOptions(!isEdit)
+  const sportOptions = useSportOptions({ isEnabled: !isEdit })
 
   const form = useForm<LeagueFormValues>({
     resolver: zodResolver(isEdit ? leagueFormSchema : leagueCreateSchema),

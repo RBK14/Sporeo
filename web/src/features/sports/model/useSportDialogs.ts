@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { getProblemKind } from '@/shared/api/problemKind'
+import { type Notify } from '@/shared/hooks/useFeedbackSnackbar'
 
 import { useDeleteSport } from '../api/generated/sportsApi'
 import { type SportDialog } from './sports.types'
@@ -9,22 +10,19 @@ import { useSportMutationCallbacks } from './useSportMutationCallbacks'
 // Confirmation shown in a snackbar after a successful change.
 export type SportFeedback = 'create' | 'edit' | 'delete'
 
-// Dialogs of the sports page: create, rename and delete. Owns the open dialog, the delete mutation sent straight from
-// its dialog and the last success message. The create and rename dialogs own their mutations (useSportFormViewModel).
-export const useSportDialogs = () => {
+// Dialogs of the sports page: create, rename and delete. Owns the open dialog and the delete mutation sent straight
+// from its dialog; a success is reported through notify (the page's feedback snackbar). The create and rename dialogs
+// own their mutations (useSportFormViewModel).
+export const useSportDialogs = (notify: Notify) => {
   const mutationCallbacks = useSportMutationCallbacks()
 
   const [dialog, setDialog] = useState<SportDialog | null>(null)
   const [isCreateOpen, setCreateOpen] = useState(false)
-  const [feedback, setFeedback] = useState<SportFeedback | null>(null)
-  // Kept apart from the message, so the snackbar does not lose its text while it fades out.
-  const [isFeedbackVisible, setFeedbackVisible] = useState(false)
 
   const complete = (done: SportFeedback) => {
     setDialog(null)
     setCreateOpen(false)
-    setFeedback(done)
-    setFeedbackVisible(true)
+    notify(`sports.feedback.${done}`)
   }
 
   const deletion = useDeleteSport({ mutation: mutationCallbacks(() => complete('delete')) })
@@ -55,10 +53,6 @@ export const useSportDialogs = () => {
     openCreate: () => setCreateOpen(true),
     closeCreate: () => setCreateOpen(false),
     completeCreate: () => complete('create'),
-
-    feedback,
-    isFeedbackVisible,
-    dismissFeedback: () => setFeedbackVisible(false),
   }
 }
 

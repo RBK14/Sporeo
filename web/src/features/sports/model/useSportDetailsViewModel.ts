@@ -4,6 +4,7 @@ import { keepPreviousData } from '@tanstack/react-query'
 
 import { useGetAdminLeagues } from '@/features/leagues/api/generated/leaguesApi'
 import { getProblemKind } from '@/shared/api/problemKind'
+import { useFeedbackSnackbar } from '@/shared/hooks/useFeedbackSnackbar'
 
 import { useGetAdminSportDetails } from '../api/generated/sportsApi'
 import { mapSportLeagues } from './mapSportLeagues'
@@ -23,12 +24,14 @@ const isMissingSport = (error: Parameters<typeof getProblemKind>[0]) => {
 //  - server state via React Query: the sport (soft-deleted sports included, so a deleted sport stays on the page in
 //    its deleted state) and one page of its leagues,
 //  - the page of the leagues card via URL search params,
-//  - the rename and delete dialogs and the last success message via useSportDialogs (shared with the sports list).
+//  - the rename and delete dialogs via useSportDialogs (shared with the sports list) and their success messages via
+//    useFeedbackSnackbar.
 export const useSportDetailsViewModel = () => {
   const { sportId } = sportDetailsRoute.useParams()
   const { leaguesPage } = sportDetailsRoute.useSearch()
   const navigate = sportDetailsRoute.useNavigate()
-  const dialogs = useSportDialogs()
+  const feedback = useFeedbackSnackbar()
+  const dialogs = useSportDialogs(feedback.show)
 
   const { data, error, isLoading, isError, isFetching, refetch } = useGetAdminSportDetails(sportId, {
     query: {
@@ -37,6 +40,14 @@ export const useSportDetailsViewModel = () => {
       retry: (failureCount, error) => !isMissingSport(error) && failureCount < 3,
     },
   })
+
+  // The API resolves an id regardless of its letter case, but the queries are keyed by the URL – a non-canonical id
+  // (e.g. an uppercase link) is replaced, so the invalidation after a change, keyed by the API id, reaches this page.
+  useEffect(() => {
+    if (data && data.id !== sportId) {
+      void navigate({ params: { sportId: data.id }, search: (prev) => prev, replace: true })
+    }
+  }, [data, sportId, navigate])
 
   const leagues = useGetAdminLeagues(
     {
@@ -81,5 +92,6 @@ export const useSportDetailsViewModel = () => {
     changeLeaguesPage: (page: number) => void navigate({ search: { leaguesPage: page } }),
 
     dialogs,
+    feedback,
   }
 }

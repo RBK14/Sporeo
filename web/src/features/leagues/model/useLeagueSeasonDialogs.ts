@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { useDeleteSeason, useSetCurrentSeason } from '@/features/seasons/api/generated/seasonsApi'
 import { getProblemKind } from '@/shared/api/problemKind'
+import { type Notify } from '@/shared/hooks/useFeedbackSnackbar'
 
 import { type SeasonCommand, type SeasonDialog } from './leagues.types'
 import { useSeasonMutationCallbacks } from './useLeagueMutationCallbacks'
@@ -10,22 +11,19 @@ import { useSeasonMutationCallbacks } from './useLeagueMutationCallbacks'
 export type SeasonFeedback = 'create' | SeasonCommand
 
 // Season management on the league details page (there is no separate seasons page): add, set current and delete.
-// Owns the open dialog, the commands sent straight from the confirm dialog and the last success message; the add
-// dialog owns its mutation (useSeasonCreateViewModel).
-export const useLeagueSeasonDialogs = (leagueId: string) => {
+// Owns the open dialog and the commands sent straight from the confirm dialog; a success is reported through notify
+// (the page's feedback snackbar, shared with the league dialogs). The add dialog owns its mutation
+// (useSeasonCreateViewModel).
+export const useLeagueSeasonDialogs = (leagueId: string, notify: Notify) => {
   const mutationCallbacks = useSeasonMutationCallbacks(leagueId)
 
   const [dialog, setDialog] = useState<SeasonDialog | null>(null)
   const [isCreateOpen, setCreateOpen] = useState(false)
-  const [feedback, setFeedback] = useState<SeasonFeedback | null>(null)
-  // Kept apart from the message, so the snackbar does not lose its text while it fades out.
-  const [isFeedbackVisible, setFeedbackVisible] = useState(false)
 
   const complete = (done: SeasonFeedback) => {
     setDialog(null)
     setCreateOpen(false)
-    setFeedback(done)
-    setFeedbackVisible(true)
+    notify(`leagues.seasons.feedback.${done}`)
   }
 
   const commandOptions = (done: SeasonFeedback) => ({ mutation: mutationCallbacks(() => complete(done)) })
@@ -61,10 +59,6 @@ export const useLeagueSeasonDialogs = (leagueId: string) => {
     openCreate: () => setCreateOpen(true),
     closeCreate: () => setCreateOpen(false),
     completeCreate: () => complete('create'),
-
-    feedback,
-    isFeedbackVisible,
-    dismissFeedback: () => setFeedbackVisible(false),
   }
 }
 

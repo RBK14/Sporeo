@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { getProblemKind } from '@/shared/api/problemKind'
+import { type Notify } from '@/shared/hooks/useFeedbackSnackbar'
 
 import {
   useDeleteLeague,
@@ -15,22 +16,19 @@ import { useLeagueMutationCallbacks } from './useLeagueMutationCallbacks'
 export type LeagueFeedback = 'create' | 'edit' | LeagueCommand
 
 // Dialogs of the league actions (edit, monitoring, unlock, delete) shared by the leagues list and the details page,
-// plus the create dialog of the list. Owns the open dialog, the commands sent straight from a dialog and the last
-// success message; the create and edit dialogs own their mutation (useLeagueFormViewModel).
-export const useLeagueDialogs = () => {
+// plus the create dialog of the list. Owns the open dialog and the commands sent straight from a dialog; a success is
+// reported through notify (the page's feedback snackbar). The create and edit dialogs own their mutation
+// (useLeagueFormViewModel).
+export const useLeagueDialogs = (notify: Notify) => {
   const mutationCallbacks = useLeagueMutationCallbacks()
 
   const [dialog, setDialog] = useState<LeagueDialog | null>(null)
   const [isCreateOpen, setCreateOpen] = useState(false)
-  const [feedback, setFeedback] = useState<LeagueFeedback | null>(null)
-  // Kept apart from the message, so the snackbar does not lose its text while it fades out.
-  const [isFeedbackVisible, setFeedbackVisible] = useState(false)
 
   const complete = (done: LeagueFeedback) => {
     setDialog(null)
     setCreateOpen(false)
-    setFeedback(done)
-    setFeedbackVisible(true)
+    notify(`leagues.feedback.${done}`)
   }
 
   const commandOptions = (done: LeagueFeedback) => ({ mutation: mutationCallbacks(() => complete(done)) })
@@ -71,10 +69,6 @@ export const useLeagueDialogs = () => {
     openCreate: () => setCreateOpen(true),
     closeCreate: () => setCreateOpen(false),
     completeCreate: () => complete('create'),
-
-    feedback,
-    isFeedbackVisible,
-    dismissFeedback: () => setFeedbackVisible(false),
   }
 }
 

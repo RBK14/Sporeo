@@ -28,6 +28,8 @@ interface LeaguesFilterBarProps {
 
 export const LeaguesFilterBar = ({ filters, hasActiveFilters, sports, onChange, onClear }: LeaguesFilterBarProps) => {
   const { t } = useTranslation()
+  // The selected sport is shown once its option is loaded – a select must not get a value it has no option for.
+  const sportValue = sports.some((sport) => sport.id === filters.sportId) ? filters.sportId : ''
 
   return (
     <Paper
@@ -49,7 +51,7 @@ export const LeaguesFilterBar = ({ filters, hasActiveFilters, sports, onChange, 
         select
         size="small"
         label={t('leagues.filters.sport')}
-        value={filters.sportId ?? ''}
+        value={sportValue}
         onChange={(event) => onChange({ sportId: event.target.value || undefined })}
         sx={selectSx}
       >

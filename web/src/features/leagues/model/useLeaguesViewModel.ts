@@ -3,6 +3,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import { keepPreviousData } from '@tanstack/react-query'
 
 import { hasActiveFilters } from '@/shared/model/filterSearch'
+import { useFeedbackSnackbar } from '@/shared/hooks/useFeedbackSnackbar'
 
 import { useGetAdminLeagues } from '../api/generated/leaguesApi'
 import { type LeaguesFilters } from './leaguesSearch'
@@ -16,13 +17,15 @@ const leaguesRoute = getRouteApi('/leagues/')
 // ViewModel of the leagues page. Owns:
 //  - server state via React Query (every change is a single mutation followed by invalidation – no draft),
 //  - paging and filters via URL search params,
-//  - the open dialog and the last success message via useLeagueDialogs (shared with the details page).
+//  - the open dialog via useLeagueDialogs (shared with the details page) and its success messages via
+//    useFeedbackSnackbar.
 // The create and edit forms have their own ViewModel (useLeagueFormViewModel), mounted only while open.
 export const useLeaguesViewModel = () => {
   const navigate = leaguesRoute.useNavigate()
   const search = leaguesRoute.useSearch()
-  const dialogs = useLeagueDialogs()
-  const sportOptions = useSportOptions()
+  const feedback = useFeedbackSnackbar()
+  const dialogs = useLeagueDialogs(feedback.show)
+  const sportOptions = useSportOptions({ selectedSportId: search.sportId })
 
   const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetAdminLeagues(
     toLeaguesParams(search),
@@ -61,5 +64,6 @@ export const useLeaguesViewModel = () => {
     retry: () => void refetch(),
 
     dialogs,
+    feedback,
   }
 }

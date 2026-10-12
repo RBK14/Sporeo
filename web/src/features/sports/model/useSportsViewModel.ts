@@ -3,6 +3,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import { keepPreviousData } from '@tanstack/react-query'
 
 import { hasActiveFilters } from '@/shared/model/filterSearch'
+import { useFeedbackSnackbar } from '@/shared/hooks/useFeedbackSnackbar'
 
 import { useGetAdminSports } from '../api/generated/sportsApi'
 import { mapSports } from './mapSports'
@@ -15,12 +16,13 @@ const sportsRoute = getRouteApi('/sports/')
 // ViewModel of the sports page. Owns:
 //  - server state via React Query (every change is a single mutation followed by invalidation – no draft),
 //  - paging and filters via URL search params,
-//  - the open dialog and the last success message via useSportDialogs.
+//  - the open dialog via useSportDialogs and its success messages via useFeedbackSnackbar.
 // The create and rename forms have their own ViewModel (useSportFormViewModel), mounted only while open.
 export const useSportsViewModel = () => {
   const navigate = sportsRoute.useNavigate()
   const search = sportsRoute.useSearch()
-  const dialogs = useSportDialogs()
+  const feedback = useFeedbackSnackbar()
+  const dialogs = useSportDialogs(feedback.show)
 
   const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetAdminSports(
     toSportsParams(search),
@@ -58,5 +60,6 @@ export const useSportsViewModel = () => {
     retry: () => void refetch(),
 
     dialogs,
+    feedback,
   }
 }

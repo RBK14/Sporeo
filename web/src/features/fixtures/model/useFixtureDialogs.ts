@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { getProblemKind } from '@/shared/api/problemKind'
+import { type Notify } from '@/shared/hooks/useFeedbackSnackbar'
 
 import { useChangeFixtureStatus, useDeleteFixture, useUnlockFixtureForSync } from '../api/generated/fixturesApi'
 import { type FixtureCommand, type FixtureDialog } from './fixtures.types'
@@ -10,22 +11,19 @@ import { useFixtureMutationCallbacks } from './useFixtureMutationCallbacks'
 export type FixtureFeedback = 'create' | 'edit' | 'status' | FixtureCommand
 
 // Dialogs of the fixture actions (edit, status change, unlock, delete) shared by the fixtures list and the details
-// page, plus the create dialog of the list. Owns the open dialog, the mutations sent straight from a dialog and the
-// last success message; every change is a single mutation followed by invalidation of everything that shows the fixture.
-export const useFixtureDialogs = () => {
+// page, plus the create dialog of the list. Owns the open dialog and the mutations sent straight from a dialog; a
+// success is reported through notify (the page's feedback snackbar). Every change is a single mutation followed by
+// invalidation of everything that shows the fixture.
+export const useFixtureDialogs = (notify: Notify) => {
   const mutationCallbacks = useFixtureMutationCallbacks()
 
   const [dialog, setDialog] = useState<FixtureDialog | null>(null)
   const [isCreateOpen, setCreateOpen] = useState(false)
-  const [feedback, setFeedback] = useState<FixtureFeedback | null>(null)
-  // Kept apart from the message, so the snackbar does not lose its text while it fades out.
-  const [isFeedbackVisible, setFeedbackVisible] = useState(false)
 
   const complete = (done: FixtureFeedback) => {
     setDialog(null)
     setCreateOpen(false)
-    setFeedback(done)
-    setFeedbackVisible(true)
+    notify(`fixtures.feedback.${done}`)
   }
 
   const commandOptions = (done: FixtureFeedback) => ({ mutation: mutationCallbacks(() => complete(done)) })
@@ -73,10 +71,6 @@ export const useFixtureDialogs = () => {
     openCreate: () => setCreateOpen(true),
     closeCreate: () => setCreateOpen(false),
     completeCreate: () => complete('create'),
-
-    feedback,
-    isFeedbackVisible,
-    dismissFeedback: () => setFeedbackVisible(false),
   }
 }
 
