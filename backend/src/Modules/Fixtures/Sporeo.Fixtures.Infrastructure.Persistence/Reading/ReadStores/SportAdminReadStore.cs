@@ -11,7 +11,8 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Reading.ReadStores;
 
 internal sealed class SportAdminReadStore(ISqlConnectionFactory sqlConnectionFactory) : ISportAdminReadStore
 {
-    // Columns and league statistics shared by the list and the details; deleted leagues are not counted.
+    // Columns and league statistics shared by the list and the details. Deleted leagues are not counted, except for a
+    // deleted sport: its leagues were deleted with it, and are counted so the numbers match its leagues.
     private const string SportSelectSql = """
         SELECT
             s.Id,
@@ -30,7 +31,7 @@ internal sealed class SportAdminReadStore(ISqlConnectionFactory sqlConnectionFac
                 COUNT(*) AS LeaguesCount,
                 ISNULL(SUM(CASE WHEN l.IsMonitored = 1 THEN 1 ELSE 0 END), 0) AS MonitoredLeaguesCount
             FROM leagues l
-            WHERE l.SportId = s.Id AND l.IsDeleted = 0
+            WHERE l.SportId = s.Id AND (l.IsDeleted = 0 OR s.IsDeleted = 1)
         ) lc
         """;
 
