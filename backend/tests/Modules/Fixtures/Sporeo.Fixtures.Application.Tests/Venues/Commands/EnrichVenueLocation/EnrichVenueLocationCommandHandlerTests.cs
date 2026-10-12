@@ -158,7 +158,7 @@ public sealed class EnrichVenueLocationCommandHandlerTests
                 Arg.Any<string?>(),
                 Arg.Any<bool>(),
                 Arg.Any<CancellationToken>()))
-            .Do(_ => venue.UpdateManually(venue.Name, venue.Address, manualCoordinates));
+            .Do(_ => venue.SetLocationManually(venue.Address, manualCoordinates));
 
         var result = await handler.Handle(new EnrichVenueLocationCommand(venue.Id), CancellationToken.None);
 

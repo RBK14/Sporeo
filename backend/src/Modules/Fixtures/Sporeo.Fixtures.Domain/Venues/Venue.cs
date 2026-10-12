@@ -190,16 +190,12 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
     }
 
     /// <summary>
-    /// Updates the venue with manually entered data and locks it from external synchronization.
+    /// Corrects the name of the venue entered by an administrator and locks the venue from external synchronization.
+    /// The location of the venue stays unchanged; it is set with <see cref="SetLocationManually"/>.
     /// </summary>
     /// <param name="name">The display name of the venue.</param>
-    /// <param name="address">The postal address of the venue, if known.</param>
-    /// <param name="coordinates">The geographic coordinates of the venue, if known.</param>
-    /// <returns>A successful result when the update succeeds; otherwise, a failure when the venue cannot be modified or validation fails.</returns>
-    public Result UpdateManually(
-        string name,
-        Address? address = null,
-        Coordinates? coordinates = null)
+    /// <returns>A successful result when the update succeeds; otherwise, a failure when the venue is deleted or the name is empty.</returns>
+    public Result UpdateManually(string name)
     {
         var guard = EnsureModifiable();
         if (guard.IsFailure)
@@ -209,7 +205,7 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
         if (nameValidation.IsFailure)
             return nameValidation;
 
-        UpdateCoreFields(name, address, coordinates);
+        Name = name;
         IsManuallyEdited = true;
 
         return Result.Success();
