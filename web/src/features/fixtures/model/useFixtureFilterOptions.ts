@@ -1,25 +1,14 @@
 import { useGetAdminLeagueDetails, useGetAdminLeagues } from '@/features/leagues/api/generated/leaguesApi'
 import { useGetAdminSports } from '@/features/sports/api/generated/sportsApi'
 import { useGetAdminVenueDetails } from '@/features/venues/api/generated/venuesApi'
+import { LOOKUP_PAGE_SIZE, LOOKUP_STALE_TIME_MS, type LookupOption, toLookupOptions } from '@/shared/model/lookup'
 
 import { type FixturesFilters } from './fixturesSearch'
-import { LOOKUP_STALE_TIME_MS } from './useVenueOptions'
 import { type VenueOption } from './venueOption'
-
-// The largest page the API returns. Sports and leagues of one sport are expected to fit in it.
-const LOOKUP_PAGE_SIZE = 100
-
-export interface LookupOption {
-  id: string
-  name: string
-}
 
 export interface SeasonOption extends LookupOption {
   isCurrent: boolean
 }
-
-const toLookupOptions = ({ items }: { items: LookupOption[] }): LookupOption[] =>
-  items.map(({ id, name }) => ({ id, name }))
 
 // Options of the sport → league → season pickers and the label of the selected venue – used by the filters and the
 // create form. Each level is loaded only once its parent is selected.
