@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Chip, Tooltip } from '@mui/material'
+import { Chip, Tooltip, Typography } from '@mui/material'
 
 import { type ExternalProviderResponse } from '@/shared/api/generated/models'
 
@@ -7,23 +7,32 @@ interface ProviderChipProps {
   provider: ExternalProviderResponse | null
 }
 
-// Outlined, so it reads as an origin label rather than a status. Records without a provider were created locally.
+// Outlined, so it reads as an origin label rather than a status. A record without a provider gets plain muted text,
+// like a fixture without a venue – it is the absence of a provider, not another one.
 export const ProviderChip = ({ provider }: ProviderChipProps) => {
   const { t } = useTranslation()
 
+  if (!provider) {
+    return (
+      <Typography variant="body2" component="span" sx={{ color: 'text.disabled' }}>
+        {t('fixtures.noProvider')}
+      </Typography>
+    )
+  }
+
   return (
-    <Tooltip title={provider ? t('fixtures.provider.id', { id: provider.id }) : t('fixtures.provider.localHint')}>
+    <Tooltip title={t('fixtures.provider.id', { id: provider.id })}>
       <Chip
         size="small"
         variant="outlined"
-        label={provider?.name ?? t('fixtures.provider.local')}
+        label={provider.name}
         sx={{
           typography: 'caption',
           fontWeight: 'fontWeightBold',
           height: 22,
           maxWidth: '100%',
-          borderColor: provider ? 'info.main' : 'divider',
-          color: provider ? 'info.dark' : 'text.secondary',
+          borderColor: 'info.main',
+          color: 'info.dark',
         }}
       />
     </Tooltip>

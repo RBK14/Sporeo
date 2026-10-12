@@ -37,11 +37,10 @@ export default {
     actions: 'Actions',
   },
   noVenue: 'No venue',
+  noProvider: 'No provider',
   deleted: 'Deleted',
   deletedOn: 'Deleted on {{date}}',
   provider: {
-    local: 'Local',
-    localHint: 'Created in the admin panel',
     id: 'Provider ID: {{id}}',
   },
   pagination: {

@@ -38,11 +38,10 @@ const fixtures: Translation['fixtures'] = {
     actions: 'Akcje',
   },
   noVenue: 'Brak obiektu',
+  noProvider: 'Brak dostawcy',
   deleted: 'Usunięte',
   deletedOn: 'Usunięto {{date}}',
   provider: {
-    local: 'Lokalne',
-    localHint: 'Utworzone w panelu administratora',
     id: 'ID u dostawcy: {{id}}',
   },
   pagination: {
