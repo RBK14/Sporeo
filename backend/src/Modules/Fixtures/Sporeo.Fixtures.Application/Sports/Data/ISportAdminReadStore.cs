@@ -1,5 +1,7 @@
 using Sporeo.BuildingBlocks.Application.Pagination;
+using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSportDetails;
 using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSports;
+using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 
 namespace Sporeo.Fixtures.Application.Sports.Data;
 
@@ -18,5 +20,15 @@ public interface ISportAdminReadStore
     Task<PagedResult<AdminSportListItemReadModel>> GetAdminSportsAsync(
         AdminSportFilters filters,
         PaginationParams pagination,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the administrative view of a sport, including soft-deleted sports.
+    /// </summary>
+    /// <param name="sportId">The identifier of the sport.</param>
+    /// <param name="cancellationToken">A token to observe while waiting for the task to complete.</param>
+    /// <returns>The sport details, or <see langword="null"/> when the sport does not exist.</returns>
+    Task<AdminSportDetailsReadModel?> GetAdminSportDetailsAsync(
+        SportId sportId,
         CancellationToken cancellationToken = default);
 }

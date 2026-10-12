@@ -3,6 +3,7 @@ using Sporeo.BuildingBlocks.Application.Abstractions.Data;
 using Sporeo.BuildingBlocks.Application.Pagination;
 using Sporeo.Fixtures.Application.Common.ReadModels;
 using Sporeo.Fixtures.Application.Sports.Data;
+using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSportDetails;
 using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSports;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 
@@ -10,6 +11,29 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Reading.ReadStores;
 
 internal sealed class SportAdminReadStore(ISqlConnectionFactory sqlConnectionFactory) : ISportAdminReadStore
 {
+    // Columns and league statistics shared by the list and the details; deleted leagues are not counted.
+    private const string SportSelectSql = """
+        SELECT
+            s.Id,
+            s.Name,
+            s.ExternalProviderName,
+            s.ExternalProviderId,
+            lc.LeaguesCount,
+            lc.MonitoredLeaguesCount,
+            s.CreatedOn,
+            s.ModifiedOn,
+            s.IsDeleted,
+            s.DeletedOn
+        FROM sports s
+        OUTER APPLY (
+            SELECT
+                COUNT(*) AS LeaguesCount,
+                ISNULL(SUM(CASE WHEN l.IsMonitored = 1 THEN 1 ELSE 0 END), 0) AS MonitoredLeaguesCount
+            FROM leagues l
+            WHERE l.SportId = s.Id AND l.IsDeleted = 0
+        ) lc
+        """;
+
     public async Task<PagedResult<AdminSportListItemReadModel>> GetAdminSportsAsync(
         AdminSportFilters filters,
         PaginationParams pagination,
@@ -28,25 +52,7 @@ internal sealed class SportAdminReadStore(ISqlConnectionFactory sqlConnectionFac
             FROM sports s
             WHERE {whereSql};
 
-            SELECT
-                s.Id,
-                s.Name,
-                s.ExternalProviderName,
-                s.ExternalProviderId,
-                lc.LeaguesCount,
-                lc.MonitoredLeaguesCount,
-                s.CreatedOn,
-                s.ModifiedOn,
-                s.IsDeleted,
-                s.DeletedOn
-            FROM sports s
-            OUTER APPLY (
-                SELECT
-                    COUNT(*) AS LeaguesCount,
-                    ISNULL(SUM(CASE WHEN l.IsMonitored = 1 THEN 1 ELSE 0 END), 0) AS MonitoredLeaguesCount
-                FROM leagues l
-                WHERE l.SportId = s.Id AND l.IsDeleted = 0
-            ) lc
+            {SportSelectSql}
             WHERE {whereSql}
             ORDER BY s.Name ASC, s.Id ASC
             OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
@@ -56,8 +62,25 @@ internal sealed class SportAdminReadStore(ISqlConnectionFactory sqlConnectionFac
             new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
 
         var totalCount = await multi.ReadFirstAsync<int>();
-        var rows = await multi.ReadAsync<AdminSportListItemRow>();
+        var rows = await multi.ReadAsync<AdminSportRow>();
         return new PagedResult<AdminSportListItemReadModel>(rows.Select(MapListItem), totalCount, pagination);
+    }
+
+    public async Task<AdminSportDetailsReadModel?> GetAdminSportDetailsAsync(
+        SportId sportId,
+        CancellationToken cancellationToken = default)
+    {
+        using var connection = sqlConnectionFactory.CreateConnection();
+
+        var sql = $"""
+            {SportSelectSql}
+            WHERE s.Id = @SportId;
+            """;
+
+        var row = await connection.QuerySingleOrDefaultAsync<AdminSportRow>(
+            new CommandDefinition(sql, new { SportId = sportId.Value }, cancellationToken: cancellationToken));
+
+        return row is null ? null : MapDetails(row);
     }
 
     private static string BuildWhereSql(AdminSportFilters filters, DynamicParameters parameters)
@@ -82,7 +105,7 @@ internal sealed class SportAdminReadStore(ISqlConnectionFactory sqlConnectionFac
         return string.Join(" AND ", whereClauses);
     }
 
-    private sealed class AdminSportListItemRow
+    private sealed class AdminSportRow
     {
         public Guid Id { get; init; }
         public string Name { get; init; } = null!;
@@ -96,12 +119,24 @@ internal sealed class SportAdminReadStore(ISqlConnectionFactory sqlConnectionFac
         public DateTimeOffset? DeletedOn { get; init; }
     }
 
-    private static AdminSportListItemReadModel MapListItem(AdminSportListItemRow row) =>
+    private static AdminSportListItemReadModel MapListItem(AdminSportRow row) =>
         new(
             SportId.FromValue(row.Id),
             row.Name,
             ExternalProviderReadModel.From(row.ExternalProviderName, row.ExternalProviderId),
             row.LeaguesCount,
             row.MonitoredLeaguesCount,
-            new AuditInfoReadModel(row.CreatedOn, row.ModifiedOn, row.IsDeleted, row.DeletedOn));
+            MapAudit(row));
+
+    private static AdminSportDetailsReadModel MapDetails(AdminSportRow row) =>
+        new(
+            SportId.FromValue(row.Id),
+            row.Name,
+            ExternalProviderReadModel.From(row.ExternalProviderName, row.ExternalProviderId),
+            row.LeaguesCount,
+            row.MonitoredLeaguesCount,
+            MapAudit(row));
+
+    private static AuditInfoReadModel MapAudit(AdminSportRow row) =>
+        new(row.CreatedOn, row.ModifiedOn, row.IsDeleted, row.DeletedOn);
 }
