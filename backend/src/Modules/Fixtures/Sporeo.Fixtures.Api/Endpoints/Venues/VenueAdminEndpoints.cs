@@ -3,10 +3,12 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Api.Extensions;
+using Sporeo.Fixtures.Application.Venues.Commands.CreateVenue;
 using Sporeo.Fixtures.Application.Venues.Commands.DeleteVenue;
 using Sporeo.Fixtures.Application.Venues.Commands.RetryVenueGeocoding;
 using Sporeo.Fixtures.Application.Venues.Commands.UnlockVenueForSync;
 using Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueCoordinates;
+using Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueMetadata;
 using Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenueDetails;
 using Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenues;
 using Sporeo.Fixtures.Contracts.Common;
@@ -45,6 +47,29 @@ public sealed class VenueAdminEndpoints : IEndpoint
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        group.MapPost("", CreateVenueAsync)
+            .WithName("CreateVenue")
+            .WithSummary("Creates a venue manually.")
+            .WithDescription("Creates a venue that is not linked to an external provider, so synchronization never changes it. " +
+                "The address and coordinates are optional; a venue created without coordinates is geocoded in the background. " +
+                "Coordinates are given as a pair and the country is required when a street or city is given.")
+            .Produces<CreateVenueResponse>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        group.MapPut("{venueId:guid}", UpdateVenueMetadataAsync)
+            .WithName("UpdateVenueMetadata")
+            .WithSummary("Manually corrects a venue.")
+            .WithDescription("Replaces the name of a venue and locks it from external synchronization. " +
+                "The location is set with the location endpoint. Deleted venues cannot be changed. " +
+                "The operation is idempotent: repeating it with the same data returns 204 without further changes.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapDelete("{venueId:guid}", DeleteVenueAsync)
             .WithName("DeleteVenue")
@@ -150,6 +175,55 @@ public sealed class VenueAdminEndpoints : IEndpoint
         var response = mapper.Map<AdminVenueDetailsResponse>(result.Value);
 
         return Results.Ok(response);
+    }
+
+    private static async Task<IResult> CreateVenueAsync(
+        [FromBody] CreateVenueRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken)
+    {
+        var command = mapper.Map<CreateVenueCommand>(request);
+
+        var result = await sender.Send(command, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblemResult();
+        }
+
+        var response = new CreateVenueResponse(result.Value.Value);
+
+        return Results.Created($"/api/v1/admin/venues/{result.Value.Value}", response);
+    }
+
+    private static async Task<IResult> UpdateVenueMetadataAsync(
+        Guid venueId,
+        [FromBody] UpdateVenueMetadataRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken)
+    {
+        var errors = new List<Error>();
+        AdminRequestValidation.AddIfEmpty(venueId, "venueId", errors);
+
+        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        var command = new UpdateVenueMetadataCommand(
+            VenueId.FromValue(venueId),
+            mapper.Map<UpdateVenueMetadataDto>(request));
+
+        var result = await sender.Send(command, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblemResult();
+        }
+
+        return Results.NoContent();
     }
 
     private static async Task<IResult> DeleteVenueAsync(
