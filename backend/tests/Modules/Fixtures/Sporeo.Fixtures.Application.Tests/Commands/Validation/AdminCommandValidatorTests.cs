@@ -7,8 +7,10 @@ using Sporeo.Fixtures.Application.Leagues.Commands.UpdateLeagueMetadata;
 using Sporeo.Fixtures.Application.Seasons.Commands.CreateSeason;
 using Sporeo.Fixtures.Application.Sports.Commands.CreateSport;
 using Sporeo.Fixtures.Application.Sports.Commands.UpdateSport;
+using Sporeo.Fixtures.Application.Venues.Commands.CreateVenue;
 using Sporeo.Fixtures.Application.Venues.Commands.RetryVenueGeocoding;
 using Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueCoordinates;
+using Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueMetadata;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Domain.Fixtures.ValueObjects;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
@@ -46,7 +48,17 @@ public sealed class AdminCommandValidatorTests
         { "created sport name", () => new CreateSportCommandValidator().ValidateAsync(
             new CreateSportCommand(TooLong(FieldLengths.SportName))) },
         { "created season name", () => new CreateSeasonCommandValidator().ValidateAsync(
-            new CreateSeasonCommand(LeagueId.New(), TooLong(FieldLengths.SeasonName))) }
+            new CreateSeasonCommand(LeagueId.New(), TooLong(FieldLengths.SeasonName))) },
+        { "venue name", () => new UpdateVenueMetadataCommandValidator().ValidateAsync(
+            new UpdateVenueMetadataCommand(VenueId.New(), new UpdateVenueMetadataDto(TooLong(FieldLengths.VenueName)))) },
+        { "created venue name", () => new CreateVenueCommandValidator().ValidateAsync(
+            new CreateVenueCommand(TooLong(FieldLengths.VenueName), null, null, null, null, null)) },
+        { "created venue street", () => new CreateVenueCommandValidator().ValidateAsync(
+            new CreateVenueCommand("Arena", TooLong(FieldLengths.Street), null, "Poland", null, null)) },
+        { "created venue city", () => new CreateVenueCommandValidator().ValidateAsync(
+            new CreateVenueCommand("Arena", null, TooLong(FieldLengths.City), "Poland", null, null)) },
+        { "created venue country", () => new CreateVenueCommandValidator().ValidateAsync(
+            new CreateVenueCommand("Arena", null, null, TooLong(FieldLengths.Country), null, null)) }
     };
 
     [Theory]
@@ -198,6 +210,26 @@ public sealed class AdminCommandValidatorTests
         var result = await new UpdateLeagueMetadataCommandValidator().ValidateAsync(command);
 
         result.Errors.Should().ContainSingle(e => e.ErrorCode == DomainErrors.League.EmptyName.Code);
+    }
+
+    [Fact]
+    public async Task UpdateVenueMetadata_WithEmptyName_ShouldReturnEmptyNameCode()
+    {
+        var command = new UpdateVenueMetadataCommand(VenueId.New(), new UpdateVenueMetadataDto(" "));
+
+        var result = await new UpdateVenueMetadataCommandValidator().ValidateAsync(command);
+
+        result.Errors.Should().ContainSingle(e => e.ErrorCode == DomainErrors.Venue.EmptyName.Code);
+    }
+
+    [Fact]
+    public async Task UpdateVenueMetadata_WithoutPayload_ShouldReturnPayloadRequiredCode()
+    {
+        var command = new UpdateVenueMetadataCommand(VenueId.New(), null!);
+
+        var result = await new UpdateVenueMetadataCommandValidator().ValidateAsync(command);
+
+        result.Errors.Should().ContainSingle(e => e.ErrorCode == Errors.AdminCommands.PayloadRequired.Code);
     }
 
     [Fact]

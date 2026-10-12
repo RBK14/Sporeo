@@ -3,6 +3,7 @@ using Sporeo.Fixtures.Application.Common;
 using Sporeo.Fixtures.Application.Fixtures.Commands.CreateFixture;
 using Sporeo.Fixtures.Application.Leagues.Commands.CreateLeague;
 using Sporeo.Fixtures.Application.Seasons.Commands.CreateSeason;
+using Sporeo.Fixtures.Application.Venues.Commands.CreateVenue;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
@@ -126,5 +127,67 @@ public sealed class CreateCommandValidatorTests
         var result = await validator.ValidateAsync(command);
 
         result.Errors.Should().Contain(e => e.ErrorCode == Errors.Fixture.StartDateRequired.Code);
+    }
+
+    [Fact]
+    public async Task CreateVenue_WithNameOnly_ShouldSucceed()
+    {
+        var result = await new CreateVenueCommandValidator().ValidateAsync(
+            new CreateVenueCommand("Local Pitch", null, null, null, null, null));
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task CreateVenue_WithFullLocation_ShouldSucceed()
+    {
+        var result = await new CreateVenueCommandValidator().ValidateAsync(
+            new CreateVenueCommand("National Stadium", "Main St 1", "Warsaw", "Poland", 52.2, 21.0));
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task CreateVenue_WithEmptyName_ShouldReturnEmptyNameCode()
+    {
+        var result = await new CreateVenueCommandValidator().ValidateAsync(
+            new CreateVenueCommand(" ", null, null, null, null, null));
+
+        result.Errors.Should().ContainSingle(e => e.ErrorCode == DomainErrors.Venue.EmptyName.Code);
+    }
+
+    [Theory]
+    [InlineData(52.2, null, "Longitude")]
+    [InlineData(null, 21.0, "Latitude")]
+    public async Task CreateVenue_WithSingleCoordinate_ShouldReturnFieldRequiredCode(
+        double? latitude,
+        double? longitude,
+        string missingProperty)
+    {
+        var result = await new CreateVenueCommandValidator().ValidateAsync(
+            new CreateVenueCommand("National Stadium", null, null, null, latitude, longitude));
+
+        result.Errors.Should().ContainSingle(e =>
+            e.ErrorCode == Errors.AdminCommands.FieldRequired.Code && e.PropertyName == missingProperty);
+    }
+
+    [Theory]
+    [InlineData(91, 21.0, "Venue.Coordinates.InvalidLatitude")]
+    [InlineData(52.2, -181, "Venue.Coordinates.InvalidLongitude")]
+    public async Task CreateVenue_WithOutOfRangeCoordinates_ShouldFail(double latitude, double longitude, string expectedCode)
+    {
+        var result = await new CreateVenueCommandValidator().ValidateAsync(
+            new CreateVenueCommand("National Stadium", null, null, null, latitude, longitude));
+
+        result.Errors.Should().ContainSingle(e => e.ErrorCode == expectedCode);
+    }
+
+    [Fact]
+    public async Task CreateVenue_WithCityButNoCountry_ShouldReturnEmptyCountryCode()
+    {
+        var result = await new CreateVenueCommandValidator().ValidateAsync(
+            new CreateVenueCommand("National Stadium", null, "Warsaw", null, null, null));
+
+        result.Errors.Should().ContainSingle(e => e.ErrorCode == DomainErrors.Venue.Address.EmptyCountry.Code);
     }
 }

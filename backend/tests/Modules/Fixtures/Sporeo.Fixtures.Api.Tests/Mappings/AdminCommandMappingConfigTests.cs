@@ -5,8 +5,10 @@ using Sporeo.Fixtures.Application.Fixtures.Commands.UpdateFixtureMetadata;
 using Sporeo.Fixtures.Application.Leagues.Commands.UpdateLeagueMetadata;
 using Sporeo.Fixtures.Application.Seasons.Commands.SetCurrentSeason;
 using Sporeo.Fixtures.Application.Sports.Commands.UpdateSport;
+using Sporeo.Fixtures.Application.Venues.Commands.CreateVenue;
 using Sporeo.Fixtures.Application.Venues.Commands.RetryVenueGeocoding;
 using Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueCoordinates;
+using Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueMetadata;
 using Sporeo.Fixtures.Contracts.Fixtures.Requests;
 using Sporeo.Fixtures.Contracts.Leagues.Requests;
 using Sporeo.Fixtures.Contracts.Seasons.Requests;
@@ -83,6 +85,22 @@ public class AdminCommandMappingConfigTests
             .Adapt<UpdateVenueCoordinatesDto>(Config);
 
         dto.Should().Be(new UpdateVenueCoordinatesDto(52.2, 21.0, "Main St 1", "Warsaw", "Poland"));
+    }
+
+    [Fact]
+    public void CreateVenueRequest_ShouldMapToCommand()
+    {
+        var command = new CreateVenueRequest("National Stadium", "Main St 1", "Warsaw", "Poland", 52.2, 21.0)
+            .Adapt<CreateVenueCommand>(Config);
+
+        command.Should().Be(new CreateVenueCommand("National Stadium", "Main St 1", "Warsaw", "Poland", 52.2, 21.0));
+    }
+
+    [Fact]
+    public void UpdateVenueMetadataRequest_ShouldMapToDto()
+    {
+        new UpdateVenueMetadataRequest("National Stadium").Adapt<UpdateVenueMetadataDto>(Config)
+            .Should().Be(new UpdateVenueMetadataDto("National Stadium"));
     }
 
     [Fact]

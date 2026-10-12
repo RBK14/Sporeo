@@ -131,6 +131,7 @@ public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Pr
     [InlineData("POST", "/api/v1/admin/fixtures/00000000-0000-0000-0000-000000000000/unlock-sync", null, "fixtureId")]
     [InlineData("PUT", "/api/v1/admin/venues/00000000-0000-0000-0000-000000000000/location", """{"latitude":52.2,"longitude":21.0}""", "venueId")]
     [InlineData("POST", "/api/v1/admin/venues/00000000-0000-0000-0000-000000000000/unlock-sync", null, "venueId")]
+    [InlineData("PUT", "/api/v1/admin/venues/00000000-0000-0000-0000-000000000000", """{"name":"National Stadium"}""", "venueId")]
     [InlineData("PUT", "/api/v1/admin/leagues/00000000-0000-0000-0000-000000000000", """{"name":"Ekstraklasa"}""", "leagueId")]
     [InlineData("POST", "/api/v1/admin/leagues/00000000-0000-0000-0000-000000000000/monitoring/enable", null, "leagueId")]
     [InlineData("POST", "/api/v1/admin/leagues/00000000-0000-0000-0000-000000000000/monitoring/disable", null, "leagueId")]
@@ -203,6 +204,27 @@ public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Pr
             "venueId",
             "AdminFilters.EmptyId",
             """{"name":"A vs B","startDate":"2026-11-01T18:00:00Z","venueId":"00000000-0000-0000-0000-000000000000"}""");
+    }
+
+    [Theory]
+    [InlineData("""{"name":" "}""", "name", "Venue.EmptyName")]
+    [InlineData("""{"name":"National Stadium","latitude":52.2}""", "longitude", "AdminCommands.FieldRequired")]
+    [InlineData("""{"name":"National Stadium","longitude":21.0}""", "latitude", "AdminCommands.FieldRequired")]
+    [InlineData("""{"name":"National Stadium","city":"Warsaw"}""", "country", "Venue.Address.EmptyCountry")]
+    public async Task CreateVenue_WithInvalidData_ShouldReturnValidationProblem(string json, string propertyName, string code)
+    {
+        using var _ = await AssertValidationProblemAsync(HttpMethod.Post, "/api/v1/admin/venues", propertyName, code, json);
+    }
+
+    [Fact]
+    public async Task UpdateVenueMetadata_WithEmptyName_ShouldReturnValidationProblem()
+    {
+        using var _ = await AssertValidationProblemAsync(
+            HttpMethod.Put,
+            $"/api/v1/admin/venues/{Guid.NewGuid()}",
+            "metadata.name",
+            "Venue.EmptyName",
+            """{"name":""}""");
     }
 
     [Fact]

@@ -11,8 +11,10 @@ using Sporeo.Fixtures.Application.Fixtures.Commands.UpdateFixtureMetadata;
 using Sporeo.Fixtures.Application.Fixtures.Data;
 using Sporeo.Fixtures.Application.Fixtures.Queries.Common;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtures;
+using Sporeo.Fixtures.Application.Venues.Commands.CreateVenue;
 using Sporeo.Fixtures.Application.Venues.Commands.RetryVenueGeocoding;
 using Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueCoordinates;
+using Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueMetadata;
 using Sporeo.Fixtures.Application.Venues.Data;
 using Sporeo.Fixtures.Domain.Fixtures;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
@@ -280,6 +282,71 @@ public sealed class AdminCommandsSqlServerTests
             stored.GeocodingErrorCode.Should().BeNull();
             messages.Should().ContainSingle()
                 .Which.Type.Should().Be(FixturesOutboxTypeKeys.VenueGeocodingRequestedDomainEvent);
+        }
+    }
+
+    [Fact]
+    public async Task CreateVenue_WithoutCoordinates_ShouldPersistManualVenueAndWriteOutboxMessage()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_CreateVenue");
+        VenueId venueId;
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+            var result = await sender.Send(new CreateVenueCommand("National Stadium", "Main St 1", "Warsaw", "Poland", null, null));
+
+            result.IsSuccess.Should().BeTrue();
+            venueId = result.Value;
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            var stored = await db.Venues.AsNoTracking().SingleAsync(v => v.Id == venueId);
+            // The initialized database already holds outbox messages of its seed data.
+            var messages = await db.OutboxMessages.AsNoTracking()
+                .Where(message => message.Type == FixturesOutboxTypeKeys.VenueCreatedDomainEvent)
+                .ToListAsync();
+
+            stored.Name.Should().Be("National Stadium");
+            stored.Address.Should().Be(Address.Create("Main St 1", "Warsaw", "Poland").Value);
+            stored.Coordinates.Should().BeNull();
+            stored.GeocodingStatus.Should().Be(GeocodingStatus.Pending);
+            stored.IsManuallyEdited.Should().BeTrue();
+            stored.ExternalProviderName.Should().BeNull();
+            messages.Should().ContainSingle(message => message.Content.Contains(venueId.Value.ToString()));
+        }
+    }
+
+    [Fact]
+    public async Task UpdateVenueMetadata_ShouldPersistNameAndLockVenueFromSync()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_VenueMetadata");
+        var venue = Venue.CreateFromProvider("Stadium", "provider", "venue-metadata", coordinates: Coordinates.Create(52.2, 21.0).Value).Value;
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            db.Venues.Add(venue);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+            var result = await sender.Send(new UpdateVenueMetadataCommand(venue.Id, new UpdateVenueMetadataDto("PGE Narodowy")));
+            result.IsSuccess.Should().BeTrue();
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            var stored = await db.Venues.AsNoTracking().SingleAsync(v => v.Id == venue.Id);
+
+            stored.Name.Should().Be("PGE Narodowy");
+            stored.Coordinates.Should().Be(Coordinates.Create(52.2, 21.0).Value);
+            stored.IsManuallyEdited.Should().BeTrue();
         }
     }
 
