@@ -7,6 +7,10 @@ import { DashboardPage } from '@/features/dashboard/pages/DashboardPage'
 import { fixturesSearchDefaults, fixturesSearchSchema } from '@/features/fixtures/model/fixturesSearch'
 import { FixtureDetailsPage } from '@/features/fixtures/pages/FixtureDetailsPage'
 import { FixturesPage } from '@/features/fixtures/pages/FixturesPage'
+import { sportDetailsSearchDefaults, sportDetailsSearchSchema } from '@/features/sports/model/sportDetailsSearch'
+import { sportsSearchDefaults, sportsSearchSchema } from '@/features/sports/model/sportsSearch'
+import { SportDetailsPage } from '@/features/sports/pages/SportDetailsPage'
+import { SportsPage } from '@/features/sports/pages/SportsPage'
 import { ComingSoonPage } from '@/shared/components/ComingSoonPage'
 import { NotFoundPage } from '@/shared/components/NotFoundPage'
 import { AppLayout } from '@/shared/layout/AppLayout'
@@ -69,19 +73,30 @@ const fixtureDetailsRoute = createRoute({
 const createPlaceholderRoute = <TPath extends string>(path: TPath, titleKey: ParseKeys) =>
   createRoute({ getParentRoute: () => rootRoute, path, component: ComingSoonPage, staticData: { titleKey } })
 
-// Lists with a details page, all still placeholders. Already routed, so other pages (e.g. fixture details) can link
-// to a record now; each details page gets its list as the breadcrumb.
+// Lists with a details page; each details page gets its list as the breadcrumb. The leagues, seasons and venues pages
+// are still placeholders, already routed so other pages (e.g. fixture details) can link to a record now.
 const sportsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sports',
   staticData: { titleKey: 'layout.nav.sports' },
 })
-const sportsIndexRoute = createRoute({ getParentRoute: () => sportsRoute, path: '/', component: ComingSoonPage })
+const sportsIndexRoute = createRoute({
+  getParentRoute: () => sportsRoute,
+  path: '/',
+  component: SportsPage,
+  validateSearch: sportsSearchSchema,
+  // Default paging is left out of the URL.
+  search: { middlewares: [stripSearchParams(sportsSearchDefaults)] },
+})
 const sportDetailsRoute = createRoute({
   getParentRoute: () => sportsRoute,
   path: '$sportId',
-  component: ComingSoonPage,
-  staticData: { titleKey: 'layout.pages.sportDetails' },
+  component: SportDetailsPage,
+  validateSearch: sportDetailsSearchSchema,
+  // The first page of the leagues card is left out of the URL.
+  search: { middlewares: [stripSearchParams(sportDetailsSearchDefaults)] },
+  // Shown until the sport is loaded – the page then replaces it with the sport name.
+  staticData: { titleKey: 'sports.details.title' },
 })
 
 const leaguesRoute = createRoute({
