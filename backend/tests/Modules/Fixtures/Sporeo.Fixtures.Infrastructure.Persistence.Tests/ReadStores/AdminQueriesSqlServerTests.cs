@@ -9,6 +9,7 @@ using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtureDetails;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtures;
 using Sporeo.Fixtures.Application.Leagues.Queries.GetAdminLeagueDetails;
 using Sporeo.Fixtures.Application.Leagues.Queries.GetAdminLeagues;
+using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSportDetails;
 using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSports;
 using Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenueDetails;
 using Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenues;
@@ -19,6 +20,7 @@ using Sporeo.Fixtures.Domain.Leagues;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Seasons;
 using Sporeo.Fixtures.Domain.Sports;
+using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 using Sporeo.Fixtures.Domain.Venues;
 using Sporeo.Fixtures.Domain.Venues.Enums;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
@@ -282,6 +284,44 @@ public sealed class AdminQueriesSqlServerTests
             new AdminSportFilters(IncludeDeleted: true)));
         withDeleted.Value.TotalCount.Should().Be(active.Value.TotalCount + 1);
         withDeleted.Value.Items.Single(item => item.Id == sportDeleted.Id).Audit.IsDeleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task GetAdminSportDetails_ShouldCountLeaguesAndIncludeDeleted()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_SportDetails");
+        var seed = await SeedAsync(provider);
+        var sender = provider.GetRequiredService<ISender>();
+
+        var sportDeleted = Sport.Create("Deleted Sport", "TheSportsDB", "sport-9").Value;
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            db.Add(sportDeleted);
+            await db.SaveChangesAsync();
+            sportDeleted.Delete();
+            await db.SaveChangesAsync();
+        }
+
+        // The deleted league of the sport is not counted.
+        var football = await sender.Send(new GetAdminSportDetailsQuery(seed.SportFootball.Id));
+        football.IsSuccess.Should().BeTrue();
+        football.Value.Id.Should().Be(seed.SportFootball.Id);
+        football.Value.Name.Should().Be("Football");
+        football.Value.ExternalProvider.Should().BeNull();
+        football.Value.LeaguesCount.Should().Be(1);
+        football.Value.MonitoredLeaguesCount.Should().Be(1);
+        football.Value.Audit.IsDeleted.Should().BeFalse();
+
+        var deleted = await sender.Send(new GetAdminSportDetailsQuery(sportDeleted.Id));
+        deleted.IsSuccess.Should().BeTrue();
+        deleted.Value.ExternalProvider.Should().Be(new ExternalProviderReadModel("TheSportsDB", "sport-9"));
+        deleted.Value.Audit.IsDeleted.Should().BeTrue();
+        deleted.Value.Audit.DeletedOn.Should().NotBeNull();
+
+        var missing = await sender.Send(new GetAdminSportDetailsQuery(SportId.New()));
+        missing.IsFailure.Should().BeTrue();
+        missing.Error.Code.Should().Be("Sport.NotFound");
     }
 
     [Fact]

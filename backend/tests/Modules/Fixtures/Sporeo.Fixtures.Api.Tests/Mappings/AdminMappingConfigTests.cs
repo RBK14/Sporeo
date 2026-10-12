@@ -6,6 +6,7 @@ using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtureDetails;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtures;
 using Sporeo.Fixtures.Application.Leagues.Queries.GetAdminLeagueDetails;
 using Sporeo.Fixtures.Application.Leagues.Queries.GetAdminLeagues;
+using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSportDetails;
 using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSports;
 using Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenueDetails;
 using Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenues;
@@ -347,6 +348,29 @@ public class AdminMappingConfigTests
             new AuditInfoResponse(CreatedOn, null, false, null)));
         response.Items[1].ExternalProvider.Should().BeNull();
         response.Items[1].Audit.IsDeleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public void AdminSportDetailsReadModel_ShouldMapToResponse()
+    {
+        var sportId = SportId.New();
+        var source = new AdminSportDetailsReadModel(
+            sportId,
+            "Football",
+            new ExternalProviderReadModel("TheSportsDB", "102"),
+            4,
+            2,
+            new AuditInfoReadModel(CreatedOn, null, true, CreatedOn));
+
+        var response = source.Adapt<AdminSportDetailsResponse>(Config);
+
+        response.Should().Be(new AdminSportDetailsResponse(
+            sportId.Value,
+            "Football",
+            new ExternalProviderResponse("TheSportsDB", "102"),
+            4,
+            2,
+            new AuditInfoResponse(CreatedOn, null, true, CreatedOn)));
     }
 
     [Fact]
