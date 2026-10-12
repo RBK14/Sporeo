@@ -13,8 +13,7 @@ import { StatusChip } from '@/shared/components/StatusChip'
 import { SyncStateChip } from '@/shared/components/SyncStateChip'
 
 import { canRunLeagueAction } from '../../model/leagueActions'
-import { type LeagueDetails, type LeagueDialogKind } from '../../model/leagues.types'
-import { fromLeagueDetails } from '../../model/mapLeagues'
+import { type LeagueDetails, type LeagueDialogKind, type LeagueDialogTarget } from '../../model/leagues.types'
 import { leagueActionAppearance } from '../leagueActionIcons'
 
 const actionKinds: readonly LeagueDialogKind[] = ['edit', 'monitor', 'unmonitor', 'unlock', 'delete']
@@ -33,14 +32,15 @@ const MetaItem = ({ icon, children }: { icon: ReactElement; children: ReactNode 
 
 interface LeagueHeroProps {
   league: LeagueDetails
+  // The league as the action rules see it.
+  target: LeagueDialogTarget
   onAction: (kind: LeagueDialogKind) => void
 }
 
 // Top of the details page: cover photo (placeholder until the API stores photos), states, key facts and the actions
 // available for the league. The league name is not repeated here – it is the page title in the TopBar.
-export const LeagueHero = ({ league, onAction }: LeagueHeroProps) => {
+export const LeagueHero = ({ league, target, onAction }: LeagueHeroProps) => {
   const { t } = useTranslation()
-  const target = fromLeagueDetails(league)
   const availableActions = actionKinds.filter((kind) => canRunLeagueAction(kind, target))
 
   return (

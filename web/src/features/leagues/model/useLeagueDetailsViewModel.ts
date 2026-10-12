@@ -5,7 +5,7 @@ import { getProblemKind } from '@/shared/api/problemKind'
 import { useFeedbackSnackbar } from '@/shared/hooks/useFeedbackSnackbar'
 
 import { useGetAdminLeagueDetails } from '../api/generated/leaguesApi'
-import { toLeagueDetails } from './mapLeagues'
+import { fromLeagueDetails, toLeagueDetails } from './mapLeagues'
 import { useLeagueDialogs } from './useLeagueDialogs'
 import { useLeagueSeasonDialogs } from './useLeagueSeasonDialogs'
 
@@ -48,6 +48,8 @@ export const useLeagueDetailsViewModel = () => {
 
   return {
     league: data,
+    // What the league actions and dialogs need to know about the league.
+    leagueTarget: data && fromLeagueDetails(data),
     isLoading,
     isNotFound: !data && !!error && isMissingLeague(error),
     // The league cannot be shown at all.
@@ -59,6 +61,6 @@ export const useLeagueDetailsViewModel = () => {
 
     dialogs,
     seasonDialogs,
+    feedback,
   }
 }
-    feedback,

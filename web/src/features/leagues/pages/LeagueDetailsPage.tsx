@@ -16,7 +16,6 @@ import { LeagueInfoCard } from '../components/details/LeagueInfoCard'
 import { LeagueSeasonDialogs } from '../components/details/LeagueSeasonDialogs'
 import { LeagueSeasonsCard } from '../components/details/LeagueSeasonsCard'
 import { canManageSeasons } from '../model/leagueActions'
-import { fromLeagueDetails } from '../model/mapLeagues'
 import { useLeagueDetailsViewModel } from '../model/useLeagueDetailsViewModel'
 
 const ButtonLink = createLink(Button)
@@ -38,7 +37,7 @@ export const LeagueDetailsPage = () => {
     </Button>
   )
 
-  const league = vm.league
+  const { league, leagueTarget } = vm
 
   return (
     <Box>
@@ -65,7 +64,7 @@ export const LeagueDetailsPage = () => {
         />
       )}
 
-      {league && (
+      {league && leagueTarget && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {vm.isStale && (
             <Alert severity="warning" sx={{ borderRadius: 2 }} action={retryButton}>
@@ -75,7 +74,8 @@ export const LeagueDetailsPage = () => {
 
           <LeagueHero
             league={league}
-            onAction={(kind) => vm.dialogs.openDialog({ kind, league: fromLeagueDetails(league) })}
+            target={leagueTarget}
+            onAction={(kind) => vm.dialogs.openDialog({ kind, league: leagueTarget })}
           />
 
           {league.audit.isDeleted && (
@@ -99,7 +99,7 @@ export const LeagueDetailsPage = () => {
               <DescriptionPlaceholderCard emptyMessage={t('leagues.details.description.empty')} />
               <LeagueSeasonsCard
                 league={league}
-                canManage={canManageSeasons(fromLeagueDetails(league))}
+                canManage={canManageSeasons(leagueTarget)}
                 onAdd={vm.seasonDialogs.openCreate}
                 onOpenDialog={vm.seasonDialogs.openDialog}
               />

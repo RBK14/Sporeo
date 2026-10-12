@@ -35,11 +35,18 @@ export const toLeagueDetails = (league: AdminLeagueDetailsResponse): LeagueDetai
   }
 }
 
-export const fromLeagueListItem = (league: League): LeagueDialogTarget => ({
+// The list item and the details carry the same fields for the dialogs, except where the sport name is.
+const toLeagueDialogTarget = (
+  league: Pick<
+    League,
+    'id' | 'name' | 'country' | 'externalProvider' | 'isMonitored' | 'isManuallyEdited' | 'audit' | 'seasonsCount'
+  >,
+  sportName: string,
+): LeagueDialogTarget => ({
   id: league.id,
   name: league.name,
   country: league.country,
-  sportName: league.sportName,
+  sportName,
   externalProvider: league.externalProvider,
   isMonitored: league.isMonitored,
   isManuallyEdited: league.isManuallyEdited,
@@ -47,14 +54,7 @@ export const fromLeagueListItem = (league: League): LeagueDialogTarget => ({
   seasonsCount: league.seasonsCount,
 })
 
-export const fromLeagueDetails = (league: LeagueDetails): LeagueDialogTarget => ({
-  id: league.id,
-  name: league.name,
-  country: league.country,
-  sportName: league.sport.name,
-  externalProvider: league.externalProvider,
-  isMonitored: league.isMonitored,
-  isManuallyEdited: league.isManuallyEdited,
-  isDeleted: league.audit.isDeleted,
-  seasonsCount: league.seasonsCount,
-})
+export const fromLeagueListItem = (league: League): LeagueDialogTarget => toLeagueDialogTarget(league, league.sportName)
+
+export const fromLeagueDetails = (league: LeagueDetails): LeagueDialogTarget =>
+  toLeagueDialogTarget(league, league.sport.name)
