@@ -67,7 +67,6 @@ const MultiSelectFilter = <T extends string>({
 
 interface FixturesFilterBarProps {
   filters: FixturesFilters
-  totalCount: number | undefined
   hasActiveFilters: boolean
   sports: LookupOption[]
   leagues: LookupOption[]
@@ -90,7 +89,6 @@ const toFilterValue = (value: string) => value || undefined
 
 export const FixturesFilterBar = ({
   filters,
-  totalCount,
   hasActiveFilters,
   sports,
   leagues,
@@ -252,15 +250,6 @@ export const FixturesFilterBar = ({
         <Button size="small" color="inherit" onClick={onClear}>
           {t('fixtures.filters.clear')}
         </Button>
-      )}
-      {totalCount !== undefined && (
-        <Typography
-          variant="caption"
-          role="status"
-          sx={{ color: 'text.disabled', fontWeight: 'fontWeightBold', whiteSpace: 'nowrap' }}
-        >
-          {t('fixtures.results', { count: totalCount })}
-        </Typography>
       )}
     </Paper>
   )

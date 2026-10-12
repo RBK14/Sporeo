@@ -6,19 +6,22 @@ import { type VenueOption } from './venueOption'
 // Mirrors the API validation (FieldLengths.FixtureName).
 export const FIXTURE_NAME_MAX_LENGTH = 200
 
-// Messages are keys of fixtures.edit.errors.
-export type FixtureEditErrorKey = 'nameRequired' | 'nameTooLong' | 'startDateRequired'
+// Messages are keys of fixtures.form.errors – shared by the edit and create forms.
+export type FixtureFormErrorKey = 'sportRequired' | 'nameRequired' | 'nameTooLong' | 'startDateRequired'
 
-const error = (key: FixtureEditErrorKey) => ({ message: key })
+export const formError = (key: FixtureFormErrorKey) => ({ message: key })
 
 const isValidDateTime = (value: string) => !Number.isNaN(new Date(value).getTime())
 
-export const fixtureEditSchema = z.object({
-  name: z.string().trim().min(1, error('nameRequired')).max(FIXTURE_NAME_MAX_LENGTH, error('nameTooLong')),
+// Fields of every fixture form.
+export const fixtureFieldsSchema = z.object({
+  name: z.string().trim().min(1, formError('nameRequired')).max(FIXTURE_NAME_MAX_LENGTH, formError('nameTooLong')),
   // Value of a datetime-local input (yyyy-mm-ddThh:mm) in the user's time zone.
-  startDate: z.string().refine(isValidDateTime, error('startDateRequired')),
+  startDate: z.string().refine(isValidDateTime, formError('startDateRequired')),
   venue: z.custom<VenueOption>().nullable(),
 })
+
+export const fixtureEditSchema = fixtureFieldsSchema
 
 export type FixtureEditValues = z.infer<typeof fixtureEditSchema>
 

@@ -2,7 +2,6 @@ import { type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createLink } from '@tanstack/react-router'
 import { Box, IconButton, Link, Paper, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography } from '@mui/material'
-import BlockIcon from '@mui/icons-material/Block'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditIcon from '@mui/icons-material/Edit'
 import LockOpenIcon from '@mui/icons-material/LockOpen'
@@ -26,7 +25,7 @@ const columnWidths = {
   status: 120,
   sync: 180,
   provider: 130,
-  actions: 168,
+  actions: 136,
 } as const
 
 // Below this width the table scrolls inside its card instead of squeezing the columns.
@@ -58,7 +57,6 @@ interface RowAction {
 const rowActions: readonly RowAction[] = [
   { kind: 'edit', icon: <EditIcon fontSize="small" /> },
   { kind: 'unlock', icon: <LockOpenIcon fontSize="small" />, color: 'warning' },
-  { kind: 'cancel', icon: <BlockIcon fontSize="small" />, color: 'error' },
   { kind: 'delete', icon: <DeleteOutlinedIcon fontSize="small" />, color: 'error' },
 ]
 

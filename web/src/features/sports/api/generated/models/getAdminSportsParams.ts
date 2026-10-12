@@ -18,7 +18,7 @@ PageNumber?: number | string;
  */
 PageSize?: number | string;
 /**
- * When set, only sports from the specified provider are returned.
+ * When set, only sports whose provider name contains this text are returned.
  */
 ExternalProviderName?: string;
 /**

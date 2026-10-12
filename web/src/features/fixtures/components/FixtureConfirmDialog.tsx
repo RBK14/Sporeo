@@ -24,7 +24,7 @@ interface FixtureConfirmDialogProps {
   onConfirm: () => void
 }
 
-// Confirms a command sent without a body: cancel, return to synchronization or soft-delete.
+// Confirms a command sent without a body: return to synchronization or soft-delete.
 export const FixtureConfirmDialog = ({ command, fixture, isPending, error, onClose, onConfirm }: FixtureConfirmDialogProps) => {
   const { t } = useTranslation()
   const color = command === 'unlock' ? 'warning' : 'error'

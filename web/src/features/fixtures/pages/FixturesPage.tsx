@@ -10,6 +10,7 @@ import { usePageSubtitle } from '@/shared/layout/usePageSubtitle'
 import { FixtureDialogs } from '../components/FixtureDialogs'
 import { FixturesFilterBar } from '../components/FixturesFilterBar'
 import { FixturesTable } from '../components/FixturesTable'
+import { FixturesToolbar } from '../components/FixturesToolbar'
 
 import { FIXTURES_PAGE_SIZE_OPTIONS } from '../model/fixturesSearch'
 import { useFixturesViewModel } from '../model/useFixturesViewModel'
@@ -34,7 +35,6 @@ export const FixturesPage = () => {
     <Box sx={{ height: '100%', minHeight: PAGE_MIN_HEIGHT, display: 'flex', flexDirection: 'column' }}>
       <FixturesFilterBar
         filters={vm.search}
-        totalCount={vm.fixtures?.totalCount}
         hasActiveFilters={vm.hasActiveFilters}
         sports={vm.sports}
         leagues={vm.leagues}
@@ -50,6 +50,7 @@ export const FixturesPage = () => {
         onLeagueChange={vm.changeLeague}
         onClear={vm.clearFilters}
       />
+      <FixturesToolbar totalCount={vm.fixtures?.totalCount} onCreate={vm.dialogs.openCreate} />
 
       {vm.isLoading && <LoadingState label={t('common.states.loading')} />}
 

@@ -26,6 +26,9 @@ import type {
 
 import type {
   AdminFixtureDetailsResponse,
+  ChangeFixtureStatusRequest,
+  CreateFixtureRequest,
+  CreateFixtureResponse,
   GetAdminFixturesParams,
   HttpValidationProblemDetails,
   PagedResponseOfAdminFixtureListItemResponse,
@@ -148,6 +151,75 @@ export function useGetAdminFixtures<TData = Awaited<ReturnType<typeof getAdminFi
 
 
 
+
+/**
+ * Creates a fixture without a provider under the specified sport and, optionally, league, season and venue. The league must belong to the sport and the season to the league; a season requires its league. Synchronization never changes the created fixture.
+ * @summary Creates a fixture manually.
+ */
+export const createFixture = (
+    createFixtureRequest: BodyType<CreateFixtureRequest>,
+ options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+) => {
+
+
+      return adminApiInstance<CreateFixtureResponse>(
+      {url: `/api/v1/admin/fixtures`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createFixtureRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCreateFixtureMutationKey = () => ['createFixture'] as const;
+
+export const getCreateFixtureMutationOptions = <TError = ErrorType<ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFixture>>, TError,CreateFixtureMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createFixture>>, TError,CreateFixtureMutationVariables, TContext> => {
+
+const mutationKey = getCreateFixtureMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createFixture>>, CreateFixtureMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createFixture(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateFixtureMutationResult = NonNullable<Awaited<ReturnType<typeof createFixture>>>
+    export type CreateFixtureMutationBody = BodyType<CreateFixtureRequest>
+    export type CreateFixtureMutationError = ErrorType<ProblemDetails>
+    export type CreateFixtureMutationVariables = {data: BodyType<CreateFixtureRequest>}
+
+    /**
+ * @summary Creates a fixture manually.
+ */
+export const useCreateFixture = <TError = ErrorType<ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFixture>>, TError,CreateFixtureMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createFixture>>,
+        TError,
+        CreateFixtureMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateFixtureMutationOptions(options), queryClient);
+    }
 
 /**
  * Retrieves fixture details including synchronization state, audit history, and sport, league, season, and venue relations. Soft-deleted fixtures are included.
@@ -381,17 +453,20 @@ export const useUpdateFixtureMetadata = <TError = ErrorType<HttpValidationProble
     }
 
 /**
- * Sets the fixture status to Cancelled and locks it from external synchronization, so the provider cannot reschedule it. Finished and deleted fixtures cannot be cancelled. The operation is idempotent: cancelling an already cancelled fixture returns 204 as well.
- * @summary Cancels a fixture regardless of provider data.
+ * Sets the fixture status and locks the fixture from external synchronization, so the provider cannot overwrite it. Scheduled and postponed fixtures can move between each other or become cancelled or finished; a cancelled fixture can be restored to scheduled or postponed. Finished and deleted fixtures cannot be changed. The operation is idempotent: requesting the current status returns 204 as well.
+ * @summary Changes the status of a fixture regardless of provider data.
  */
-export const cancelFixture = (
+export const changeFixtureStatus = (
     fixtureId: string,
+    changeFixtureStatusRequest: BodyType<ChangeFixtureStatusRequest>,
  options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
 ) => {
 
 
       return adminApiInstance<void>(
-      {url: `/api/v1/admin/fixtures/${fixtureId}/cancel`, method: 'POST', signal
+      {url: `/api/v1/admin/fixtures/${fixtureId}/status`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: changeFixtureStatusRequest, signal
     },
       options);
     }
@@ -399,13 +474,13 @@ export const cancelFixture = (
 
 
 
-export const getCancelFixtureMutationKey = () => ['cancelFixture'] as const;
+export const getChangeFixtureStatusMutationKey = () => ['changeFixtureStatus'] as const;
 
-export const getCancelFixtureMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelFixture>>, TError,CancelFixtureMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof cancelFixture>>, TError,CancelFixtureMutationVariables, TContext> => {
+export const getChangeFixtureStatusMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeFixtureStatus>>, TError,ChangeFixtureStatusMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeFixtureStatus>>, TError,ChangeFixtureStatusMutationVariables, TContext> => {
 
-const mutationKey = getCancelFixtureMutationKey();
+const mutationKey = getChangeFixtureStatusMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -415,10 +490,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelFixture>>, CancelFixtureMutationVariables> = (props) => {
-          const {fixtureId} = props ?? {};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeFixtureStatus>>, ChangeFixtureStatusMutationVariables> = (props) => {
+          const {fixtureId,data} = props ?? {};
 
-          return  cancelFixture(fixtureId,requestOptions)
+          return  changeFixtureStatus(fixtureId,data,requestOptions)
         }
 
 
@@ -428,23 +503,23 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type CancelFixtureMutationResult = NonNullable<Awaited<ReturnType<typeof cancelFixture>>>
-
-    export type CancelFixtureMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
-    export type CancelFixtureMutationVariables = {fixtureId: string}
+    export type ChangeFixtureStatusMutationResult = NonNullable<Awaited<ReturnType<typeof changeFixtureStatus>>>
+    export type ChangeFixtureStatusMutationBody = BodyType<ChangeFixtureStatusRequest>
+    export type ChangeFixtureStatusMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type ChangeFixtureStatusMutationVariables = {fixtureId: string;data: BodyType<ChangeFixtureStatusRequest>}
 
     /**
- * @summary Cancels a fixture regardless of provider data.
+ * @summary Changes the status of a fixture regardless of provider data.
  */
-export const useCancelFixture = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelFixture>>, TError,CancelFixtureMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+export const useChangeFixtureStatus = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeFixtureStatus>>, TError,ChangeFixtureStatusMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof cancelFixture>>,
+        Awaited<ReturnType<typeof changeFixtureStatus>>,
         TError,
-        CancelFixtureMutationVariables,
+        ChangeFixtureStatusMutationVariables,
         TContext
       > => {
-      return useMutation(getCancelFixtureMutationOptions(options), queryClient);
+      return useMutation(getChangeFixtureStatusMutationOptions(options), queryClient);
     }
 
 /**

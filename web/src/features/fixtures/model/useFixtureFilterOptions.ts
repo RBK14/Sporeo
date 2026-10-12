@@ -21,9 +21,14 @@ export interface SeasonOption extends LookupOption {
 const toLookupOptions = ({ items }: { items: LookupOption[] }): LookupOption[] =>
   items.map(({ id, name }) => ({ id, name }))
 
-// Options of the sport → league → season filters and the label of the venue selected in the URL.
-// Each level is loaded only once its parent is selected.
-export const useFixtureFilterOptions = ({ sportId, leagueId, seasonId, venueId }: FixturesFilters) => {
+// Options of the sport → league → season pickers and the label of the selected venue – used by the filters and the
+// create form. Each level is loaded only once its parent is selected.
+export const useFixtureFilterOptions = ({
+  sportId,
+  leagueId,
+  seasonId,
+  venueId,
+}: Pick<FixturesFilters, 'sportId' | 'leagueId' | 'seasonId' | 'venueId'>) => {
   const sports = useGetAdminSports(
     { PageSize: LOOKUP_PAGE_SIZE },
     { query: { select: toLookupOptions, staleTime: LOOKUP_STALE_TIME_MS } },

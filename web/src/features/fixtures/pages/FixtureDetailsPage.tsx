@@ -72,7 +72,10 @@ export const FixtureDetailsPage = () => {
           <FixtureHero
             fixture={fixture}
             onAction={(kind) =>
-              vm.dialogs.openDialog({ kind, fixture: { id: fixture.id, name: fixture.name, externalProvider: provider ?? null } })
+              vm.dialogs.openDialog({
+                kind,
+                fixture: { id: fixture.id, name: fixture.name, status: fixture.status, externalProvider: provider ?? null },
+              })
             }
           />
 
