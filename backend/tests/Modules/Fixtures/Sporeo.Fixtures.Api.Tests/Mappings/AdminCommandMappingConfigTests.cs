@@ -3,11 +3,13 @@ using Mapster;
 using Sporeo.Fixtures.Application.Fixtures.Commands.CreateFixture;
 using Sporeo.Fixtures.Application.Fixtures.Commands.UpdateFixtureMetadata;
 using Sporeo.Fixtures.Application.Leagues.Commands.UpdateLeagueMetadata;
+using Sporeo.Fixtures.Application.Seasons.Commands.SetCurrentSeason;
 using Sporeo.Fixtures.Application.Sports.Commands.UpdateSport;
 using Sporeo.Fixtures.Application.Venues.Commands.RetryVenueGeocoding;
 using Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueCoordinates;
 using Sporeo.Fixtures.Contracts.Fixtures.Requests;
 using Sporeo.Fixtures.Contracts.Leagues.Requests;
+using Sporeo.Fixtures.Contracts.Seasons.Requests;
 using Sporeo.Fixtures.Contracts.Sports.Requests;
 using Sporeo.Fixtures.Contracts.Venues.Requests;
 using Sporeo.Fixtures.Contracts.Venues.Responses;
@@ -100,5 +102,11 @@ public class AdminCommandMappingConfigTests
             .Should().Be(new UpdateLeagueMetadataDto("Ekstraklasa", "Poland"));
         new UpdateSportRequest("Football").Adapt<UpdateSportDto>(Config)
             .Should().Be(new UpdateSportDto("Football"));
+    }
+
+    [Fact]
+    public void SetCurrentSeasonRequest_ShouldMapToCommandWithTypedId()
+    {
+        new SetCurrentSeasonRequest(Id).Adapt<SetCurrentSeasonCommand>(Config).SeasonId.Value.Should().Be(Id);
     }
 }

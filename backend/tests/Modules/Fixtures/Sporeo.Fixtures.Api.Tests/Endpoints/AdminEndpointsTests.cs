@@ -135,6 +135,7 @@ public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Pr
     [InlineData("POST", "/api/v1/admin/leagues/00000000-0000-0000-0000-000000000000/monitoring/enable", null, "leagueId")]
     [InlineData("POST", "/api/v1/admin/leagues/00000000-0000-0000-0000-000000000000/monitoring/disable", null, "leagueId")]
     [InlineData("POST", "/api/v1/admin/leagues/00000000-0000-0000-0000-000000000000/unlock-sync", null, "leagueId")]
+    [InlineData("POST", "/api/v1/admin/seasons/00000000-0000-0000-0000-000000000000/set-current", null, "seasonId")]
     [InlineData("PUT", "/api/v1/admin/sports/00000000-0000-0000-0000-000000000000", """{"name":"Football"}""", "sportId")]
     public async Task AdminCommandEndpoints_WithEmptyId_ShouldReturnValidationProblem(
         string method,
