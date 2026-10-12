@@ -22,7 +22,6 @@ const layout: Translation['layout'] = {
   },
   pages: {
     catalog: 'Katalog dostawcy',
-    venueDetails: 'Szczegóły obiektu',
   },
   comingSoon: {
     title: 'Wkrótce',

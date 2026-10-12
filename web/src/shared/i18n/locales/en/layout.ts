@@ -20,7 +20,6 @@ export default {
   },
   pages: {
     catalog: 'Provider catalog',
-    venueDetails: 'Venue details',
   },
   comingSoon: {
     title: 'Coming soon',

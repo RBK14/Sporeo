@@ -26,13 +26,16 @@ import type {
 
 import type {
   AdminVenueDetailsResponse,
+  CreateVenueRequest,
+  CreateVenueResponse,
   GetAdminVenuesParams,
   HttpValidationProblemDetails,
   PagedResponseOfAdminVenueListItemResponse,
   ProblemDetails,
   RetryVenueGeocodingRequest,
   RetryVenueGeocodingResponse,
-  UpdateVenueCoordinatesRequest
+  UpdateVenueCoordinatesRequest,
+  UpdateVenueMetadataRequest
 } from './models';
 
 import { adminApiInstance } from '../../../../shared/api/adminApi';
@@ -152,6 +155,75 @@ export function useGetAdminVenues<TData = Awaited<ReturnType<typeof getAdminVenu
 
 
 /**
+ * Creates a venue that is not linked to an external provider, so synchronization never changes it. The address and coordinates are optional; a venue created without coordinates is geocoded in the background. Coordinates are given as a pair and the country is required when a street or city is given.
+ * @summary Creates a venue manually.
+ */
+export const createVenue = (
+    createVenueRequest: BodyType<CreateVenueRequest>,
+ options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+) => {
+
+
+      return adminApiInstance<CreateVenueResponse>(
+      {url: `/api/v1/admin/venues`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createVenueRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCreateVenueMutationKey = () => ['createVenue'] as const;
+
+export const getCreateVenueMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createVenue>>, TError,CreateVenueMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createVenue>>, TError,CreateVenueMutationVariables, TContext> => {
+
+const mutationKey = getCreateVenueMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createVenue>>, CreateVenueMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createVenue(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateVenueMutationResult = NonNullable<Awaited<ReturnType<typeof createVenue>>>
+    export type CreateVenueMutationBody = BodyType<CreateVenueRequest>
+    export type CreateVenueMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type CreateVenueMutationVariables = {data: BodyType<CreateVenueRequest>}
+
+    /**
+ * @summary Creates a venue manually.
+ */
+export const useCreateVenue = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createVenue>>, TError,CreateVenueMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createVenue>>,
+        TError,
+        CreateVenueMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateVenueMutationOptions(options), queryClient);
+    }
+
+/**
  * Retrieves venue details used to verify address and geocoding data, including synchronization state, fixture statistics, and audit metadata. Soft-deleted venues are included.
  * @summary Gets the full administrative view of a venue.
  */
@@ -244,6 +316,76 @@ export function useGetAdminVenueDetails<TData = Awaited<ReturnType<typeof getAdm
 
 
 
+
+/**
+ * Replaces the name of a venue and locks it from external synchronization. The location is set with the location endpoint. Deleted venues cannot be changed. The operation is idempotent: repeating it with the same data returns 204 without further changes.
+ * @summary Manually corrects a venue.
+ */
+export const updateVenueMetadata = (
+    venueId: string,
+    updateVenueMetadataRequest: BodyType<UpdateVenueMetadataRequest>,
+ options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+) => {
+
+
+      return adminApiInstance<void>(
+      {url: `/api/v1/admin/venues/${venueId}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: updateVenueMetadataRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getUpdateVenueMetadataMutationKey = () => ['updateVenueMetadata'] as const;
+
+export const getUpdateVenueMetadataMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVenueMetadata>>, TError,UpdateVenueMetadataMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateVenueMetadata>>, TError,UpdateVenueMetadataMutationVariables, TContext> => {
+
+const mutationKey = getUpdateVenueMetadataMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateVenueMetadata>>, UpdateVenueMetadataMutationVariables> = (props) => {
+          const {venueId,data} = props ?? {};
+
+          return  updateVenueMetadata(venueId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateVenueMetadataMutationResult = NonNullable<Awaited<ReturnType<typeof updateVenueMetadata>>>
+    export type UpdateVenueMetadataMutationBody = BodyType<UpdateVenueMetadataRequest>
+    export type UpdateVenueMetadataMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type UpdateVenueMetadataMutationVariables = {venueId: string;data: BodyType<UpdateVenueMetadataRequest>}
+
+    /**
+ * @summary Manually corrects a venue.
+ */
+export const useUpdateVenueMetadata = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVenueMetadata>>, TError,UpdateVenueMetadataMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateVenueMetadata>>,
+        TError,
+        UpdateVenueMetadataMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateVenueMetadataMutationOptions(options), queryClient);
+    }
 
 /**
  * Soft-deletes the venue and removes it from fixtures that have not taken place yet. Past fixtures keep the venue. The operation is idempotent: deleting an already deleted venue returns 204 as well.

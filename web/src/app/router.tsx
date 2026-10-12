@@ -14,6 +14,9 @@ import { sportDetailsSearchDefaults, sportDetailsSearchSchema } from '@/features
 import { sportsSearchDefaults, sportsSearchSchema } from '@/features/sports/model/sportsSearch'
 import { SportDetailsPage } from '@/features/sports/pages/SportDetailsPage'
 import { SportsPage } from '@/features/sports/pages/SportsPage'
+import { venuesSearchDefaults, venuesSearchSchema } from '@/features/venues/model/venuesSearch'
+import { VenueDetailsPage } from '@/features/venues/pages/VenueDetailsPage'
+import { VenuesPage } from '@/features/venues/pages/VenuesPage'
 import { ComingSoonPage } from '@/shared/components/ComingSoonPage'
 import { NotFoundPage } from '@/shared/components/NotFoundPage'
 import { AppLayout } from '@/shared/layout/AppLayout'
@@ -76,9 +79,8 @@ const fixtureDetailsRoute = createRoute({
 const createPlaceholderRoute = <TPath extends string>(path: TPath, titleKey: ParseKeys) =>
   createRoute({ getParentRoute: () => rootRoute, path, component: ComingSoonPage, staticData: { titleKey } })
 
-// Lists with a details page; each details page gets its list as the breadcrumb. The venues pages are still
-// placeholders, already routed so other pages (e.g. fixture details) can link to a record now. There is no seasons
-// page – seasons are managed on the details page of their league.
+// Lists with a details page; each details page gets its list as the breadcrumb. There is no seasons page – seasons
+// are managed on the details page of their league.
 const sportsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sports',
@@ -129,12 +131,20 @@ const venuesRoute = createRoute({
   path: '/venues',
   staticData: { titleKey: 'layout.nav.venues' },
 })
-const venuesIndexRoute = createRoute({ getParentRoute: () => venuesRoute, path: '/', component: ComingSoonPage })
+const venuesIndexRoute = createRoute({
+  getParentRoute: () => venuesRoute,
+  path: '/',
+  component: VenuesPage,
+  validateSearch: venuesSearchSchema,
+  // Default paging is left out of the URL.
+  search: { middlewares: [stripSearchParams(venuesSearchDefaults)] },
+})
 const venueDetailsRoute = createRoute({
   getParentRoute: () => venuesRoute,
   path: '$venueId',
-  component: ComingSoonPage,
-  staticData: { titleKey: 'layout.pages.venueDetails' },
+  component: VenueDetailsPage,
+  // Shown until the venue is loaded – the page then replaces it with the venue name.
+  staticData: { titleKey: 'venues.details.title' },
 })
 
 const settingsRoute = createPlaceholderRoute('/settings', 'layout.nav.settings')
