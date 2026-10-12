@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next'
 import { type LinkOptions, linkOptions } from '@tanstack/react-router'
 import { Box } from '@mui/material'
 import { type SvgIconComponent } from '@mui/icons-material'
-import DateRangeIcon from '@mui/icons-material/DateRange'
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
 import EventBusyIcon from '@mui/icons-material/EventBusy'
 import EventIcon from '@mui/icons-material/Event'
@@ -22,7 +21,6 @@ const tiles = [
   { counter: 'fixtures', Icon: EventIcon, color: 'primary', link: linkOptions({ to: '/fixtures' }) },
   { counter: 'sports', Icon: SportsSoccerIcon, color: 'info', link: linkOptions({ to: '/sports' }) },
   { counter: 'leagues', Icon: EmojiEventsIcon, color: 'warning', link: linkOptions({ to: '/leagues' }) },
-  { counter: 'seasons', Icon: DateRangeIcon, color: 'success', link: linkOptions({ to: '/leagues' }) },
   { counter: 'monitoredLeagues', Icon: VisibilityIcon, color: 'secondary', link: linkOptions({ to: '/catalog' }) },
   // TODO: Filter to the venues needing review once the venues page exists.
   { counter: 'venuesNeedingReview', Icon: WrongLocationIcon, color: 'error', link: linkOptions({ to: '/venues' }) },

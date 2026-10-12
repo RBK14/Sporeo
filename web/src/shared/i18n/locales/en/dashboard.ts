@@ -5,7 +5,6 @@ export default {
     fixtures: 'Fixtures',
     sports: 'Sports',
     leagues: 'Leagues',
-    seasons: 'Seasons',
     monitoredLeagues: 'Monitored leagues',
     venuesNeedingReview: 'Venues to review',
     manuallyLockedFixtures: 'Manually locked',

@@ -5,7 +5,6 @@ export interface DashboardCounters {
   fixtures: number
   sports: number
   leagues: number
-  seasons: number
   monitoredLeagues: number
   venuesNeedingReview: number
   manuallyLockedFixtures: number

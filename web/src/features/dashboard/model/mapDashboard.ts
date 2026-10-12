@@ -11,7 +11,6 @@ const mapCounters = (counters: AdminDashboardCountersResponse): DashboardCounter
   fixtures: toCount(counters.fixtures),
   sports: toCount(counters.sports),
   leagues: toCount(counters.leagues),
-  seasons: toCount(counters.seasons),
   monitoredLeagues: toCount(counters.monitoredLeagues),
   venuesNeedingReview: toCount(counters.venuesNeedingReview),
   manuallyLockedFixtures: toCount(counters.manuallyLockedFixtures),
