@@ -293,13 +293,16 @@ public sealed class AdminQueriesSqlServerTests
         var seed = await SeedAsync(provider);
         var sender = provider.GetRequiredService<ISender>();
 
+        // Deleting a sport deletes its leagues as well.
         var sportDeleted = Sport.Create("Deleted Sport", "TheSportsDB", "sport-9").Value;
+        var leagueOfDeletedSport = League.CreateManually(sportDeleted.Id, "Deleted Sport League", null).Value;
         await using (var scope = provider.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
-            db.Add(sportDeleted);
+            db.AddRange(sportDeleted, leagueOfDeletedSport);
             await db.SaveChangesAsync();
             sportDeleted.Delete();
+            leagueOfDeletedSport.Delete();
             await db.SaveChangesAsync();
         }
 
@@ -318,6 +321,9 @@ public sealed class AdminQueriesSqlServerTests
         deleted.Value.ExternalProvider.Should().Be(new ExternalProviderReadModel("TheSportsDB", "sport-9"));
         deleted.Value.Audit.IsDeleted.Should().BeTrue();
         deleted.Value.Audit.DeletedOn.Should().NotBeNull();
+        // The leagues deleted with the sport are counted, like the leagues listed for it.
+        deleted.Value.LeaguesCount.Should().Be(1);
+        deleted.Value.MonitoredLeaguesCount.Should().Be(0);
 
         var missing = await sender.Send(new GetAdminSportDetailsQuery(SportId.New()));
         missing.IsFailure.Should().BeTrue();
