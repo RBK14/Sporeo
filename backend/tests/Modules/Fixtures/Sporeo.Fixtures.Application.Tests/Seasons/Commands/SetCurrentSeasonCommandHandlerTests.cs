@@ -4,6 +4,7 @@ using Sporeo.BuildingBlocks.Application.Abstractions.Data;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Common.Locking;
 using Sporeo.Fixtures.Application.Seasons.Commands.SetCurrentSeason;
+using Sporeo.Fixtures.Application.Seasons.Common;
 using Sporeo.Fixtures.Application.Seasons.Data;
 using Sporeo.Fixtures.Domain.Common;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
@@ -157,5 +158,5 @@ public sealed class SetCurrentSeasonCommandHandlerTests
     }
 
     private SetCurrentSeasonCommandHandler CreateHandler() =>
-        new(_seasonRepository, _catalogLock, _unitOfWork);
+        new(_seasonRepository, _catalogLock, new CurrentSeasonSwitch(_unitOfWork));
 }

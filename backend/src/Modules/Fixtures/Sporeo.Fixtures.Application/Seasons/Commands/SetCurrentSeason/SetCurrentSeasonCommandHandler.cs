@@ -1,17 +1,16 @@
-using Sporeo.BuildingBlocks.Application.Abstractions.Data;
 using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Common.Locking;
+using Sporeo.Fixtures.Application.Seasons.Common;
 using Sporeo.Fixtures.Application.Seasons.Data;
 using Sporeo.Fixtures.Domain.Common;
-using Sporeo.Fixtures.Domain.Seasons.Services;
 
 namespace Sporeo.Fixtures.Application.Seasons.Commands.SetCurrentSeason;
 
 internal sealed class SetCurrentSeasonCommandHandler(
     ISeasonRepository seasonRepository,
     ICatalogLock catalogLock,
-    IUnitOfWork unitOfWork)
+    CurrentSeasonSwitch currentSeasonSwitch)
     : ICommandHandler<SetCurrentSeasonCommand>
 {
     public async Task<Result> Handle(SetCurrentSeasonCommand request, CancellationToken cancellationToken)
@@ -32,15 +31,6 @@ internal sealed class SetCurrentSeasonCommandHandler(
         if (newCurrent is null)
             return Result.Failure(Errors.Season.Deleted);
 
-        var releaseResult = LeagueSeasons.ReleaseCurrent(seasonsOfLeague, newCurrent);
-        if (releaseResult.IsFailure)
-            return releaseResult;
-
-        // One current season per league is a unique index, and EF orders the two updates by key, not by the
-        // order above; the released season is written first, within this transaction and under the league lock.
-        if (releaseResult.Value)
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-
-        return LeagueSeasons.MakeCurrent(newCurrent);
+        return await currentSeasonSwitch.SwitchAsync(seasonsOfLeague, newCurrent, cancellationToken);
     }
 }

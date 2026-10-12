@@ -1,12 +1,11 @@
-using Sporeo.BuildingBlocks.Application.Abstractions.Data;
 using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Common.Locking;
 using Sporeo.Fixtures.Application.Leagues.Data;
+using Sporeo.Fixtures.Application.Seasons.Common;
 using Sporeo.Fixtures.Application.Seasons.Data;
 using Sporeo.Fixtures.Domain.Common;
 using Sporeo.Fixtures.Domain.Seasons;
-using Sporeo.Fixtures.Domain.Seasons.Services;
 using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 
 namespace Sporeo.Fixtures.Application.Seasons.Commands.EnsureSeasonsForSync;
@@ -15,7 +14,7 @@ internal sealed class EnsureSeasonsForSyncCommandHandler(
     ISeasonRepository seasonRepository,
     ILeagueRepository leagueRepository,
     ICatalogLock catalogLock,
-    IUnitOfWork unitOfWork)
+    CurrentSeasonSwitch currentSeasonSwitch)
     : ICommandHandler<EnsureSeasonsForSyncCommand, IReadOnlyDictionary<string, SeasonId>>
 {
     public async Task<Result<IReadOnlyDictionary<string, SeasonId>>> Handle(
@@ -60,18 +59,9 @@ internal sealed class EnsureSeasonsForSyncCommandHandler(
 
             if (activeSeason is not null)
             {
-                var releaseResult = LeagueSeasons.ReleaseCurrent(existingSeasons, activeSeason);
-                if (releaseResult.IsFailure)
-                    return Result.Failure<IReadOnlyDictionary<string, SeasonId>>(releaseResult.Error);
-
-                // One current season per league is a unique index, and EF orders the two updates by key, not by the
-                // order above; the released season is written first, within this transaction and under the league lock.
-                if (releaseResult.Value)
-                    await unitOfWork.SaveChangesAsync(cancellationToken);
-
-                var makeCurrentResult = LeagueSeasons.MakeCurrent(activeSeason);
-                if (makeCurrentResult.IsFailure)
-                    return Result.Failure<IReadOnlyDictionary<string, SeasonId>>(makeCurrentResult.Error);
+                var switchResult = await currentSeasonSwitch.SwitchAsync(existingSeasons, activeSeason, cancellationToken);
+                if (switchResult.IsFailure)
+                    return Result.Failure<IReadOnlyDictionary<string, SeasonId>>(switchResult.Error);
             }
         }
 
