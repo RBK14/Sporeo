@@ -1,3 +1,5 @@
+import { toDecimal } from '@/shared/utils/toDecimal'
+
 import { type AdminFixtureDetailsResponse } from '../api/generated/models'
 import { type FixtureActionState, fromFixtureDetails } from './fixtureActions'
 
@@ -14,19 +16,9 @@ export interface FixtureDetails extends AdminFixtureDetailsResponse {
   venueCoordinates: FixtureCoordinates | null
 }
 
-// Decimals may come as strings (OpenAPI `number | string`).
-const toNumber = (value: number | string | null): number | null => {
-  if (value === null || value === '') {
-    return null
-  }
-
-  const number = Number(value)
-  return Number.isFinite(number) ? number : null
-}
-
 export const mapFixtureDetails = (fixture: AdminFixtureDetailsResponse): FixtureDetails => {
-  const latitude = toNumber(fixture.venue?.latitude ?? null)
-  const longitude = toNumber(fixture.venue?.longitude ?? null)
+  const latitude = toDecimal(fixture.venue?.latitude)
+  const longitude = toDecimal(fixture.venue?.longitude)
   const address = [fixture.venue?.street, fixture.venue?.city, fixture.venue?.country].filter(Boolean).join(', ')
 
   return {
