@@ -82,11 +82,13 @@ export const SportsPage = () => {
               <PaginationBar
                 page={vm.search.page}
                 pageSize={vm.search.pageSize}
-                pageSizeOptions={SPORTS_PAGE_SIZE_OPTIONS}
                 totalCount={vm.sports.totalCount}
-                labelRowsPerPage={t('sports.pagination.sportsPerPage')}
                 onPageChange={vm.changePage}
-                onPageSizeChange={vm.changePageSize}
+                pageSizeSelect={{
+                  options: SPORTS_PAGE_SIZE_OPTIONS,
+                  label: t('sports.pagination.sportsPerPage'),
+                  onChange: vm.changePageSize,
+                }}
               />
             </>
           )}

@@ -120,7 +120,6 @@ const sports: Translation['sports'] = {
       empty: 'Do tego sportu nie przypisano żadnej ligi.',
       error: 'Nie udało się wczytać lig.',
       retry: 'Spróbuj ponownie',
-      perPage: 'Lig na stronę:',
       deleted: 'Usunięta',
       monitored: 'Monitorowana',
       notMonitored: 'Niemonitorowana',

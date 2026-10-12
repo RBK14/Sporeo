@@ -18,8 +18,6 @@ import { type SportLeague, type SportLeaguesPageData } from '../../model/sports.
 // Below this width the table scrolls inside its card instead of squeezing the columns.
 const TABLE_MIN_WIDTH = 640
 
-const PAGE_SIZE_OPTIONS: readonly number[] = [SPORT_LEAGUES_PAGE_SIZE]
-
 const RouterLink = createLink(Link)
 
 interface SportLeaguesCardProps {
@@ -137,12 +135,8 @@ export const SportLeaguesCard = ({
                 <PaginationBar
                   page={page}
                   pageSize={SPORT_LEAGUES_PAGE_SIZE}
-                  pageSizeOptions={PAGE_SIZE_OPTIONS}
                   totalCount={leagues.totalCount}
-                  labelRowsPerPage={t('sports.details.leagues.perPage')}
                   onPageChange={onPageChange}
-                  // A single page size is offered, so it never changes.
-                  onPageSizeChange={() => undefined}
                 />
               )}
             </>

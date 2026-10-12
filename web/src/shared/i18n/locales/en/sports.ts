@@ -119,7 +119,6 @@ export default {
       empty: 'No leagues are assigned to this sport.',
       error: 'The leagues could not be loaded.',
       retry: 'Try again',
-      perPage: 'Leagues per page:',
       deleted: 'Deleted',
       monitored: 'Monitored',
       notMonitored: 'Not monitored',

@@ -84,11 +84,13 @@ export const CatalogPage = () => {
               <PaginationBar
                 page={vm.page}
                 pageSize={vm.pageSize}
-                pageSizeOptions={CATALOG_PAGE_SIZE_OPTIONS}
                 totalCount={vm.catalog.totalCount}
-                labelRowsPerPage={t('catalog.pagination.sportsPerPage')}
                 onPageChange={vm.changePage}
-                onPageSizeChange={vm.changePageSize}
+                pageSizeSelect={{
+                  options: CATALOG_PAGE_SIZE_OPTIONS,
+                  label: t('catalog.pagination.sportsPerPage'),
+                  onChange: vm.changePageSize,
+                }}
               />
             </>
           )}
