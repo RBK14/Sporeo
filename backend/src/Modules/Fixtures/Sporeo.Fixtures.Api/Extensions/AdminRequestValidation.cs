@@ -29,7 +29,7 @@ internal static class AdminRequestValidation
     }
 
     // A single required enum name: missing or blank is FieldRequired, anything but an exact member name is the given error.
-    public static void AddIfInvalidEnum<TEnum>(
+    public static void AddIfMissingOrInvalidEnum<TEnum>(
         string? value,
         string propertyName,
         Error error,

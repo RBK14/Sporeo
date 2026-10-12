@@ -71,7 +71,7 @@ public static class Errors
         /// </summary>
         public static readonly Error InvalidStatus = new(
             "Fixture.InvalidStatus",
-            "Status must be one of: Scheduled, Postponed, Cancelled, Finished.");
+            "Status is not a known fixture status.");
     }
 
     /// <summary>

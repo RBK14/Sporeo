@@ -275,7 +275,7 @@ public sealed class FixtureAdminEndpoints : IEndpoint
     {
         var errors = new List<Error>();
         AdminRequestValidation.AddIfEmpty(fixtureId, "fixtureId", errors);
-        AdminRequestValidation.AddIfInvalidEnum<FixtureStatus>(
+        AdminRequestValidation.AddIfMissingOrInvalidEnum<FixtureStatus>(
             request.Status, "status", AppErrors.Fixture.InvalidStatus, errors);
 
         if (errors.ToProblemResultOrNull() is { } validationProblem)
