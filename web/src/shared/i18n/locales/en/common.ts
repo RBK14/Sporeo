@@ -16,6 +16,28 @@ export default {
     NotFound: 'Not found',
     Failed: 'Failed',
   },
+  provider: {
+    none: 'No provider',
+    id: 'Provider ID: {{id}}',
+  },
+  deletedOn: 'Deleted on {{date}}',
+  // Parts of the details pages designed ahead of the API.
+  details: {
+    comingSoon: 'Coming soon',
+    comingSoonHint: 'Not supported by the API yet.',
+    cover: {
+      add: 'Add cover photo',
+    },
+    description: {
+      title: 'Description',
+    },
+    gallery: {
+      title: 'Photos',
+      add: 'Add photos',
+    },
+  },
+  yes: 'Yes',
+  no: 'No',
   pagination: {
     displayedRows: '{{from}}–{{to}} of {{count}}',
     first: 'Go to first page',

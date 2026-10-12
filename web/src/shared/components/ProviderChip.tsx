@@ -15,13 +15,13 @@ export const ProviderChip = ({ provider }: ProviderChipProps) => {
   if (!provider) {
     return (
       <Typography variant="body2" component="span" sx={{ color: 'text.disabled' }}>
-        {t('fixtures.noProvider')}
+        {t('common.provider.none')}
       </Typography>
     )
   }
 
   return (
-    <Tooltip title={t('fixtures.provider.id', { id: provider.id })}>
+    <Tooltip title={t('common.provider.id', { id: provider.id })}>
       <Chip
         size="small"
         variant="outlined"

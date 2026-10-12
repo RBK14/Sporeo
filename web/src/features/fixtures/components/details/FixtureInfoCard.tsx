@@ -1,10 +1,12 @@
-import { type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createLink, type LinkComponentProps } from '@tanstack/react-router'
 import { Box, Divider, IconButton, Link, Tooltip, Typography } from '@mui/material'
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined'
 
+import { DetailField } from '@/shared/components/details/DetailField'
+import { InfoSection } from '@/shared/components/details/InfoSection'
 import { GeocodingStatusChip } from '@/shared/components/GeocodingStatusChip'
+import { ProviderChip } from '@/shared/components/ProviderChip'
 import { SectionCard } from '@/shared/components/SectionCard'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { SyncStateChip } from '@/shared/components/SyncStateChip'
@@ -12,23 +14,6 @@ import { formatDateTime } from '@/shared/utils/formatters'
 
 import { type FixturesFilters } from '../../model/fixturesSearch'
 import { type FixtureDetails } from '../../model/mapFixtureDetails'
-import { ProviderChip } from '../ProviderChip'
-import { DetailField } from './DetailField'
-
-const InfoSection = ({ title, children }: { title: string; children: ReactNode }) => (
-  <Box component="section">
-    <Typography
-      variant="caption"
-      component="h3"
-      sx={{ fontWeight: 'fontWeightBold', color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.05em' }}
-    >
-      {title}
-    </Typography>
-    <Box component="dl" sx={{ m: 0, mt: 0.5 }}>
-      {children}
-    </Box>
-  </Box>
-)
 
 const RouterLink = createLink(Link)
 const IconButtonLink = createLink(IconButton)

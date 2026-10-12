@@ -2,14 +2,14 @@ import { useTranslation } from 'react-i18next'
 import { createLink } from '@tanstack/react-router'
 import { Alert, Box, Button } from '@mui/material'
 
+import { DescriptionPlaceholderCard } from '@/shared/components/details/DescriptionPlaceholderCard'
+import { GalleryPlaceholderCard } from '@/shared/components/details/GalleryPlaceholderCard'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { usePageTitle } from '@/shared/layout/usePageTitle'
 import { formatDateTime } from '@/shared/utils/formatters'
 
 import { FixtureDialogs } from '../components/FixtureDialogs'
-import { FixtureDescriptionCard } from '../components/details/FixtureDescriptionCard'
-import { FixtureGalleryCard } from '../components/details/FixtureGalleryCard'
 import { FixtureHero } from '../components/details/FixtureHero'
 import { FixtureInfoCard } from '../components/details/FixtureInfoCard'
 import { useFixtureDetailsViewModel } from '../model/useFixtureDetailsViewModel'
@@ -104,8 +104,8 @@ export const FixtureDetailsPage = () => {
             }}
           >
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-              <FixtureDescriptionCard />
-              <FixtureGalleryCard />
+              <DescriptionPlaceholderCard emptyMessage={t('fixtures.details.description.empty')} />
+              <GalleryPlaceholderCard emptyMessage={t('fixtures.details.gallery.empty')} />
             </Box>
             <FixtureInfoCard fixture={fixture} />
           </Box>
