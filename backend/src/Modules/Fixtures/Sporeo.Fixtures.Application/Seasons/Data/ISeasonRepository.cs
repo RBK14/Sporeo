@@ -49,6 +49,15 @@ public interface ISeasonRepository
     Task<Season?> GetByIdIncludingDeletedAsync(SeasonId id, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets the league of a season, including soft-deleted ones, without loading the season for modification.
+    /// Used to lock the league before its seasons are loaded.
+    /// </summary>
+    /// <param name="id">The season identifier.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The league identifier when the season exists; otherwise, <see langword="null"/>.</returns>
+    Task<LeagueId?> GetLeagueIdIncludingDeletedAsync(SeasonId id, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Gets all non-deleted seasons that belong to any of the given leagues.
     /// </summary>
     /// <param name="leagueIds">The league identifiers.</param>

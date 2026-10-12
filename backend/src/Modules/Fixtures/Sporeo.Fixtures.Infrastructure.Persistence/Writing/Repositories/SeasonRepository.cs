@@ -34,6 +34,14 @@ internal sealed class SeasonRepository(FixturesDbContext dbContext) : ISeasonRep
             .IncludeSoftDeleted()
             .SingleOrDefaultAsync(season => season.Id == id, cancellationToken);
 
+    public Task<LeagueId?> GetLeagueIdIncludingDeletedAsync(SeasonId id, CancellationToken cancellationToken = default) =>
+        dbContext.Seasons
+            .IncludeSoftDeleted()
+            .AsNoTracking()
+            .Where(season => season.Id == id)
+            .Select(season => (LeagueId?)season.LeagueId)
+            .SingleOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Season>> GetByLeagueIdsAsync(
         IReadOnlyCollection<LeagueId> leagueIds,
         CancellationToken cancellationToken = default)
