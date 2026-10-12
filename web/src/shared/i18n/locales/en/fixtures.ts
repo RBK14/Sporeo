@@ -20,7 +20,7 @@ export default {
     season: 'Season',
     venue: 'Venue',
     provider: 'Provider',
-    syncState: 'Synchronization',
+    syncState: 'Sync',
     showDeleted: 'Show deleted',
     clear: 'Clear filters',
     all: 'All',
