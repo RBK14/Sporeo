@@ -14,15 +14,12 @@ export default {
     fixtures: 'Fixtures',
     sports: 'Sports',
     leagues: 'Leagues',
-    seasons: 'Seasons',
     venues: 'Venues',
     catalog: 'Catalog',
     settings: 'Settings',
   },
   pages: {
     catalog: 'Provider catalog',
-    leagueDetails: 'League details',
-    seasonDetails: 'Season details',
     venueDetails: 'Venue details',
   },
   comingSoon: {

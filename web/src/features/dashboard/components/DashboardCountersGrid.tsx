@@ -22,7 +22,7 @@ const tiles = [
   { counter: 'fixtures', Icon: EventIcon, color: 'primary', link: linkOptions({ to: '/fixtures' }) },
   { counter: 'sports', Icon: SportsSoccerIcon, color: 'info', link: linkOptions({ to: '/sports' }) },
   { counter: 'leagues', Icon: EmojiEventsIcon, color: 'warning', link: linkOptions({ to: '/leagues' }) },
-  { counter: 'seasons', Icon: DateRangeIcon, color: 'success', link: linkOptions({ to: '/seasons' }) },
+  { counter: 'seasons', Icon: DateRangeIcon, color: 'success', link: linkOptions({ to: '/leagues' }) },
   { counter: 'monitoredLeagues', Icon: VisibilityIcon, color: 'secondary', link: linkOptions({ to: '/catalog' }) },
   // TODO: Filter to the venues needing review once the venues page exists.
   { counter: 'venuesNeedingReview', Icon: WrongLocationIcon, color: 'error', link: linkOptions({ to: '/venues' }) },

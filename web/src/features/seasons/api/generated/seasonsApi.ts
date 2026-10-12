@@ -163,3 +163,70 @@ export const useDeleteSeason = <TError = ErrorType<HttpValidationProblemDetails 
       > => {
       return useMutation(getDeleteSeasonMutationOptions(options), queryClient);
     }
+
+/**
+ * Marks the season as current and releases the previous current season of the same league. Deleted seasons cannot be made current. A later synchronization of a provider league may move the current season to the season of its next fixture again. The operation is idempotent: making the current season current returns 204 as well.
+ * @summary Makes a season the current season of its league.
+ */
+export const setCurrentSeason = (
+    seasonId: string,
+ options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+) => {
+
+
+      return adminApiInstance<void>(
+      {url: `/api/v1/admin/seasons/${seasonId}/set-current`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getSetCurrentSeasonMutationKey = () => ['setCurrentSeason'] as const;
+
+export const getSetCurrentSeasonMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCurrentSeason>>, TError,SetCurrentSeasonMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof setCurrentSeason>>, TError,SetCurrentSeasonMutationVariables, TContext> => {
+
+const mutationKey = getSetCurrentSeasonMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setCurrentSeason>>, SetCurrentSeasonMutationVariables> = (props) => {
+          const {seasonId} = props ?? {};
+
+          return  setCurrentSeason(seasonId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetCurrentSeasonMutationResult = NonNullable<Awaited<ReturnType<typeof setCurrentSeason>>>
+
+    export type SetCurrentSeasonMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SetCurrentSeasonMutationVariables = {seasonId: string}
+
+    /**
+ * @summary Makes a season the current season of its league.
+ */
+export const useSetCurrentSeason = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCurrentSeason>>, TError,SetCurrentSeasonMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setCurrentSeason>>,
+        TError,
+        SetCurrentSeasonMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetCurrentSeasonMutationOptions(options), queryClient);
+    }
