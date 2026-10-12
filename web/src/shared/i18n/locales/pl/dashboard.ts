@@ -7,7 +7,6 @@ const dashboard: Translation['dashboard'] = {
     fixtures: 'Wydarzenia',
     sports: 'Sporty',
     leagues: 'Ligi',
-    seasons: 'Sezony',
     monitoredLeagues: 'Monitorowane ligi',
     venuesNeedingReview: 'Obiekty do weryfikacji',
     manuallyLockedFixtures: 'Zablokowane ręcznie',

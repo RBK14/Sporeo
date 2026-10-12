@@ -16,15 +16,12 @@ const layout: Translation['layout'] = {
     fixtures: 'Wydarzenia',
     sports: 'Sporty',
     leagues: 'Ligi',
-    seasons: 'Sezony',
     venues: 'Obiekty',
     catalog: 'Katalog',
     settings: 'Ustawienia',
   },
   pages: {
     catalog: 'Katalog dostawcy',
-    leagueDetails: 'Szczegóły ligi',
-    seasonDetails: 'Szczegóły sezonu',
     venueDetails: 'Szczegóły obiektu',
   },
   comingSoon: {

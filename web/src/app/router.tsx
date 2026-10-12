@@ -7,6 +7,9 @@ import { DashboardPage } from '@/features/dashboard/pages/DashboardPage'
 import { fixturesSearchDefaults, fixturesSearchSchema } from '@/features/fixtures/model/fixturesSearch'
 import { FixtureDetailsPage } from '@/features/fixtures/pages/FixtureDetailsPage'
 import { FixturesPage } from '@/features/fixtures/pages/FixturesPage'
+import { leaguesSearchDefaults, leaguesSearchSchema } from '@/features/leagues/model/leaguesSearch'
+import { LeagueDetailsPage } from '@/features/leagues/pages/LeagueDetailsPage'
+import { LeaguesPage } from '@/features/leagues/pages/LeaguesPage'
 import { sportDetailsSearchDefaults, sportDetailsSearchSchema } from '@/features/sports/model/sportDetailsSearch'
 import { sportsSearchDefaults, sportsSearchSchema } from '@/features/sports/model/sportsSearch'
 import { SportDetailsPage } from '@/features/sports/pages/SportDetailsPage'
@@ -73,8 +76,9 @@ const fixtureDetailsRoute = createRoute({
 const createPlaceholderRoute = <TPath extends string>(path: TPath, titleKey: ParseKeys) =>
   createRoute({ getParentRoute: () => rootRoute, path, component: ComingSoonPage, staticData: { titleKey } })
 
-// Lists with a details page; each details page gets its list as the breadcrumb. The leagues, seasons and venues pages
-// are still placeholders, already routed so other pages (e.g. fixture details) can link to a record now.
+// Lists with a details page; each details page gets its list as the breadcrumb. The venues pages are still
+// placeholders, already routed so other pages (e.g. fixture details) can link to a record now. There is no seasons
+// page – seasons are managed on the details page of their league.
 const sportsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sports',
@@ -104,25 +108,20 @@ const leaguesRoute = createRoute({
   path: '/leagues',
   staticData: { titleKey: 'layout.nav.leagues' },
 })
-const leaguesIndexRoute = createRoute({ getParentRoute: () => leaguesRoute, path: '/', component: ComingSoonPage })
+const leaguesIndexRoute = createRoute({
+  getParentRoute: () => leaguesRoute,
+  path: '/',
+  component: LeaguesPage,
+  validateSearch: leaguesSearchSchema,
+  // Default paging is left out of the URL.
+  search: { middlewares: [stripSearchParams(leaguesSearchDefaults)] },
+})
 const leagueDetailsRoute = createRoute({
   getParentRoute: () => leaguesRoute,
   path: '$leagueId',
-  component: ComingSoonPage,
-  staticData: { titleKey: 'layout.pages.leagueDetails' },
-})
-
-const seasonsRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/seasons',
-  staticData: { titleKey: 'layout.nav.seasons' },
-})
-const seasonsIndexRoute = createRoute({ getParentRoute: () => seasonsRoute, path: '/', component: ComingSoonPage })
-const seasonDetailsRoute = createRoute({
-  getParentRoute: () => seasonsRoute,
-  path: '$seasonId',
-  component: ComingSoonPage,
-  staticData: { titleKey: 'layout.pages.seasonDetails' },
+  component: LeagueDetailsPage,
+  // Shown until the league is loaded – the page then replaces it with the league name.
+  staticData: { titleKey: 'leagues.details.title' },
 })
 
 const venuesRoute = createRoute({
@@ -145,7 +144,6 @@ const routeTree = rootRoute.addChildren([
   fixturesRoute.addChildren([fixturesIndexRoute, fixtureDetailsRoute]),
   sportsRoute.addChildren([sportsIndexRoute, sportDetailsRoute]),
   leaguesRoute.addChildren([leaguesIndexRoute, leagueDetailsRoute]),
-  seasonsRoute.addChildren([seasonsIndexRoute, seasonDetailsRoute]),
   venuesRoute.addChildren([venuesIndexRoute, venueDetailsRoute]),
   catalogRoute,
   settingsRoute,

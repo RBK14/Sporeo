@@ -1,6 +1,8 @@
+import { useEffect } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 
 import { getProblemKind } from '@/shared/api/problemKind'
+import { useFeedbackSnackbar } from '@/shared/hooks/useFeedbackSnackbar'
 
 import { useGetAdminFixtureDetails } from '../api/generated/fixturesApi'
 import { mapFixtureDetails } from './mapFixtureDetails'
@@ -17,10 +19,13 @@ const isMissingFixture = (error: Parameters<typeof getProblemKind>[0]) => {
 // ViewModel of the fixture details page. Owns:
 //  - server state via React Query (the details include soft-deleted fixtures, so a deleted fixture stays on the
 //    page in its deleted state),
-//  - the action dialogs and the last success message via useFixtureDialogs (shared with the fixtures list).
+//  - the action dialogs via useFixtureDialogs (shared with the fixtures list) and their success messages via
+//    useFeedbackSnackbar.
 export const useFixtureDetailsViewModel = () => {
   const { fixtureId } = fixtureDetailsRoute.useParams()
-  const dialogs = useFixtureDialogs()
+  const navigate = fixtureDetailsRoute.useNavigate()
+  const feedback = useFeedbackSnackbar()
+  const dialogs = useFixtureDialogs(feedback.show)
 
   const { data, error, isLoading, isError, isFetching, refetch } = useGetAdminFixtureDetails(fixtureId, {
     query: {
@@ -29,6 +34,14 @@ export const useFixtureDetailsViewModel = () => {
       retry: (failureCount, error) => !isMissingFixture(error) && failureCount < 3,
     },
   })
+
+  // The API resolves an id regardless of its letter case, but the queries are keyed by the URL – a non-canonical id
+  // (e.g. an uppercase link) is replaced, so the invalidation after a change, keyed by the API id, reaches this page.
+  useEffect(() => {
+    if (data && data.id !== fixtureId) {
+      void navigate({ params: { fixtureId: data.id }, replace: true })
+    }
+  }, [data, fixtureId, navigate])
 
   return {
     fixture: data,
@@ -42,5 +55,6 @@ export const useFixtureDetailsViewModel = () => {
     retry: () => void refetch(),
 
     dialogs,
+    feedback,
   }
 }

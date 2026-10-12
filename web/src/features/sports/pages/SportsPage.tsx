@@ -3,6 +3,7 @@ import { Alert, Box, Button, LinearProgress } from '@mui/material'
 
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
+import { FeedbackSnackbar } from '@/shared/components/FeedbackSnackbar'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PaginationBar } from '@/shared/components/PaginationBar'
 import { usePageSubtitle } from '@/shared/layout/usePageSubtitle'
@@ -96,6 +97,7 @@ export const SportsPage = () => {
       )}
 
       <SportDialogs dialogs={vm.dialogs} />
+      <FeedbackSnackbar feedback={vm.feedback} />
     </Box>
   )
 }

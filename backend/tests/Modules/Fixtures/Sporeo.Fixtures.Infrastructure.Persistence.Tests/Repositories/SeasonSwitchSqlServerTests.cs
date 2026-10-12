@@ -4,9 +4,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
+using Sporeo.Fixtures.Application.Seasons.Commands.SetCurrentSeason;
+using Sporeo.Fixtures.Application.Seasons.Data;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Domain.Leagues;
 using Sporeo.Fixtures.Domain.Seasons;
+using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 
@@ -81,6 +84,83 @@ public sealed class SeasonSwitchSqlServerTests
                 .ToListAsync();
 
             currentSeasonIds.Should().ContainSingle().Which.Should().Be(nextSeason.Id);
+        }
+    }
+
+    // Same index risk as above, for the admin command that switches the current season.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SetCurrentSeason_WhenAnotherSeasonIsCurrent_ShouldSwitchCurrentSeasonWithoutIndexViolation(
+        bool nextSeasonHasLowerId)
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(
+            $"{DatabaseName}_Admin{(nextSeasonHasLowerId ? "Lower" : "Higher")}");
+
+        var sport = Sport.Create("Football", ProviderName, "sport-1").Value;
+        var league = League.CreateFromProvider(sport.Id, "Premier League", "England", ProviderName, ExternalLeagueId).Value;
+        league.ClearDomainEvents();
+
+        var seasons = new[] { Season.Create(league.Id, "first").Value, Season.Create(league.Id, "second").Value }
+            .OrderBy(season => season.Id.Value)
+            .ToArray();
+        var nextSeason = nextSeasonHasLowerId ? seasons[0] : seasons[1];
+        var previousSeason = nextSeasonHasLowerId ? seasons[1] : seasons[0];
+        previousSeason.MarkAsCurrent();
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            db.AddRange(sport, league, previousSeason, nextSeason);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+
+            var result = await sender.Send(new SetCurrentSeasonCommand(nextSeason.Id));
+
+            result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Code : string.Empty);
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            var currentSeasonIds = await db.Seasons
+                .AsNoTracking()
+                .Where(season => season.LeagueId == league.Id && season.IsCurrent)
+                .Select(season => season.Id)
+                .ToListAsync();
+
+            currentSeasonIds.Should().ContainSingle().Which.Should().Be(nextSeason.Id);
+        }
+    }
+
+    [Fact]
+    public async Task GetLeagueIdIncludingDeleted_ShouldResolveDeletedSeasonsAndReturnNullForUnknownOnes()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_LeagueId");
+
+        var sport = Sport.Create("Football", ProviderName, "sport-1").Value;
+        var league = League.CreateFromProvider(sport.Id, "Premier League", "England", ProviderName, ExternalLeagueId).Value;
+        league.ClearDomainEvents();
+        var deletedSeason = Season.Create(league.Id, "deleted").Value;
+        deletedSeason.Delete();
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            db.AddRange(sport, league, deletedSeason);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<ISeasonRepository>();
+
+            (await repository.GetLeagueIdIncludingDeletedAsync(deletedSeason.Id)).Should().Be(league.Id);
+            (await repository.GetLeagueIdIncludingDeletedAsync(SeasonId.New())).Should().BeNull();
         }
     }
 }

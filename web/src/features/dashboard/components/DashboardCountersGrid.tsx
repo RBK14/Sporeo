@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next'
 import { type LinkOptions, linkOptions } from '@tanstack/react-router'
 import { Box } from '@mui/material'
 import { type SvgIconComponent } from '@mui/icons-material'
-import DateRangeIcon from '@mui/icons-material/DateRange'
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
 import EventBusyIcon from '@mui/icons-material/EventBusy'
 import EventIcon from '@mui/icons-material/Event'
@@ -22,7 +21,6 @@ const tiles = [
   { counter: 'fixtures', Icon: EventIcon, color: 'primary', link: linkOptions({ to: '/fixtures' }) },
   { counter: 'sports', Icon: SportsSoccerIcon, color: 'info', link: linkOptions({ to: '/sports' }) },
   { counter: 'leagues', Icon: EmojiEventsIcon, color: 'warning', link: linkOptions({ to: '/leagues' }) },
-  { counter: 'seasons', Icon: DateRangeIcon, color: 'success', link: linkOptions({ to: '/seasons' }) },
   { counter: 'monitoredLeagues', Icon: VisibilityIcon, color: 'secondary', link: linkOptions({ to: '/catalog' }) },
   // TODO: Filter to the venues needing review once the venues page exists.
   { counter: 'venuesNeedingReview', Icon: WrongLocationIcon, color: 'error', link: linkOptions({ to: '/venues' }) },
@@ -45,6 +43,22 @@ const tiles = [
   link: LinkOptions
 }[]
 
+// Tiles per row at each breakpoint.
+const columnsByBreakpoint = { xs: 1, sm: 2, lg: 4 } as const
+
+// The grid has two tracks per tile, so an incomplete last row can be centered by shifting its first tile by half
+// the free space (one track per missing tile).
+const tileGridColumn = (index: number) =>
+  Object.fromEntries(
+    Object.entries(columnsByBreakpoint).map(([breakpoint, columns]) => {
+      const lastRowStart = tiles.length - (tiles.length % columns)
+      const isFirstOfIncompleteLastRow = index === lastRowStart && tiles.length % columns !== 0
+      const missingTiles = columns - (tiles.length % columns)
+
+      return [breakpoint, isFirstOfIncompleteLastRow ? `${missingTiles + 1} / span 2` : 'span 2']
+    }),
+  )
+
 interface DashboardCountersGridProps {
   counters: DashboardCounters
 }
@@ -56,21 +70,24 @@ export const DashboardCountersGrid = ({ counters }: DashboardCountersGridProps) 
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' },
+        gridTemplateColumns: Object.fromEntries(
+          Object.entries(columnsByBreakpoint).map(([breakpoint, columns]) => [breakpoint, `repeat(${columns * 2}, 1fr)`]),
+        ),
         // Equal row heights even when a long label wraps.
         gridAutoRows: '1fr',
         gap: 2,
       }}
     >
-      {tiles.map(({ counter, Icon, color, link }) => (
-        <StatTile
-          key={counter}
-          label={t(`dashboard.counters.${counter}`)}
-          value={formatNumber(counters[counter])}
-          icon={<Icon />}
-          color={color}
-          link={link}
-        />
+      {tiles.map(({ counter, Icon, color, link }, index) => (
+        <Box key={counter} sx={{ gridColumn: tileGridColumn(index) }}>
+          <StatTile
+            label={t(`dashboard.counters.${counter}`)}
+            value={formatNumber(counters[counter])}
+            icon={<Icon />}
+            color={color}
+            link={link}
+          />
+        </Box>
       ))}
     </Box>
   )

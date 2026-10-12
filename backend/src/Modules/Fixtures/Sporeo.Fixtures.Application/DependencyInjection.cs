@@ -5,6 +5,7 @@ using Sporeo.Fixtures.Application.Common.Deletion;
 using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 using Sporeo.Fixtures.Application.Fixtures.Common;
 using Sporeo.Fixtures.Application.Leagues.Common;
+using Sporeo.Fixtures.Application.Seasons.Common;
 
 namespace Sporeo.Fixtures.Application;
 
@@ -41,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<CatalogDeletionCascade>();
         services.AddScoped<FixtureLock>();
         services.AddScoped<LeagueLock>();
+        services.AddScoped<CurrentSeasonSwitch>();
 
         return services;
     }

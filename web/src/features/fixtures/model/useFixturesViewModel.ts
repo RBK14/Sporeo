@@ -3,6 +3,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import { keepPreviousData } from '@tanstack/react-query'
 
 import { hasActiveFilters } from '@/shared/model/filterSearch'
+import { useFeedbackSnackbar } from '@/shared/hooks/useFeedbackSnackbar'
 
 import { useGetAdminFixtures } from '../api/generated/fixturesApi'
 import { type FixturesFilters } from './fixturesSearch'
@@ -17,12 +18,14 @@ const fixturesRoute = getRouteApi('/fixtures/')
 // ViewModel of the fixtures page. Owns:
 //  - server state via React Query (every change is a single mutation followed by invalidation – no draft),
 //  - paging and filters via URL search params,
-//  - the dialog opened for a row and the last success message via useFixtureDialogs (shared with the details page).
+//  - the dialog opened for a row via useFixtureDialogs (shared with the details page) and its success messages via
+//    useFeedbackSnackbar.
 // The edit form has its own ViewModel (useFixtureEditViewModel), mounted only while the dialog is open.
 export const useFixturesViewModel = () => {
   const navigate = fixturesRoute.useNavigate()
   const search = fixturesRoute.useSearch()
-  const dialogs = useFixtureDialogs()
+  const feedback = useFeedbackSnackbar()
+  const dialogs = useFixtureDialogs(feedback.show)
   const [venueFilterInput, setVenueFilterInput] = useState('')
   // Never reset, so reopening the picker shows the cached options right away.
   const [isVenuePickerOpen, setVenuePickerOpen] = useState(false)
@@ -74,5 +77,6 @@ export const useFixturesViewModel = () => {
     retry: () => void refetch(),
 
     dialogs,
+    feedback,
   }
 }

@@ -3,9 +3,10 @@ import common from './common'
 import dashboard from './dashboard'
 import fixtures from './fixtures'
 import layout from './layout'
+import leagues from './leagues'
 import sports from './sports'
 
-const en = { catalog, common, dashboard, fixtures, layout, sports }
+const en = { catalog, common, dashboard, fixtures, layout, leagues, sports }
 
 export default en
 

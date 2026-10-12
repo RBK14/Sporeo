@@ -5,6 +5,7 @@ using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Seasons.Commands.CreateSeason;
 using Sporeo.Fixtures.Application.Seasons.Commands.DeleteSeason;
+using Sporeo.Fixtures.Application.Seasons.Commands.SetCurrentSeason;
 using Sporeo.Fixtures.Contracts.Seasons.Requests;
 using Sporeo.Fixtures.Contracts.Seasons.Responses;
 
@@ -36,6 +37,20 @@ public sealed class SeasonAdminEndpoints : IEndpoint
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        group.MapPost("{seasonId:guid}/set-current", SetCurrentSeasonAsync)
+            .WithName("SetCurrentSeason")
+            .WithSummary("Makes a season the current season of its league.")
+            .WithDescription("Marks the season as current and releases the previous current season of the same league. " +
+                "Deleted seasons cannot be made current. A later synchronization of a provider league may move the " +
+                "current season to the season of its next fixture again. " +
+                "The operation is idempotent: making the current season current returns 204 as well.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status500InternalServerError)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
     }
@@ -75,6 +90,32 @@ public sealed class SeasonAdminEndpoints : IEndpoint
         }
 
         var command = mapper.Map<DeleteSeasonCommand>(request);
+
+        var result = await sender.Send(command, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblemResult();
+        }
+
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> SetCurrentSeasonAsync(
+        [AsParameters] SetCurrentSeasonRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken)
+    {
+        var errors = new List<Error>();
+        AdminRequestValidation.AddIfEmpty(request.SeasonId, "seasonId", errors);
+
+        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        var command = mapper.Map<SetCurrentSeasonCommand>(request);
 
         var result = await sender.Send(command, cancellationToken);
 

@@ -15,10 +15,11 @@ import SearchIcon from '@mui/icons-material/Search'
 
 import { SearchField } from '@/shared/components/SearchField'
 import { MAX_FILTER_TEXT_LENGTH } from '@/shared/model/filterSearch'
+import { type LookupOption } from '@/shared/model/lookup'
 import { FIXTURE_STATUSES, SYNC_STATES } from '@/shared/model/statuses'
 
 import { type FixturesFilters } from '../model/fixturesSearch'
-import { type LookupOption, type SeasonOption } from '../model/useFixtureFilterOptions'
+import { type SeasonOption } from '../model/useFixtureFilterOptions'
 import { getVenueOptionLabel, type VenueOption, withSelectedVenue } from '../model/venueOption'
 
 const selectSx = { minWidth: 150 } as const

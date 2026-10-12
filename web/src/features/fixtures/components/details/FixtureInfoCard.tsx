@@ -22,8 +22,8 @@ interface RelatedValueProps {
   name: string
   // Neutral tags after the name, e.g. "2025/26 [current]"; false entries are skipped.
   tags?: (string | false)[]
-  // The details page of the related record.
-  link: LinkComponentProps<typeof Link>
+  // The details page of the related record, if it has one.
+  link?: LinkComponentProps<typeof Link>
   // Fixtures list filtered to the related record, with its label.
   fixtures: { search: FixturesFilters; label: string }
 }
@@ -31,9 +31,15 @@ interface RelatedValueProps {
 // A related record (sport, league, season, venue): its name links to its details page, the icon to its fixtures.
 const RelatedValue = ({ name, tags = [], link, fixtures }: RelatedValueProps) => (
   <Box component="span" sx={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 0.75 }}>
-    <RouterLink {...link} underline="hover" sx={{ fontWeight: 'fontWeightMedium' }}>
-      {name}
-    </RouterLink>
+    {link ? (
+      <RouterLink {...link} underline="hover" sx={{ fontWeight: 'fontWeightMedium' }}>
+        {name}
+      </RouterLink>
+    ) : (
+      <Box component="span" sx={{ fontWeight: 'fontWeightMedium' }}>
+        {name}
+      </Box>
+    )}
     {tags.map((tag) => tag && <StatusChip key={tag} label={tag} />)}
     <Tooltip title={fixtures.label}>
       <IconButtonLink
@@ -90,7 +96,8 @@ export const FixtureInfoCard = ({ fixture }: FixtureInfoCardProps) => {
               <RelatedValue
                 name={season.name}
                 tags={[season.isCurrent && t('fixtures.details.info.current'), season.isDeleted && deleted]}
-                link={{ to: '/seasons/$seasonId', params: { seasonId: season.id } }}
+                // Seasons are managed on the details page of their league.
+                link={league ? { to: '/leagues/$leagueId', params: { leagueId: league.id } } : undefined}
                 fixtures={{
                   search: { sportId: sport.id, leagueId: league?.id, seasonId: season.id },
                   label: t('fixtures.details.info.fixturesOf.season'),
