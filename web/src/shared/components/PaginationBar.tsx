@@ -5,22 +5,23 @@ interface PaginationBarProps {
   // 1-based, as in the API and the URL.
   page: number
   pageSize: number
-  pageSizeOptions: readonly number[]
   totalCount: number
-  labelRowsPerPage: string
   onPageChange: (page: number) => void
-  onPageSizeChange: (pageSize: number) => void
+  // The page size selector; left out for a fixed page size (e.g. a table inside a card).
+  pageSizeSelect?: {
+    options: readonly number[]
+    label: string
+    onChange: (pageSize: number) => void
+  }
 }
 
 // MUI counts pages from 0 – the conversion stays inside this component.
 export const PaginationBar = ({
   page,
   pageSize,
-  pageSizeOptions,
   totalCount,
-  labelRowsPerPage,
   onPageChange,
-  onPageSizeChange,
+  pageSizeSelect,
 }: PaginationBarProps) => {
   const { t } = useTranslation()
   // Clamped while an out-of-range page is being redirected, which MUI would warn about.
@@ -33,10 +34,11 @@ export const PaginationBar = ({
         count={totalCount}
         page={Math.min(page - 1, lastPageIndex)}
         rowsPerPage={pageSize}
-        rowsPerPageOptions={[...pageSizeOptions]}
+        // Without options MUI shows neither the selector nor its label.
+        rowsPerPageOptions={pageSizeSelect ? [...pageSizeSelect.options] : []}
         onPageChange={(_, pageIndex) => onPageChange(pageIndex + 1)}
-        onRowsPerPageChange={(event) => onPageSizeChange(Number(event.target.value))}
-        labelRowsPerPage={labelRowsPerPage}
+        onRowsPerPageChange={(event) => pageSizeSelect?.onChange(Number(event.target.value))}
+        labelRowsPerPage={pageSizeSelect?.label}
         labelDisplayedRows={({ from, to, count }) => t('common.pagination.displayedRows', { from, to, count })}
         getItemAriaLabel={(type) => t(`common.pagination.${type}`)}
         showFirstButton

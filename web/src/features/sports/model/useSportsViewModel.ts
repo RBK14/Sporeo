@@ -1,0 +1,62 @@
+import { useEffect } from 'react'
+import { getRouteApi } from '@tanstack/react-router'
+import { keepPreviousData } from '@tanstack/react-query'
+
+import { hasActiveFilters } from '@/shared/model/filterSearch'
+
+import { useGetAdminSports } from '../api/generated/sportsApi'
+import { mapSports } from './mapSports'
+import { type SportsFilters } from './sportsSearch'
+import { toSportsParams } from './toSportsParams'
+import { useSportDialogs } from './useSportDialogs'
+
+const sportsRoute = getRouteApi('/sports/')
+
+// ViewModel of the sports page. Owns:
+//  - server state via React Query (every change is a single mutation followed by invalidation – no draft),
+//  - paging and filters via URL search params,
+//  - the open dialog and the last success message via useSportDialogs.
+// The create and rename forms have their own ViewModel (useSportFormViewModel), mounted only while open.
+export const useSportsViewModel = () => {
+  const navigate = sportsRoute.useNavigate()
+  const search = sportsRoute.useSearch()
+  const dialogs = useSportDialogs()
+
+  const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetAdminSports(
+    toSportsParams(search),
+    { query: { select: mapSports, placeholderData: keepPreviousData } },
+  )
+
+  const lastPage = data ? Math.max(1, Math.ceil(data.totalCount / search.pageSize)) : undefined
+
+  // A page beyond the end (stale link, narrower filters, last sport of a page deleted) is replaced with the last one.
+  useEffect(() => {
+    if (lastPage !== undefined && !isPlaceholderData && search.page > lastPage) {
+      void navigate({ search: (prev) => ({ ...prev, page: lastPage }), replace: true })
+    }
+  }, [lastPage, isPlaceholderData, search.page, navigate])
+
+  // Any filter change starts again from the first page.
+  const changeFilters = (patch: Partial<SportsFilters>) =>
+    void navigate({ search: (prev) => ({ ...prev, ...patch, page: 1 }) })
+
+  return {
+    sports: data,
+    isLoading,
+    // The requested page cannot be shown (previous page data is only a placeholder while the next page loads).
+    isLoadError: isError && (!data || isPlaceholderData),
+    // A background refetch (e.g. after a change) failed – the loaded data stays visible but may be outdated.
+    isStale: isError && !!data && !isPlaceholderData,
+    isFetching,
+
+    search,
+    hasActiveFilters: hasActiveFilters(search),
+    changeFilters,
+    clearFilters: () => void navigate({ search: ({ pageSize }) => ({ page: 1, pageSize }) }),
+    changePage: (page: number) => void navigate({ search: (prev) => ({ ...prev, page }) }),
+    changePageSize: (pageSize: number) => void navigate({ search: (prev) => ({ ...prev, page: 1, pageSize }) }),
+    retry: () => void refetch(),
+
+    dialogs,
+  }
+}

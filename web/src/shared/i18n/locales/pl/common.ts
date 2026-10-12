@@ -18,6 +18,27 @@ const common: Translation['common'] = {
     NotFound: 'Nie znaleziono',
     Failed: 'Błąd',
   },
+  provider: {
+    none: 'Brak dostawcy',
+    id: 'ID u dostawcy: {{id}}',
+  },
+  deletedOn: 'Usunięto {{date}}',
+  details: {
+    comingSoon: 'Wkrótce',
+    comingSoonHint: 'API jeszcze tego nie obsługuje.',
+    cover: {
+      add: 'Dodaj zdjęcie główne',
+    },
+    description: {
+      title: 'Opis',
+    },
+    gallery: {
+      title: 'Zdjęcia',
+      add: 'Dodaj zdjęcia',
+    },
+  },
+  yes: 'Tak',
+  no: 'Nie',
   pagination: {
     displayedRows: '{{from}}–{{to}} z {{count}}',
     first: 'Pierwsza strona',

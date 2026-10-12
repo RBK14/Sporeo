@@ -37,12 +37,7 @@ export default {
     actions: 'Actions',
   },
   noVenue: 'No venue',
-  noProvider: 'No provider',
   deleted: 'Deleted',
-  deletedOn: 'Deleted on {{date}}',
-  provider: {
-    id: 'Provider ID: {{id}}',
-  },
   pagination: {
     fixturesPerPage: 'Fixtures per page:',
   },
@@ -127,19 +122,11 @@ export default {
     staleData: 'The fixture could not be reloaded – the data shown may be out of date.',
     deletedBanner: 'Deleted on {{date}}. The record is kept for auditing and can no longer be changed.',
     lockedBanner: 'Manually edited – later data from {{provider}} no longer overwrites this fixture.',
-    comingSoon: 'Coming soon',
-    comingSoonHint: 'Not supported by the API yet.',
-    cover: {
-      add: 'Add cover photo',
-    },
     description: {
-      title: 'Description',
       empty: 'A description of the event (e.g. rules, schedule, practical information) will be available here.',
     },
     gallery: {
-      title: 'Photos',
       empty: 'Photos of the event will be shown here.',
-      add: 'Add photos',
     },
     info: {
       title: 'Details',

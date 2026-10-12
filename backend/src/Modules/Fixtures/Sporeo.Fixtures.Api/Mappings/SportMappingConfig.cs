@@ -4,6 +4,7 @@ using Sporeo.Fixtures.Application.Sports.Commands.CreateSport;
 using Sporeo.Fixtures.Application.Sports.Commands.DeleteSport;
 using Sporeo.Fixtures.Application.Sports.Commands.UpdateSport;
 using Sporeo.Fixtures.Application.Sports.Queries.GetActiveSports;
+using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSportDetails;
 using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSports;
 using Sporeo.Fixtures.Contracts.Sports.Requests;
 using Sporeo.Fixtures.Contracts.Sports.Responses;
@@ -37,6 +38,9 @@ internal sealed class SportMappingConfig : IRegister
                     src.SearchTerm)));
 
         config.NewConfig<AdminSportListItemReadModel, AdminSportListItemResponse>()
+            .MapToConstructor(true);
+
+        config.NewConfig<AdminSportDetailsReadModel, AdminSportDetailsResponse>()
             .MapToConstructor(true);
     }
 }

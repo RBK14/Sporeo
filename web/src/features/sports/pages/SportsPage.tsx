@@ -1,0 +1,101 @@
+import { useTranslation } from 'react-i18next'
+import { Alert, Box, Button, LinearProgress } from '@mui/material'
+
+import { EmptyState } from '@/shared/components/EmptyState'
+import { ErrorState } from '@/shared/components/ErrorState'
+import { LoadingState } from '@/shared/components/LoadingState'
+import { PaginationBar } from '@/shared/components/PaginationBar'
+import { usePageSubtitle } from '@/shared/layout/usePageSubtitle'
+
+import { SportDialogs } from '../components/SportDialogs'
+import { SportsFilterBar } from '../components/SportsFilterBar'
+import { SportsTable } from '../components/SportsTable'
+import { SportsToolbar } from '../components/SportsToolbar'
+
+import { SPORTS_PAGE_SIZE_OPTIONS } from '../model/sportsSearch'
+import { useSportsViewModel } from '../model/useSportsViewModel'
+
+// Below this height the whole page scrolls instead of squeezing the table further.
+const PAGE_MIN_HEIGHT = 480
+
+export const SportsPage = () => {
+  const { t } = useTranslation()
+  const vm = useSportsViewModel()
+  usePageSubtitle(t('sports.description'))
+
+  const retryButton = (
+    <Button color="inherit" size="small" onClick={vm.retry} disabled={vm.isFetching}>
+      {t('sports.retry')}
+    </Button>
+  )
+
+  return (
+    // Fills the main area, so a long table scrolls inside its card under a sticky header while the filters and
+    // pagination stay visible.
+    <Box sx={{ height: '100%', minHeight: PAGE_MIN_HEIGHT, display: 'flex', flexDirection: 'column' }}>
+      <SportsFilterBar
+        filters={vm.search}
+        hasActiveFilters={vm.hasActiveFilters}
+        onChange={vm.changeFilters}
+        onClear={vm.clearFilters}
+      />
+      <SportsToolbar totalCount={vm.sports?.totalCount} onCreate={vm.dialogs.openCreate} />
+
+      {vm.isLoading && <LoadingState label={t('common.states.loading')} />}
+
+      {vm.isLoadError && (
+        <ErrorState
+          title={t('common.states.errorTitle')}
+          message={t('common.states.errorMessage')}
+          action={
+            <>
+              {vm.search.page > 1 && (
+                <Button color="inherit" size="small" onClick={() => vm.changePage(1)}>
+                  {t('sports.firstPage')}
+                </Button>
+              )}
+              {retryButton}
+            </>
+          }
+        />
+      )}
+
+      {vm.sports && !vm.isLoadError && (
+        <>
+          {vm.isStale && (
+            <Alert severity="warning" sx={{ mb: 2, borderRadius: 2 }} action={retryButton}>
+              {t('sports.staleData')}
+            </Alert>
+          )}
+
+          {/* Always rendered, so showing it during a page change does not shift the table. */}
+          <LinearProgress sx={{ mb: 1, borderRadius: 1, visibility: vm.isFetching ? 'visible' : 'hidden' }} />
+
+          {vm.sports.totalCount === 0 ? (
+            <EmptyState message={t('sports.empty')} />
+          ) : (
+            <>
+              {/* Takes only the height of its rows, shrinking to the space left when they do not fit. */}
+              <Box sx={{ flex: '0 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+                <SportsTable sports={vm.sports.sports} onOpenDialog={vm.dialogs.openDialog} />
+              </Box>
+              <PaginationBar
+                page={vm.search.page}
+                pageSize={vm.search.pageSize}
+                totalCount={vm.sports.totalCount}
+                onPageChange={vm.changePage}
+                pageSizeSelect={{
+                  options: SPORTS_PAGE_SIZE_OPTIONS,
+                  label: t('sports.pagination.sportsPerPage'),
+                  onChange: vm.changePageSize,
+                }}
+              />
+            </>
+          )}
+        </>
+      )}
+
+      <SportDialogs dialogs={vm.dialogs} />
+    </Box>
+  )
+}

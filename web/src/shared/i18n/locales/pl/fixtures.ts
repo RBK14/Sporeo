@@ -38,12 +38,7 @@ const fixtures: Translation['fixtures'] = {
     actions: 'Akcje',
   },
   noVenue: 'Brak obiektu',
-  noProvider: 'Brak dostawcy',
   deleted: 'Usunięte',
-  deletedOn: 'Usunięto {{date}}',
-  provider: {
-    id: 'ID u dostawcy: {{id}}',
-  },
   pagination: {
     fixturesPerPage: 'Wydarzeń na stronę:',
   },
@@ -128,19 +123,11 @@ const fixtures: Translation['fixtures'] = {
     staleData: 'Nie udało się odświeżyć wydarzenia — widoczne dane mogą być nieaktualne.',
     deletedBanner: 'Usunięto {{date}}. Rekord jest zachowany do audytu i nie można go już zmieniać.',
     lockedBanner: 'Edytowane ręcznie — kolejne dane z {{provider}} nie nadpiszą już tego wydarzenia.',
-    comingSoon: 'Wkrótce',
-    comingSoonHint: 'API jeszcze tego nie obsługuje.',
-    cover: {
-      add: 'Dodaj zdjęcie główne',
-    },
     description: {
-      title: 'Opis',
       empty: 'Tutaj pojawi się opis wydarzenia (np. zasady, harmonogram, informacje praktyczne).',
     },
     gallery: {
-      title: 'Zdjęcia',
       empty: 'Tutaj pojawią się zdjęcia z wydarzenia.',
-      add: 'Dodaj zdjęcia',
     },
     info: {
       title: 'Szczegóły',

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 
+export * from './adminSportDetailsResponse';
 export * from './adminSportListItemResponse';
 export * from '@/shared/api/generated/models/auditInfoResponse';
 export * from './createSportRequest';

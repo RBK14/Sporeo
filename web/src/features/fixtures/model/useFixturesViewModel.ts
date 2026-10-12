@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { keepPreviousData } from '@tanstack/react-query'
 
+import { hasActiveFilters } from '@/shared/model/filterSearch'
+
 import { useGetAdminFixtures } from '../api/generated/fixturesApi'
-import { type FixturesFilters, hasActiveFilters } from './fixturesSearch'
+import { type FixturesFilters } from './fixturesSearch'
 import { mapFixtures } from './mapFixtures'
 import { toFixturesParams } from './toFixturesParams'
 import { useFixtureDialogs } from './useFixtureDialogs'

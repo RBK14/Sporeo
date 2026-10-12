@@ -21,7 +21,6 @@ export default {
   },
   pages: {
     catalog: 'Provider catalog',
-    sportDetails: 'Sport details',
     leagueDetails: 'League details',
     seasonDetails: 'Season details',
     venueDetails: 'Venue details',

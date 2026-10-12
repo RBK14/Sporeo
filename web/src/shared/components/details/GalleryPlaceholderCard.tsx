@@ -3,8 +3,7 @@ import { Box, ButtonBase, Typography } from '@mui/material'
 import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined'
 
-import { SectionCard } from '@/shared/components/SectionCard'
-
+import { SectionCard } from '../SectionCard'
 import { ComingSoonChip } from './ComingSoonChip'
 
 // Number of empty frames that sketch the gallery layout until the API stores photos.
@@ -24,20 +23,21 @@ const tileSx = {
   color: 'text.disabled',
 } as const
 
+interface GalleryPlaceholderCardProps {
+  // What the photos of this record will show.
+  emptyMessage: string
+}
+
 // Designed ahead of the API: empty photo frames and a disabled upload tile.
-export const FixtureGalleryCard = () => {
+export const GalleryPlaceholderCard = ({ emptyMessage }: GalleryPlaceholderCardProps) => {
   const { t } = useTranslation()
 
   return (
-    <SectionCard
-      title={t('fixtures.details.gallery.title')}
-      subtitle={t('fixtures.details.gallery.empty')}
-      action={<ComingSoonChip />}
-    >
+    <SectionCard title={t('common.details.gallery.title')} subtitle={emptyMessage} action={<ComingSoonChip />}>
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 1.5 }}>
         <ButtonBase disabled sx={{ ...tileSx, bgcolor: 'background.default' }}>
           <AddPhotoAlternateOutlinedIcon />
-          <Typography variant="caption">{t('fixtures.details.gallery.add')}</Typography>
+          <Typography variant="caption">{t('common.details.gallery.add')}</Typography>
         </ButtonBase>
         {Array.from({ length: PLACEHOLDER_TILES }, (_, index) => (
           <Box key={index} aria-hidden sx={tileSx}>

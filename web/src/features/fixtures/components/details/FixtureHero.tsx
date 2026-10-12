@@ -1,7 +1,6 @@
 import { type ReactElement, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, Paper, Tooltip, Typography } from '@mui/material'
-import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
+import { Box, Button, Paper, Typography } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditIcon from '@mui/icons-material/Edit'
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined'
@@ -11,6 +10,7 @@ import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
 import StadiumOutlinedIcon from '@mui/icons-material/StadiumOutlined'
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
 
+import { DetailsCover } from '@/shared/components/details/DetailsCover'
 import { FixtureStatusChip } from '@/shared/components/FixtureStatusChip'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { SyncStateChip } from '@/shared/components/SyncStateChip'
@@ -53,34 +53,7 @@ export const FixtureHero = ({ fixture, onAction }: FixtureHeroProps) => {
 
   return (
     <Paper variant="outlined" component="section" sx={{ borderRadius: 2, overflow: 'hidden' }}>
-      <Box
-        sx={{
-          position: 'relative',
-          height: { xs: 120, md: 168 },
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: (theme) => theme.palette.brand.gradient,
-          opacity: fixture.audit.isDeleted ? 0.5 : 1,
-        }}
-      >
-        <StadiumOutlinedIcon aria-hidden sx={{ fontSize: 72, color: 'common.white', opacity: 0.35 }} />
-        <Tooltip title={t('fixtures.details.comingSoonHint')}>
-          <Box component="span" sx={{ position: 'absolute', right: 12, bottom: 12 }}>
-            <Button
-              size="small"
-              variant="contained"
-              color="inherit"
-              disableElevation
-              disabled
-              startIcon={<AddPhotoAlternateOutlinedIcon />}
-              sx={{ bgcolor: 'background.paper', '&.Mui-disabled': { bgcolor: 'background.paper', opacity: 0.85 } }}
-            >
-              {t('fixtures.details.cover.add')}
-            </Button>
-          </Box>
-        </Tooltip>
-      </Box>
+      <DetailsCover icon={<StadiumOutlinedIcon aria-hidden />} isMuted={fixture.audit.isDeleted} />
 
       <Box
         sx={{

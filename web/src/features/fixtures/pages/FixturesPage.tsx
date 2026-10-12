@@ -93,11 +93,13 @@ export const FixturesPage = () => {
               <PaginationBar
                 page={vm.search.page}
                 pageSize={vm.search.pageSize}
-                pageSizeOptions={FIXTURES_PAGE_SIZE_OPTIONS}
                 totalCount={vm.fixtures.totalCount}
-                labelRowsPerPage={t('fixtures.pagination.fixturesPerPage')}
                 onPageChange={vm.changePage}
-                onPageSizeChange={vm.changePageSize}
+                pageSizeSelect={{
+                  options: FIXTURES_PAGE_SIZE_OPTIONS,
+                  label: t('fixtures.pagination.fixturesPerPage'),
+                  onChange: vm.changePageSize,
+                }}
               />
             </>
           )}

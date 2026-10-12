@@ -14,9 +14,10 @@ import {
 import SearchIcon from '@mui/icons-material/Search'
 
 import { SearchField } from '@/shared/components/SearchField'
+import { MAX_FILTER_TEXT_LENGTH } from '@/shared/model/filterSearch'
 import { FIXTURE_STATUSES, SYNC_STATES } from '@/shared/model/statuses'
 
-import { type FixturesFilters, MAX_FILTER_TEXT_LENGTH } from '../model/fixturesSearch'
+import { type FixturesFilters } from '../model/fixturesSearch'
 import { type LookupOption, type SeasonOption } from '../model/useFixtureFilterOptions'
 import { getVenueOptionLabel, type VenueOption, withSelectedVenue } from '../model/venueOption'
 

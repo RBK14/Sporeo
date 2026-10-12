@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminSportDetailsResponse,
   CreateSportRequest,
   CreateSportResponse,
   GetAdminSportsParams,
@@ -218,6 +219,100 @@ export const useCreateSport = <TError = ErrorType<ProblemDetails>,
       > => {
       return useMutation(getCreateSportMutationOptions(options), queryClient);
     }
+
+/**
+ * Retrieves sport details including provider identity, league statistics, and audit metadata. Soft-deleted sports are included.
+ * @summary Gets the full administrative view of a sport.
+ */
+export const getAdminSportDetails = (
+    sportId: string,
+ options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+) => {
+
+
+      return adminApiInstance<AdminSportDetailsResponse>(
+      {url: `/api/v1/admin/sports/${sportId}`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetAdminSportDetailsQueryKey = (sportId: string,) => {
+    return [
+    `/api/v1/admin/sports/${sportId}`
+    ] as const;
+    }
+
+
+export const getGetAdminSportDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSportDetails>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(sportId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSportDetails>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminSportDetailsQueryKey(sportId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminSportDetails>>> = ({ signal }) => getAdminSportDetails(sportId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: sportId !== null && sportId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSportDetails>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminSportDetailsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSportDetails>>>
+export type GetAdminSportDetailsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useGetAdminSportDetails<TData = Awaited<ReturnType<typeof getAdminSportDetails>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ sportId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSportDetails>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSportDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSportDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof adminApiInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminSportDetails<TData = Awaited<ReturnType<typeof getAdminSportDetails>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ sportId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSportDetails>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSportDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSportDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof adminApiInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminSportDetails<TData = Awaited<ReturnType<typeof getAdminSportDetails>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ sportId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSportDetails>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Gets the full administrative view of a sport.
+ */
+
+export function useGetAdminSportDetails<TData = Awaited<ReturnType<typeof getAdminSportDetails>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ sportId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSportDetails>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminSportDetailsQueryOptions(sportId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 /**
  * Soft-deletes the sport together with all of its leagues, seasons and fixtures. The operation is idempotent: deleting an already deleted sport returns 204 as well.

@@ -36,6 +36,7 @@ public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Pr
     [InlineData("/api/v1/admin/fixtures/00000000-0000-0000-0000-000000000000", "fixtureId")]
     [InlineData("/api/v1/admin/leagues?sportId=00000000-0000-0000-0000-000000000000", "sportId")]
     [InlineData("/api/v1/admin/leagues/00000000-0000-0000-0000-000000000000", "leagueId")]
+    [InlineData("/api/v1/admin/sports/00000000-0000-0000-0000-000000000000", "sportId")]
     [InlineData("/api/v1/admin/venues/00000000-0000-0000-0000-000000000000", "venueId")]
     public async Task AdminEndpoints_WithEmptyId_ShouldReturnValidationProblem(string url, string propertyName)
     {

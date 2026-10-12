@@ -6,6 +6,7 @@ using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Sports.Commands.CreateSport;
 using Sporeo.Fixtures.Application.Sports.Commands.DeleteSport;
 using Sporeo.Fixtures.Application.Sports.Commands.UpdateSport;
+using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSportDetails;
 using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSports;
 using Sporeo.Fixtures.Contracts.Common;
 using Sporeo.Fixtures.Contracts.Sports.Requests;
@@ -29,6 +30,16 @@ public sealed class SportAdminEndpoints : IEndpoint
                 "Supports filtering by provider, name search, and optionally includes soft-deleted sports.")
             .Produces<PagedResponse<AdminSportListItemResponse>>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        group.MapGet("{sportId:guid}", GetAdminSportDetailsAsync)
+            .WithName("GetAdminSportDetails")
+            .WithSummary("Gets the full administrative view of a sport.")
+            .WithDescription("Retrieves sport details including provider identity, league statistics, and audit metadata. " +
+                "Soft-deleted sports are included.")
+            .Produces<AdminSportDetailsResponse>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         group.MapPost("", CreateSportAsync)
@@ -80,6 +91,34 @@ public sealed class SportAdminEndpoints : IEndpoint
         }
 
         var response = mapper.Map<PagedResponse<AdminSportListItemResponse>>(result.Value);
+
+        return Results.Ok(response);
+    }
+
+    private static async Task<IResult> GetAdminSportDetailsAsync(
+        Guid sportId,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken)
+    {
+        var errors = new List<Error>();
+        AdminRequestValidation.AddIfEmpty(sportId, "sportId", errors);
+
+        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        var query = new GetAdminSportDetailsQuery(SportId.FromValue(sportId));
+
+        var result = await sender.Send(query, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblemResult();
+        }
+
+        var response = mapper.Map<AdminSportDetailsResponse>(result.Value);
 
         return Results.Ok(response);
     }

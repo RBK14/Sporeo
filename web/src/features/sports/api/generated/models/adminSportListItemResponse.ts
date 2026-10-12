@@ -18,7 +18,7 @@ export interface AdminSportListItemResponse {
   name: string;
   externalProvider: null | ExternalProviderResponse;
   /**
-     * The number of non-deleted leagues assigned to the sport.
+     * The number of non-deleted leagues assigned to the sport; for a deleted sport, all its leagues (deleted with it).
      * @pattern ^-?(?:0|[1-9]\d*)$
      */
   leaguesCount: number | string;
