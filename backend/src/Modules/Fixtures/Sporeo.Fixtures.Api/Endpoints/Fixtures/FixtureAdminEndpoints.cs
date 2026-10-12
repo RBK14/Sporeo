@@ -3,7 +3,9 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Api.Extensions;
-using Sporeo.Fixtures.Application.Fixtures.Commands.CancelFixture;
+using Sporeo.Fixtures.Application.Common.ReadModels;
+using Sporeo.Fixtures.Application.Fixtures.Commands.ChangeFixtureStatus;
+using Sporeo.Fixtures.Application.Fixtures.Commands.CreateFixture;
 using Sporeo.Fixtures.Application.Fixtures.Commands.DeleteFixture;
 using Sporeo.Fixtures.Application.Fixtures.Commands.UnlockFixtureForSync;
 using Sporeo.Fixtures.Application.Fixtures.Commands.UpdateFixtureMetadata;
@@ -35,6 +37,20 @@ public sealed class FixtureAdminEndpoints : IEndpoint
             .Produces<PagedResponse<AdminFixtureListItemResponse>>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        group.MapPost("", CreateFixtureAsync)
+            .WithName("CreateFixture")
+            .WithSummary("Creates a fixture manually.")
+            .WithDescription("Creates a fixture without a provider under the specified sport and, optionally, league, season and venue. " +
+                "The league must belong to the sport and the season to the league; a season requires its league. " +
+                "Synchronization never changes the created fixture.")
+            .Produces<CreateFixtureResponse>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapGet("{fixtureId:guid}", GetAdminFixtureDetailsAsync)
             .WithName("GetAdminFixtureDetails")
@@ -69,12 +85,14 @@ public sealed class FixtureAdminEndpoints : IEndpoint
             .ProducesProblem(StatusCodes.Status500InternalServerError)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
-        group.MapPost("{fixtureId:guid}/cancel", CancelFixtureAsync)
-            .WithName("CancelFixture")
-            .WithSummary("Cancels a fixture regardless of provider data.")
-            .WithDescription("Sets the fixture status to Cancelled and locks it from external synchronization, " +
-                "so the provider cannot reschedule it. Finished and deleted fixtures cannot be cancelled. " +
-                "The operation is idempotent: cancelling an already cancelled fixture returns 204 as well.")
+        group.MapPut("{fixtureId:guid}/status", ChangeFixtureStatusAsync)
+            .WithName("ChangeFixtureStatus")
+            .WithSummary("Changes the status of a fixture regardless of provider data.")
+            .WithDescription("Sets the fixture status and locks the fixture from external synchronization, " +
+                "so the provider cannot overwrite it. Scheduled and postponed fixtures can move between each other " +
+                "or become cancelled or finished; a cancelled fixture can be restored to scheduled or postponed. " +
+                "Finished and deleted fixtures cannot be changed. " +
+                "The operation is idempotent: requesting the current status returns 204 as well.")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -109,6 +127,8 @@ public sealed class FixtureAdminEndpoints : IEndpoint
         AdminRequestValidation.AddIfEmpty(request.VenueId, "venueId", errors);
         AdminRequestValidation.AddIfInvalidEnum<FixtureStatus>(
             request.Statuses, "statuses", AppErrors.AdminFilters.InvalidFixtureStatus, errors);
+        AdminRequestValidation.AddIfInvalidEnum<SyncState>(
+            request.SyncStates, "syncStates", AppErrors.AdminFilters.InvalidSyncState, errors);
 
         if (errors.ToProblemResultOrNull() is { } validationProblem)
         {
@@ -183,6 +203,39 @@ public sealed class FixtureAdminEndpoints : IEndpoint
         return Results.NoContent();
     }
 
+    private static async Task<IResult> CreateFixtureAsync(
+        [FromBody] CreateFixtureRequest request,
+        ISender sender,
+        IMapper mapper,
+        CancellationToken cancellationToken)
+    {
+        var errors = new List<Error>();
+        AdminRequestValidation.AddIfMissing(request.SportId, "sportId", errors);
+        AdminRequestValidation.AddIfEmpty(request.SportId, "sportId", errors);
+        AdminRequestValidation.AddIfEmpty(request.LeagueId, "leagueId", errors);
+        AdminRequestValidation.AddIfEmpty(request.SeasonId, "seasonId", errors);
+        AdminRequestValidation.AddIfMissing(request.StartDate, "startDate", errors);
+        AdminRequestValidation.AddIfEmpty(request.VenueId, "venueId", errors);
+
+        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        var command = mapper.Map<CreateFixtureCommand>(request);
+
+        var result = await sender.Send(command, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblemResult();
+        }
+
+        var response = new CreateFixtureResponse(result.Value.Value);
+
+        return Results.Created($"/api/v1/admin/fixtures/{result.Value.Value}", response);
+    }
+
     private static async Task<IResult> UpdateFixtureMetadataAsync(
         Guid fixtureId,
         [FromBody] UpdateFixtureMetadataRequest request,
@@ -214,20 +267,26 @@ public sealed class FixtureAdminEndpoints : IEndpoint
         return Results.NoContent();
     }
 
-    private static async Task<IResult> CancelFixtureAsync(
+    private static async Task<IResult> ChangeFixtureStatusAsync(
         Guid fixtureId,
+        [FromBody] ChangeFixtureStatusRequest request,
         ISender sender,
         CancellationToken cancellationToken)
     {
         var errors = new List<Error>();
         AdminRequestValidation.AddIfEmpty(fixtureId, "fixtureId", errors);
+        AdminRequestValidation.AddIfMissingOrInvalidEnum<FixtureStatus>(
+            request.Status, "status", AppErrors.Fixture.InvalidStatus, errors);
 
         if (errors.ToProblemResultOrNull() is { } validationProblem)
         {
             return validationProblem;
         }
 
-        var result = await sender.Send(new CancelFixtureCommand(FixtureId.FromValue(fixtureId)), cancellationToken);
+        AdminRequestValidation.TryParseEnum<FixtureStatus>(request.Status!.Trim(), out var status);
+        var command = new ChangeFixtureStatusCommand(FixtureId.FromValue(fixtureId), status);
+
+        var result = await sender.Send(command, cancellationToken);
 
         if (result.IsFailure)
         {

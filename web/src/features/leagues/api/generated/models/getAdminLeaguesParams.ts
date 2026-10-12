@@ -30,7 +30,7 @@ IsMonitored?: boolean;
  */
 IsManuallyEdited?: boolean;
 /**
- * When set, only leagues from the specified provider are returned.
+ * When set, only leagues whose provider name contains this text are returned.
  */
 ExternalProviderName?: string;
 /**

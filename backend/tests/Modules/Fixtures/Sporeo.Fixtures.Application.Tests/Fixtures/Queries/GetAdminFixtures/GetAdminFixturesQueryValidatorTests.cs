@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Sporeo.BuildingBlocks.Application.Pagination;
+using Sporeo.Fixtures.Application.Common.ReadModels;
 using Sporeo.Fixtures.Application.Fixtures.Queries.Common;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtures;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
@@ -77,6 +78,16 @@ public class GetAdminFixturesQueryValidatorTests
         var result = _validator.Validate(CreateQuery(filters));
 
         result.Errors.Should().Contain(error => error.ErrorCode == "AdminFixtureFilters.InvalidStatus");
+    }
+
+    [Fact]
+    public void Validate_WithUnknownSyncState_ShouldFail()
+    {
+        var filters = new AdminFixtureFilters(SyncStates: [(SyncState)42]);
+
+        var result = _validator.Validate(CreateQuery(filters));
+
+        result.Errors.Should().Contain(error => error.ErrorCode == "AdminFixtureFilters.InvalidSyncState");
     }
 
     [Fact]

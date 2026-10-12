@@ -5,7 +5,7 @@ namespace Sporeo.Fixtures.Contracts.Sports.Requests;
 /// </summary>
 /// <param name="PageNumber">1-based page index. Defaults to 1.</param>
 /// <param name="PageSize">Number of sports returned per page. Defaults to 10.</param>
-/// <param name="ExternalProviderName">When set, only sports from the specified provider are returned.</param>
+/// <param name="ExternalProviderName">When set, only sports whose provider name contains this text are returned.</param>
 /// <param name="IncludeDeleted">When <see langword="true"/>, soft-deleted sports are included. Defaults to <see langword="false"/>.</param>
 /// <param name="SearchTerm">When set, only sports whose name contains this text are returned.</param>
 public sealed record GetAdminSportsRequest(

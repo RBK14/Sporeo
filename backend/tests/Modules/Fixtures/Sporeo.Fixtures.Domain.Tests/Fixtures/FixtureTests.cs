@@ -395,7 +395,7 @@ public class FixtureTests
     public void UnlockForSync_OnCancelledFixture_ShouldFail()
     {
         var fixture = CreateProviderFixture();
-        fixture.CancelManually().IsSuccess.Should().BeTrue();
+        fixture.ChangeStatusManually(FixtureStatus.Cancelled).IsSuccess.Should().BeTrue();
 
         var result = fixture.UnlockForSync();
 
@@ -404,29 +404,86 @@ public class FixtureTests
     }
 
     [Theory]
-    [InlineData(FixtureStatus.Scheduled)]
-    [InlineData(FixtureStatus.Postponed)]
-    public void CancelManually_ShouldCancelAndLockFromSync(FixtureStatus initialStatus)
+    [InlineData(FixtureStatus.Scheduled, FixtureStatus.Postponed)]
+    [InlineData(FixtureStatus.Scheduled, FixtureStatus.Cancelled)]
+    [InlineData(FixtureStatus.Scheduled, FixtureStatus.Finished)]
+    [InlineData(FixtureStatus.Postponed, FixtureStatus.Scheduled)]
+    [InlineData(FixtureStatus.Postponed, FixtureStatus.Cancelled)]
+    [InlineData(FixtureStatus.Postponed, FixtureStatus.Finished)]
+    [InlineData(FixtureStatus.Cancelled, FixtureStatus.Scheduled)]
+    [InlineData(FixtureStatus.Cancelled, FixtureStatus.Postponed)]
+    public void ChangeStatusManually_WithAllowedTransition_ShouldChangeStatusAndLockFromSync(
+        FixtureStatus from,
+        FixtureStatus to)
     {
         var fixture = CreateProviderFixture();
-        fixture.ChangeStatus(initialStatus).IsSuccess.Should().BeTrue();
+        fixture.ChangeStatus(from).IsSuccess.Should().BeTrue();
 
-        var result = fixture.CancelManually();
+        var result = fixture.ChangeStatusManually(to);
 
         result.IsSuccess.Should().BeTrue();
-        fixture.Status.Should().Be(FixtureStatus.Cancelled);
+        fixture.Status.Should().Be(to);
         fixture.IsManuallyEdited.Should().BeTrue();
-        fixture.SyncFromProvider(SportId, LeagueId, SeasonId, "Home vs Away", StartDate, FixtureStatus.Scheduled, null)
-            .Error.Should().Be(Errors.Fixture.LockedForSync);
     }
 
     [Fact]
-    public void CancelManually_ShouldBeIdempotent()
+    public void ChangeStatusManually_ShouldKeepProviderFromOverwritingStatus()
+    {
+        var fixture = CreateProviderFixture();
+        fixture.ChangeStatusManually(FixtureStatus.Postponed).IsSuccess.Should().BeTrue();
+
+        var sync = fixture.SyncFromProvider(SportId, LeagueId, SeasonId, "Home vs Away", StartDate, FixtureStatus.Scheduled, null);
+
+        sync.Error.Should().Be(Errors.Fixture.LockedForSync);
+        fixture.Status.Should().Be(FixtureStatus.Postponed);
+    }
+
+    [Fact]
+    public void ChangeStatusManually_FromCancelledToFinished_ShouldFail()
+    {
+        var fixture = CreateProviderFixture();
+        fixture.ChangeStatus(FixtureStatus.Cancelled).IsSuccess.Should().BeTrue();
+
+        var result = fixture.ChangeStatusManually(FixtureStatus.Finished);
+
+        result.Error.Should().Be(Errors.Fixture.InvalidStatusTransition);
+        fixture.Status.Should().Be(FixtureStatus.Cancelled);
+        fixture.IsManuallyEdited.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(FixtureStatus.Scheduled)]
+    [InlineData(FixtureStatus.Cancelled)]
+    [InlineData(FixtureStatus.Finished)]
+    public void ChangeStatusManually_OnFinishedFixture_ShouldFail(FixtureStatus to)
+    {
+        var fixture = CreateFinishedFixture();
+
+        var result = fixture.ChangeStatusManually(to);
+
+        result.Error.Should().Be(Errors.Fixture.Finished);
+        fixture.Status.Should().Be(FixtureStatus.Finished);
+    }
+
+    [Fact]
+    public void ChangeStatusManually_WithUndefinedStatus_ShouldFail()
     {
         var fixture = CreateProviderFixture();
 
-        var first = fixture.CancelManually();
-        var second = fixture.CancelManually();
+        var result = fixture.ChangeStatusManually((FixtureStatus)42);
+
+        result.Error.Should().Be(Errors.Fixture.InvalidStatusTransition);
+        fixture.Status.Should().Be(FixtureStatus.Scheduled);
+        fixture.IsManuallyEdited.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ChangeStatusManually_ShouldBeIdempotent()
+    {
+        var fixture = CreateProviderFixture();
+
+        var first = fixture.ChangeStatusManually(FixtureStatus.Cancelled);
+        var second = fixture.ChangeStatusManually(FixtureStatus.Cancelled);
 
         first.IsSuccess.Should().BeTrue();
         second.IsSuccess.Should().BeTrue();
@@ -434,39 +491,38 @@ public class FixtureTests
     }
 
     [Fact]
-    public void CancelManually_OnFixtureCancelledByProvider_ShouldLockFromSync()
+    public void ChangeStatusManually_ToCurrentStatusReportedByProvider_ShouldLockFromSync()
     {
         var fixture = CreateProviderFixture();
         fixture.ChangeStatus(FixtureStatus.Cancelled).IsSuccess.Should().BeTrue();
 
-        var result = fixture.CancelManually();
+        var result = fixture.ChangeStatusManually(FixtureStatus.Cancelled);
 
         result.IsSuccess.Should().BeTrue();
         fixture.IsManuallyEdited.Should().BeTrue();
     }
 
     [Fact]
-    public void CancelManually_OnFinishedFixture_ShouldFail()
-    {
-        var fixture = CreateFinishedFixture();
-
-        var result = fixture.CancelManually();
-
-        result.Error.Should().Be(Errors.Fixture.Finished);
-        fixture.Status.Should().Be(FixtureStatus.Finished);
-    }
-
-    [Fact]
-    public void CancelManually_OnDeletedFixture_ShouldFail()
+    public void ChangeStatusManually_OnDeletedFixture_ShouldFail()
     {
         var fixture = CreateProviderFixture();
         fixture.ChangeStatus(FixtureStatus.Cancelled).IsSuccess.Should().BeTrue();
         fixture.Delete();
 
-        var result = fixture.CancelManually();
+        var result = fixture.ChangeStatusManually(FixtureStatus.Cancelled);
 
         result.Error.Should().Be(Errors.Fixture.Deleted);
         fixture.IsManuallyEdited.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ChangeStatus_FromCancelled_ShouldStayTerminalForProviderData()
+    {
+        var fixture = CreateProviderFixture();
+        fixture.ChangeStatus(FixtureStatus.Cancelled).IsSuccess.Should().BeTrue();
+
+        fixture.ChangeStatus(FixtureStatus.Scheduled).Error.Should().Be(Errors.Fixture.InvalidStatusTransition);
+        fixture.ChangeStatus(FixtureStatus.Postponed).Error.Should().Be(Errors.Fixture.InvalidStatusTransition);
     }
 
     private static Fixture CreateManualFixture()

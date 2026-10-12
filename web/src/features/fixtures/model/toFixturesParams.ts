@@ -18,6 +18,6 @@ export const toFixturesParams = (search: FixturesSearch): GetAdminFixturesParams
   SeasonId: search.seasonId,
   VenueId: search.venueId,
   ExternalProviderName: search.provider,
-  IsManuallyEdited: search.manual,
+  SyncStates: search.syncStates,
   IncludeDeleted: search.deleted,
 })

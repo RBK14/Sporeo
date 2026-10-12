@@ -1,9 +1,12 @@
 using FluentAssertions;
 using Sporeo.Fixtures.Application.Common;
+using Sporeo.Fixtures.Application.Fixtures.Commands.CreateFixture;
 using Sporeo.Fixtures.Application.Leagues.Commands.CreateLeague;
 using Sporeo.Fixtures.Application.Seasons.Commands.CreateSeason;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
+using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
 
 namespace Sporeo.Fixtures.Application.Tests.Commands.Validation;
 
@@ -55,5 +58,73 @@ public sealed class CreateCommandValidatorTests
         var result = await validator.ValidateAsync(command);
 
         result.IsValid.Should().BeTrue();
+    }
+
+    private static readonly DateTimeOffset FixtureStartDate = new(2026, 11, 1, 18, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task CreateFixture_WithSportOnly_ShouldSucceed()
+    {
+        var validator = new CreateFixtureCommandValidator();
+        var command = new CreateFixtureCommand(SportId.New(), null, null, "Local Derby", FixtureStartDate, null);
+
+        var result = await validator.ValidateAsync(command);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task CreateFixture_WhenSportIdIsNull_ShouldReturnSportIdRequiredCode()
+    {
+        var validator = new CreateFixtureCommandValidator();
+        var command = new CreateFixtureCommand(null!, null, null, "Local Derby", FixtureStartDate, null);
+
+        var result = await validator.ValidateAsync(command);
+
+        result.Errors.Should().Contain(e => e.ErrorCode == Errors.Fixture.SportIdRequired.Code);
+    }
+
+    [Fact]
+    public async Task CreateFixture_WithSeasonWithoutLeague_ShouldReturnLeagueIdRequiredForSeasonCode()
+    {
+        var validator = new CreateFixtureCommandValidator();
+        var command = new CreateFixtureCommand(SportId.New(), null, SeasonId.New(), "Local Derby", FixtureStartDate, null);
+
+        var result = await validator.ValidateAsync(command);
+
+        result.Errors.Should().Contain(e => e.ErrorCode == Errors.Fixture.LeagueIdRequiredForSeason.Code);
+    }
+
+    [Fact]
+    public async Task CreateFixture_WithEmptyName_ShouldReturnEmptyNameCode()
+    {
+        var validator = new CreateFixtureCommandValidator();
+        var command = new CreateFixtureCommand(SportId.New(), null, null, "", FixtureStartDate, null);
+
+        var result = await validator.ValidateAsync(command);
+
+        result.Errors.Should().Contain(e => e.ErrorCode == DomainErrors.Fixture.EmptyName.Code);
+    }
+
+    [Fact]
+    public async Task CreateFixture_WithTooLongName_ShouldReturnValueTooLongCode()
+    {
+        var validator = new CreateFixtureCommandValidator();
+        var command = new CreateFixtureCommand(SportId.New(), null, null, new string('a', 201), FixtureStartDate, null);
+
+        var result = await validator.ValidateAsync(command);
+
+        result.Errors.Should().Contain(e => e.ErrorCode == Errors.AdminCommands.ValueTooLongCode);
+    }
+
+    [Fact]
+    public async Task CreateFixture_WithDefaultStartDate_ShouldReturnStartDateRequiredCode()
+    {
+        var validator = new CreateFixtureCommandValidator();
+        var command = new CreateFixtureCommand(SportId.New(), null, null, "Local Derby", default, null);
+
+        var result = await validator.ValidateAsync(command);
+
+        result.Errors.Should().Contain(e => e.ErrorCode == Errors.Fixture.StartDateRequired.Code);
     }
 }

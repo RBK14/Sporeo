@@ -28,6 +28,24 @@ internal static class AdminRequestValidation
         }
     }
 
+    // A single required enum name: missing or blank is FieldRequired, anything but an exact member name is the given error.
+    public static void AddIfMissingOrInvalidEnum<TEnum>(
+        string? value,
+        string propertyName,
+        Error error,
+        List<Error> errors)
+        where TEnum : struct, Enum
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            errors.Add(AppErrors.AdminCommands.FieldRequired with { PropertyName = propertyName });
+        }
+        else if (!TryParseEnum<TEnum>(value.Trim(), out _))
+        {
+            errors.Add(error with { PropertyName = propertyName });
+        }
+    }
+
     public static void AddIfInvalidEnum<TEnum>(
         string[]? values,
         string propertyName,

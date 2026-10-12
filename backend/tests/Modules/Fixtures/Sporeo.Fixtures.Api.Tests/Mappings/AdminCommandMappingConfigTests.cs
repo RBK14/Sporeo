@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Mapster;
+using Sporeo.Fixtures.Application.Fixtures.Commands.CreateFixture;
 using Sporeo.Fixtures.Application.Fixtures.Commands.UpdateFixtureMetadata;
 using Sporeo.Fixtures.Application.Leagues.Commands.UpdateLeagueMetadata;
 using Sporeo.Fixtures.Application.Sports.Commands.UpdateSport;
@@ -24,6 +25,35 @@ public class AdminCommandMappingConfigTests
         var config = new TypeAdapterConfig();
         config.Scan(typeof(DependencyInjection).Assembly);
         return config;
+    }
+
+    [Fact]
+    public void CreateFixtureRequest_ShouldMapToCommandWithTypedIds()
+    {
+        var leagueId = Guid.NewGuid();
+        var seasonId = Guid.NewGuid();
+        var venueId = Guid.NewGuid();
+
+        var command = new CreateFixtureRequest(Id, leagueId, seasonId, "Home vs Away", StartDate, venueId)
+            .Adapt<CreateFixtureCommand>(Config);
+
+        command.SportId.Value.Should().Be(Id);
+        command.LeagueId!.Value.Should().Be(leagueId);
+        command.SeasonId!.Value.Should().Be(seasonId);
+        command.Name.Should().Be("Home vs Away");
+        command.StartDate.Should().Be(StartDate);
+        command.VenueId!.Value.Should().Be(venueId);
+    }
+
+    [Fact]
+    public void CreateFixtureRequest_WithSportOnly_ShouldMapOptionalIdsToNull()
+    {
+        var command = new CreateFixtureRequest(Id, null, null, "Home vs Away", StartDate, null)
+            .Adapt<CreateFixtureCommand>(Config);
+
+        command.LeagueId.Should().BeNull();
+        command.SeasonId.Should().BeNull();
+        command.VenueId.Should().BeNull();
     }
 
     [Fact]

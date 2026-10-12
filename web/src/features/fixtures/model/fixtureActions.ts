@@ -1,4 +1,5 @@
 import { type ExternalProviderResponse } from '@/shared/api/generated/models'
+import { type FixtureStatus } from '@/shared/model/statuses'
 
 import { type AdminFixtureDetailsResponse } from '../api/generated/models'
 import { type Fixture, type FixtureDialogKind } from './fixtures.types'
@@ -33,8 +34,23 @@ const isClosed = (fixture: FixtureActionState) => fixture.isDeleted || fixture.s
 
 export const canEditFixture = (fixture: FixtureActionState): boolean => !isClosed(fixture)
 
-export const canCancelFixture = (fixture: FixtureActionState): boolean =>
-  !isClosed(fixture) && fixture.status !== 'Cancelled'
+export const canChangeFixtureStatus = (fixture: FixtureActionState): boolean => !isClosed(fixture)
+
+// Statuses an administrator can set (InvalidManualFixtureStatusTransitionRule): scheduled and postponed fixtures can
+// move between each other or become cancelled or finished; a cancelled one can be restored to scheduled or postponed.
+// The current status comes first, so it is the default choice.
+export const getManualStatusTargets = (status: string): FixtureStatus[] => {
+  switch (status) {
+    case 'Scheduled':
+      return ['Scheduled', 'Postponed', 'Cancelled', 'Finished']
+    case 'Postponed':
+      return ['Postponed', 'Scheduled', 'Cancelled', 'Finished']
+    case 'Cancelled':
+      return ['Cancelled', 'Scheduled', 'Postponed']
+    default:
+      return []
+  }
+}
 
 // Only provider fixtures locked by a manual edit can return to synchronization; cancelled ones stay locked.
 export const canUnlockFixture = (fixture: FixtureActionState): boolean =>
@@ -49,8 +65,8 @@ export const canRunFixtureAction = (action: FixtureDialogKind, fixture: FixtureA
   switch (action) {
     case 'edit':
       return canEditFixture(fixture)
-    case 'cancel':
-      return canCancelFixture(fixture)
+    case 'status':
+      return canChangeFixtureStatus(fixture)
     case 'unlock':
       return canUnlockFixture(fixture)
     case 'delete':

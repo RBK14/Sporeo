@@ -46,7 +46,7 @@ DateTo?: string;
  */
 Statuses?: string[];
 /**
- * When set, only fixtures from the specified provider are returned.
+ * When set, only fixtures whose provider name contains this text are returned. Matched exactly when ExternalProviderId is also set.
  */
 ExternalProviderName?: string;
 /**
@@ -65,4 +65,8 @@ IncludeDeleted?: boolean;
  * When set, only fixtures whose name contains this text are returned.
  */
 SearchTerm?: string;
+/**
+ * When non-empty, only fixtures in one of the specified synchronization states are returned (Synced, ManuallyLocked, LocalOnly). `LocalOnly` selects fixtures without a provider. Accepts repeated parameters and comma-separated lists.
+ */
+SyncStates?: string[];
 };

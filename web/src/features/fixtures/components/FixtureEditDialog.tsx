@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { Controller } from 'react-hook-form'
 import {
   Alert,
-  Autocomplete,
   Box,
   Button,
   Dialog,
@@ -15,9 +14,9 @@ import {
 
 import { LoadingState } from '@/shared/components/LoadingState'
 
-import { FIXTURE_NAME_MAX_LENGTH, type FixtureEditErrorKey } from '../model/fixtureEditForm'
+import { FIXTURE_NAME_MAX_LENGTH, type FixtureFormErrorKey } from '../model/fixtureEditForm'
 import { useFixtureEditViewModel } from '../model/useFixtureEditViewModel'
-import { getVenueOptionLabel, withSelectedVenue } from '../model/venueOption'
+import { FixtureVenueField } from './FixtureVenueField'
 
 interface FixtureEditDialogProps {
   fixtureId: string
@@ -31,7 +30,7 @@ export const FixtureEditDialog = ({ fixtureId, onClose, onSaved }: FixtureEditDi
   const vm = useFixtureEditViewModel(fixtureId, onSaved)
   const { control } = vm.form
 
-  const errorText = (message?: string) => message && t(`fixtures.edit.errors.${message as FixtureEditErrorKey}`)
+  const errorText = (message?: string) => message && t(`fixtures.form.errors.${message as FixtureFormErrorKey}`)
   const close = () => {
     if (!vm.isSaving) {
       onClose()
@@ -62,7 +61,7 @@ export const FixtureEditDialog = ({ fixtureId, onClose, onSaved }: FixtureEditDi
                   <TextField
                     {...field}
                     size="small"
-                    label={t('fixtures.edit.name')}
+                    label={t('fixtures.form.name')}
                     required
                     error={!!fieldState.error}
                     helperText={errorText(fieldState.error?.message)}
@@ -78,7 +77,7 @@ export const FixtureEditDialog = ({ fixtureId, onClose, onSaved }: FixtureEditDi
                     {...field}
                     type="datetime-local"
                     size="small"
-                    label={t('fixtures.edit.startDate')}
+                    label={t('fixtures.form.startDate')}
                     required
                     error={!!fieldState.error}
                     helperText={errorText(fieldState.error?.message)}
@@ -90,27 +89,15 @@ export const FixtureEditDialog = ({ fixtureId, onClose, onSaved }: FixtureEditDi
                 name="venue"
                 control={control}
                 render={({ field }) => (
-                  <Autocomplete
-                    size="small"
-                    options={withSelectedVenue(vm.venueOptions, field.value)}
+                  <FixtureVenueField
                     value={field.value}
-                    loading={vm.isVenuesLoading}
-                    onOpen={vm.openVenuePicker}
-                    // The API already filters by the typed text.
-                    filterOptions={(options) => options}
-                    getOptionLabel={getVenueOptionLabel}
-                    isOptionEqualToValue={(option, value) => option.id === value.id}
-                    onChange={(_, venue) => field.onChange(venue)}
+                    options={vm.venueOptions}
+                    isLoading={vm.isVenuesLoading}
+                    helperText={t('fixtures.edit.venueHint')}
+                    onChange={field.onChange}
                     onBlur={field.onBlur}
-                    onInputChange={(_, text, reason) => {
-                      if (reason === 'input') {
-                        vm.changeVenueInput(text)
-                      }
-                    }}
-                    noOptionsText={t('fixtures.filters.noOptions')}
-                    renderInput={(params) => (
-                      <TextField {...params} label={t('fixtures.edit.venue')} helperText={t('fixtures.edit.venueHint')} />
-                    )}
+                    onOpen={vm.openVenuePicker}
+                    onInputChange={vm.changeVenueInput}
                   />
                 )}
               />
@@ -126,7 +113,7 @@ export const FixtureEditDialog = ({ fixtureId, onClose, onSaved }: FixtureEditDi
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button color="inherit" onClick={close} disabled={vm.isSaving}>
-          {t('fixtures.edit.close')}
+          {t('fixtures.form.close')}
         </Button>
         <Button type="submit" variant="contained" disableElevation loading={vm.isSaving} disabled={!vm.fixture}>
           {t('fixtures.edit.save')}

@@ -9,7 +9,6 @@ export default {
     monitoredLeagues: 'Monitored leagues',
     venuesNeedingReview: 'Venues to review',
     manuallyLockedFixtures: 'Manually locked',
-    manuallyLockedHint: 'Counts fixtures from providers only. The list also shows manually edited local fixtures.',
     postponedOrCancelledFixtures: 'Postponed / cancelled',
   },
   recentFixtures: {

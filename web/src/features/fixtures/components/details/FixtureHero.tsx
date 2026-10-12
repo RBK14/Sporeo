@@ -2,7 +2,6 @@ import { type ReactElement, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Box, Button, Paper, Tooltip, Typography } from '@mui/material'
 import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
-import BlockIcon from '@mui/icons-material/Block'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditIcon from '@mui/icons-material/Edit'
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined'
@@ -10,6 +9,7 @@ import EventOutlinedIcon from '@mui/icons-material/EventOutlined'
 import LockOpenIcon from '@mui/icons-material/LockOpen'
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
 import StadiumOutlinedIcon from '@mui/icons-material/StadiumOutlined'
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
 
 import { FixtureStatusChip } from '@/shared/components/FixtureStatusChip'
 import { StatusChip } from '@/shared/components/StatusChip'
@@ -22,8 +22,8 @@ import { type FixtureDetails } from '../../model/mapFixtureDetails'
 
 const actions: readonly { kind: FixtureDialogKind; icon: ReactElement; color: 'inherit' | 'warning' | 'error' }[] = [
   { kind: 'edit', icon: <EditIcon />, color: 'inherit' },
+  { kind: 'status', icon: <SwapHorizIcon />, color: 'inherit' },
   { kind: 'unlock', icon: <LockOpenIcon />, color: 'warning' },
-  { kind: 'cancel', icon: <BlockIcon />, color: 'error' },
   { kind: 'delete', icon: <DeleteOutlinedIcon />, color: 'error' },
 ]
 

@@ -46,7 +46,17 @@ public sealed class ResultExtensionsTests
         { AppErrors.AdminCommands.PayloadRequired.Code, StatusCodes.Status400BadRequest },
         { AppErrors.Venue.GeocodingRetryEmpty.Code, StatusCodes.Status400BadRequest },
         { AppErrors.Venue.GeocodingRetryTooMany.Code, StatusCodes.Status400BadRequest },
-        { AppErrors.AdminDashboard.RecentFixturesLimitOutOfRange.Code, StatusCodes.Status400BadRequest }
+        { AppErrors.AdminDashboard.RecentFixturesLimitOutOfRange.Code, StatusCodes.Status400BadRequest },
+        { AppErrors.Fixture.SportIdRequired.Code, StatusCodes.Status400BadRequest },
+        { AppErrors.Fixture.LeagueIdRequiredForSeason.Code, StatusCodes.Status400BadRequest },
+        { AppErrors.Fixture.StartDateRequired.Code, StatusCodes.Status400BadRequest },
+        { AppErrors.Fixture.InvalidStatus.Code, StatusCodes.Status400BadRequest },
+        { DomainErrors.Fixture.InvalidStatusTransition.Code, StatusCodes.Status409Conflict },
+        { DomainErrors.Fixture.Finished.Code, StatusCodes.Status409Conflict },
+        { DomainErrors.League.InconsistentHierarchy.Code, StatusCodes.Status400BadRequest },
+        { DomainErrors.Season.InconsistentHierarchy.Code, StatusCodes.Status400BadRequest },
+        { DomainErrors.Sport.NotFoundCode, StatusCodes.Status404NotFound },
+        { DomainErrors.Season.Deleted.Code, StatusCodes.Status409Conflict }
     };
 
     [Theory]

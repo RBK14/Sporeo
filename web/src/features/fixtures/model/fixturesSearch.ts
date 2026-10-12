@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { createPagingSearchSchema } from '@/shared/model/pagingSearch'
-import { FIXTURE_STATUSES } from '@/shared/model/statuses'
+import { FIXTURE_STATUSES, SYNC_STATES } from '@/shared/model/statuses'
 
 // Fixtures per page offered to the user (the API accepts 1–100).
 export const FIXTURES_PAGE_SIZE_OPTIONS: readonly number[] = [10, 25, 50, 100]
@@ -34,7 +34,7 @@ export const fixturesSearchSchema = createPagingSearchSchema(
     seasonId: optional(z.string().uuid()),
     venueId: optional(z.string().uuid()),
     provider: optional(filterText),
-    manual: optional(z.literal(true)),
+    syncStates: optional(z.array(z.enum(SYNC_STATES)).min(1)),
     deleted: optional(z.literal(true)),
   })
   // The API rejects a reversed date range, so its end is dropped like any other invalid filter

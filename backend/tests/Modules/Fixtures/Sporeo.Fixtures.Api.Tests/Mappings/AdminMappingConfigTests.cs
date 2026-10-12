@@ -62,7 +62,8 @@ public class AdminMappingConfigTests
             ExternalProviderId: "123",
             IsManuallyEdited: true,
             IncludeDeleted: true,
-            SearchTerm: "derby");
+            SearchTerm: "derby",
+            SyncStates: ["localonly,ManuallyLocked"]);
 
         var query = request.Adapt<GetAdminFixturesQuery>(Config);
 
@@ -79,6 +80,7 @@ public class AdminMappingConfigTests
         query.Filters.IsManuallyEdited.Should().BeTrue();
         query.Filters.IncludeDeleted.Should().BeTrue();
         query.Filters.SearchTerm.Should().Be("derby");
+        query.Filters.SyncStates.Should().Equal(SyncState.LocalOnly, SyncState.ManuallyLocked);
     }
 
     [Fact]
@@ -89,6 +91,7 @@ public class AdminMappingConfigTests
         query.Pagination.Should().Be(new PaginationParams(1, 10));
         query.Filters.SportId.Should().BeNull();
         query.Filters.Statuses.Should().BeNull();
+        query.Filters.SyncStates.Should().BeNull();
         query.Filters.IncludeDeleted.Should().BeFalse();
     }
 

@@ -13,14 +13,16 @@ export interface FixturesPageData {
 }
 
 // Commands confirmed in a dialog and sent without a body.
-export type FixtureCommand = 'cancel' | 'unlock' | 'delete'
+export type FixtureCommand = 'unlock' | 'delete'
 
-export type FixtureDialogKind = 'edit' | FixtureCommand
+// The status change is offered only on the details page.
+export type FixtureDialogKind = 'edit' | 'status' | FixtureCommand
 
 // What the dialogs show about the fixture – available both on a list row and on the details page.
 export interface FixtureDialogTarget {
   id: string
   name: string
+  status: string
   externalProvider: ExternalProviderResponse | null
 }
 

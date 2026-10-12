@@ -354,20 +354,28 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
     }
 
     /// <summary>
-    /// Cancels the fixture on behalf of an administrator and locks it from external synchronization,
-    /// so the provider cannot report it as scheduled again.
+    /// Changes the lifecycle status on behalf of an administrator and locks the fixture from external synchronization,
+    /// so the provider cannot overwrite the status. Follows <see cref="InvalidManualFixtureStatusTransitionRule"/>:
+    /// scheduled and postponed fixtures can move between each other or become cancelled or finished, and a cancelled
+    /// fixture can be restored to scheduled or postponed. A finished fixture cannot be changed.
     /// </summary>
-    /// <returns>A successful result when the fixture is cancelled; otherwise, a failure when the fixture is deleted or finished. Idempotent when the fixture is already cancelled.</returns>
-    public Result CancelManually()
+    /// <param name="newStatus">The requested status.</param>
+    /// <returns>A successful result when the status is changed; otherwise, a failure when the fixture is deleted or finished, or the transition is not allowed. Idempotent when the fixture already has the status (it is still locked from synchronization).</returns>
+    public Result ChangeStatusManually(FixtureStatus newStatus)
     {
-        // ChangeStatus skips its guards when the status is unchanged, so a deleted cancelled fixture is rejected here.
-        var deletedGuard = EnsureNotDeleted();
-        if (deletedGuard.IsFailure)
-            return deletedGuard;
+        // Checked before the unchanged-status shortcut, so a deleted or finished fixture is never locked.
+        var guard = EnsureModifiable();
+        if (guard.IsFailure)
+            return guard;
 
-        var statusResult = ChangeStatus(FixtureStatus.Cancelled);
-        if (statusResult.IsFailure)
-            return statusResult;
+        if (Status != newStatus)
+        {
+            var transitionGuard = CheckRule(new InvalidManualFixtureStatusTransitionRule(Status, newStatus));
+            if (transitionGuard.IsFailure)
+                return transitionGuard;
+
+            Status = newStatus;
+        }
 
         IsManuallyEdited = true;
 

@@ -173,16 +173,27 @@ internal sealed class FixtureAdminReadStore(ISqlConnectionFactory sqlConnectionF
             parameters.Add("Statuses", filters.Statuses.Select(status => status.ToString()).ToArray());
         }
 
-        if (filters.ExternalProviderName is not null)
+        if (filters.ExternalProviderName is not null && filters.ExternalProviderId is not null)
         {
+            // Provider name and identifier together identify a single fixture, so the name must match exactly.
             whereClauses.Add("f.ExternalProviderName = @ExternalProviderName");
             parameters.Add("ExternalProviderName", filters.ExternalProviderName);
+        }
+        else if (!string.IsNullOrWhiteSpace(filters.ExternalProviderName))
+        {
+            whereClauses.Add($"f.ExternalProviderName LIKE @ExternalProviderName {SqlLikePattern.EscapeClause}");
+            parameters.Add("ExternalProviderName", SqlLikePattern.Contains(filters.ExternalProviderName.Trim()));
         }
 
         if (filters.ExternalProviderId is not null)
         {
             whereClauses.Add("f.ExternalProviderId = @ExternalProviderId");
             parameters.Add("ExternalProviderId", filters.ExternalProviderId);
+        }
+
+        if (filters.SyncStates is { Count: > 0 })
+        {
+            whereClauses.Add($"({string.Join(" OR ", filters.SyncStates.Distinct().Select(SyncStateSql))})");
         }
 
         if (filters.IsManuallyEdited is not null)
@@ -199,6 +210,15 @@ internal sealed class FixtureAdminReadStore(ISqlConnectionFactory sqlConnectionF
 
         return string.Join(" AND ", whereClauses);
     }
+
+    // Mirrors SyncStateResolver: a fixture without a provider is local, otherwise the manual-edit flag decides.
+    private static string SyncStateSql(SyncState syncState) => syncState switch
+    {
+        SyncState.LocalOnly => "f.ExternalProviderName IS NULL",
+        SyncState.ManuallyLocked => "(f.ExternalProviderName IS NOT NULL AND f.IsManuallyEdited = 1)",
+        SyncState.Synced => "(f.ExternalProviderName IS NOT NULL AND f.IsManuallyEdited = 0)",
+        _ => throw new ArgumentOutOfRangeException(nameof(syncState), syncState, "Unknown synchronization state."),
+    };
 
     private sealed class AdminFixtureListItemRow
     {
