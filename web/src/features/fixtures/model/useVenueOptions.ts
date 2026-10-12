@@ -2,8 +2,8 @@ import { keepPreviousData } from '@tanstack/react-query'
 
 import { useGetAdminVenues } from '@/features/venues/api/generated/venuesApi'
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
+import { MAX_FILTER_TEXT_LENGTH } from '@/shared/model/filterSearch'
 
-import { MAX_FILTER_TEXT_LENGTH } from './fixturesSearch'
 import { type VenueOption } from './venueOption'
 
 // There can be many venues, so the picker searches the API instead of loading them all.

@@ -3,8 +3,9 @@ import { Box, Button, FormControlLabel, Paper, Switch, Typography } from '@mui/m
 import SearchIcon from '@mui/icons-material/Search'
 
 import { SearchField } from '@/shared/components/SearchField'
+import { MAX_FILTER_TEXT_LENGTH } from '@/shared/model/filterSearch'
 
-import { MAX_FILTER_TEXT_LENGTH, type SportsFilters } from '../model/sportsSearch'
+import { type SportsFilters } from '../model/sportsSearch'
 
 interface SportsFilterBarProps {
   filters: SportsFilters

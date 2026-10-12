@@ -2,9 +2,11 @@ import { useEffect } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { keepPreviousData } from '@tanstack/react-query'
 
+import { hasActiveFilters } from '@/shared/model/filterSearch'
+
 import { useGetAdminSports } from '../api/generated/sportsApi'
 import { mapSports } from './mapSports'
-import { hasActiveFilters, type SportsFilters } from './sportsSearch'
+import { type SportsFilters } from './sportsSearch'
 import { toSportsParams } from './toSportsParams'
 import { useSportDialogs } from './useSportDialogs'
 
