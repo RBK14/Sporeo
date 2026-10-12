@@ -30,7 +30,8 @@ export const SportInfoCard = ({ sport }: SportInfoCardProps) => {
         <Tooltip title={fixturesLabel}>
           <IconButtonLink
             to="/fixtures"
-            search={{ sportId: sport.id }}
+            // Deleting a sport deletes its fixtures – the link then shows them among the deleted ones.
+            search={{ sportId: sport.id, deleted: audit.isDeleted || undefined }}
             size="small"
             aria-label={fixturesLabel}
             sx={{ color: 'text.disabled', '&:hover': { color: 'primary.main' } }}
