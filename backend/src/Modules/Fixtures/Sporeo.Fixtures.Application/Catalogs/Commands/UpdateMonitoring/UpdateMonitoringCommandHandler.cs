@@ -217,6 +217,9 @@ internal sealed class UpdateMonitoringCommandHandler(
                     if (!leagueEntity.HasProviderIdentity(leagueCommandDto.ProviderName, leagueCommandDto.ProviderId))
                         return Result.Failure(Errors.Catalog.IdentityMismatch);
 
+                    if (leagueEntity.SportId != sportEntity.Id)
+                        return Result.Failure(DomainErrors.League.InconsistentHierarchy);
+
                     var statusResult = leagueEntity.ChangeMonitoringStatus(leagueCommandDto.IsMonitored);
                     if (statusResult.IsFailure)
                         return statusResult;

@@ -113,6 +113,22 @@ public sealed class UpdateMonitoringCommandHandlerTests
         _league.DomainEvents.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Handle_WhenExistingLeagueBelongsToAnotherSport_ShouldFailWithoutChangingIt()
+    {
+        var otherSport = Sport.Create("Basketball", Provider, "sport-2").Value;
+        _sportRepository.GetByExternalProviderIdsAsync(Provider, Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
+            .Returns([otherSport]);
+        var command = new UpdateMonitoringCommand(
+            [new UpdateMonitoringSportDto(null, "sport-2", Provider, [new UpdateMonitoringLeagueDto(null, "league-1", Provider, true)])]);
+
+        var result = await CreateHandler().Handle(command, CancellationToken.None);
+
+        result.Error.Should().Be(Errors.League.InconsistentHierarchy);
+        _league.IsMonitored.Should().BeFalse();
+        _league.DomainEvents.Should().BeEmpty();
+    }
+
     private static UpdateMonitoringCommand CreateCommand() =>
         new([new UpdateMonitoringSportDto(null, "sport-1", Provider, [new UpdateMonitoringLeagueDto(null, "league-1", Provider, true)])]);
 
