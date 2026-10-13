@@ -37,7 +37,8 @@ export const SeasonConfirmDialog = ({
       ? [
           t('leagues.seasons.confirm.delete.fixtures', { count: season.fixturesCount }),
           season.isCurrent && t('leagues.seasons.confirm.delete.wasCurrent'),
-          season.externalProvider && t('leagues.seasons.confirm.delete.syncWontRestore'),
+          // Synchronization skips deleted season names, so a provider-linked league never gets the season back.
+          provider && t('leagues.seasons.confirm.delete.syncWontRestore'),
         ]
       : [
           currentSeason && t('leagues.seasons.confirm.setCurrent.replaces', { name: currentSeason.name }),
