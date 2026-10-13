@@ -51,14 +51,15 @@ interface LocationValues {
   longitude: string
 }
 
+// Decimal notation as in the API pattern (an exponent included, as String() writes tiny numbers) – Number() alone
+// would also accept e.g. hexadecimal ("0x10") or binary ("0b11") literals.
+const DECIMAL_PATTERN = /^[-+]?\d+(\.\d+)?(e[-+]?\d+)?$/i
+
 // A decimal typed with a dot or a comma; null for an empty or invalid value.
 export const parseCoordinate = (value: string): number | null => {
-  if (value.trim() === '') {
-    return null
-  }
+  const decimal = value.trim().replace(',', '.')
 
-  const number = Number(value.trim().replace(',', '.'))
-  return Number.isFinite(number) ? number : null
+  return DECIMAL_PATTERN.test(decimal) ? Number(decimal) : null
 }
 
 // The location rules of the API: coordinates in range and given as a pair (required by the location endpoint), and
