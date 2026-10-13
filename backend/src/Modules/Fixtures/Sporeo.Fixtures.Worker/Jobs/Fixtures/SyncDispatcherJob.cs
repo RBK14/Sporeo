@@ -27,8 +27,7 @@ internal sealed class SyncDispatcherJob(
         {
             var jobDataMap = new JobDataMap
             {
-                { "ProviderName", league.ExternalProviderName },
-                { "ExternalLeagueId", league.ExternalProviderId }
+                { ShortTermSyncJob.LeagueIdKey, league.LeagueId.Value.ToString() }
             };
 
             await context.Scheduler.TriggerJob(

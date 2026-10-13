@@ -19,18 +19,6 @@ public interface ISeasonRepository
     Task<Season?> GetByIdAsync(SeasonId id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets a season by its external provider identity.
-    /// </summary>
-    /// <param name="providerName">The external provider name.</param>
-    /// <param name="providerId">The identifier assigned by the external provider.</param>
-    /// <param name="cancellationToken">A token to cancel the operation.</param>
-    /// <returns>The season when found; otherwise, <see langword="null"/>.</returns>
-    Task<Season?> GetByExternalProviderAsync(
-        string providerName,
-        string providerId,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Gets all seasons associated with a given league.
     /// </summary>
     /// <param name="leagueId"></param>

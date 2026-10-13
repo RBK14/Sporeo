@@ -52,14 +52,12 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
         using var connection = sqlConnectionFactory.CreateConnection();
 
         const string sql = """
-        SELECT 
-            l.Id AS LeagueId,
-            l.SportId,
-            l.ExternalProviderName,
-            l.ExternalProviderId
+        SELECT
+            l.Id AS LeagueId
         FROM Leagues l
-        WHERE IsMonitored = 1
-          AND IsDeleted = 0
+        WHERE l.IsMonitored = 1
+          AND l.IsDeleted = 0
+          AND l.ExternalProviderId IS NOT NULL
         """;
 
         var result = await connection.QueryAsync<MonitoredLeagueForSyncReadModel>(
@@ -75,10 +73,8 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
         using var connection = sqlConnectionFactory.CreateConnection();
 
         const string sql = """
-        SELECT 
+        SELECT
             l.Id AS LeagueId,
-            l.ExternalProviderName,
-            l.ExternalProviderId,
             s.Name AS CurrentSeasonName
         FROM Leagues l
         INNER JOIN seasons s ON s.LeagueId = l.Id
@@ -102,9 +98,9 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
         using var connection = sqlConnectionFactory.CreateConnection();
 
         const string sql = """
-        SELECT 
-            l.ExternalProviderName,
-            l.ExternalProviderId
+        SELECT
+            l.ExternalProviderName AS ProviderName,
+            l.ExternalProviderId AS ProviderId
         FROM Leagues l
         WHERE l.Id = @LeagueId
           AND l.IsDeleted = 0

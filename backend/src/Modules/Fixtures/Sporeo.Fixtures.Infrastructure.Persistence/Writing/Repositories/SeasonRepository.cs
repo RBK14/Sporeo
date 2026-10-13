@@ -15,15 +15,6 @@ internal sealed class SeasonRepository(FixturesDbContext dbContext) : ISeasonRep
     public Task<Season?> GetByIdAsync(SeasonId id, CancellationToken cancellationToken = default) =>
         dbContext.Seasons.SingleOrDefaultAsync(season => season.Id == id, cancellationToken);
 
-    public Task<Season?> GetByExternalProviderAsync(
-        string providerName,
-        string providerId,
-        CancellationToken cancellationToken = default) =>
-        dbContext.Seasons.SingleOrDefaultAsync(
-            season => season.ExternalProviderName == providerName
-                && season.ExternalProviderId == providerId,
-            cancellationToken);
-
     public Task<List<Season>> GetByLeagueIdAsync(
         LeagueId leagueId,
         CancellationToken cancellationToken = default) =>

@@ -18,7 +18,7 @@ internal sealed class GetCatalogQueryHandler(
     ILeagueReadStore leagueReadStore,
     ISportReadStore sportReadStore,
     ICacheService cacheService,
-    IExternalCatalogClient externalClient) : IQueryHandler<GetCatalogQuery, PagedResult<CatalogSportReadModel>>
+    IExternalProviderCatalogClient externalClient) : IQueryHandler<GetCatalogQuery, PagedResult<CatalogSportReadModel>>
 {
     /// <inheritdoc />
     public async Task<Result<PagedResult<CatalogSportReadModel>>> Handle(GetCatalogQuery request, CancellationToken cancellationToken)
@@ -27,8 +27,8 @@ internal sealed class GetCatalogQueryHandler(
         var sportsCacheKey = CatalogCacheKeys.SportsKey(providerName);
         var leaguesCacheKey = CatalogCacheKeys.LeaguesKey(providerName);
 
-        var cachedSports = await cacheService.GetAsync<List<ExternalSportDto>>(sportsCacheKey, cancellationToken) ?? [];
-        var cachedLeagues = await cacheService.GetAsync<List<ExternalLeagueDto>>(leaguesCacheKey, cancellationToken) ?? [];
+        var cachedSports = await cacheService.GetAsync<List<ExternalProviderSportDto>>(sportsCacheKey, cancellationToken) ?? [];
+        var cachedLeagues = await cacheService.GetAsync<List<ExternalProviderLeagueDto>>(leaguesCacheKey, cancellationToken) ?? [];
 
         if (cachedSports.Count == 0 || cachedLeagues.Count == 0)
         {

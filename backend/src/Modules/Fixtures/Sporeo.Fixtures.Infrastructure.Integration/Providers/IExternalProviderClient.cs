@@ -1,11 +1,14 @@
 using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 
-namespace Sporeo.Fixtures.Application.Fixtures.Abstractions;
+namespace Sporeo.Fixtures.Infrastructure.Integration.Providers;
 
 /// <summary>
-/// Port for fetching fixtures from an external sports data provider.
+/// Client for fetching fixtures from a single external sports data provider.
+/// Works only with the provider's own identifiers; translation from internal identifiers
+/// is done by <see cref="ExternalProviderGateway"/>.
 /// </summary>
-public interface IExternalFixturesClient
+internal interface IExternalProviderClient
 {
     /// <summary>
     /// Gets the stable provider name used for identity and configuration matching.
@@ -15,22 +18,22 @@ public interface IExternalFixturesClient
     /// <summary>
     /// Fetches near-term fixtures for the given external league identifier.
     /// </summary>
-    /// <param name="externalLeagueId">The league identifier assigned by the external provider.</param>
+    /// <param name="providerLeagueId">The league identifier assigned by the external provider.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A successful result containing fixtures, or a failure when the provider call fails.</returns>
-    Task<Result<IReadOnlyList<ExternalFixtureDto>>> FetchShortTermFixturesAsync(
-        string externalLeagueId,
+    Task<Result<IReadOnlyList<ExternalProviderFixtureDto>>> FetchShortTermFixturesAsync(
+        string providerLeagueId,
         CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Fetches full-season fixtures for the given external league and season name.
     /// </summary>
-    /// <param name="externalLeagueId">The league identifier assigned by the external provider.</param>
+    /// <param name="providerLeagueId">The league identifier assigned by the external provider.</param>
     /// <param name="seasonName">The season display name used by the provider.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A successful result containing fixtures, or a failure when the provider call fails.</returns>
-    Task<Result<IReadOnlyList<ExternalFixtureDto>>> FetchLongTermFixturesAsync(
-        string externalLeagueId,
+    Task<Result<IReadOnlyList<ExternalProviderFixtureDto>>> FetchLongTermFixturesAsync(
+        string providerLeagueId,
         string seasonName,
         CancellationToken cancellationToken = default);
 }

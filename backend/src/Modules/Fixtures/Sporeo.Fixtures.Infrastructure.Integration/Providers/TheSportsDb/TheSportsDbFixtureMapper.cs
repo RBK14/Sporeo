@@ -24,7 +24,7 @@ internal sealed class TheSportsDbFixtureMapper(ILogger<TheSportsDbFixtureMapper>
             return MapResult.Dropped(DropReasonInvalidDate);
 
         // Venue external id is not used for venue upsert; name/address matching is preferred.
-        ExternalFixtureVenueDto? venueDto = null;
+        ExternalProviderFixtureVenueDto? venueDto = null;
         if (!string.IsNullOrWhiteSpace(apiEvent.StrVenue))
         {
             var venueProviderId = string.IsNullOrWhiteSpace(apiEvent.IdVenue)
@@ -33,8 +33,8 @@ internal sealed class TheSportsDbFixtureMapper(ILogger<TheSportsDbFixtureMapper>
 
             var country = string.IsNullOrWhiteSpace(apiEvent.StrCountry) ? null : apiEvent.StrCountry.Trim();
 
-            venueDto = new ExternalFixtureVenueDto(
-                ExternalId: venueProviderId,
+            venueDto = new ExternalProviderFixtureVenueDto(
+                ProviderId: venueProviderId,
                 ProviderName: ProviderName,
                 Name: apiEvent.StrVenue,
                 Street: null,
@@ -44,8 +44,8 @@ internal sealed class TheSportsDbFixtureMapper(ILogger<TheSportsDbFixtureMapper>
                 Longitude: null);
         }
 
-        return MapResult.Mapped(new ExternalFixtureDto(
-            ExternalId: apiEvent.IdEvent,
+        return MapResult.Mapped(new ExternalProviderFixtureDto(
+            ProviderId: apiEvent.IdEvent,
             ProviderName: ProviderName,
             Name: string.IsNullOrWhiteSpace(apiEvent.StrEvent) ? "Unknown Match" : apiEvent.StrEvent,
             SeasonName: string.IsNullOrWhiteSpace(apiEvent.StrSeason) ? "Unknown Season" : apiEvent.StrSeason,
@@ -147,9 +147,9 @@ internal sealed class TheSportsDbFixtureMapper(ILogger<TheSportsDbFixtureMapper>
         }
     }
 
-    internal readonly record struct MapResult(ExternalFixtureDto? Dto, string? DropReason)
+    internal readonly record struct MapResult(ExternalProviderFixtureDto? Dto, string? DropReason)
     {
-        public static MapResult Mapped(ExternalFixtureDto dto) => new(dto, null);
+        public static MapResult Mapped(ExternalProviderFixtureDto dto) => new(dto, null);
         public static MapResult Dropped(string reason) => new(null, reason);
     }
 }

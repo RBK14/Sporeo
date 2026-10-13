@@ -241,13 +241,6 @@ public static class Errors
             new(NotFoundCode, $"League with ID '{leagueId.Value}' was not found.");
 
         /// <summary>
-        /// Returned when a league with the specified external identifier cannot be found.
-        /// </summary>
-        /// <param name="externalLeagueId">The external identifier of the league that could not be found.</param>
-        public static Error NotFound(string externalLeagueId) =>
-            new(NotFoundCode, $"League with external ID '{externalLeagueId}' was not found.");
-
-        /// <summary>
         /// Returned when a league is associated with a sport that does not match the expected sport.
         /// </summary>
         public static readonly Error InconsistentHierarchy = new("League.InconsistentHierarchy", "The specified League does not belong to the provided Sport.");

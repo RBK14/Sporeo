@@ -3,14 +3,10 @@ using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 namespace Sporeo.Fixtures.Application.Leagues.ReadModels;
 
 /// <summary>
-/// Represents a read-model for a league with a current season.
+/// Represents a read-model for a monitored league with a current season.
 /// </summary>
-/// <param name="LeagueId"></param>
-/// <param name="ExternalProviderName"></param>
-/// <param name="ExternalProviderId"></param>
-/// <param name="CurrentSeasonName"></param>
+/// <param name="LeagueId">The internal league identifier.</param>
+/// <param name="CurrentSeasonName">The name of the league's current season.</param>
 public sealed record LeagueWithCurrentSeasonReadModel(
     LeagueId LeagueId,
-    string ExternalProviderName,
-    string ExternalProviderId,
     string CurrentSeasonName);

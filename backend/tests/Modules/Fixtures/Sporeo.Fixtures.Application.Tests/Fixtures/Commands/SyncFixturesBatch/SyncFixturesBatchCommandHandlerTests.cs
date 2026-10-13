@@ -8,6 +8,7 @@ using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatchChunk;
 using Sporeo.Fixtures.Domain.Fixtures;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
+using Sporeo.Fixtures.Domain.Fixtures.ValueObjects;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
@@ -25,6 +26,7 @@ namespace Sporeo.Fixtures.Application.Tests.Fixtures.Commands;
 
 public sealed class SyncFixturesBatchChunkCommandHandlerTests
 {
+    private const string Provider = "TheSportsDB";
     private static readonly Guid SportGuid = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid LeagueGuid = Guid.Parse("22222222-2222-2222-2222-222222222222");
     private static readonly Season ActiveSeason = Season.Create(LeagueId.FromValue(LeagueGuid), "2025-2026").Value;
@@ -35,13 +37,13 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
         var validFixture = CreateExternalFixture("valid-1");
         var invalidFixture = validFixture with
         {
-            ExternalId = "invalid-1",
+            ProviderId = "invalid-1",
             Name = " "
         };
 
-        var handler = CreateHandler(out var fixtureRepository, out _);
+        var context = new TestContext();
 
-        var result = await handler.Handle(
+        var result = await context.CreateHandler().Handle(
             CreateChunkCommand([validFixture, invalidFixture]),
             CancellationToken.None);
 
@@ -50,59 +52,57 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
         result.Value.Failed.Should().Be(1);
         result.Value.Status.Should().Be(SyncBatchStatus.PartialSuccess);
         result.Value.HasFailures.Should().BeTrue();
-        fixtureRepository.Received(1).Add(Arg.Any<Fixture>());
+        context.FixtureRepository.Received(1).Add(Arg.Any<Fixture>());
     }
 
     [Fact]
     public async Task Handle_WithAllValidFixtures_ShouldReportNoFailures()
     {
-        var fixture = CreateExternalFixture("1");
+        var context = new TestContext();
 
-        var handler = CreateHandler(out var fixtureRepository, out _);
-
-        var result = await handler.Handle(
-            CreateChunkCommand([fixture]),
+        var result = await context.CreateHandler().Handle(
+            CreateChunkCommand([CreateExternalFixture("1")]),
             CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.HasFailures.Should().BeFalse();
         result.Value.Status.Should().Be(SyncBatchStatus.Succeeded);
         result.Value.Inserted.Should().Be(1);
-        fixtureRepository.Received(1).Add(Arg.Any<Fixture>());
+        context.FixtureRepository.Received(1).Add(Arg.Any<Fixture>());
+    }
+
+    [Fact]
+    public async Task Handle_WithExistingFixture_ShouldUpdateTheFixtureLoadedByItsInternalId()
+    {
+        var existing = CreateExistingFixture("1");
+        var context = new TestContext();
+        context.WithExistingFixtures(existing);
+
+        var incoming = CreateExternalFixture("1") with { Name = "Provider Name" };
+
+        var result = await context.CreateHandler().Handle(CreateChunkCommand([incoming]), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Updated.Should().Be(1);
+        existing.Name.Should().Be("Provider Name");
+        await context.FixtureRepository.Received(1).GetByIdsAsync(
+            Arg.Is<IEnumerable<FixtureId>>(ids => ids.Single() == existing.Id),
+            Arg.Any<CancellationToken>());
+        context.FixtureRepository.DidNotReceive().Add(Arg.Any<Fixture>());
     }
 
     [Fact]
     public async Task Handle_WithManuallyEditedFixture_ShouldSkip()
     {
-        var existing = Fixture.CreateFromProvider(
-            SportId.FromValue(SportGuid),
-            LeagueId.FromValue(LeagueGuid),
-            null,
-            "Home vs Away",
-            DateTimeOffset.UtcNow.AddDays(1),
-            "TheSportsDB",
-            "1").Value;
+        var existing = CreateExistingFixture("1");
         existing.CorrectManually("Manual", DateTimeOffset.UtcNow.AddDays(2), venueId: null);
 
-        var fixtureRepository = Substitute.For<IFixtureRepository>();
-        fixtureRepository.GetByExternalProviderIdsAsync(
-                "TheSportsDB",
-                Arg.Any<IEnumerable<string>>(),
-                Arg.Any<CancellationToken>())
-            .Returns([existing]);
-
-        var venueRepository = Substitute.For<IVenueRepository>();
-        venueRepository.GetByExternalProviderIdsAsync(
-                Arg.Any<string>(),
-                Arg.Any<IEnumerable<string>>(),
-                Arg.Any<CancellationToken>())
-            .Returns([]);
-
-        var handler = CreateHandler(fixtureRepository, venueRepository);
+        var context = new TestContext();
+        context.WithExistingFixtures(existing);
 
         var incoming = CreateExternalFixture("1") with { Name = "Provider Name", StartDate = DateTimeOffset.UtcNow.AddDays(3) };
 
-        var result = await handler.Handle(
+        var result = await context.CreateHandler().Handle(
             CreateChunkCommand([incoming]),
             CancellationToken.None);
 
@@ -117,10 +117,9 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
     public async Task Handle_WithDuplicateProviderIds_ShouldSkipDuplicates()
     {
         var fixture = CreateExternalFixture("1");
+        var context = new TestContext();
 
-        var handler = CreateHandler(out var fixtureRepository, out _);
-
-        var result = await handler.Handle(
+        var result = await context.CreateHandler().Handle(
             CreateChunkCommand([fixture, fixture with { Name = "Other" }]),
             CancellationToken.None);
 
@@ -129,306 +128,331 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
         result.Value.Skipped.Should().Be(1);
         (result.Value.Inserted + result.Value.Updated + result.Value.Skipped + result.Value.Failed)
             .Should().Be(2);
-        fixtureRepository.Received(1).Add(Arg.Any<Fixture>());
+        context.FixtureRepository.Received(1).Add(Arg.Any<Fixture>());
     }
 
     [Fact]
     public async Task Handle_WithMixedProvider_ShouldFailItem()
     {
         var fixture = CreateExternalFixture("1") with { ProviderName = "OtherProvider" };
+        var context = new TestContext();
 
-        var handler = CreateHandler(out var fixtureRepository, out _);
-
-        var result = await handler.Handle(
+        var result = await context.CreateHandler().Handle(
             CreateChunkCommand([fixture]),
             CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Failed.Should().Be(1);
-        fixtureRepository.DidNotReceive().Add(Arg.Any<Fixture>());
+        context.FixtureRepository.DidNotReceive().Add(Arg.Any<Fixture>());
     }
 
     [Fact]
-    public async Task Handle_LookupUsesProviderNameAndProviderId()
+    public async Task Handle_ShouldTranslateProviderIdsThroughTheResolver()
     {
-        var fixture = CreateExternalFixture("42");
+        var fixture = CreateExternalFixture("42") with
+        {
+            Venue = new ExternalProviderFixtureVenueDto(Provider, "venue-7", "Old Trafford", null, null, null, null, null)
+        };
+        var context = new TestContext();
 
-        var fixtureRepository = Substitute.For<IFixtureRepository>();
-        fixtureRepository.GetByExternalProviderIdsAsync(
-                Arg.Any<string>(),
-                Arg.Any<IEnumerable<string>>(),
-                Arg.Any<CancellationToken>())
-            .Returns([]);
+        await context.CreateHandler().Handle(CreateChunkCommand([fixture]), CancellationToken.None);
 
-        var venueRepository = Substitute.For<IVenueRepository>();
-        venueRepository.GetByExternalProviderIdsAsync(
-                Arg.Any<string>(),
-                Arg.Any<IEnumerable<string>>(),
-                Arg.Any<CancellationToken>())
-            .Returns([]);
-
-        var handler = CreateHandler(fixtureRepository, venueRepository);
-
-        await handler.Handle(
-            CreateChunkCommand([fixture]),
-            CancellationToken.None);
-
-        await fixtureRepository.Received(1).GetByExternalProviderIdsAsync(
-            "TheSportsDB",
+        await context.Resolver.Received(1).ResolveFixturesAsync(
+            Provider,
             Arg.Is<IEnumerable<string>>(ids => ids.Single() == "42"),
+            Arg.Any<CancellationToken>());
+        await context.Resolver.Received(1).ResolveVenuesAsync(
+            Provider,
+            Arg.Is<IEnumerable<string>>(ids => ids.Single() == "venue-7"),
             Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task Handle_WithSoftDeletedFixture_ShouldSkipAndNotRecreate()
     {
-        var handler = CreateHandler(out var fixtureRepository, out _);
-        fixtureRepository.GetDeletedExternalProviderIdsAsync(
-                "TheSportsDB",
-                Arg.Any<IEnumerable<string>>(),
-                Arg.Any<CancellationToken>())
-            .Returns(new HashSet<string> { "1" });
+        var context = new TestContext();
+        context.ResolvedFixtures["1"] = new ResolvedId<FixtureId>(FixtureId.New(), IsDeleted: true);
 
-        var result = await handler.Handle(
+        var result = await context.CreateHandler().Handle(
             CreateChunkCommand([CreateExternalFixture("1"), CreateExternalFixture("2")]),
             CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Inserted.Should().Be(1);
         result.Value.Skipped.Should().Be(1);
-        fixtureRepository.Received(1).Add(Arg.Is<Fixture>(fixture => fixture.ExternalProviderId == "2"));
+        context.FixtureRepository.Received(1).Add(Arg.Is<Fixture>(fixture => fixture.ExternalProviderId == "2"));
+        await context.FixtureRepository.Received(1).GetByIdsAsync(
+            Arg.Is<IEnumerable<FixtureId>>(ids => !ids.Any()),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenResolvedFixtureIsGoneOnLoad_ShouldTreatItAsDeletedAndNotRecreate()
+    {
+        var context = new TestContext();
+        context.ResolvedFixtures["1"] = new ResolvedId<FixtureId>(FixtureId.New(), IsDeleted: false);
+
+        var result = await context.CreateHandler().Handle(
+            CreateChunkCommand([CreateExternalFixture("1")]),
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Skipped.Should().Be(1);
+        context.FixtureRepository.DidNotReceive().Add(Arg.Any<Fixture>());
     }
 
     [Fact]
     public async Task Handle_WithFixtureOfDeletedSeason_ShouldSkip()
     {
-        var handler = CreateHandler(out var fixtureRepository, out _);
+        var context = new TestContext();
         var fixture = CreateExternalFixture("1") with { SeasonName = "2024-2025" };
 
-        var result = await handler.Handle(
+        var result = await context.CreateHandler().Handle(
             CreateChunkCommand([fixture]),
             CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Skipped.Should().Be(1);
-        fixtureRepository.DidNotReceive().Add(Arg.Any<Fixture>());
+        context.FixtureRepository.DidNotReceive().Add(Arg.Any<Fixture>());
     }
 
     [Fact]
-    public async Task Handle_WithSoftDeletedVenue_ShouldNotRecreateVenue()
+    public async Task Handle_WithSoftDeletedVenue_ShouldNotLockOrRecreateVenue()
     {
-        var handler = CreateHandler(out var fixtureRepository, out var venueRepository);
-        venueRepository.GetDeletedExternalProviderIdsAsync(
-                "TheSportsDB",
-                Arg.Any<IEnumerable<string>>(),
-                Arg.Any<CancellationToken>())
-            .Returns(new HashSet<string> { "venue-1" });
+        var context = new TestContext();
+        context.ResolvedVenues["venue-1"] = new ResolvedId<VenueId>(VenueId.New(), IsDeleted: true);
         var fixture = CreateExternalFixture("1") with
         {
-            Venue = new ExternalFixtureVenueDto("TheSportsDB", "venue-1", "Old Trafford", null, null, null, null, null)
+            Venue = new ExternalProviderFixtureVenueDto(Provider, "venue-1", "Old Trafford", null, null, null, null, null)
         };
 
-        var result = await handler.Handle(
+        var result = await context.CreateHandler().Handle(
             CreateChunkCommand([fixture]),
             CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Inserted.Should().Be(1);
-        venueRepository.DidNotReceive().Add(Arg.Any<Venue>());
-        fixtureRepository.Received(1).Add(Arg.Is<Fixture>(created => created.VenueId == null));
+        context.VenueRepository.DidNotReceive().Add(Arg.Any<Venue>());
+        context.FixtureRepository.Received(1).Add(Arg.Is<Fixture>(created => created.VenueId == null));
+        await context.CatalogLock.Received(1).AcquireVenuesAsync(
+            Arg.Is<IEnumerable<VenueId>>(ids => !ids.Any()),
+            LockPurpose.Synchronization,
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenVenueWasDeletedBetweenResolveAndLock_ShouldNotRecreateVenue()
+    {
+        var context = new TestContext();
+        context.ResolvedVenues["venue-1"] = new ResolvedId<VenueId>(VenueId.New(), IsDeleted: false);
+        var fixture = CreateExternalFixture("1") with
+        {
+            Venue = new ExternalProviderFixtureVenueDto(Provider, "venue-1", "Old Trafford", null, null, null, null, null)
+        };
+
+        var result = await context.CreateHandler().Handle(CreateChunkCommand([fixture]), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Inserted.Should().Be(1);
+        context.VenueRepository.DidNotReceive().Add(Arg.Any<Venue>());
+        context.FixtureRepository.Received(1).Add(Arg.Is<Fixture>(created => created.VenueId == null));
+    }
+
+    [Fact]
+    public async Task Handle_WithExistingVenue_ShouldAssignItsInternalIdToTheFixture()
+    {
+        var venue = Venue.CreateFromProvider("Old Trafford", Provider, "venue-1", null, null).Value;
+        var context = new TestContext();
+        context.ResolvedVenues["venue-1"] = new ResolvedId<VenueId>(venue.Id, IsDeleted: false);
+        context.VenueRepository.GetByIdsAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<CancellationToken>())
+            .Returns([venue]);
+        var fixture = CreateExternalFixture("1") with
+        {
+            Venue = new ExternalProviderFixtureVenueDto(Provider, "venue-1", "Old Trafford", null, null, null, null, null)
+        };
+
+        var result = await context.CreateHandler().Handle(CreateChunkCommand([fixture]), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        context.VenueRepository.DidNotReceive().Add(Arg.Any<Venue>());
+        context.FixtureRepository.Received(1).Add(Arg.Is<Fixture>(created => created.VenueId == venue.Id));
     }
 
     [Fact]
     public async Task Handle_WhenLeagueLockIsBusy_ShouldFailWithoutTouchingFixtures()
     {
-        var fixtureRepository = Substitute.For<IFixtureRepository>();
-        var catalogLock = CreateCatalogLock();
-        catalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        var context = new TestContext();
+        context.CatalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure(Errors.Locking.ResourceBusy));
-        var handler = CreateHandler(fixtureRepository, Substitute.For<IVenueRepository>(), catalogLock: catalogLock);
 
-        var result = await handler.Handle(CreateChunkCommand([CreateExternalFixture("1")]), CancellationToken.None);
+        var result = await context.CreateHandler().Handle(CreateChunkCommand([CreateExternalFixture("1")]), CancellationToken.None);
 
         result.Error.Should().Be(Errors.Locking.ResourceBusy);
-        await fixtureRepository.DidNotReceiveWithAnyArgs().GetByExternalProviderIdsAsync(default!, default!, default);
-        fixtureRepository.DidNotReceive().Add(Arg.Any<Fixture>());
+        await context.Resolver.DidNotReceiveWithAnyArgs().ResolveFixturesAsync(default!, default!, default);
+        context.FixtureRepository.DidNotReceive().Add(Arg.Any<Fixture>());
     }
 
     [Fact]
     public async Task Handle_WhenLeagueWasDeletedBeforeLockWasAcquired_ShouldSkipWholeChunk()
     {
-        var fixtureRepository = Substitute.For<IFixtureRepository>();
-        var leagueRepository = Substitute.For<ILeagueRepository>();
-        leagueRepository.GetByIdAsync(Arg.Any<LeagueId>(), Arg.Any<CancellationToken>()).Returns((League?)null);
-        var handler = CreateHandler(fixtureRepository, Substitute.For<IVenueRepository>(), leagueRepository);
+        var context = new TestContext();
+        context.LeagueRepository.GetByIdAsync(Arg.Any<LeagueId>(), Arg.Any<CancellationToken>()).Returns((League?)null);
 
-        var result = await handler.Handle(
+        var result = await context.CreateHandler().Handle(
             CreateChunkCommand([CreateExternalFixture("1"), CreateExternalFixture("2")]),
             CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Skipped.Should().Be(2);
         result.Value.Inserted.Should().Be(0);
-        fixtureRepository.DidNotReceive().Add(Arg.Any<Fixture>());
+        context.FixtureRepository.DidNotReceive().Add(Arg.Any<Fixture>());
     }
 
     [Fact]
     public async Task Handle_WhenSeasonWasDeletedAfterBatchStarted_ShouldSkipItsFixtures()
     {
-        var handler = CreateHandler(out var fixtureRepository, out _, activeSeasons: []);
+        var context = new TestContext();
+        context.SeasonRepository.GetByLeagueIdAsync(Arg.Any<LeagueId>(), Arg.Any<CancellationToken>())
+            .Returns([]);
 
-        var result = await handler.Handle(CreateChunkCommand([CreateExternalFixture("1")]), CancellationToken.None);
+        var result = await context.CreateHandler().Handle(CreateChunkCommand([CreateExternalFixture("1")]), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Skipped.Should().Be(1);
-        fixtureRepository.DidNotReceive().Add(Arg.Any<Fixture>());
+        context.FixtureRepository.DidNotReceive().Add(Arg.Any<Fixture>());
     }
 
     [Fact]
-    public async Task Handle_ShouldLockLeagueThenMappedVenuesBeforeLoadingThem()
+    public async Task Handle_ShouldLockLeagueThenResolvedVenuesBeforeLoadingThem()
     {
         var venueId = VenueId.New();
-        var catalogLock = CreateCatalogLock();
-        var handler = CreateHandler(out _, out var venueRepository, catalogLock: catalogLock);
-        venueRepository.GetIdsByExternalProviderIdsAsync("TheSportsDB", Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
-            .Returns([venueId]);
+        var context = new TestContext();
+        context.ResolvedVenues["venue-1"] = new ResolvedId<VenueId>(venueId, IsDeleted: false);
         var fixture = CreateExternalFixture("1") with
         {
-            Venue = new ExternalFixtureVenueDto("TheSportsDB", "venue-1", "Old Trafford", null, null, null, null, null)
+            Venue = new ExternalProviderFixtureVenueDto(Provider, "venue-1", "Old Trafford", null, null, null, null, null)
         };
 
-        var result = await handler.Handle(CreateChunkCommand([fixture]), CancellationToken.None);
+        var result = await context.CreateHandler().Handle(CreateChunkCommand([fixture]), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         Received.InOrder(() =>
         {
-            catalogLock.AcquireLeaguesAsync(
+            context.CatalogLock.AcquireLeaguesAsync(
                 Arg.Is<IEnumerable<LeagueId>>(ids => ids.Single() == LeagueId.FromValue(LeagueGuid)),
                 LockPurpose.Synchronization,
                 Arg.Any<CancellationToken>());
-            catalogLock.AcquireVenuesAsync(
+            context.Resolver.ResolveVenuesAsync(Provider, Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>());
+            context.CatalogLock.AcquireVenuesAsync(
                 Arg.Is<IEnumerable<VenueId>>(ids => ids.Single() == venueId),
                 LockPurpose.Synchronization,
                 Arg.Any<CancellationToken>());
-            venueRepository.GetByExternalProviderIdsAsync("TheSportsDB", Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>());
+            context.VenueRepository.GetByIdsAsync(
+                Arg.Is<IEnumerable<VenueId>>(ids => ids.Single() == venueId),
+                Arg.Any<CancellationToken>());
         });
     }
 
     [Fact]
     public async Task Handle_WhenVenueLockIsBusy_ShouldFailWithoutTouchingFixtures()
     {
-        var catalogLock = CreateCatalogLock();
-        catalogLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        var context = new TestContext();
+        context.CatalogLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure(Errors.Locking.ResourceBusy));
-        var handler = CreateHandler(out var fixtureRepository, out _, catalogLock: catalogLock);
 
-        var result = await handler.Handle(CreateChunkCommand([CreateExternalFixture("1")]), CancellationToken.None);
+        var result = await context.CreateHandler().Handle(CreateChunkCommand([CreateExternalFixture("1")]), CancellationToken.None);
 
         result.Error.Should().Be(Errors.Locking.ResourceBusy);
-        fixtureRepository.DidNotReceive().Add(Arg.Any<Fixture>());
-    }
-
-    private static ICatalogLock CreateCatalogLock()
-    {
-        var catalogLock = Substitute.For<ICatalogLock>();
-        catalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success());
-        catalogLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success());
-        return catalogLock;
+        context.FixtureRepository.DidNotReceive().Add(Arg.Any<Fixture>());
     }
 
     private static SyncFixturesBatchChunkCommand CreateChunkCommand(
-        IReadOnlyList<ExternalFixtureDto> fixtures) =>
+        IReadOnlyList<ExternalProviderFixtureDto> fixtures) =>
         new(
-            "TheSportsDB",
+            Provider,
             SportId.FromValue(SportGuid),
             LeagueId.FromValue(LeagueGuid),
             new Dictionary<string, SeasonId> { ["2025-2026"] = ActiveSeason.Id },
             fixtures);
 
-    private static ExternalFixtureDto CreateExternalFixture(string externalId) =>
+    private static ExternalProviderFixtureDto CreateExternalFixture(string providerId) =>
         new(
-            "TheSportsDB",
-            externalId,
+            Provider,
+            providerId,
             "Home vs Away",
             "2025-2026",
             DateTimeOffset.UtcNow.AddDays(1),
             FixtureStatus.Scheduled,
             null);
 
-    private static SyncFixturesBatchChunkCommandHandler CreateHandler(
-        out IFixtureRepository fixtureRepository,
-        out IVenueRepository venueRepository,
-        IReadOnlyList<Season>? activeSeasons = null,
-        ICatalogLock? catalogLock = null)
+    private static Fixture CreateExistingFixture(string providerId) =>
+        Fixture.CreateFromProvider(
+            SportId.FromValue(SportGuid),
+            LeagueId.FromValue(LeagueGuid),
+            null,
+            "Home vs Away",
+            DateTimeOffset.UtcNow.AddDays(1),
+            Provider,
+            providerId).Value;
+
+    private sealed class TestContext
     {
-        fixtureRepository = Substitute.For<IFixtureRepository>();
-        fixtureRepository.GetByExternalProviderIdsAsync(
-                Arg.Any<string>(),
-                Arg.Any<IEnumerable<string>>(),
-                Arg.Any<CancellationToken>())
-            .Returns([]);
-
-        fixtureRepository.GetDeletedExternalProviderIdsAsync(
-                Arg.Any<string>(),
-                Arg.Any<IEnumerable<string>>(),
-                Arg.Any<CancellationToken>())
-            .Returns(new HashSet<string>());
-
-        venueRepository = Substitute.For<IVenueRepository>();
-        venueRepository.GetByExternalProviderIdsAsync(
-                Arg.Any<string>(),
-                Arg.Any<IEnumerable<string>>(),
-                Arg.Any<CancellationToken>())
-            .Returns([]);
-        venueRepository.GetDeletedExternalProviderIdsAsync(
-                Arg.Any<string>(),
-                Arg.Any<IEnumerable<string>>(),
-                Arg.Any<CancellationToken>())
-            .Returns(new HashSet<string>());
-        venueRepository.GetIdsByExternalProviderIdsAsync(
-                Arg.Any<string>(),
-                Arg.Any<IEnumerable<string>>(),
-                Arg.Any<CancellationToken>())
-            .Returns([]);
-
-        var seasonRepository = Substitute.For<ISeasonRepository>();
-        seasonRepository.GetByLeagueIdAsync(Arg.Any<LeagueId>(), Arg.Any<CancellationToken>())
-            .Returns((activeSeasons ?? [ActiveSeason]).ToList());
-
-        return CreateHandler(fixtureRepository, venueRepository, seasonRepository: seasonRepository, catalogLock: catalogLock);
-    }
-
-    private static SyncFixturesBatchChunkCommandHandler CreateHandler(
-        IFixtureRepository fixtureRepository,
-        IVenueRepository venueRepository,
-        ILeagueRepository? leagueRepository = null,
-        ISeasonRepository? seasonRepository = null,
-        ICatalogLock? catalogLock = null)
-    {
-        if (leagueRepository is null)
+        public TestContext()
         {
-            leagueRepository = Substitute.For<ILeagueRepository>();
-            leagueRepository.GetByIdAsync(Arg.Any<LeagueId>(), Arg.Any<CancellationToken>())
+            FixtureRepository.GetByIdsAsync(Arg.Any<IEnumerable<FixtureId>>(), Arg.Any<CancellationToken>())
+                .Returns([]);
+            VenueRepository.GetByIdsAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<CancellationToken>())
+                .Returns([]);
+
+            Resolver.ResolveFixturesAsync(Arg.Any<string>(), Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
+                .Returns(_ => ResolvedFixtures);
+            Resolver.ResolveVenuesAsync(Arg.Any<string>(), Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
+                .Returns(_ => ResolvedVenues);
+
+            LeagueRepository.GetByIdAsync(Arg.Any<LeagueId>(), Arg.Any<CancellationToken>())
                 .Returns(League.CreateManually(SportId.FromValue(SportGuid), "Premier League", null).Value);
-        }
-
-        if (seasonRepository is null)
-        {
-            seasonRepository = Substitute.For<ISeasonRepository>();
-            seasonRepository.GetByLeagueIdAsync(Arg.Any<LeagueId>(), Arg.Any<CancellationToken>())
+            SeasonRepository.GetByLeagueIdAsync(Arg.Any<LeagueId>(), Arg.Any<CancellationToken>())
                 .Returns([ActiveSeason]);
+
+            CatalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+                .Returns(Result.Success());
+            CatalogLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+                .Returns(Result.Success());
         }
 
-        catalogLock ??= CreateCatalogLock();
+        public IFixtureRepository FixtureRepository { get; } = Substitute.For<IFixtureRepository>();
 
-        return new SyncFixturesBatchChunkCommandHandler(
-            fixtureRepository,
-            venueRepository,
-            leagueRepository,
-            seasonRepository,
-            catalogLock,
-            NullLogger<SyncFixturesBatchChunkCommandHandler>.Instance);
+        public IVenueRepository VenueRepository { get; } = Substitute.For<IVenueRepository>();
+
+        public ILeagueRepository LeagueRepository { get; } = Substitute.For<ILeagueRepository>();
+
+        public ISeasonRepository SeasonRepository { get; } = Substitute.For<ISeasonRepository>();
+
+        public IExternalProviderIdResolver Resolver { get; } = Substitute.For<IExternalProviderIdResolver>();
+
+        public ICatalogLock CatalogLock { get; } = Substitute.For<ICatalogLock>();
+
+        public Dictionary<string, ResolvedId<FixtureId>> ResolvedFixtures { get; } = new(StringComparer.Ordinal);
+
+        public Dictionary<string, ResolvedId<VenueId>> ResolvedVenues { get; } = new(StringComparer.Ordinal);
+
+        public void WithExistingFixtures(params Fixture[] fixtures)
+        {
+            foreach (var fixture in fixtures)
+                ResolvedFixtures[fixture.ExternalProviderId!] = new ResolvedId<FixtureId>(fixture.Id, IsDeleted: false);
+
+            FixtureRepository.GetByIdsAsync(Arg.Any<IEnumerable<FixtureId>>(), Arg.Any<CancellationToken>())
+                .Returns(fixtures);
+        }
+
+        public SyncFixturesBatchChunkCommandHandler CreateHandler() =>
+            new(
+                FixtureRepository,
+                VenueRepository,
+                LeagueRepository,
+                SeasonRepository,
+                Resolver,
+                CatalogLock,
+                NullLogger<SyncFixturesBatchChunkCommandHandler>.Instance);
     }
 }

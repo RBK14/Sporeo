@@ -226,7 +226,7 @@ public static class Errors
     /// <summary>
     /// Errors related to external fixtures provider calls.
     /// </summary>
-    public static class ExternalFixtures
+    public static class ExternalProvider
     {
         /// <summary>
         /// Returned when the provider rejects API credentials.
@@ -269,6 +269,14 @@ public static class Errors
         public static readonly Error MissingSeasonId = new(
             "ExternalFixtures.MissingSeasonId",
             "Long term sync requires ExternalSeasonId.");
+
+        /// <summary>
+        /// Returned when no provider client is registered for the provider a league is linked to.
+        /// </summary>
+        /// <param name="providerName">The provider name stored on the league.</param>
+        public static Error ProviderNotRegistered(string providerName) => new(
+            "ExternalFixtures.ProviderNotRegistered",
+            $"No client is registered for provider '{providerName}'.");
     }
 
     /// <summary>

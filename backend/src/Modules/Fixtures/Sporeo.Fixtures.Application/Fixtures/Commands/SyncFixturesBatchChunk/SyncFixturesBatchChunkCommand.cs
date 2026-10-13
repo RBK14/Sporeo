@@ -16,4 +16,4 @@ internal sealed record SyncFixturesBatchChunkCommand(
     SportId SportId,
     LeagueId LeagueId,
     IReadOnlyDictionary<string, SeasonId> SeasonMap,
-    IReadOnlyList<ExternalFixtureDto> Fixtures) : ICommand<SyncBatchResultDto>, ITransactionalCommand;
+    IReadOnlyList<ExternalProviderFixtureDto> Fixtures) : ICommand<SyncBatchResultDto>, ITransactionalCommand;

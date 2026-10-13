@@ -1,11 +1,9 @@
 using MediatR;
 using Quartz;
-using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Worker.Observability;
-using Errors = Sporeo.Fixtures.Application.Common.Errors;
 
 namespace Sporeo.Fixtures.Worker.Jobs.Fixtures;
 
@@ -15,7 +13,7 @@ namespace Sporeo.Fixtures.Worker.Jobs.Fixtures;
 [DisallowConcurrentExecution]
 internal sealed class LongTermSyncJob(
     ILeagueReadStore leagueReadStore,
-    IEnumerable<IExternalFixturesClient> clients,
+    IExternalProviderGateway providerGateway,
     ISender sender,
     ILogger<LongTermSyncJob> logger) : IJob
 {
@@ -35,60 +33,45 @@ internal sealed class LongTermSyncJob(
 
         foreach (var target in targets)
         {
+            var leagueId = target.LeagueId.Value;
+
             try
             {
                 logger.LogInformation(
-                    "Fetching whole season '{Season}' for league {LeagueId} via {Provider}.",
+                    "Fetching whole season '{Season}' for league {LeagueId}.",
                     target.CurrentSeasonName,
-                    target.ExternalProviderId,
-                    target.ExternalProviderName);
+                    leagueId);
 
-                var client = clients.FirstOrDefault(c =>
-                    string.Equals(c.ProviderName, target.ExternalProviderName, StringComparison.OrdinalIgnoreCase));
-
-                if (client is null)
-                {
-                    logger.LogError(
-                        "No client found for provider '{Provider}' (league {LeagueId}).",
-                        target.ExternalProviderName,
-                        target.ExternalProviderId);
-                    hadFailures = true;
-                    continue;
-                }
-
-                var apiResult = await client.FetchLongTermFixturesAsync(
-                    target.ExternalProviderId,
+                var fetchResult = await providerGateway.FetchLongTermFixturesAsync(
+                    target.LeagueId,
                     target.CurrentSeasonName,
                     cancellationToken);
 
-                if (apiResult.IsFailure)
+                if (fetchResult.IsFailure)
                 {
                     logger.LogWarning(
                         "Failed to fetch long term fixtures for league {LeagueId}: {ErrorCode} {ErrorMessage}",
-                        target.ExternalProviderId,
-                        apiResult.Error.Code,
-                        apiResult.Error.Message);
+                        leagueId,
+                        fetchResult.Error.Code,
+                        fetchResult.Error.Message);
                     hadFailures = true;
                     continue;
                 }
 
-                if (apiResult.Value.Count == 0)
+                if (fetchResult.Value.Count == 0)
                     continue;
 
-                FixturesWorkerMetrics.FixturesFetched.Add(apiResult.Value.Count);
+                FixturesWorkerMetrics.FixturesFetched.Add(fetchResult.Value.Count);
 
-                var command = new SyncFixturesBatchCommand(
-                    target.ExternalProviderName,
-                    target.ExternalProviderId,
-                    apiResult.Value);
-
-                var syncResult = await sender.Send(command, cancellationToken);
+                var syncResult = await sender.Send(
+                    new SyncFixturesBatchCommand(target.LeagueId, fetchResult.Value),
+                    cancellationToken);
 
                 if (syncResult.IsFailure)
                 {
                     logger.LogError(
                         "Batch sync failed for league {LeagueId}: {ErrorCode} {ErrorMessage}",
-                        target.ExternalProviderId,
+                        leagueId,
                         syncResult.Error.Code,
                         syncResult.Error.Message);
                     hadFailures = true;
@@ -99,7 +82,7 @@ internal sealed class LongTermSyncJob(
                 {
                     logger.LogWarning(
                         "Long-term sync of league {LeagueId} completed with partial success. Failed={Failed}, Skipped={Skipped}",
-                        target.ExternalProviderId,
+                        leagueId,
                         syncResult.Value.Failed,
                         syncResult.Value.Skipped);
                 }
@@ -117,7 +100,7 @@ internal sealed class LongTermSyncJob(
                 logger.LogError(
                     ex,
                     "Unhandled error during long-term sync of league {LeagueId}",
-                    target.ExternalProviderId);
+                    leagueId);
             }
         }
 

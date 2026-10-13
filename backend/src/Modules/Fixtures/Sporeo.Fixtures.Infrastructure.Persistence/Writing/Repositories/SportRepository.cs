@@ -14,15 +14,6 @@ internal sealed class SportRepository(FixturesDbContext dbContext) : ISportRepos
     public Task<Sport?> GetByIdAsync(SportId id, CancellationToken cancellationToken = default) =>
         dbContext.Sports.SingleOrDefaultAsync(sport => sport.Id == id, cancellationToken);
 
-    public Task<Sport?> GetByExternalProviderAsync(
-        string providerName,
-        string providerId,
-        CancellationToken cancellationToken = default) =>
-        dbContext.Sports.SingleOrDefaultAsync(
-            sport => sport.ExternalProviderName == providerName
-                && sport.ExternalProviderId == providerId,
-            cancellationToken);
-
     public async Task<IReadOnlyList<Sport>> GetByExternalProviderIdsAsync(
         string providerName,
         IEnumerable<string> providerIds,

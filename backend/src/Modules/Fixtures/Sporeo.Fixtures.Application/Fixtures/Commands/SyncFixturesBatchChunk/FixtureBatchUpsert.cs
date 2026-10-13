@@ -24,7 +24,7 @@ internal sealed class FixtureBatchUpsert(
         LeagueId leagueId,
         IReadOnlyDictionary<string, SeasonId> seasonMap,
         string providerName,
-        IReadOnlyList<ExternalFixtureDto> incomingFixtures,
+        IReadOnlyList<ExternalProviderFixtureDto> incomingFixtures,
         Dictionary<string, Fixture> existingFixtures,
         IReadOnlySet<string> deletedFixtureIds,
         Dictionary<string, VenueId> venueIdMap)
@@ -40,7 +40,7 @@ internal sealed class FixtureBatchUpsert(
         {
             VenueId? venueId = null;
             if (incomingFixture.Venue is not null &&
-                venueIdMap.TryGetValue(incomingFixture.Venue.ExternalId, out var mappedVenueId))
+                venueIdMap.TryGetValue(incomingFixture.Venue.ProviderId, out var mappedVenueId))
             {
                 venueId = mappedVenueId;
             }
@@ -57,14 +57,14 @@ internal sealed class FixtureBatchUpsert(
                 skipped++;
                 skippedDeletedSeasons++;
                 logger.LogDebug(
-                    "Fixture {ProviderName}/{ExternalId} skipped during sync: season {SeasonName} is deleted",
+                    "Fixture {ProviderName}/{ProviderId} skipped during sync: season {SeasonName} is deleted",
                     providerName,
-                    incomingFixture.ExternalId,
+                    incomingFixture.ProviderId,
                     incomingFixture.SeasonName);
                 continue;
             }
 
-            if (existingFixtures.TryGetValue(incomingFixture.ExternalId, out var fixture))
+            if (existingFixtures.TryGetValue(incomingFixture.ProviderId, out var fixture))
             {
                 if (fixture.Status == FixtureStatus.Finished)
                     continue;
@@ -84,18 +84,18 @@ internal sealed class FixtureBatchUpsert(
                     {
                         skipped++;
                         logger.LogInformation(
-                            "Fixture {ProviderName}/{ExternalId} skipped during sync: {ErrorCode}",
+                            "Fixture {ProviderName}/{ProviderId} skipped during sync: {ErrorCode}",
                             providerName,
-                            incomingFixture.ExternalId,
+                            incomingFixture.ProviderId,
                             syncResult.Error.Code);
                     }
                     else
                     {
                         failed++;
                         logger.LogWarning(
-                            "Fixture {ProviderName}/{ExternalId} sync failed: {ErrorCode}",
+                            "Fixture {ProviderName}/{ProviderId} sync failed: {ErrorCode}",
                             providerName,
-                            incomingFixture.ExternalId,
+                            incomingFixture.ProviderId,
                             syncResult.Error.Code);
                     }
 
@@ -106,15 +106,15 @@ internal sealed class FixtureBatchUpsert(
                 continue;
             }
 
-            if (deletedFixtureIds.Contains(incomingFixture.ExternalId))
+            if (deletedFixtureIds.Contains(incomingFixture.ProviderId))
             {
                 // Deleted on purpose; do not re-create it as a new fixture.
                 skipped++;
                 skippedDeletedFixtures++;
                 logger.LogDebug(
-                    "Fixture {ProviderName}/{ExternalId} skipped during sync: fixture is deleted",
+                    "Fixture {ProviderName}/{ProviderId} skipped during sync: fixture is deleted",
                     providerName,
-                    incomingFixture.ExternalId);
+                    incomingFixture.ProviderId);
                 continue;
             }
 
@@ -125,15 +125,15 @@ internal sealed class FixtureBatchUpsert(
                 incomingFixture.Name,
                 incomingFixture.StartDate,
                 providerName,
-                incomingFixture.ExternalId);
+                incomingFixture.ProviderId);
 
             if (newFixtureResult.IsFailure)
             {
                 failed++;
                 logger.LogWarning(
-                    "Failed to create fixture {ProviderName}/{ExternalId}: {ErrorCode}",
+                    "Failed to create fixture {ProviderName}/{ProviderId}: {ErrorCode}",
                     providerName,
-                    incomingFixture.ExternalId,
+                    incomingFixture.ProviderId,
                     newFixtureResult.Error.Code);
                 continue;
             }
@@ -152,9 +152,9 @@ internal sealed class FixtureBatchUpsert(
             {
                 failed++;
                 logger.LogWarning(
-                    "Fixture {ProviderName}/{ExternalId} initial sync failed: {ErrorCode}",
+                    "Fixture {ProviderName}/{ProviderId} initial sync failed: {ErrorCode}",
                     providerName,
-                    incomingFixture.ExternalId,
+                    incomingFixture.ProviderId,
                     applyResult.Error.Code);
                 continue;
             }

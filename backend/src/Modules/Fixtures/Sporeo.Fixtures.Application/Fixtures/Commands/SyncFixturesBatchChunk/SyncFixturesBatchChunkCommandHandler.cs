@@ -22,6 +22,7 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
     IVenueRepository venueRepository,
     ILeagueRepository leagueRepository,
     ISeasonRepository seasonRepository,
+    IExternalProviderIdResolver idResolver,
     ICatalogLock catalogLock,
     ILogger<SyncFixturesBatchChunkCommandHandler> logger)
     : ICommandHandler<SyncFixturesBatchChunkCommand, SyncBatchResultDto>
@@ -51,46 +52,54 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
         var prepared = Prepare(request.ProviderName, request.Fixtures);
         var venues = prepared.Fixtures
             .Where(fixture => fixture.Venue is not null &&
-                              !string.IsNullOrWhiteSpace(fixture.Venue.ExternalId))
+                              !string.IsNullOrWhiteSpace(fixture.Venue.ProviderId))
             .Select(fixture => fixture.Venue!)
-            .DistinctBy(venue => venue.ExternalId, StringComparer.Ordinal)
+            .DistinctBy(venue => venue.ProviderId, StringComparer.Ordinal)
             .ToList();
+
+        // Translate provider identifiers to internal ones; everything below works on internal ids.
+        var resolvedVenues = await idResolver.ResolveVenuesAsync(
+            request.ProviderName,
+            venues.Select(venue => venue.ProviderId),
+            cancellationToken);
 
         // Lock the venues before loading them for modification, so a venue deleted meanwhile is seen as deleted
         // (a tracked entity loaded earlier would keep its stale state). League before venues: the documented lock order.
-        var venueIdsToLock = await venueRepository.GetIdsByExternalProviderIdsAsync(
-            request.ProviderName,
-            venues.Select(venue => venue.ExternalId),
-            cancellationToken);
+        var venueIdsToLock = resolvedVenues.Values
+            .Where(resolved => !resolved.IsDeleted)
+            .Select(resolved => resolved.Id)
+            .ToList();
         var venueLockResult = await catalogLock.AcquireVenuesAsync(venueIdsToLock, LockPurpose.Synchronization, cancellationToken);
         if (venueLockResult.IsFailure)
             return Result.Failure<SyncBatchResultDto>(venueLockResult.Error);
 
-        var existingVenues = (await venueRepository.GetByExternalProviderIdsAsync(
-                request.ProviderName,
-                venues.Select(venue => venue.ExternalId),
-                cancellationToken))
-            .Where(venue => string.Equals(venue.ExternalProviderName, request.ProviderName, StringComparison.Ordinal))
-            .GroupBy(venue => venue.ExternalProviderId!, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+        var lockedVenues = (await venueRepository.GetByIdsAsync(venueIdsToLock, cancellationToken))
+            .ToDictionary(venue => venue.Id);
+        var existingVenues = MapByExternalId(resolvedVenues, lockedVenues);
 
-        var deletedVenueIds = await venueRepository.GetDeletedExternalProviderIdsAsync(
+        // A venue resolved as active but missing after the lock was deleted in between: treat it as deleted.
+        var deletedVenueIds = resolvedVenues
+            .Where(entry => entry.Value.IsDeleted || !lockedVenues.ContainsKey(entry.Value.Id))
+            .Select(entry => entry.Key)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var resolvedFixtures = await idResolver.ResolveFixturesAsync(
             request.ProviderName,
-            venues.Select(venue => venue.ExternalId),
+            prepared.Fixtures.Select(fixture => fixture.ProviderId),
             cancellationToken);
 
-        var existingFixtures = (await fixtureRepository.GetByExternalProviderIdsAsync(
-                request.ProviderName,
-                prepared.Fixtures.Select(fixture => fixture.ExternalId),
-                cancellationToken))
-            .Where(fixture => string.Equals(fixture.ExternalProviderName, request.ProviderName, StringComparison.Ordinal))
-            .GroupBy(fixture => fixture.ExternalProviderId!, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+        var activeFixtureIds = resolvedFixtures.Values
+            .Where(resolved => !resolved.IsDeleted)
+            .Select(resolved => resolved.Id)
+            .ToList();
+        var loadedFixtures = (await fixtureRepository.GetByIdsAsync(activeFixtureIds, cancellationToken))
+            .ToDictionary(fixture => fixture.Id);
+        var existingFixtures = MapByExternalId(resolvedFixtures, loadedFixtures);
 
-        var deletedFixtureIds = await fixtureRepository.GetDeletedExternalProviderIdsAsync(
-            request.ProviderName,
-            prepared.Fixtures.Select(fixture => fixture.ExternalId),
-            cancellationToken);
+        var deletedFixtureIds = resolvedFixtures
+            .Where(entry => entry.Value.IsDeleted || !loadedFixtures.ContainsKey(entry.Value.Id))
+            .Select(entry => entry.Key)
+            .ToHashSet(StringComparer.Ordinal);
 
         var venueIdMap = new Dictionary<string, VenueId>(StringComparer.Ordinal);
         new VenueBatchUpsert(venueRepository, logger).Process(
@@ -150,31 +159,39 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
             .ToDictionary(entry => entry.Key, entry => entry.Value);
     }
 
+    private static Dictionary<string, TEntity> MapByExternalId<TId, TEntity>(
+        IReadOnlyDictionary<string, ResolvedId<TId>> resolved,
+        IReadOnlyDictionary<TId, TEntity> loaded)
+        where TId : notnull =>
+        resolved
+            .Where(entry => !entry.Value.IsDeleted && loaded.ContainsKey(entry.Value.Id))
+            .ToDictionary(entry => entry.Key, entry => loaded[entry.Value.Id], StringComparer.Ordinal);
+
     private static PreparedFixtures Prepare(
         string providerName,
-        IReadOnlyList<ExternalFixtureDto> incoming)
+        IReadOnlyList<ExternalProviderFixtureDto> incoming)
     {
-        var fixtures = new List<ExternalFixtureDto>(incoming.Count);
+        var fixtures = new List<ExternalProviderFixtureDto>(incoming.Count);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var duplicateSkipped = 0;
         var failed = 0;
 
         foreach (var fixture in incoming)
         {
-            if (string.IsNullOrWhiteSpace(fixture.ExternalId) ||
+            if (string.IsNullOrWhiteSpace(fixture.ProviderId) ||
                 string.IsNullOrWhiteSpace(fixture.ProviderName) ||
                 string.IsNullOrWhiteSpace(fixture.Name) ||
                 !string.Equals(fixture.ProviderName, providerName, StringComparison.Ordinal) ||
                 (fixture.Venue is not null &&
                  (!string.Equals(fixture.Venue.ProviderName, providerName, StringComparison.Ordinal) ||
-                  string.IsNullOrWhiteSpace(fixture.Venue.ExternalId) ||
+                  string.IsNullOrWhiteSpace(fixture.Venue.ProviderId) ||
                   string.IsNullOrWhiteSpace(fixture.Venue.Name))))
             {
                 failed++;
                 continue;
             }
 
-            if (!seen.Add(fixture.ExternalId))
+            if (!seen.Add(fixture.ProviderId))
             {
                 duplicateSkipped++;
                 continue;
@@ -187,7 +204,7 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
     }
 
     private sealed record PreparedFixtures(
-        IReadOnlyList<ExternalFixtureDto> Fixtures,
+        IReadOnlyList<ExternalProviderFixtureDto> Fixtures,
         int DuplicateSkipped,
         int Failed);
 }

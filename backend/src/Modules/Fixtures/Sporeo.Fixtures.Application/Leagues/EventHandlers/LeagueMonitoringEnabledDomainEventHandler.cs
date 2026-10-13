@@ -3,37 +3,44 @@ using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Application.Messaging.DomainEvents;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
-using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Domain.Leagues.Events;
+using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
 
 namespace Sporeo.Fixtures.Application.Leagues.EventHandlers;
 
+/// <summary>
+/// Runs the initial near-term synchronization of a league as soon as its monitoring is enabled.
+/// Throws on failure so the outbox retries the event.
+/// </summary>
 internal sealed class LeagueMonitoringEnabledDomainEventHandler(
-    IExternalFixturesClient externalFixturesClient,
-    ILeagueReadStore leagueReadStore,
+    IExternalProviderGateway providerGateway,
     ISender sender,
     ILogger<LeagueMonitoringEnabledDomainEventHandler> logger)
     : INotificationHandler<DomainEventNotification<LeagueMonitoringEnabledDomainEvent>>
 {
     public async Task Handle(DomainEventNotification<LeagueMonitoringEnabledDomainEvent> notification, CancellationToken cancellationToken)
     {
-        var leagueData = await leagueReadStore.GetLeagueExternalProviderDataAsync(notification.DomainEvent.LeagueId, cancellationToken);
+        var leagueId = notification.DomainEvent.LeagueId;
 
-        if (leagueData is null || string.IsNullOrWhiteSpace(leagueData.ExternalProviderId))
+        var fixturesResult = await providerGateway.FetchShortTermFixturesAsync(leagueId, cancellationToken);
+
+        if (fixturesResult.IsFailure &&
+            (fixturesResult.Error.Code == DomainErrors.League.NotFoundCode ||
+             fixturesResult.Error.Code == DomainErrors.League.NotLinkedToProvider.Code))
         {
-            logger.LogWarning("League {LeagueId} not found or missing external ID.", notification.DomainEvent.LeagueId.Value);
+            // Nothing to retry: the league was deleted meanwhile or has no provider to sync from.
+            logger.LogWarning(
+                "Initial sync of league {LeagueId} skipped: {ErrorCode}",
+                leagueId.Value,
+                fixturesResult.Error.Code);
             return;
         }
-
-        var fixturesResult = await externalFixturesClient.FetchShortTermFixturesAsync(
-            leagueData.ExternalProviderId,
-            cancellationToken);
 
         if (fixturesResult.IsFailure)
         {
             logger.LogWarning(
                 "Could not fetch initial fixtures for league {LeagueId}. Reason: {Error}",
-                leagueData.ExternalProviderId,
+                leagueId.Value,
                 fixturesResult.Error);
 
             throw new InvalidOperationException($"Initial sync fetch failed: {fixturesResult.Error.Code}");
@@ -42,18 +49,15 @@ internal sealed class LeagueMonitoringEnabledDomainEventHandler(
         if (fixturesResult.Value.Count == 0)
             return;
 
-        var batchCommand = new SyncFixturesBatchCommand(
-            leagueData.ExternalProviderName!,
-            leagueData.ExternalProviderId,
-            fixturesResult.Value);
-
-        var batchResult = await sender.Send(batchCommand, cancellationToken);
+        var batchResult = await sender.Send(
+            new SyncFixturesBatchCommand(leagueId, fixturesResult.Value),
+            cancellationToken);
 
         if (batchResult.IsFailure)
         {
             logger.LogWarning(
                 "Could not process initial sync batch for league {LeagueId}. Reason: {Error}",
-                leagueData.ExternalProviderId,
+                leagueId.Value,
                 batchResult.Error);
 
             throw new InvalidOperationException($"Initial batch sync failed: {batchResult.Error.Code}");
@@ -63,7 +67,7 @@ internal sealed class LeagueMonitoringEnabledDomainEventHandler(
         {
             logger.LogWarning(
                 "Initial sync batch for league {LeagueId} completed with partial success. Status={Status}, Failed={Failed}, Skipped={Skipped}",
-                leagueData.ExternalProviderId,
+                leagueId.Value,
                 batchResult.Value.Status,
                 batchResult.Value.Failed,
                 batchResult.Value.Skipped);

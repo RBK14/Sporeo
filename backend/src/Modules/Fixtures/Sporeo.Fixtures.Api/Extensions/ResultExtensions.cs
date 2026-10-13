@@ -89,14 +89,14 @@ internal static class ResultExtensions
                 || code == DomainErrors.League.NotLinkedToProvider.Code
                 => StatusCodes.Status409Conflict,
 
-            var code when code == AppErrors.ExternalFixtures.Transient.Code
-                || code == AppErrors.ExternalFixtures.RateLimited.Code
+            var code when code == AppErrors.ExternalProvider.Transient.Code
+                || code == AppErrors.ExternalProvider.RateLimited.Code
                 || code == AppErrors.Locking.ResourceBusy.Code
                 => StatusCodes.Status503ServiceUnavailable,
 
-            var code when code == AppErrors.ExternalFixtures.Unauthorized.Code
-                || code == AppErrors.ExternalFixtures.Permanent.Code
-                || code == AppErrors.ExternalFixtures.InvalidPayload.Code
+            var code when code == AppErrors.ExternalProvider.Unauthorized.Code
+                || code == AppErrors.ExternalProvider.Permanent.Code
+                || code == AppErrors.ExternalProvider.InvalidPayload.Code
                 => StatusCodes.Status502BadGateway,
 
             _ => StatusCodes.Status500InternalServerError

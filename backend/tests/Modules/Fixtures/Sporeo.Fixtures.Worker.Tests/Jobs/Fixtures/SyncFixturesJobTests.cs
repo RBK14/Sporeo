@@ -17,118 +17,185 @@ namespace Sporeo.Fixtures.Worker.Tests.Jobs;
 
 public sealed class SyncFixturesJobTests
 {
+    private static readonly LeagueId LeagueId = LeagueId.FromValue(Guid.Parse("4f5b4c8e-0d7a-4c55-9d6e-3f1a2b3c4d5e"));
+
+    private static readonly IReadOnlyList<ExternalProviderFixtureDto> Fixtures =
+    [
+        new("TheSportsDB", "1", "Home vs Away", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
+    ];
+
+    private readonly IExternalProviderGateway _gateway = Substitute.For<IExternalProviderGateway>();
+    private readonly ISender _sender = Substitute.For<ISender>();
+
     [Fact]
-    public async Task Execute_WithLargeFetch_ShouldSendSingleBatchCommand()
+    public async Task Dispatcher_ShouldTriggerShortTermJobWithInternalLeagueIdOnly()
     {
-        var fixtures = Enumerable.Range(1, SyncFixturesBatchCommand.ChunkSize + 25)
-            .Select(index => new ExternalFixtureDto(
-                "TheSportsDB",
-                index.ToString(),
-                $"Match {index}",
-                "2025-2026",
-                DateTimeOffset.UtcNow,
-                FixtureStatus.Scheduled,
-                null))
-            .ToList();
+        var leagueReadStore = Substitute.For<ILeagueReadStore>();
+        leagueReadStore.GetMonitoredLeaguesForSyncAsync(Arg.Any<CancellationToken>())
+            .Returns([new MonitoredLeagueForSyncReadModel(LeagueId)]);
 
-        var client = Substitute.For<IExternalFixturesClient>();
-        client.ProviderName.Returns("TheSportsDB");
-        client.FetchShortTermFixturesAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success<IReadOnlyList<ExternalFixtureDto>>(fixtures));
+        var scheduler = Substitute.For<IScheduler>();
+        var context = Substitute.For<IJobExecutionContext>();
+        context.Scheduler.Returns(scheduler);
 
-        var sender = Substitute.For<ISender>();
-        sender.Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success(SyncBatchResultDto.Create(fixtures.Count, 0, 0, 0)));
-
-        var job = new ShortTermSyncJob([client], sender, NullLogger<ShortTermSyncJob>.Instance);
-        var context = CreateContext();
+        var job = new SyncDispatcherJob(leagueReadStore, NullLogger<SyncDispatcherJob>.Instance);
 
         await job.Execute(context, CancellationToken.None);
 
-        await sender.Received(1).Send(
-            Arg.Is<SyncFixturesBatchCommand>(command =>
-                command.Fixtures.Count == fixtures.Count &&
-                command.ProviderName == "TheSportsDB" &&
-                command.ExternalLeagueId == "4328"),
+        await scheduler.Received(1).TriggerJob(
+            new JobKey(nameof(ShortTermSyncJob), "SyncJobs"),
+            Arg.Is<JobDataMap>(data =>
+                data.Count == 1 &&
+                data.GetString(ShortTermSyncJob.LeagueIdKey) == LeagueId.Value.ToString()),
             Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Execute_WhenProviderFails_ShouldThrowJobExecutionException()
+    public async Task Execute_ShouldFetchThroughGatewayAndSaveTheFixtures()
     {
-        var client = Substitute.For<IExternalFixturesClient>();
-        client.ProviderName.Returns("TheSportsDB");
-        client.FetchShortTermFixturesAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Failure<IReadOnlyList<ExternalFixtureDto>>(Errors.ExternalFixtures.Unauthorized));
+        var fixtures = Enumerable.Range(1, SyncFixturesBatchCommand.ChunkSize + 25)
+            .Select(index => Fixtures[0] with { ProviderId = index.ToString() })
+            .ToList();
+        ShortTermFetchReturns(Result.Success<IReadOnlyList<ExternalProviderFixtureDto>>(fixtures));
+        SaveReturns(Result.Success(SyncBatchResultDto.Create(fixtures.Count, 0, 0, 0)));
 
-        var sender = Substitute.For<ISender>();
-        var job = new ShortTermSyncJob([client], sender, NullLogger<ShortTermSyncJob>.Instance);
+        await CreateShortTermJob().Execute(CreateContext(LeagueId.Value.ToString()), CancellationToken.None);
 
-        var act = async () => await job.Execute(CreateContext(), CancellationToken.None);
+        await _gateway.Received(1).FetchShortTermFixturesAsync(LeagueId, Arg.Any<CancellationToken>());
+        await _sender.Received(1).Send(
+            Arg.Is<SyncFixturesBatchCommand>(command =>
+                command.LeagueId == LeagueId && command.Fixtures.Count == fixtures.Count),
+            Arg.Any<CancellationToken>());
+    }
 
-        await act.Should().ThrowAsync<JobExecutionException>();
-        await sender.DidNotReceive().Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>());
+    [Fact]
+    public async Task Execute_WhenProviderFails_ShouldThrowWithoutRefireAndNotSave()
+    {
+        ShortTermFetchReturns(Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(Errors.ExternalProvider.Unauthorized));
+
+        var act = async () => await CreateShortTermJob().Execute(CreateContext(LeagueId.Value.ToString()), CancellationToken.None);
+
+        (await act.Should().ThrowAsync<JobExecutionException>())
+            .Which.RefireImmediately.Should().BeFalse();
+        await _sender.DidNotReceive().Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("ExternalFixtures.Transient")]
+    [InlineData("ExternalFixtures.RateLimited")]
+    public async Task Execute_WhenProviderFailureIsTransient_ShouldAskQuartzToRefire(string errorCode)
+    {
+        ShortTermFetchReturns(Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(new Error(errorCode, "Provider failure.")));
+
+        var act = async () => await CreateShortTermJob().Execute(CreateContext(LeagueId.Value.ToString()), CancellationToken.None);
+
+        (await act.Should().ThrowAsync<JobExecutionException>())
+            .Which.RefireImmediately.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Execute_WhenFetchReturnsEmptyList_ShouldCompleteWithoutSaving()
+    {
+        ShortTermFetchReturns(Result.Success<IReadOnlyList<ExternalProviderFixtureDto>>([]));
+
+        await CreateShortTermJob().Execute(CreateContext(LeagueId.Value.ToString()), CancellationToken.None);
+
+        await _sender.DidNotReceive().Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Execute_WhenSaveFails_ShouldThrowWithoutRefire()
+    {
+        ShortTermFetchReturns(Result.Success(Fixtures));
+        SaveReturns(Result.Failure<SyncBatchResultDto>(Errors.Locking.ResourceBusy));
+
+        var act = async () => await CreateShortTermJob().Execute(CreateContext(LeagueId.Value.ToString()), CancellationToken.None);
+
+        (await act.Should().ThrowAsync<JobExecutionException>())
+            .Which.RefireImmediately.Should().BeFalse();
     }
 
     [Fact]
     public async Task Execute_WhenBatchHasPartialSuccess_ShouldCompleteWithoutThrowing()
     {
-        var fixtures = new List<ExternalFixtureDto>
-        {
-            new("TheSportsDB", "1", "Home vs Away", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
-        };
+        ShortTermFetchReturns(Result.Success(Fixtures));
+        SaveReturns(Result.Success(SyncBatchResultDto.Create(1, 0, 0, failed: 1)));
 
-        var client = Substitute.For<IExternalFixturesClient>();
-        client.ProviderName.Returns("TheSportsDB");
-        client.FetchShortTermFixturesAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success<IReadOnlyList<ExternalFixtureDto>>(fixtures));
-
-        var sender = Substitute.For<ISender>();
-        sender.Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success(SyncBatchResultDto.Create(1, 0, 0, failed: 1)));
-
-        var job = new ShortTermSyncJob([client], sender, NullLogger<ShortTermSyncJob>.Instance);
-
-        var act = async () => await job.Execute(CreateContext(), CancellationToken.None);
+        var act = async () => await CreateShortTermJob().Execute(CreateContext(LeagueId.Value.ToString()), CancellationToken.None);
 
         await act.Should().NotThrowAsync();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("not-a-guid")]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    public async Task Execute_WhenTriggerHasNoValidLeagueId_ShouldSkipWithoutThrowing(string? rawLeagueId)
+    {
+        var act = async () => await CreateShortTermJob().Execute(CreateContext(rawLeagueId), CancellationToken.None);
+
+        await act.Should().NotThrowAsync();
+        await _gateway.DidNotReceiveWithAnyArgs().FetchShortTermFixturesAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task Execute_WhenTriggerWasPersistedWithProviderIdentity_ShouldSkipWithoutThrowing()
+    {
+        var context = Substitute.For<IJobExecutionContext>();
+        context.MergedJobDataMap.Returns(new JobDataMap
+        {
+            ["ProviderName"] = "TheSportsDB",
+            ["ExternalLeagueId"] = "4328"
+        });
+
+        var act = async () => await CreateShortTermJob().Execute(context, CancellationToken.None);
+
+        await act.Should().NotThrowAsync();
+        await _gateway.DidNotReceiveWithAnyArgs().FetchShortTermFixturesAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task LongTermExecute_ShouldFetchTheCurrentSeasonOfEachLeagueAndSaveIt()
+    {
+        var otherLeagueId = LeagueId.New();
+        _gateway.FetchLongTermFixturesAsync(Arg.Any<LeagueId>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success(Fixtures));
+        SaveReturns(Result.Success(SyncBatchResultDto.Create(1, 0, 0, 0)));
+
+        await CreateLongTermJob(
+                new LeagueWithCurrentSeasonReadModel(LeagueId, "2025-2026"),
+                new LeagueWithCurrentSeasonReadModel(otherLeagueId, "2026"))
+            .Execute(Substitute.For<IJobExecutionContext>(), CancellationToken.None);
+
+        await _gateway.Received(1).FetchLongTermFixturesAsync(LeagueId, "2025-2026", Arg.Any<CancellationToken>());
+        await _gateway.Received(1).FetchLongTermFixturesAsync(otherLeagueId, "2026", Arg.Any<CancellationToken>());
+        await _sender.Received(1).Send(Arg.Is<SyncFixturesBatchCommand>(c => c.LeagueId == LeagueId), Arg.Any<CancellationToken>());
+        await _sender.Received(1).Send(Arg.Is<SyncFixturesBatchCommand>(c => c.LeagueId == otherLeagueId), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task LongTermExecute_WhenFetchReturnsEmptyList_ShouldSkipSaving()
+    {
+        _gateway.FetchLongTermFixturesAsync(Arg.Any<LeagueId>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<ExternalProviderFixtureDto>>([]));
+
+        var act = async () => await CreateLongTermJob(new LeagueWithCurrentSeasonReadModel(LeagueId, "2025-2026"))
+            .Execute(Substitute.For<IJobExecutionContext>(), CancellationToken.None);
+
+        await act.Should().NotThrowAsync();
+        await _sender.DidNotReceive().Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task LongTermExecute_WhenBatchOnlyHasSkips_ShouldCompleteWithoutThrowing()
     {
-        var leagueReadStore = Substitute.For<ILeagueReadStore>();
-        leagueReadStore.GetMonitoredLeaguesWithCurrentSeasonAsync(Arg.Any<CancellationToken>())
-            .Returns(
-            [
-                new LeagueWithCurrentSeasonReadModel(
-                    LeagueId.New(),
-                    "TheSportsDB",
-                    "4328",
-                    "2025-2026")
-            ]);
+        _gateway.FetchLongTermFixturesAsync(Arg.Any<LeagueId>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success(Fixtures));
+        SaveReturns(Result.Success(SyncBatchResultDto.Create(1, 0, skipped: 2, failed: 0)));
 
-        var fixtures = new List<ExternalFixtureDto>
-        {
-            new("TheSportsDB", "1", "Home vs Away", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
-        };
-
-        var client = Substitute.For<IExternalFixturesClient>();
-        client.ProviderName.Returns("TheSportsDB");
-        client.FetchLongTermFixturesAsync("4328", "2025-2026", Arg.Any<CancellationToken>())
-            .Returns(Result.Success<IReadOnlyList<ExternalFixtureDto>>(fixtures));
-
-        var sender = Substitute.For<ISender>();
-        sender.Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success(SyncBatchResultDto.Create(1, 0, skipped: 2, failed: 0)));
-
-        var job = new LongTermSyncJob(
-            leagueReadStore,
-            [client],
-            sender,
-            NullLogger<LongTermSyncJob>.Instance);
-
-        var act = async () => await job.Execute(Substitute.For<IJobExecutionContext>(), CancellationToken.None);
+        var act = async () => await CreateLongTermJob(new LeagueWithCurrentSeasonReadModel(LeagueId, "2025-2026"))
+            .Execute(Substitute.For<IJobExecutionContext>(), CancellationToken.None);
 
         await act.Should().NotThrowAsync();
     }
@@ -136,82 +203,60 @@ public sealed class SyncFixturesJobTests
     [Fact]
     public async Task LongTermExecute_WhenBatchHasFailures_ShouldThrowJobExecutionException()
     {
+        _gateway.FetchLongTermFixturesAsync(Arg.Any<LeagueId>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success(Fixtures));
+        SaveReturns(Result.Success(SyncBatchResultDto.Create(1, 0, skipped: 0, failed: 1)));
+
+        var act = async () => await CreateLongTermJob(new LeagueWithCurrentSeasonReadModel(LeagueId, "2025-2026"))
+            .Execute(Substitute.For<IJobExecutionContext>(), CancellationToken.None);
+
+        await act.Should().ThrowAsync<JobExecutionException>();
+    }
+
+    [Fact]
+    public async Task LongTermExecute_WhenOneLeagueFails_ShouldSyncTheRestAndThrowAtTheEnd()
+    {
+        var otherLeagueId = LeagueId.New();
+        _gateway.FetchLongTermFixturesAsync(LeagueId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(Errors.ExternalProvider.Permanent));
+        _gateway.FetchLongTermFixturesAsync(otherLeagueId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success(Fixtures));
+        SaveReturns(Result.Success(SyncBatchResultDto.Create(1, 0, 0, 0)));
+
+        var act = async () => await CreateLongTermJob(
+                new LeagueWithCurrentSeasonReadModel(LeagueId, "2025-2026"),
+                new LeagueWithCurrentSeasonReadModel(otherLeagueId, "2025-2026"))
+            .Execute(Substitute.For<IJobExecutionContext>(), CancellationToken.None);
+
+        await act.Should().ThrowAsync<JobExecutionException>();
+        await _sender.Received(1).Send(Arg.Is<SyncFixturesBatchCommand>(c => c.LeagueId == otherLeagueId), Arg.Any<CancellationToken>());
+    }
+
+    private void ShortTermFetchReturns(Result<IReadOnlyList<ExternalProviderFixtureDto>> result) =>
+        _gateway.FetchShortTermFixturesAsync(Arg.Any<LeagueId>(), Arg.Any<CancellationToken>())
+            .Returns(result);
+
+    private void SaveReturns(Result<SyncBatchResultDto> result) =>
+        _sender.Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>())
+            .Returns(result);
+
+    private ShortTermSyncJob CreateShortTermJob() =>
+        new(_gateway, _sender, NullLogger<ShortTermSyncJob>.Instance);
+
+    private LongTermSyncJob CreateLongTermJob(params LeagueWithCurrentSeasonReadModel[] leagues)
+    {
         var leagueReadStore = Substitute.For<ILeagueReadStore>();
         leagueReadStore.GetMonitoredLeaguesWithCurrentSeasonAsync(Arg.Any<CancellationToken>())
-            .Returns(
-            [
-                new LeagueWithCurrentSeasonReadModel(
-                    LeagueId.New(),
-                    "TheSportsDB",
-                    "4328",
-                    "2025-2026")
-            ]);
+            .Returns(leagues);
 
-        var fixtures = new List<ExternalFixtureDto>
-        {
-            new("TheSportsDB", "1", "Home vs Away", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
-        };
-
-        var client = Substitute.For<IExternalFixturesClient>();
-        client.ProviderName.Returns("TheSportsDB");
-        client.FetchLongTermFixturesAsync("4328", "2025-2026", Arg.Any<CancellationToken>())
-            .Returns(Result.Success<IReadOnlyList<ExternalFixtureDto>>(fixtures));
-
-        var sender = Substitute.For<ISender>();
-        sender.Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success(SyncBatchResultDto.Create(1, 0, skipped: 0, failed: 1)));
-
-        var job = new LongTermSyncJob(
-            leagueReadStore,
-            [client],
-            sender,
-            NullLogger<LongTermSyncJob>.Instance);
-
-        var act = async () => await job.Execute(Substitute.For<IJobExecutionContext>(), CancellationToken.None);
-
-        await act.Should().ThrowAsync<JobExecutionException>();
+        return new LongTermSyncJob(leagueReadStore, _gateway, _sender, NullLogger<LongTermSyncJob>.Instance);
     }
 
-    [Fact]
-    public async Task Execute_WhenFetchReturnsEmptyList_ShouldCompleteWithoutSendingBatch()
+    private static IJobExecutionContext CreateContext(string? rawLeagueId)
     {
-        var client = Substitute.For<IExternalFixturesClient>();
-        client.ProviderName.Returns("TheSportsDB");
-        client.FetchShortTermFixturesAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success<IReadOnlyList<ExternalFixtureDto>>([]));
-
-        var sender = Substitute.For<ISender>();
-        var job = new ShortTermSyncJob([client], sender, NullLogger<ShortTermSyncJob>.Instance);
-
-        await job.Execute(CreateContext(), CancellationToken.None);
-
-        await sender.DidNotReceive().Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task Execute_WhenFetchReturnsInvalidPayload_ShouldThrowJobExecutionException()
-    {
-        var client = Substitute.For<IExternalFixturesClient>();
-        client.ProviderName.Returns("TheSportsDB");
-        client.FetchShortTermFixturesAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Failure<IReadOnlyList<ExternalFixtureDto>>(Errors.ExternalFixtures.InvalidPayload));
-
-        var sender = Substitute.For<ISender>();
-        var job = new ShortTermSyncJob([client], sender, NullLogger<ShortTermSyncJob>.Instance);
-
-        var act = async () => await job.Execute(CreateContext(), CancellationToken.None);
-
-        await act.Should().ThrowAsync<JobExecutionException>();
-        await sender.DidNotReceive().Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>());
-    }
-
-    private static IJobExecutionContext CreateContext()
-    {
-        var dataMap = new JobDataMap
-        {
-            ["ProviderName"] = "TheSportsDB",
-            ["ExternalLeagueId"] = "4328"
-        };
+        var dataMap = new JobDataMap();
+        if (rawLeagueId is not null)
+            dataMap[ShortTermSyncJob.LeagueIdKey] = rawLeagueId;
 
         var context = Substitute.For<IJobExecutionContext>();
         context.MergedJobDataMap.Returns(dataMap);

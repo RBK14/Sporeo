@@ -18,18 +18,6 @@ public interface ISportRepository
     Task<Sport?> GetByIdAsync(SportId id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets a sport by its external provider identity.
-    /// </summary>
-    /// <param name="providerName">The external provider name.</param>
-    /// <param name="providerId">The identifier assigned by the external provider.</param>
-    /// <param name="cancellationToken">A token to cancel the operation.</param>
-    /// <returns>The sport when found; otherwise, <see langword="null"/>.</returns>
-    Task<Sport?> GetByExternalProviderAsync(
-        string providerName,
-        string providerId,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Gets sports matching the given external provider name and provider identifiers.
     /// </summary>
     /// <param name="providerName">The external provider name.</param>

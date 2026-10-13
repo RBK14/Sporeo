@@ -22,27 +22,13 @@ public interface IFixtureRepository
     Task<Fixture?> GetByIdAsync(FixtureId id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets a fixture by its external provider identity.
+    /// Gets non-deleted fixtures by their identifiers. Unknown identifiers are ignored.
     /// </summary>
-    /// <param name="providerName">The external provider name.</param>
-    /// <param name="providerId">The identifier assigned by the external provider.</param>
+    /// <param name="ids">The fixture identifiers.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
-    /// <returns>The fixture when found; otherwise, <see langword="null"/>.</returns>
-    Task<Fixture?> GetByExternalProviderAsync(
-        string providerName,
-        string providerId,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Gets fixtures matching the given external provider name and provider identifiers.
-    /// </summary>
-    /// <param name="providerName">The external provider name.</param>
-    /// <param name="providerIds">The identifiers assigned by the external provider.</param>
-    /// <param name="cancellationToken">A token to cancel the operation.</param>
-    /// <returns>The matching fixtures. Missing identifiers are omitted.</returns>
-    Task<IReadOnlyList<Fixture>> GetByExternalProviderIdsAsync(
-        string providerName,
-        IEnumerable<string> providerIds,
+    /// <returns>The matching fixtures.</returns>
+    Task<IReadOnlyList<Fixture>> GetByIdsAsync(
+        IEnumerable<FixtureId> ids,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -52,19 +38,6 @@ public interface IFixtureRepository
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>The fixture when found, regardless of its deletion state; otherwise, <see langword="null"/>.</returns>
     Task<Fixture?> GetByIdIncludingDeletedAsync(FixtureId id, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Gets the external provider identifiers, out of the given ones, that belong to soft-deleted fixtures.
-    /// Used by synchronization to avoid re-creating fixtures that were deleted on purpose.
-    /// </summary>
-    /// <param name="providerName">The external provider name.</param>
-    /// <param name="providerIds">The identifiers assigned by the external provider.</param>
-    /// <param name="cancellationToken">A token to cancel the operation.</param>
-    /// <returns>The provider identifiers of the deleted fixtures.</returns>
-    Task<IReadOnlySet<string>> GetDeletedExternalProviderIdsAsync(
-        string providerName,
-        IEnumerable<string> providerIds,
-        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets all non-deleted fixtures that belong to the given sport.

@@ -31,9 +31,6 @@ public sealed class SeasonSwitchSqlServerTests
     public async Task Sync_WhenLeagueMovesToNextSeason_ShouldSwitchCurrentSeasonWithoutIndexViolation(
         bool nextSeasonHasLowerId)
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(
-            $"{DatabaseName}_{(nextSeasonHasLowerId ? "Lower" : "Higher")}");
-
         var sport = Sport.Create("Football", ProviderName, "sport-1").Value;
         var league = League.CreateFromProvider(sport.Id, "Premier League", "England", ProviderName, ExternalLeagueId).Value;
         league.ClearDomainEvents();
@@ -44,6 +41,9 @@ public sealed class SeasonSwitchSqlServerTests
         var nextSeason = nextSeasonHasLowerId ? seasons[0] : seasons[1];
         var previousSeason = nextSeasonHasLowerId ? seasons[1] : seasons[0];
         previousSeason.MarkAsCurrent();
+
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(
+            $"{DatabaseName}_{(nextSeasonHasLowerId ? "Lower" : "Higher")}");
 
         await using (var scope = provider.CreateAsyncScope())
         {
@@ -58,10 +58,9 @@ public sealed class SeasonSwitchSqlServerTests
 
             // The first upcoming fixture belongs to the next season, so synchronization makes it the current one.
             var result = await sender.Send(new SyncFixturesBatchCommand(
-                ProviderName,
-                ExternalLeagueId,
+                league.Id,
                 [
-                    new ExternalFixtureDto(
+                    new ExternalProviderFixtureDto(
                         ProviderName,
                         "fixture-1",
                         "Home vs Away",

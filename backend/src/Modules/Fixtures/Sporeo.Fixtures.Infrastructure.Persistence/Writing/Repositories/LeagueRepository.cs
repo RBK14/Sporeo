@@ -15,15 +15,6 @@ internal sealed class LeagueRepository(FixturesDbContext dbContext) : ILeagueRep
     public Task<League?> GetByIdAsync(LeagueId id, CancellationToken cancellationToken = default) =>
         dbContext.Leagues.SingleOrDefaultAsync(league => league.Id == id, cancellationToken);
 
-    public Task<League?> GetByExternalProviderAsync(
-        string providerName,
-        string providerId,
-        CancellationToken cancellationToken = default) =>
-        dbContext.Leagues.SingleOrDefaultAsync(
-            league => league.ExternalProviderName == providerName
-                && league.ExternalProviderId == providerId,
-            cancellationToken);
-
     public async Task<IReadOnlyList<League>> GetByExternalProviderIdsAsync(
         string providerName,
         IEnumerable<string> providerIds,

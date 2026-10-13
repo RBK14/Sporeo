@@ -15,23 +15,23 @@ internal sealed class VenueBatchUpsert(
 {
     public void Process(
         string providerName,
-        IReadOnlyList<ExternalFixtureVenueDto> incomingVenues,
+        IReadOnlyList<ExternalProviderFixtureVenueDto> incomingVenues,
         Dictionary<string, Venue> existingVenues,
         IReadOnlySet<string> deletedVenueIds,
         Dictionary<string, VenueId> venueIdMap)
     {
         foreach (var incomingVenue in incomingVenues)
         {
-            if (existingVenues.TryGetValue(incomingVenue.ExternalId, out var existingVenue))
+            if (existingVenues.TryGetValue(incomingVenue.ProviderId, out var existingVenue))
             {
-                venueIdMap[incomingVenue.ExternalId] = existingVenue.Id;
+                venueIdMap[incomingVenue.ProviderId] = existingVenue.Id;
 
                 if (!TryResolveCoordinates(incomingVenue, existingVenue.Coordinates, out var coordinates, out var coordError))
                 {
                     logger.LogWarning(
                         "Skipping venue sync for {ProviderName}/{ProviderId}: {ErrorCode}",
                         providerName,
-                        incomingVenue.ExternalId,
+                        incomingVenue.ProviderId,
                         coordError);
                     continue;
                 }
@@ -41,7 +41,7 @@ internal sealed class VenueBatchUpsert(
                     logger.LogWarning(
                         "Skipping venue sync for {ProviderName}/{ProviderId}: {ErrorCode}",
                         providerName,
-                        incomingVenue.ExternalId,
+                        incomingVenue.ProviderId,
                         addressError);
                     continue;
                 }
@@ -52,20 +52,20 @@ internal sealed class VenueBatchUpsert(
                     logger.LogInformation(
                         "Venue {ProviderName}/{ProviderId} was skipped during sync: {ErrorCode}",
                         providerName,
-                        incomingVenue.ExternalId,
+                        incomingVenue.ProviderId,
                         syncResult.Error.Code);
                 }
 
                 continue;
             }
 
-            if (deletedVenueIds.Contains(incomingVenue.ExternalId))
+            if (deletedVenueIds.Contains(incomingVenue.ProviderId))
             {
                 // Deleted on purpose; do not re-create it and keep fixtures from being re-pointed to it.
                 logger.LogDebug(
                     "Venue {ProviderName}/{ProviderId} was skipped during sync: venue is deleted",
                     providerName,
-                    incomingVenue.ExternalId);
+                    incomingVenue.ProviderId);
                 continue;
             }
 
@@ -75,7 +75,7 @@ internal sealed class VenueBatchUpsert(
             var newVenueResult = Venue.CreateFromProvider(
                 incomingVenue.Name,
                 providerName,
-                incomingVenue.ExternalId,
+                incomingVenue.ProviderId,
                 newAddress,
                 newCoordinates);
 
@@ -84,18 +84,18 @@ internal sealed class VenueBatchUpsert(
                 logger.LogWarning(
                     "Failed to create venue {ProviderName}/{ProviderId}: {ErrorCode}",
                     providerName,
-                    incomingVenue.ExternalId,
+                    incomingVenue.ProviderId,
                     newVenueResult.Error.Code);
                 continue;
             }
 
             venueRepository.Add(newVenueResult.Value);
-            venueIdMap[incomingVenue.ExternalId] = newVenueResult.Value.Id;
+            venueIdMap[incomingVenue.ProviderId] = newVenueResult.Value.Id;
         }
     }
 
     private static bool TryResolveCoordinates(
-        ExternalFixtureVenueDto incomingVenue,
+        ExternalProviderFixtureVenueDto incomingVenue,
         Coordinates? existing,
         out Coordinates? coordinates,
         out string? errorCode)
@@ -121,7 +121,7 @@ internal sealed class VenueBatchUpsert(
     }
 
     private static bool TryResolveAddress(
-        ExternalFixtureVenueDto incomingVenue,
+        ExternalProviderFixtureVenueDto incomingVenue,
         Address? existing,
         out Address? address,
         out string? errorCode)

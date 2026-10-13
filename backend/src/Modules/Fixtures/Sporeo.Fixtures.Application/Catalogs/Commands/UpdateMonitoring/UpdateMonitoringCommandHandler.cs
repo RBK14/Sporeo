@@ -127,8 +127,8 @@ internal sealed class UpdateMonitoringCommandHandler(
                 leagueDto.IsMonitored
                 && ResolveExistingLeague(leagueDto, leaguesById, leaguesByProvider) is null));
 
-        Dictionary<(string ProviderName, string ProviderId), ExternalSportDto>? cachedSportsDict = null;
-        Dictionary<(string ProviderName, string ProviderId), ExternalLeagueDto>? cachedLeaguesDict = null;
+        Dictionary<(string ProviderName, string ProviderId), ExternalProviderSportDto>? cachedSportsDict = null;
+        Dictionary<(string ProviderName, string ProviderId), ExternalProviderLeagueDto>? cachedLeaguesDict = null;
 
         if (needsCache)
         {
@@ -139,15 +139,15 @@ internal sealed class UpdateMonitoringCommandHandler(
                 .Distinct(StringComparer.Ordinal)
                 .ToList();
 
-            var cachedSports = new List<ExternalSportDto>();
-            var cachedLeagues = new List<ExternalLeagueDto>();
+            var cachedSports = new List<ExternalProviderSportDto>();
+            var cachedLeagues = new List<ExternalProviderLeagueDto>();
 
             foreach (var providerName in providerNames)
             {
-                var sports = await cacheService.GetAsync<List<ExternalSportDto>>(
+                var sports = await cacheService.GetAsync<List<ExternalProviderSportDto>>(
                     CatalogCacheKeys.SportsKey(providerName),
                     cancellationToken) ?? [];
-                var leagues = await cacheService.GetAsync<List<ExternalLeagueDto>>(
+                var leagues = await cacheService.GetAsync<List<ExternalProviderLeagueDto>>(
                     CatalogCacheKeys.LeaguesKey(providerName),
                     cancellationToken) ?? [];
 

@@ -19,18 +19,6 @@ public interface ILeagueRepository
     Task<League?> GetByIdAsync(LeagueId id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets a league by its external provider identity.
-    /// </summary>
-    /// <param name="providerName">The external provider name.</param>
-    /// <param name="providerId">The identifier assigned by the external provider.</param>
-    /// <param name="cancellationToken">A token to cancel the operation.</param>
-    /// <returns>The league when found; otherwise, <see langword="null"/>.</returns>
-    Task<League?> GetByExternalProviderAsync(
-        string providerName,
-        string providerId,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Gets leagues matching the given external provider name and provider identifiers.
     /// </summary>
     /// <param name="providerName">The external provider name.</param>

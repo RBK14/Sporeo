@@ -28,13 +28,13 @@ internal sealed class TheSportsDbApi(
                 cancellationToken);
 
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-                return Result.Failure<T>(Errors.ExternalFixtures.Unauthorized);
+                return Result.Failure<T>(Errors.ExternalProvider.Unauthorized);
 
             if (response.StatusCode == HttpStatusCode.TooManyRequests)
-                return Result.Failure<T>(Errors.ExternalFixtures.RateLimited);
+                return Result.Failure<T>(Errors.ExternalProvider.RateLimited);
 
             if ((int)response.StatusCode >= 500)
-                return Result.Failure<T>(Errors.ExternalFixtures.Transient);
+                return Result.Failure<T>(Errors.ExternalProvider.Transient);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -42,14 +42,14 @@ internal sealed class TheSportsDbApi(
                     "TheSportsDb API error: {Path} returned status {StatusCode}",
                     requestUri,
                     (int)response.StatusCode);
-                return Result.Failure<T>(Errors.ExternalFixtures.Permanent);
+                return Result.Failure<T>(Errors.ExternalProvider.Permanent);
             }
 
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
             var data = await JsonSerializer.DeserializeAsync<T>(stream, JsonOptions, cancellationToken);
 
             if (data is null)
-                return Result.Failure<T>(Errors.ExternalFixtures.InvalidPayload);
+                return Result.Failure<T>(Errors.ExternalProvider.InvalidPayload);
 
             return Result.Success(data);
         }
@@ -60,17 +60,17 @@ internal sealed class TheSportsDbApi(
         catch (HttpRequestException ex)
         {
             logger.LogError("Transient HTTP failure while fetching {Path}: {ExceptionType}.", requestUri, ex.GetType().Name);
-            return Result.Failure<T>(Errors.ExternalFixtures.Transient);
+            return Result.Failure<T>(Errors.ExternalProvider.Transient);
         }
         catch (JsonException ex)
         {
             logger.LogError("Invalid JSON payload while fetching {Path}: {ExceptionType}.", requestUri, ex.GetType().Name);
-            return Result.Failure<T>(Errors.ExternalFixtures.InvalidPayload);
+            return Result.Failure<T>(Errors.ExternalProvider.InvalidPayload);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError("Unexpected error while fetching {Path}: {ExceptionType}.", requestUri, ex.GetType().Name);
-            return Result.Failure<T>(Errors.ExternalFixtures.Permanent);
+            return Result.Failure<T>(Errors.ExternalProvider.Permanent);
         }
     }
 }

@@ -245,8 +245,8 @@ public sealed class AdminDashboardSqlServerTests
         Season season,
         string name,
         DateTimeOffset startDate,
-        string externalId) =>
-        Fixture.CreateFromProvider(sport.Id, league.Id, season.Id, name, startDate, "TheSportsDB", externalId).Value;
+        string providerId) =>
+        Fixture.CreateFromProvider(sport.Id, league.Id, season.Id, name, startDate, "TheSportsDB", providerId).Value;
 
     private sealed record SeedData(
         Sport SportFootball,

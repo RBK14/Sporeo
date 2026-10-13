@@ -2,6 +2,8 @@ using FluentAssertions;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
+using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
+using Errors = Sporeo.Fixtures.Application.Common.Errors;
 
 namespace Sporeo.Fixtures.Application.Tests.Fixtures.Commands;
 
@@ -12,9 +14,7 @@ public sealed class SyncFixturesBatchCommandValidatorTests
     [Fact]
     public async Task Validate_WithValidBatch_ShouldSucceed()
     {
-        var command = CreateValidCommand();
-
-        var result = await _validator.ValidateAsync(command);
+        var result = await _validator.ValidateAsync(CreateCommand());
 
         result.IsValid.Should().BeTrue();
     }
@@ -23,9 +23,8 @@ public sealed class SyncFixturesBatchCommandValidatorTests
     public async Task Validate_WithDuplicateProviderIds_ShouldSucceed_ItemHandledByHandler()
     {
         var fixture = CreateFixture("1");
-        var command = CreateValidCommand([fixture, fixture with { Name = "Other" }]);
 
-        var result = await _validator.ValidateAsync(command);
+        var result = await _validator.ValidateAsync(CreateCommand([fixture, fixture with { Name = "Other" }]));
 
         result.IsValid.Should().BeTrue();
     }
@@ -33,37 +32,31 @@ public sealed class SyncFixturesBatchCommandValidatorTests
     [Fact]
     public async Task Validate_WithMixedProviders_ShouldSucceed_ItemHandledByHandler()
     {
-        var command = CreateValidCommand(
+        var result = await _validator.ValidateAsync(CreateCommand(
         [
             CreateFixture("1"),
             CreateFixture("2") with { ProviderName = "OtherProvider" }
-        ]);
-
-        var result = await _validator.ValidateAsync(command);
+        ]));
 
         result.IsValid.Should().BeTrue();
     }
 
     [Fact]
-    public async Task Validate_WithEmptyBatch_ShouldFail()
+    public async Task Validate_WithoutLeagueId_ShouldFail()
     {
-        var command = CreateValidCommand([]);
-
-        var result = await _validator.ValidateAsync(command);
+        var result = await _validator.ValidateAsync(CreateCommand() with { LeagueId = null! });
 
         result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(error => error.ErrorCode == "SyncFixtures.FixturesEmpty");
+        result.Errors.Should().Contain(error => error.ErrorCode == Errors.AdminFilters.EmptyId.Code);
     }
 
     [Fact]
-    public async Task Validate_WithEmptyExternalLeagueId_ShouldFail()
+    public async Task Validate_WithEmptyBatch_ShouldFail()
     {
-        var command = CreateValidCommand() with { ExternalLeagueId = " " };
-
-        var result = await _validator.ValidateAsync(command);
+        var result = await _validator.ValidateAsync(CreateCommand([]));
 
         result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(error => error.ErrorCode == "SyncFixtures.InvalidExternalLeagueId");
+        result.Errors.Should().Contain(error => error.ErrorCode == "SyncFixtures.FixturesEmpty");
     }
 
     [Fact]
@@ -73,31 +66,17 @@ public sealed class SyncFixturesBatchCommandValidatorTests
             .Select(index => CreateFixture(index.ToString()))
             .ToList();
 
-        var result = await _validator.ValidateAsync(CreateValidCommand(fixtures));
+        var result = await _validator.ValidateAsync(CreateCommand(fixtures));
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(error => error.ErrorCode == "SyncFixtures.BatchTooLarge");
     }
 
-    [Fact]
-    public async Task Validate_WithEmptyProviderName_ShouldFail()
-    {
-        var command = CreateValidCommand() with { ProviderName = " " };
+    private static SyncFixturesBatchCommand CreateCommand(
+        IReadOnlyList<ExternalProviderFixtureDto>? fixtures = null) =>
+        new(LeagueId.New(), fixtures ?? [CreateFixture("1")]);
 
-        var result = await _validator.ValidateAsync(command);
-
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(error => error.ErrorCode == "SyncFixtures.InvalidProviderName");
-    }
-
-    private static SyncFixturesBatchCommand CreateValidCommand(
-        IReadOnlyList<ExternalFixtureDto>? fixtures = null) =>
-        new(
-            "TheSportsDB",
-            "ext-league-1",
-            fixtures ?? [CreateFixture("1")]);
-
-    private static ExternalFixtureDto CreateFixture(string providerId) =>
+    private static ExternalProviderFixtureDto CreateFixture(string providerId) =>
         new(
             "TheSportsDB",
             providerId,

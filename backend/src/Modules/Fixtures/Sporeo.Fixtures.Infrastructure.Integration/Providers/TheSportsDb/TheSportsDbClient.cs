@@ -17,19 +17,19 @@ namespace Sporeo.Fixtures.Infrastructure.Integration.Providers.TheSportsDb;
 internal sealed class TheSportsDbClient(
     TheSportsDbApi api,
     TheSportsDbFixtureMapper fixtureMapper,
-    ILogger<TheSportsDbClient> logger) : IExternalFixturesClient, IExternalCatalogClient
+    ILogger<TheSportsDbClient> logger) : IExternalProviderClient, IExternalProviderCatalogClient
 {
     /// <inheritdoc />
     public string ProviderName => "TheSportsDB";
 
-    public async Task<Result<IReadOnlyList<ExternalFixtureDto>>> FetchShortTermFixturesAsync(
-        string externalLeagueId,
+    public async Task<Result<IReadOnlyList<ExternalProviderFixtureDto>>> FetchShortTermFixturesAsync(
+        string providerLeagueId,
         CancellationToken cancellationToken)
     {
-        logger.LogInformation("Running short term sync for league {LeagueId}.", externalLeagueId);
+        logger.LogInformation("Running short term sync for league {LeagueId}.", providerLeagueId);
 
-        var pastTask = FetchAndMapFixturesAsync("eventspastleague.php", externalLeagueId, seasonId: null, cancellationToken);
-        var nextTask = FetchAndMapFixturesAsync("eventsnextleague.php", externalLeagueId, seasonId: null, cancellationToken);
+        var pastTask = FetchAndMapFixturesAsync("eventspastleague.php", providerLeagueId, seasonId: null, cancellationToken);
+        var nextTask = FetchAndMapFixturesAsync("eventsnextleague.php", providerLeagueId, seasonId: null, cancellationToken);
 
         await Task.WhenAll(pastTask, nextTask);
 
@@ -43,64 +43,64 @@ internal sealed class TheSportsDbClient(
 
         var combined = pastResult.Value
             .Concat(nextResult.Value)
-            .DistinctBy(fixture => fixture.ExternalId)
+            .DistinctBy(fixture => fixture.ProviderId)
             .ToList();
 
-        return Result.Success<IReadOnlyList<ExternalFixtureDto>>(combined);
+        return Result.Success<IReadOnlyList<ExternalProviderFixtureDto>>(combined);
     }
 
-    public async Task<Result<IReadOnlyList<ExternalFixtureDto>>> FetchLongTermFixturesAsync(
-        string externalLeagueId,
+    public async Task<Result<IReadOnlyList<ExternalProviderFixtureDto>>> FetchLongTermFixturesAsync(
+        string providerLeagueId,
         string seasonName,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(seasonName))
         {
-            return Result.Failure<IReadOnlyList<ExternalFixtureDto>>(Errors.ExternalFixtures.MissingSeasonId);
+            return Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(Errors.ExternalProvider.MissingSeasonId);
         }
 
-        logger.LogInformation("Running long term sync (season {SeasonId}) for league {LeagueId}.", seasonName, externalLeagueId);
-        return await FetchAndMapFixturesAsync("eventsseason.php", externalLeagueId, seasonName, cancellationToken);
+        logger.LogInformation("Running long term sync (season {SeasonId}) for league {LeagueId}.", seasonName, providerLeagueId);
+        return await FetchAndMapFixturesAsync("eventsseason.php", providerLeagueId, seasonName, cancellationToken);
     }
 
     /// <inheritdoc />
-    public async Task<Result<IReadOnlyList<ExternalSportDto>>> FetchSportsAsync(CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<ExternalProviderSportDto>>> FetchSportsAsync(CancellationToken cancellationToken = default)
     {
         var apiResult = await api.FetchAsync<TheSportsDbSportsResponse>("all_sports.php", cancellationToken);
 
         if (apiResult.IsFailure)
-            return Result.Failure<IReadOnlyList<ExternalSportDto>>(apiResult.Error);
+            return Result.Failure<IReadOnlyList<ExternalProviderSportDto>>(apiResult.Error);
 
         if (apiResult.Value.Sports is null || apiResult.Value.Sports.Length == 0)
-            return Result.Success<IReadOnlyList<ExternalSportDto>>([]);
+            return Result.Success<IReadOnlyList<ExternalProviderSportDto>>([]);
 
         var mapped = apiResult.Value.Sports
             .Where(s => !string.IsNullOrWhiteSpace(s.IdSport) && !string.IsNullOrWhiteSpace(s.StrSport))
-            .Select(s => new ExternalSportDto(
+            .Select(s => new ExternalProviderSportDto(
                 ProviderId: s.IdSport!,
                 ProviderName: ProviderName,
                 Name: s.StrSport!))
             .ToList();
 
-        return Result.Success<IReadOnlyList<ExternalSportDto>>(mapped);
+        return Result.Success<IReadOnlyList<ExternalProviderSportDto>>(mapped);
     }
 
     /// <inheritdoc />
-    public async Task<Result<IReadOnlyList<ExternalLeagueDto>>> FetchLeaguesAsync(CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<ExternalProviderLeagueDto>>> FetchLeaguesAsync(CancellationToken cancellationToken = default)
     {
         var apiResult = await api.FetchAsync<TheSportsDbLeaguesResponse>("all_leagues.php", cancellationToken);
 
         if (apiResult.IsFailure)
-            return Result.Failure<IReadOnlyList<ExternalLeagueDto>>(apiResult.Error);
+            return Result.Failure<IReadOnlyList<ExternalProviderLeagueDto>>(apiResult.Error);
 
         if (apiResult.Value.Leagues is null || apiResult.Value.Leagues.Length == 0)
-            return Result.Success<IReadOnlyList<ExternalLeagueDto>>([]);
+            return Result.Success<IReadOnlyList<ExternalProviderLeagueDto>>([]);
 
         var mapped = apiResult.Value.Leagues
             .Where(l => !string.IsNullOrWhiteSpace(l.IdLeague)
                 && !string.IsNullOrWhiteSpace(l.StrSport)
                 && !string.IsNullOrWhiteSpace(l.StrLeague))
-            .Select(l => new ExternalLeagueDto(
+            .Select(l => new ExternalProviderLeagueDto(
                 ProviderId: l.IdLeague!,
                 ProviderName: ProviderName,
                 ProviderSportName: l.StrSport!,
@@ -108,10 +108,10 @@ internal sealed class TheSportsDbClient(
                 Country: string.Empty))
             .ToList();
 
-        return Result.Success<IReadOnlyList<ExternalLeagueDto>>(mapped);
+        return Result.Success<IReadOnlyList<ExternalProviderLeagueDto>>(mapped);
     }
 
-    private async Task<Result<IReadOnlyList<ExternalFixtureDto>>> FetchAndMapFixturesAsync(
+    private async Task<Result<IReadOnlyList<ExternalProviderFixtureDto>>> FetchAndMapFixturesAsync(
         string relativePath,
         string leagueId,
         string? seasonId,
@@ -129,14 +129,14 @@ internal sealed class TheSportsDbClient(
 
         var apiResult = await api.FetchAsync<TheSportsDbEventsResponse>(requestUri, cancellationToken);
         if (apiResult.IsFailure)
-            return Result.Failure<IReadOnlyList<ExternalFixtureDto>>(apiResult.Error);
+            return Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(apiResult.Error);
 
         var data = apiResult.Value;
 
         if (data?.Events is null || data.Events.Length == 0)
-            return Result.Success<IReadOnlyList<ExternalFixtureDto>>([]);
+            return Result.Success<IReadOnlyList<ExternalProviderFixtureDto>>([]);
 
-        var mapped = new List<ExternalFixtureDto>(data.Events.Length);
+        var mapped = new List<ExternalProviderFixtureDto>(data.Events.Length);
         var dropped = 0;
 
         foreach (var apiEvent in data.Events)
@@ -171,9 +171,9 @@ internal sealed class TheSportsDbClient(
         }
 
         if (mapped.Count == 0)
-            return Result.Failure<IReadOnlyList<ExternalFixtureDto>>(Errors.ExternalFixtures.InvalidPayload);
+            return Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(Errors.ExternalProvider.InvalidPayload);
 
-        return Result.Success<IReadOnlyList<ExternalFixtureDto>>(mapped);
+        return Result.Success<IReadOnlyList<ExternalProviderFixtureDto>>(mapped);
     }
 }
 
