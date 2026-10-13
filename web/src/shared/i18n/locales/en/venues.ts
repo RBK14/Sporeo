@@ -122,6 +122,7 @@ export default {
     edit: 'Venue renamed.',
     location: 'Location saved.',
     retryGeocoding: 'Geocoding queued.',
+    retryGeocodingSkipped: 'Nothing to geocode – the venue already has coordinates or no longer exists.',
     unlock: 'Venue returned to synchronization.',
     delete: 'Venue deleted.',
   },

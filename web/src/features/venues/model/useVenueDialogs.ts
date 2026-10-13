@@ -2,13 +2,16 @@ import { useState } from 'react'
 
 import { getProblemKind } from '@/shared/api/problemKind'
 import { type Notify } from '@/shared/hooks/useFeedbackSnackbar'
+import { toCount } from '@/shared/utils/toCount'
 
+import { type RetryVenueGeocodingResponse } from '../api/generated/models'
 import { useDeleteVenue, useRetryVenueGeocoding, useUnlockVenueForSync } from '../api/generated/venuesApi'
 import { type VenueCommand, type VenueDialog } from './venues.types'
 import { useVenueGeocodingRetryCallbacks, useVenueMutationCallbacks } from './useVenueMutationCallbacks'
 
-// Confirmation shown in a snackbar after a successful change.
-export type VenueFeedback = 'create' | 'edit' | 'location' | VenueCommand
+// Confirmation shown in a snackbar after a successful change. A geocoding retry is skipped when the venue has got its
+// coordinates (or been deleted) since the list was loaded.
+export type VenueFeedback = 'create' | 'edit' | 'location' | 'retryGeocodingSkipped' | VenueCommand
 
 // Dialogs of the venue actions (edit, location, geocoding retry, unlock, delete) shared by the venues list and the
 // details page, plus the create dialog of the list. Owns the open dialog and the commands sent straight from a
@@ -28,7 +31,11 @@ export const useVenueDialogs = (notify: Notify) => {
   }
 
   const commands = {
-    retryGeocoding: useRetryVenueGeocoding({ mutation: retryCallbacks(() => complete('retryGeocoding')) }),
+    retryGeocoding: useRetryVenueGeocoding({
+      mutation: retryCallbacks(({ queued }: RetryVenueGeocodingResponse) =>
+        complete(toCount(queued) > 0 ? 'retryGeocoding' : 'retryGeocodingSkipped'),
+      ),
+    }),
     unlock: useUnlockVenueForSync({ mutation: mutationCallbacks(() => complete('unlock')) }),
     delete: useDeleteVenue({ mutation: mutationCallbacks(() => complete('delete')) }),
   } satisfies Record<VenueCommand, unknown>

@@ -127,6 +127,7 @@ const venues: Translation['venues'] = {
     edit: 'Nazwa obiektu zmieniona.',
     location: 'Lokalizacja zapisana.',
     retryGeocoding: 'Geokodowanie zlecone.',
+    retryGeocodingSkipped: 'Nie ma czego geokodować – obiekt ma już współrzędne lub już nie istnieje.',
     unlock: 'Synchronizacja obiektu przywrócona.',
     delete: 'Obiekt usunięty.',
   },
