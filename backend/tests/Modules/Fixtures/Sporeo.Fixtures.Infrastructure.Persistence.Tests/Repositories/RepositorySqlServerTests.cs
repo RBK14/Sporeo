@@ -46,7 +46,7 @@ public sealed class RepositorySqlServerTests
 
             var sport = Sport.Create("Football", "provider", "sport-1").Value;
             var league = League.CreateFromProvider(sport.Id, "Premier League", "England", "provider", "league-1").Value;
-            var season = Season.Create(league.Id, "2025/26", "provider", "season-1").Value;
+            var season = Season.Create(league.Id, "2025/26").Value;
             var venue = Venue.CreateFromProvider("Stadium", "provider", "venue-1").Value;
             var fixture = Fixture.CreateFromProvider(
                 sport.Id,

@@ -216,7 +216,6 @@ public sealed class AdminQueriesSqlServerTests
         current.Id.Should().Be(seed.SeasonCurrent.Id);
         current.IsCurrent.Should().BeTrue();
         current.FixturesCount.Should().Be(1);
-        current.ExternalProvider.Should().Be(new ExternalProviderReadModel("TheSportsDB", "s-2026"));
         details.Value.Seasons.Single(season => season.Id == seed.SeasonDeleted.Id).Audit.IsDeleted.Should().BeTrue();
 
         var deletedLeague = await sender.Send(new GetAdminLeagueDetailsQuery(seed.LeagueManualDeleted.Id));
@@ -435,7 +434,7 @@ public sealed class AdminQueriesSqlServerTests
                 sportFootball.Id, "Premier League", "England", "TheSportsDB", "league-1").Value;
             var leagueManualDeleted = League.CreateManually(sportFootball.Id, "Local League", "Poland").Value;
 
-            var seasonCurrent = Season.Create(leagueProvider.Id, "2026/27", "TheSportsDB", "s-2026").Value;
+            var seasonCurrent = Season.Create(leagueProvider.Id, "2026/27").Value;
             seasonCurrent.MarkAsCurrent();
             var seasonPrevious = Season.Create(leagueProvider.Id, "2025/26").Value;
             var seasonDeleted = Season.Create(leagueProvider.Id, "Deleted Season").Value;

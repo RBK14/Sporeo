@@ -214,14 +214,6 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("DeletedOn")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<string>("ExternalProviderId")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("ExternalProviderName")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
                     b.Property<bool>("IsCurrent")
                         .HasColumnType("bit");
 
@@ -245,11 +237,6 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_seasons_LeagueId_UniqueCurrentSeason")
                         .HasFilter("[IsCurrent] = 1 AND [IsDeleted] = 0");
-
-                    b.HasIndex("ExternalProviderName", "ExternalProviderId")
-                        .IsUnique()
-                        .HasDatabaseName("IX_seasons_ExternalProvider")
-                        .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0");
 
                     b.HasIndex(new[] { "LeagueId" }, "IX_seasons_LeagueId");
 

@@ -257,16 +257,6 @@ public static class Errors
         public static readonly Error EmptyName = new("Season.EmptyName", "Season name cannot be empty.");
 
         /// <summary>
-        /// Returned when an external provider name is required but missing.
-        /// </summary>
-        public static readonly Error EmptyProviderName = new("Season.EmptyProviderName", "External provider name is required.");
-
-        /// <summary>
-        /// Returned when an external provider identifier is required but missing.
-        /// </summary>
-        public static readonly Error EmptyProviderId = new("Season.EmptyProviderId", "External provider ID is required.");
-
-        /// <summary>
         /// Returned when an operation targets a soft-deleted season.
         /// </summary>
         public static readonly Error Deleted = new("Season.Deleted", "Cannot modify a deleted season.");

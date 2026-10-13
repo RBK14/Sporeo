@@ -98,8 +98,6 @@ internal sealed class LeagueAdminReadStore(ISqlConnectionFactory sqlConnectionFa
                 sea.Id,
                 sea.Name,
                 sea.IsCurrent,
-                sea.ExternalProviderName,
-                sea.ExternalProviderId,
                 (SELECT COUNT(*) FROM fixtures f WHERE f.SeasonId = sea.Id AND f.IsDeleted = 0) AS FixturesCount,
                 sea.CreatedOn,
                 sea.ModifiedOn,
@@ -203,8 +201,6 @@ internal sealed class LeagueAdminReadStore(ISqlConnectionFactory sqlConnectionFa
         public Guid Id { get; init; }
         public string Name { get; init; } = null!;
         public bool IsCurrent { get; init; }
-        public string? ExternalProviderName { get; init; }
-        public string? ExternalProviderId { get; init; }
         public int FixturesCount { get; init; }
         public DateTimeOffset CreatedOn { get; init; }
         public DateTimeOffset? ModifiedOn { get; init; }
@@ -245,7 +241,6 @@ internal sealed class LeagueAdminReadStore(ISqlConnectionFactory sqlConnectionFa
                     SeasonId.FromValue(season.Id),
                     season.Name,
                     season.IsCurrent,
-                    ExternalProviderReadModel.From(season.ExternalProviderName, season.ExternalProviderId),
                     season.FixturesCount,
                     new AuditInfoReadModel(season.CreatedOn, season.ModifiedOn, season.IsDeleted, season.DeletedOn)))
                 .ToList());

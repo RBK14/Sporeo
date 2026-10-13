@@ -26,16 +26,6 @@ public sealed class Season : AggregateRoot<SeasonId>, IAuditable, IDeletable
     /// </summary>
     public bool IsCurrent { get; private set; }
 
-    /// <summary>
-    /// Gets the name of the external data provider, if the season originated from synchronization.
-    /// </summary>
-    public string? ExternalProviderName { get; private set; }
-
-    /// <summary>
-    /// Gets the identifier assigned by the external data provider, if the season originated from synchronization.
-    /// </summary>
-    public string? ExternalProviderId { get; private set; }
-
     /// <inheritdoc />
     public DateTimeOffset CreatedOn { get; private set; }
 
@@ -51,14 +41,10 @@ public sealed class Season : AggregateRoot<SeasonId>, IAuditable, IDeletable
     private Season(
         SeasonId id,
         LeagueId leagueId,
-        string name,
-        string? externalProviderName,
-        string? externalProviderId) : base(id)
+        string name) : base(id)
     {
         LeagueId = leagueId;
         Name = name;
-        ExternalProviderName = externalProviderName;
-        ExternalProviderId = externalProviderId;
         IsCurrent = false;
         IsDeleted = false;
     }
@@ -68,14 +54,13 @@ public sealed class Season : AggregateRoot<SeasonId>, IAuditable, IDeletable
     /// </summary>
     /// <param name="leagueId">The league to which the season belongs.</param>
     /// <param name="name">The display name of the season.</param>
-    /// <param name="externalProviderName">The name of the external data provider, if known.</param>
-    /// <param name="externalProviderId">The identifier assigned by the external data provider, if known.</param>
     /// <returns>A successful result containing the new season, or a failure when validation fails.</returns>
+    /// <remarks>
+    /// Seasons have no provider identity: synchronization matches them to provider data by name within the league.
+    /// </remarks>
     public static Result<Season> Create(
         LeagueId leagueId,
-        string name,
-        string? externalProviderName = null,
-        string? externalProviderId = null)
+        string name)
     {
         var nameValidation = ValidateName(name);
         if (nameValidation.IsFailure)
@@ -84,9 +69,7 @@ public sealed class Season : AggregateRoot<SeasonId>, IAuditable, IDeletable
         return new Season(
             SeasonId.New(),
             leagueId,
-            name,
-            externalProviderName,
-            externalProviderId);
+            name);
     }
 
     /// <summary>

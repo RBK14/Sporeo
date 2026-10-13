@@ -198,7 +198,6 @@ public class AdminMappingConfigTests
                     seasonId,
                     "2025-2026",
                     true,
-                    null,
                     12,
                     new AuditInfoReadModel(CreatedOn, null, false, null))
             ]);
@@ -212,7 +211,6 @@ public class AdminMappingConfigTests
         var season = response.Seasons.Should().ContainSingle().Subject;
         season.Id.Should().Be(seasonId.Value);
         season.IsCurrent.Should().BeTrue();
-        season.ExternalProvider.Should().BeNull();
         season.FixturesCount.Should().Be(12);
     }
 
