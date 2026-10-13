@@ -6,7 +6,6 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { AuditInfoResponse } from '@/shared/api/generated/models/auditInfoResponse';
-import type { ExternalProviderResponse } from '@/shared/api/generated/models/externalProviderResponse';
 
 /**
  * Season entry included in admin league details.
@@ -18,7 +17,6 @@ export interface AdminLeagueSeasonResponse {
   name: string;
   /** Indicates whether the season is the current season of the league. */
   isCurrent: boolean;
-  externalProvider: null | ExternalProviderResponse;
   /**
      * The number of non-deleted fixtures assigned to the season.
      * @pattern ^-?(?:0|[1-9]\d*)$

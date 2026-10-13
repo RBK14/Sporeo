@@ -164,7 +164,6 @@ const leagues: Translation['leagues'] = {
       current: 'Bieżący',
       season: 'Sezon',
       fixtures: 'Wydarzenia',
-      provider: 'Dostawca',
       actions: 'Akcje',
     },
     actions: {

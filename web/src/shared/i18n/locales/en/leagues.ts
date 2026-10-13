@@ -164,7 +164,6 @@ export default {
       current: 'Current',
       season: 'Season',
       fixtures: 'Fixtures',
-      provider: 'Provider',
       actions: 'Actions',
     },
     actions: {
