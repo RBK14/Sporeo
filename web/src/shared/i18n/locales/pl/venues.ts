@@ -109,14 +109,15 @@ const venues: Translation['venues'] = {
     delete: {
       title: 'Usunąć obiekt?',
       message: 'Obiekt „{{name}}” zostanie usunięty:',
+      // The count follows a colon, so one wording fits every plural form.
       fixtures_one:
-        'Zostanie odłączony od nadchodzących wydarzeń – przypisane jest {{count}} wydarzenie; historyczne zachowają powiązanie.',
+        'Przypisane wydarzenia łącznie: {{count}}. Nadchodzące zostaną od niego odłączone, rozegrane zachowają powiązanie.',
       fixtures_few:
-        'Zostanie odłączony od nadchodzących wydarzeń – przypisane są {{count}} wydarzenia; historyczne zachowają powiązanie.',
+        'Przypisane wydarzenia łącznie: {{count}}. Nadchodzące zostaną od niego odłączone, rozegrane zachowają powiązanie.',
       fixtures_many:
-        'Zostanie odłączony od nadchodzących wydarzeń – przypisanych jest {{count}} wydarzeń; historyczne zachowają powiązanie.',
+        'Przypisane wydarzenia łącznie: {{count}}. Nadchodzące zostaną od niego odłączone, rozegrane zachowają powiązanie.',
       fixtures_other:
-        'Zostanie odłączony od nadchodzących wydarzeń – przypisanych jest {{count}} wydarzenia; historyczne zachowają powiązanie.',
+        'Przypisane wydarzenia łącznie: {{count}}. Nadchodzące zostaną od niego odłączone, rozegrane zachowają powiązanie.',
       syncWontRestore: 'Synchronizacja nie przywróci usuniętego obiektu.',
       softDelete: 'Rekord pozostaje w bazie z datą usunięcia na potrzeby audytu.',
       confirm: 'Usuń',
