@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { getProblemKind } from '@/shared/api/problemKind'
+import { getProblemKind, retryUnlessMissing } from '@/shared/api/problemKind'
 
 import { useGetAdminVenueDetails, useUpdateVenueCoordinates } from '../api/generated/venuesApi'
 import {
@@ -20,7 +20,7 @@ import { useVenueMutationCallbacks } from './useVenueMutationCallbacks'
 export const useVenueLocationViewModel = (venueId: string, onSaved: () => void) => {
   const mutationCallbacks = useVenueMutationCallbacks()
 
-  const details = useGetAdminVenueDetails(venueId)
+  const details = useGetAdminVenueDetails(venueId, { query: { retry: retryUnlessMissing } })
 
   const values = useMemo(() => details.data && toVenueLocationValues(details.data), [details.data])
   const form = useForm<VenueLocationValues>({

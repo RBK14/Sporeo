@@ -17,3 +17,14 @@ export const getProblemKind = (error: AxiosError): ProblemKind => {
       return 'unknown'
   }
 }
+
+// A malformed id is rejected with 400 – for the user it is the same as a missing record.
+export const isMissingRecord = (error: AxiosError): boolean => {
+  const kind = getProblemKind(error)
+  return kind === 'notFound' || kind === 'validation'
+}
+
+// React Query retry of a record loaded by its id: a missing record will not appear on retry, so its error is shown
+// right away.
+export const retryUnlessMissing = (failureCount: number, error: AxiosError): boolean =>
+  !isMissingRecord(error) && failureCount < 3
