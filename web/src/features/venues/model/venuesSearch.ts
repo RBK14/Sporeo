@@ -9,8 +9,9 @@ export const VENUES_PAGE_SIZE_OPTIONS: readonly number[] = [10, 25, 50, 100]
 
 export const venuesSearchDefaults = { page: 1, pageSize: 25 } as const
 
-// Venues needing review, as counted by the dashboard: without coordinates or not geocoded. A venue has coordinates
-// exactly when its geocoding is resolved, so these are the venues with any other geocoding status.
+// Venues needing review, as counted by the dashboard (DashboardAdminReadStore: `Latitude IS NULL OR GeocodingStatus
+// <> Resolved`). The API has no such filter, so the rule is restated as geocoding statuses – this relies on the Venue
+// invariant that it has coordinates exactly when its geocoding is resolved. Keep both in sync when either changes.
 export const NEEDS_REVIEW_STATUSES: readonly GeocodingStatus[] = ['Pending', 'NotFound', 'Failed']
 
 // URL search params of the venues page: paging and every filter offered by GET /admin/venues.
