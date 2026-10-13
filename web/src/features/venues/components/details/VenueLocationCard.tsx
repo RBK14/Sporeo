@@ -7,13 +7,13 @@ import { DetailField } from '@/shared/components/details/DetailField'
 import { InfoSection } from '@/shared/components/details/InfoSection'
 import { GeocodingStatusChip } from '@/shared/components/GeocodingStatusChip'
 import { SectionCard } from '@/shared/components/SectionCard'
+import { type Coordinates, formatCoordinates } from '@/shared/utils/coordinates'
 import { formatDateTime } from '@/shared/utils/formatters'
 
-import { formatCoordinates } from '../../model/mapVenues'
-import { type VenueCoordinates, type VenueDetails } from '../../model/venues.types'
+import { type VenueDetails } from '../../model/venues.types'
 
 // The app has no map component – the location opens on OpenStreetMap instead.
-const toOpenStreetMapUrl = ({ latitude, longitude }: VenueCoordinates) =>
+const toOpenStreetMapUrl = ({ latitude, longitude }: Coordinates) =>
   `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=17/${latitude}/${longitude}`
 
 interface VenueLocationCardProps {

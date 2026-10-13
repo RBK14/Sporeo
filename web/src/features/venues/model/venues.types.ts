@@ -1,17 +1,13 @@
 // View types of the venues pages. Venues are used as returned by the API, with their counts and coordinates
 // normalized in mapVenues.
 import { type ExternalProviderResponse } from '@/shared/api/generated/models'
+import { type Coordinates } from '@/shared/utils/coordinates'
 
 import { type AdminVenueDetailsResponse, type AdminVenueListItemResponse } from '../api/generated/models'
 
-export interface VenueCoordinates {
-  latitude: number
-  longitude: number
-}
-
 export interface Venue extends Omit<AdminVenueListItemResponse, 'latitude' | 'longitude' | 'fixturesCount'> {
   // Null until the venue is geocoded or its location is set manually.
-  coordinates: VenueCoordinates | null
+  coordinates: Coordinates | null
   fixturesCount: number
 }
 
@@ -22,7 +18,7 @@ export interface VenuesPageData {
 }
 
 export interface VenueDetails extends Omit<AdminVenueDetailsResponse, 'coordinates' | 'fixturesCount'> {
-  coordinates: VenueCoordinates | null
+  coordinates: Coordinates | null
   fixturesCount: number
 }
 

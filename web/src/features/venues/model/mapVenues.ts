@@ -1,26 +1,12 @@
+import { toCoordinates } from '@/shared/utils/coordinates'
 import { toCount } from '@/shared/utils/toCount'
-import { toDecimal } from '@/shared/utils/toDecimal'
 
 import {
   type AdminVenueDetailsResponse,
   type AdminVenueListItemResponse,
   type PagedResponseOfAdminVenueListItemResponse,
 } from '../api/generated/models'
-import {
-  type Venue,
-  type VenueCoordinates,
-  type VenueDetails,
-  type VenueDialogTarget,
-  type VenuesPageData,
-} from './venues.types'
-
-// A venue has coordinates only as a pair.
-const toCoordinates = (latitude: number | string | null, longitude: number | string | null): VenueCoordinates | null => {
-  const lat = toDecimal(latitude)
-  const lng = toDecimal(longitude)
-
-  return lat !== null && lng !== null ? { latitude: lat, longitude: lng } : null
-}
+import { type Venue, type VenueDetails, type VenueDialogTarget, type VenuesPageData } from './venues.types'
 
 export const toVenue = ({ latitude, longitude, ...venue }: AdminVenueListItemResponse): Venue => ({
   ...venue,
@@ -64,7 +50,3 @@ export const fromVenueDetails = (venue: VenueDetails): VenueDialogTarget =>
 // "City, Country" – whichever of them the venue has; null when it has neither.
 export const formatVenuePlace = (city: string | null | undefined, country: string | null | undefined): string | null =>
   [city, country].filter(Boolean).join(', ') || null
-
-// Coordinates as shown in the tables and cards.
-export const formatCoordinates = ({ latitude, longitude }: VenueCoordinates, digits = 5): string =>
-  `${latitude.toFixed(digits)}, ${longitude.toFixed(digits)}`
