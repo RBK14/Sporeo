@@ -3,7 +3,6 @@ import {
   Autocomplete,
   Box,
   Button,
-  Checkbox,
   FormControlLabel,
   MenuItem,
   Paper,
@@ -13,6 +12,7 @@ import {
 } from '@mui/material'
 import SearchIcon from '@mui/icons-material/Search'
 
+import { MultiSelectFilter } from '@/shared/components/MultiSelectFilter'
 import { SearchField } from '@/shared/components/SearchField'
 import { MAX_FILTER_TEXT_LENGTH } from '@/shared/model/filterSearch'
 import { type LookupOption } from '@/shared/model/lookup'
@@ -23,49 +23,6 @@ import { type SeasonOption } from '../model/useFixtureFilterOptions'
 import { getVenueOptionLabel, type VenueOption, withSelectedVenue } from '../model/venueOption'
 
 const selectSx = { minWidth: 150 } as const
-
-interface MultiSelectFilterProps<T extends string> {
-  label: string
-  options: readonly T[]
-  value: T[] | undefined
-  getOptionLabel: (option: T) => string
-  // Called with undefined once nothing is selected, so the filter is dropped.
-  onChange: (value: T[] | undefined) => void
-}
-
-const MultiSelectFilter = <T extends string>({
-  label,
-  options,
-  value,
-  getOptionLabel,
-  onChange,
-}: MultiSelectFilterProps<T>) => (
-  <TextField
-    select
-    size="small"
-    label={label}
-    value={value ?? []}
-    onChange={(event) => {
-      // A multiple select reports an array of the chosen values.
-      const selected = event.target.value as unknown as T[]
-      onChange(selected.length > 0 ? selected : undefined)
-    }}
-    sx={selectSx}
-    slotProps={{
-      select: {
-        multiple: true,
-        renderValue: (selected) => (selected as T[]).map(getOptionLabel).join(', '),
-      },
-    }}
-  >
-    {options.map((option) => (
-      <MenuItem key={option} value={option}>
-        <Checkbox size="small" checked={value?.includes(option) ?? false} sx={{ p: 0.5, mr: 1 }} />
-        {getOptionLabel(option)}
-      </MenuItem>
-    ))}
-  </TextField>
-)
 
 interface FixturesFilterBarProps {
   filters: FixturesFilters

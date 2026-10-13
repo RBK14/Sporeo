@@ -10,6 +10,7 @@ import { ProviderChip } from '@/shared/components/ProviderChip'
 import { SectionCard } from '@/shared/components/SectionCard'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { SyncStateChip } from '@/shared/components/SyncStateChip'
+import { formatCoordinates } from '@/shared/utils/coordinates'
 import { formatDateTime } from '@/shared/utils/formatters'
 
 import { type FixturesFilters } from '../../model/fixturesSearch'
@@ -122,8 +123,7 @@ export const FixtureInfoCard = ({ fixture }: FixtureInfoCardProps) => {
               </DetailField>
               <DetailField label={t('fixtures.details.info.address')}>{fixture.venueAddress}</DetailField>
               <DetailField label={t('fixtures.details.info.coordinates')}>
-                {fixture.venueCoordinates &&
-                  `${fixture.venueCoordinates.latitude.toFixed(5)}, ${fixture.venueCoordinates.longitude.toFixed(5)}`}
+                {fixture.venueCoordinates && formatCoordinates(fixture.venueCoordinates)}
               </DetailField>
               <DetailField label={t('fixtures.details.info.geocoding')}>
                 <GeocodingStatusChip status={venue.geocodingStatus} />

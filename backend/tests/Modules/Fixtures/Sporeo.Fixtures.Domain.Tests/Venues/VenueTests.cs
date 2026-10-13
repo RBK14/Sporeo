@@ -91,20 +91,44 @@ public class VenueTests
     }
 
     [Fact]
-    public void UpdateManually_ShouldUpdateCoreFieldsAndLockSync()
+    public void UpdateManually_ShouldRenameKeepLocationAndLockSync()
     {
         var venue = CreateProviderVenue();
-        var updatedAddress = Address.Create("Manual St 3", "Gdansk", "Poland").Value;
-        var updatedCoordinates = Coordinates.Create(54.3520, 18.6466).Value;
+        var address = venue.Address;
+        var coordinates = venue.Coordinates;
 
-        var result = venue.UpdateManually("Manual Arena", updatedAddress, updatedCoordinates);
+        var result = venue.UpdateManually("Manual Arena");
 
         result.IsSuccess.Should().BeTrue();
         venue.Name.Should().Be("Manual Arena");
-        venue.Address.Should().Be(updatedAddress);
-        venue.Coordinates.Should().Be(updatedCoordinates);
+        venue.Address.Should().Be(address);
+        venue.Coordinates.Should().Be(coordinates);
         venue.IsManuallyEdited.Should().BeTrue();
         venue.SyncExternalData("Provider Update").Error.Should().Be(Errors.Venue.LockedForSync);
+    }
+
+    [Fact]
+    public void UpdateManually_WithEmptyName_ShouldFailAndKeepVenueUnlocked()
+    {
+        var venue = CreateProviderVenue();
+
+        var result = venue.UpdateManually("  ");
+
+        result.Error.Should().Be(Errors.Venue.EmptyName);
+        venue.Name.Should().Be("Stadium Arena");
+        venue.IsManuallyEdited.Should().BeFalse();
+    }
+
+    [Fact]
+    public void UpdateManually_WithoutCoordinatesAfterFailure_ShouldPreserveFailureStatus()
+    {
+        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123", ValidAddress).Value;
+        venue.MarkGeocodingFailed(GeocodingStatus.NotFound, "Geocoding.NotFound");
+
+        venue.UpdateManually("Stadium Arena Renamed").IsSuccess.Should().BeTrue();
+
+        venue.GeocodingStatus.Should().Be(GeocodingStatus.NotFound);
+        venue.GeocodingErrorCode.Should().Be("Geocoding.NotFound");
     }
 
     [Fact]
@@ -263,12 +287,12 @@ public class VenueTests
     }
 
     [Fact]
-    public void UpdateManually_WithCoordinatesAfterFailure_ShouldResolveAndClearError()
+    public void SetLocationManually_AfterFailure_ShouldResolveAndClearError()
     {
         var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123", ValidAddress).Value;
         venue.MarkGeocodingFailed(GeocodingStatus.NotFound, "Geocoding.NotFound");
 
-        venue.UpdateManually("Stadium Arena", ValidAddress, ValidCoordinates);
+        venue.SetLocationManually(ValidAddress, ValidCoordinates);
 
         venue.GeocodingStatus.Should().Be(GeocodingStatus.Resolved);
         venue.GeocodingErrorCode.Should().BeNull();
@@ -291,11 +315,11 @@ public class VenueTests
     }
 
     [Fact]
-    public void UpdateManually_RemovingCoordinates_ShouldResetToPending()
+    public void SyncExternalData_RemovingCoordinates_ShouldResetToPending()
     {
-        var venue = CreateManualVenue();
+        var venue = CreateProviderVenue();
 
-        venue.UpdateManually("Stadium Arena", ValidAddress, coordinates: null);
+        venue.SyncExternalData("Stadium Arena", ValidAddress, coordinates: null);
 
         venue.Coordinates.Should().BeNull();
         venue.GeocodingStatus.Should().Be(GeocodingStatus.Pending);

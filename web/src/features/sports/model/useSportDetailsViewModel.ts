@@ -1,24 +1,18 @@
 import { useEffect } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
-import { keepPreviousData } from '@tanstack/react-query'
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
 
 import { useGetAdminLeagues } from '@/features/leagues/api/generated/leaguesApi'
-import { getProblemKind } from '@/shared/api/problemKind'
+import { isMissingRecord, retryUnlessMissing } from '@/shared/api/problemKind'
 import { useFeedbackSnackbar } from '@/shared/hooks/useFeedbackSnackbar'
 
-import { useGetAdminSportDetails } from '../api/generated/sportsApi'
+import { getGetAdminSportDetailsQueryKey, useGetAdminSportDetails } from '../api/generated/sportsApi'
 import { mapSportLeagues } from './mapSportLeagues'
 import { toSport } from './mapSports'
 import { SPORT_LEAGUES_PAGE_SIZE } from './sportDetailsSearch'
 import { useSportDialogs } from './useSportDialogs'
 
 const sportDetailsRoute = getRouteApi('/sports/$sportId')
-
-// A malformed id in the URL is rejected with 400 – for the user it is the same as a missing sport.
-const isMissingSport = (error: Parameters<typeof getProblemKind>[0]) => {
-  const kind = getProblemKind(error)
-  return kind === 'notFound' || kind === 'validation'
-}
 
 // ViewModel of the sport details page. Owns:
 //  - server state via React Query: the sport (soft-deleted sports included, so a deleted sport stays on the page in
@@ -30,24 +24,26 @@ export const useSportDetailsViewModel = () => {
   const { sportId } = sportDetailsRoute.useParams()
   const { leaguesPage } = sportDetailsRoute.useSearch()
   const navigate = sportDetailsRoute.useNavigate()
+  const queryClient = useQueryClient()
   const feedback = useFeedbackSnackbar()
   const dialogs = useSportDialogs(feedback.show)
 
   const { data, error, isLoading, isError, isFetching, refetch } = useGetAdminSportDetails(sportId, {
-    query: {
-      select: toSport,
-      // A missing sport will not appear on retry – show the not-found state right away.
-      retry: (failureCount, error) => !isMissingSport(error) && failureCount < 3,
-    },
+    query: { select: toSport, retry: retryUnlessMissing },
   })
 
   // The API resolves an id regardless of its letter case, but the queries are keyed by the URL – a non-canonical id
   // (e.g. an uppercase link) is replaced, so the invalidation after a change, keyed by the API id, reaches this page.
+  // The loaded sport moves along, so the canonical page does not load it again.
   useEffect(() => {
     if (data && data.id !== sportId) {
+      queryClient.setQueryData(
+        getGetAdminSportDetailsQueryKey(data.id),
+        queryClient.getQueryData(getGetAdminSportDetailsQueryKey(sportId)),
+      )
       void navigate({ params: { sportId: data.id }, search: (prev) => prev, replace: true })
     }
-  }, [data, sportId, navigate])
+  }, [data, sportId, navigate, queryClient])
 
   const leagues = useGetAdminLeagues(
     {
@@ -74,7 +70,7 @@ export const useSportDetailsViewModel = () => {
   return {
     sport: data,
     isLoading,
-    isNotFound: !data && !!error && isMissingSport(error),
+    isNotFound: !data && !!error && isMissingRecord(error),
     // The sport cannot be shown at all.
     isLoadError: isError && !data,
     // A background refetch (e.g. after a change) failed – the loaded data stays visible but may be outdated.

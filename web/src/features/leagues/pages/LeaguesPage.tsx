@@ -41,7 +41,7 @@ export const LeaguesPage = () => {
         onChange={vm.changeFilters}
         onClear={vm.clearFilters}
       />
-      <LeaguesToolbar totalCount={vm.leagues?.totalCount} onCreate={vm.dialogs.openCreate} />
+      <LeaguesToolbar totalCount={vm.totalCount} onCreate={vm.dialogs.openCreate} />
 
       {vm.isLoading && <LoadingState label={t('common.states.loading')} />}
 

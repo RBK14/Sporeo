@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { getProblemKind } from '@/shared/api/problemKind'
+import { getProblemKind, retryUnlessMissing } from '@/shared/api/problemKind'
 
 import { useGetAdminFixtureDetails, useUpdateFixtureMetadata } from '../api/generated/fixturesApi'
 import {
@@ -24,7 +24,7 @@ export const useFixtureEditViewModel = (fixtureId: string, onSaved: () => void) 
   // Never reset, so reopening the picker shows the cached options right away.
   const [isVenuePickerOpen, setVenuePickerOpen] = useState(false)
 
-  const details = useGetAdminFixtureDetails(fixtureId)
+  const details = useGetAdminFixtureDetails(fixtureId, { query: { retry: retryUnlessMissing } })
   const { venueOptions, isLoading: isVenuesLoading } = useVenueOptions(venueInput, isVenuePickerOpen)
 
   const values = useMemo(() => details.data && toFixtureEditValues(details.data), [details.data])

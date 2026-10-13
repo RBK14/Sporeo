@@ -146,11 +146,11 @@ public sealed class FixturesDbContextTests : IDisposable
     public async Task SaveChangesAsync_ClearsLocation_WhenCoordinatesRemoved()
     {
         var coordinates = DomainCoordinates.Create(50.0, 19.0).Value;
-        var venue = Venue.CreateManually("Hall", coordinates: coordinates).Value;
+        var venue = Venue.CreateFromProvider("Hall", "TheSportsDB", "hall-1", coordinates: coordinates).Value;
         _dbContext.Venues.Add(venue);
         await _dbContext.SaveChangesAsync();
 
-        venue.UpdateManually("Hall Updated", coordinates: null).IsSuccess.Should().BeTrue();
+        venue.SyncExternalData("Hall Updated", coordinates: null).IsSuccess.Should().BeTrue();
         venue.Coordinates.Should().BeNull();
         await _dbContext.SaveChangesAsync();
 

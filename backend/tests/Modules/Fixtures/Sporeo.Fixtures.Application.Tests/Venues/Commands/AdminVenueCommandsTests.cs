@@ -5,6 +5,7 @@ using Sporeo.Fixtures.Application.Common.Locking;
 using Sporeo.Fixtures.Application.Venues.Commands.RetryVenueGeocoding;
 using Sporeo.Fixtures.Application.Venues.Commands.UnlockVenueForSync;
 using Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueCoordinates;
+using Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueMetadata;
 using Sporeo.Fixtures.Application.Venues.Data;
 using Sporeo.Fixtures.Domain.Common;
 using Sporeo.Fixtures.Domain.Venues;
@@ -190,6 +191,87 @@ public sealed class AdminVenueCommandsTests
         result.Error.Should().Be(Errors.Venue.NotLinkedToProvider);
         venue.IsManuallyEdited.Should().BeTrue();
     }
+
+    [Fact]
+    public async Task UpdateMetadata_ShouldRenameVenueKeepLocationAndLockItFromSync()
+    {
+        var coordinates = Coordinates.Create(52.2, 21.0).Value;
+        var venue = ArrangeVenue(Venue.CreateFromProvider("National Stadium", "TheSportsDB", "venue-1", coordinates: coordinates).Value);
+
+        var result = await UpdateMetadataHandler().Handle(
+            new UpdateVenueMetadataCommand(venue.Id, new UpdateVenueMetadataDto("PGE Narodowy")),
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        venue.Name.Should().Be("PGE Narodowy");
+        venue.Coordinates.Should().Be(coordinates);
+        venue.IsManuallyEdited.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task UpdateMetadata_ShouldLockVenueBeforeLoadingIt()
+    {
+        var venue = ArrangeVenue(CreateProviderVenue());
+
+        await UpdateMetadataHandler().Handle(
+            new UpdateVenueMetadataCommand(venue.Id, new UpdateVenueMetadataDto("PGE Narodowy")),
+            CancellationToken.None);
+
+        Received.InOrder(() =>
+        {
+            _catalogLock.AcquireVenuesAsync(
+                Arg.Is<IEnumerable<VenueId>>(ids => ids.Single() == venue.Id),
+                LockPurpose.AdminCommand,
+                Arg.Any<CancellationToken>());
+            _venueRepository.GetByIdIncludingDeletedAsync(venue.Id, Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Fact]
+    public async Task UpdateMetadata_WhenVenueIsBusy_ShouldFailWithoutLoading()
+    {
+        var venue = ArrangeVenue(CreateProviderVenue());
+        _catalogLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure(AppErrors.Locking.ResourceBusy));
+
+        var result = await UpdateMetadataHandler().Handle(
+            new UpdateVenueMetadataCommand(venue.Id, new UpdateVenueMetadataDto("PGE Narodowy")),
+            CancellationToken.None);
+
+        result.Error.Should().Be(AppErrors.Locking.ResourceBusy);
+        await _venueRepository.DidNotReceiveWithAnyArgs().GetByIdIncludingDeletedAsync(default!, default);
+        venue.Name.Should().Be("National Stadium");
+    }
+
+    [Fact]
+    public async Task UpdateMetadata_OnDeletedVenue_ShouldReturnDeleted()
+    {
+        var venue = CreateProviderVenue();
+        venue.Delete();
+        ArrangeVenue(venue);
+
+        var result = await UpdateMetadataHandler().Handle(
+            new UpdateVenueMetadataCommand(venue.Id, new UpdateVenueMetadataDto("PGE Narodowy")),
+            CancellationToken.None);
+
+        result.Error.Should().Be(Errors.Venue.Deleted);
+        venue.Name.Should().Be("National Stadium");
+    }
+
+    [Fact]
+    public async Task UpdateMetadata_WhenVenueDoesNotExist_ShouldReturnNotFound()
+    {
+        var venueId = VenueId.New();
+
+        var result = await UpdateMetadataHandler().Handle(
+            new UpdateVenueMetadataCommand(venueId, new UpdateVenueMetadataDto("PGE Narodowy")),
+            CancellationToken.None);
+
+        result.Error.Should().Be(Errors.Venue.NotFound(venueId));
+    }
+
+    private UpdateVenueMetadataCommandHandler UpdateMetadataHandler() =>
+        new(_venueRepository, _catalogLock);
 
     private UpdateVenueCoordinatesCommandHandler UpdateCoordinatesHandler() =>
         new(_venueRepository, _catalogLock);

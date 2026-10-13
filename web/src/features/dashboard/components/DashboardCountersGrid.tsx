@@ -10,6 +10,7 @@ import SportsSoccerIcon from '@mui/icons-material/SportsSoccer'
 import VisibilityIcon from '@mui/icons-material/Visibility'
 import WrongLocationIcon from '@mui/icons-material/WrongLocation'
 
+import { NEEDS_REVIEW_STATUSES } from '@/features/venues/model/venuesSearch'
 import { StatTile } from '@/shared/components/StatTile'
 import { type PaletteColorKey } from '@/shared/themes'
 import { formatNumber } from '@/shared/utils/formatters'
@@ -22,8 +23,12 @@ const tiles = [
   { counter: 'sports', Icon: SportsSoccerIcon, color: 'info', link: linkOptions({ to: '/sports' }) },
   { counter: 'leagues', Icon: EmojiEventsIcon, color: 'warning', link: linkOptions({ to: '/leagues' }) },
   { counter: 'monitoredLeagues', Icon: VisibilityIcon, color: 'secondary', link: linkOptions({ to: '/catalog' }) },
-  // TODO: Filter to the venues needing review once the venues page exists.
-  { counter: 'venuesNeedingReview', Icon: WrongLocationIcon, color: 'error', link: linkOptions({ to: '/venues' }) },
+  {
+    counter: 'venuesNeedingReview',
+    Icon: WrongLocationIcon,
+    color: 'error',
+    link: linkOptions({ to: '/venues', search: { geocoding: [...NEEDS_REVIEW_STATUSES] } }),
+  },
   {
     counter: 'manuallyLockedFixtures',
     Icon: LockIcon,
