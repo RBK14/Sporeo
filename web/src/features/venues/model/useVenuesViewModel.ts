@@ -52,6 +52,9 @@ export const useVenuesViewModel = () => {
     isLoadError: isError && (!data || isPlaceholderData),
     // A background refetch (e.g. after a change) failed – the loaded data stays visible but may be outdated.
     isStale: isError && !!data && !isPlaceholderData,
+    // Shown in the toolbar; unknown while the previous filters' page is only a placeholder, so their count is not
+    // shown for the new ones.
+    totalCount: isPlaceholderData ? undefined : data?.totalCount,
     isFetching,
 
     search,

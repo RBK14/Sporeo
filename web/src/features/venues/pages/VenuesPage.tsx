@@ -41,7 +41,7 @@ export const VenuesPage = () => {
         onClear={vm.clearFilters}
       />
       <VenuesToolbar
-        totalCount={vm.venues?.totalCount}
+        totalCount={vm.totalCount}
         isNeedsReview={vm.isNeedsReview}
         onToggleNeedsReview={vm.toggleNeedsReview}
         onCreate={vm.dialogs.openCreate}

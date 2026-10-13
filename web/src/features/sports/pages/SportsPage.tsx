@@ -40,7 +40,7 @@ export const SportsPage = () => {
         onChange={vm.changeFilters}
         onClear={vm.clearFilters}
       />
-      <SportsToolbar totalCount={vm.sports?.totalCount} onCreate={vm.dialogs.openCreate} />
+      <SportsToolbar totalCount={vm.totalCount} onCreate={vm.dialogs.openCreate} />
 
       {vm.isLoading && <LoadingState label={t('common.states.loading')} />}
 

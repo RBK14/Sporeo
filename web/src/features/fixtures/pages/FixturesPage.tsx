@@ -51,7 +51,7 @@ export const FixturesPage = () => {
         onLeagueChange={vm.changeLeague}
         onClear={vm.clearFilters}
       />
-      <FixturesToolbar totalCount={vm.fixtures?.totalCount} onCreate={vm.dialogs.openCreate} />
+      <FixturesToolbar totalCount={vm.totalCount} onCreate={vm.dialogs.openCreate} />
 
       {vm.isLoading && <LoadingState label={t('common.states.loading')} />}
 
