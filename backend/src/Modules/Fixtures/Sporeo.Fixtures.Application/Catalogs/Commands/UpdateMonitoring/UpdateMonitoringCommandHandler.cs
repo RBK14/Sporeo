@@ -253,6 +253,18 @@ internal sealed class UpdateMonitoringCommandHandler(
                         return Result.Failure(Errors.Catalog.ItemNotFoundInCache);
                     }
 
+                    // The provider catalog links a league to its sport by the sport name; the league must belong
+                    // to the sport it is requested under.
+                    if (cachedSportsDict is null
+                        || !cachedSportsDict.TryGetValue(
+                            (sportCommandDto.ProviderKey, sportCommandDto.ProviderId),
+                            out var cachedLeagueSport)
+                        || cachedLeague.ProviderKey != cachedLeagueSport.ProviderKey
+                        || !string.Equals(cachedLeague.ProviderSportName, cachedLeagueSport.Name, StringComparison.Ordinal))
+                    {
+                        return Result.Failure(DomainErrors.League.InconsistentHierarchy);
+                    }
+
                     var leagueResult = League.CreateFromProvider(
                         sportEntity.Id,
                         cachedLeague.Name,

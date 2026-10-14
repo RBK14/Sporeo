@@ -2,7 +2,9 @@ using FluentAssertions;
 using NSubstitute;
 using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
 using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.Fixtures.Application.Catalogs.Abstractions;
 using Sporeo.Fixtures.Application.Catalogs.Commands.UpdateMonitoring;
+using Sporeo.Fixtures.Application.Catalogs.Common;
 using Sporeo.Fixtures.Application.Common.Locking;
 using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Application.Sports.Data;
@@ -22,6 +24,7 @@ public sealed class UpdateMonitoringCommandHandlerTests
     private readonly ISportRepository _sportRepository = Substitute.For<ISportRepository>();
     private readonly ILeagueRepository _leagueRepository = Substitute.For<ILeagueRepository>();
     private readonly ICatalogLock _catalogLock = Substitute.For<ICatalogLock>();
+    private readonly ICacheService _cacheService = Substitute.For<ICacheService>();
     private readonly Sport _sport = Sport.Create("Football", TestProviders.Ref("sport-1", Provider)).Value;
     private readonly League _league;
 
@@ -129,6 +132,32 @@ public sealed class UpdateMonitoringCommandHandlerTests
         _league.DomainEvents.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Handle_WhenNewLeagueBelongsToAnotherSportInTheCatalog_ShouldFailWithoutAddingIt()
+    {
+        CacheReturnsCatalog(new ExternalProviderLeagueDto("league-2", TestProviders.Key(Provider), "Basketball", "NBA", null));
+        var command = new UpdateMonitoringCommand(
+            [new UpdateMonitoringSportDto(null, "sport-1", Provider, [new UpdateMonitoringLeagueDto(null, "league-2", Provider, true)])]);
+
+        var result = await CreateHandler().Handle(command, CancellationToken.None);
+
+        result.Error.Should().Be(Errors.League.InconsistentHierarchy);
+        _leagueRepository.DidNotReceive().Add(Arg.Any<League>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenNewLeagueBelongsToTheRequestedSport_ShouldAddItUnderThatSport()
+    {
+        CacheReturnsCatalog(new ExternalProviderLeagueDto("league-2", TestProviders.Key(Provider), "Football", "La Liga", "Spain"));
+        var command = new UpdateMonitoringCommand(
+            [new UpdateMonitoringSportDto(null, "sport-1", Provider, [new UpdateMonitoringLeagueDto(null, "league-2", Provider, true)])]);
+
+        var result = await CreateHandler().Handle(command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        _leagueRepository.Received(1).Add(Arg.Is<League>(league => league.SportId == _sport.Id && league.Name == "La Liga"));
+    }
+
     [Theory]
     [InlineData("TheSportsDB")]
     [InlineData("unknown-provider")]
@@ -147,6 +176,18 @@ public sealed class UpdateMonitoringCommandHandlerTests
     private static UpdateMonitoringCommand CreateCommand() =>
         new([new UpdateMonitoringSportDto(null, "sport-1", Provider, [new UpdateMonitoringLeagueDto(null, "league-1", Provider, true)])]);
 
+    private void CacheReturnsCatalog(params ExternalProviderLeagueDto[] leagues)
+    {
+        _cacheService.GetAsync<List<ExternalProviderSportDto>>(CatalogCacheKeys.SportsKey(TestProviders.Key(Provider)), Arg.Any<CancellationToken>())
+            .Returns(
+            [
+                new ExternalProviderSportDto("sport-1", TestProviders.Key(Provider), "Football"),
+                new ExternalProviderSportDto("sport-2", TestProviders.Key(Provider), "Basketball")
+            ]);
+        _cacheService.GetAsync<List<ExternalProviderLeagueDto>>(CatalogCacheKeys.LeaguesKey(TestProviders.Key(Provider)), Arg.Any<CancellationToken>())
+            .Returns([.. leagues]);
+    }
+
     private UpdateMonitoringCommandHandler CreateHandler() =>
-        new(_sportRepository, _leagueRepository, Substitute.For<ICacheService>(), _catalogLock);
+        new(_sportRepository, _leagueRepository, _cacheService, _catalogLock);
 }
