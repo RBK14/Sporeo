@@ -21,7 +21,7 @@ const common: Translation['common'] = {
   provider: {
     none: 'Brak dostawcy',
     id: 'ID u dostawcy: {{id}}',
-    all: 'Wszyscy dostawcy',
+    all: 'Wszystkie',
   },
   deletedOn: 'Usunięto {{date}}',
   details: {
