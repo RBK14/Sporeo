@@ -43,17 +43,6 @@ internal class SeasonConfiguration : IEntityTypeConfiguration<Season>
         builder.Property(x => x.IsCurrent)
             .IsRequired();
 
-        builder.Property(x => x.ExternalProviderName)
-            .HasMaxLength(FieldLengths.ProviderName);
-
-        builder.Property(x => x.ExternalProviderId)
-            .HasMaxLength(FieldLengths.ProviderId);
-
-        builder.HasIndex(x => new { x.ExternalProviderName, x.ExternalProviderId })
-            .IsUnique()
-            .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0")
-            .HasDatabaseName("IX_seasons_ExternalProvider");
-
         builder.HasIndex(x => x.LeagueId)
             .IsUnique()
             .HasFilter("[IsCurrent] = 1 AND [IsDeleted] = 0")

@@ -8,12 +8,12 @@ namespace Sporeo.Fixtures.Application.Catalogs.Commands.UpdateMonitoring;
 /// </summary>
 /// <param name="Id">The local sport identifier when the sport already exists; otherwise <see langword="null"/>.</param>
 /// <param name="ProviderId">The sport identifier assigned by the external provider.</param>
-/// <param name="ProviderName">The external provider name.</param>
+/// <param name="ProviderKey">The key of the external provider.</param>
 /// <param name="Leagues">The leagues under this sport whose monitoring status should be applied.</param>
 public sealed record UpdateMonitoringSportDto(
     SportId? Id,
     string ProviderId,
-    string ProviderName,
+    string ProviderKey,
     IReadOnlyList<UpdateMonitoringLeagueDto> Leagues);
 
 /// <summary>
@@ -21,10 +21,10 @@ public sealed record UpdateMonitoringSportDto(
 /// </summary>
 /// <param name="Id">The local league identifier when the league already exists; otherwise <see langword="null"/>.</param>
 /// <param name="ProviderId">The league identifier assigned by the external provider.</param>
-/// <param name="ProviderName">The external provider name.</param>
+/// <param name="ProviderKey">The key of the external provider.</param>
 /// <param name="IsMonitored">Whether the league should be actively monitored for synchronization.</param>
 public sealed record UpdateMonitoringLeagueDto(
     LeagueId? Id,
     string ProviderId,
-    string ProviderName,
+    string ProviderKey,
     bool IsMonitored);

@@ -7,6 +7,7 @@ using Sporeo.Fixtures.Application.Venues.Abstractions;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Infrastructure.Integration.Configuration;
 using Sporeo.Fixtures.Infrastructure.Integration.Health;
+using Sporeo.Fixtures.Infrastructure.Integration.Providers;
 using Sporeo.Fixtures.Infrastructure.Integration.Providers.TheSportsDb;
 using System.Net;
 using System.Net.Http.Headers;
@@ -110,7 +111,7 @@ public static class DependencyInjection
                 var options = sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value;
                 var baseUrl = options.BaseUrl.TrimEnd('/') + "/";
 
-                client.BaseAddress = new Uri($"{baseUrl}/[API_KEY]/", UriKind.Absolute);
+                client.BaseAddress = new Uri($"{baseUrl}[API_KEY]/", UriKind.Absolute);
 
                 // Polly owns both timeout scopes; HttpClient.Timeout must not compete with them.
                 client.Timeout = Timeout.InfiniteTimeSpan;
@@ -155,8 +156,10 @@ public static class DependencyInjection
         // Typed HttpClient is TheSportsDbApi; the facade resolves through it so BaseAddress
         // and TheSportsDbApiKeyHandler are applied.
         services.AddTransient<TheSportsDbClient>();
-        services.AddTransient<IExternalFixturesClient>(sp => sp.GetRequiredService<TheSportsDbClient>());
-        services.AddTransient<IExternalCatalogClient>(sp => sp.GetRequiredService<TheSportsDbClient>());
+        services.AddTransient<IExternalProviderClient>(sp => sp.GetRequiredService<TheSportsDbClient>());
+        services.AddTransient<IExternalProviderCatalogClient>(sp => sp.GetRequiredService<TheSportsDbClient>());
+        services.AddTransient<IExternalProviderClientRegistry, ExternalProviderClientRegistry>();
+        services.AddScoped<IExternalProviderGateway, ExternalProviderGateway>();
 
         return services;
     }

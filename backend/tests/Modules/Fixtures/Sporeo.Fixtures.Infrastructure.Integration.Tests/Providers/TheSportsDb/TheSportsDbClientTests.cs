@@ -43,7 +43,7 @@ public sealed class TheSportsDbClientTests
         var result = await sut.FetchShortTermFixturesAsync("4328", CancellationToken.None);
 
         result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(Errors.ExternalFixtures.Unauthorized);
+        result.Error.Should().Be(Errors.ExternalProvider.Unauthorized);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public sealed class TheSportsDbClientTests
         var result = await sut.FetchShortTermFixturesAsync("4328", CancellationToken.None);
 
         result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(Errors.ExternalFixtures.RateLimited);
+        result.Error.Should().Be(Errors.ExternalProvider.RateLimited);
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public sealed class TheSportsDbClientTests
         var result = await sut.FetchLongTermFixturesAsync("4328", "2025-2026", CancellationToken.None);
 
         result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(Errors.ExternalFixtures.InvalidPayload);
+        result.Error.Should().Be(Errors.ExternalProvider.InvalidPayload);
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class TheSportsDbClientTests
         var result = await sut.FetchLongTermFixturesAsync("4328", "2025-2026", CancellationToken.None);
 
         result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(Errors.ExternalFixtures.Transient);
+        result.Error.Should().Be(Errors.ExternalProvider.Transient);
     }
 
     [Fact]
@@ -186,7 +186,7 @@ public sealed class TheSportsDbClientTests
         var result = await sut.FetchLongTermFixturesAsync("4328", "2025-2026", CancellationToken.None);
 
         result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(Errors.ExternalFixtures.InvalidPayload);
+        result.Error.Should().Be(Errors.ExternalProvider.InvalidPayload);
     }
 
     [Fact]
@@ -202,7 +202,7 @@ public sealed class TheSportsDbClientTests
         var result = await sut.FetchLongTermFixturesAsync("4328", "2025-2026", CancellationToken.None);
 
         result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(Errors.ExternalFixtures.InvalidPayload);
+        result.Error.Should().Be(Errors.ExternalProvider.InvalidPayload);
     }
 
     [Fact]
@@ -219,7 +219,7 @@ public sealed class TheSportsDbClientTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().ContainSingle();
-        result.Value[0].ExternalId.Should().Be("1");
+        result.Value[0].ProviderId.Should().Be("1");
     }
 
     [Fact]
@@ -241,6 +241,22 @@ public sealed class TheSportsDbClientTests
         venue!.Country.Should().Be("England");
         venue.City.Should().BeNull();
         venue.Street.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task FetchLongTermFixturesAsync_ShouldTagFixturesAndVenuesWithTheProviderKey()
+    {
+        var payload = BuildEventsJson(BuildEvent(idVenue: "v1", strVenue: "Emirates Stadium", strCountry: "England"));
+
+        using var httpClient = CreateClient(payload, HttpStatusCode.OK);
+        var sut = CreateSut(httpClient);
+
+        var result = await sut.FetchLongTermFixturesAsync("4328", "2025-2026", CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        sut.ProviderKey.Should().Be(TestProviders.Key("thesportsdb"));
+        result.Value[0].ProviderKey.Should().Be(sut.ProviderKey);
+        result.Value[0].Venue!.ProviderKey.Should().Be(sut.ProviderKey);
     }
 
     [Fact]

@@ -22,14 +22,14 @@ export type MonitoringDraftAction =
 
 export const emptyMonitoringDraft: MonitoringDraft = {}
 
-const getProviderKey = ({ providerName, providerId }: { providerName: string; providerId: string }) =>
-  `${providerName}:${providerId}`
+const getProviderIdentity = ({ providerKey, providerId }: { providerKey: string; providerId: string }) =>
+  `${providerKey}:${providerId}`
 
 export const monitoringDraftReducer = (draft: MonitoringDraft, action: MonitoringDraftAction): MonitoringDraft => {
   switch (action.type) {
     case 'toggle': {
       const { sport, league, isMonitored } = action
-      const key = getProviderKey(league)
+      const key = getProviderIdentity(league)
       const next = { ...draft }
 
       // Switching back to the value from the API is not a change any more.
@@ -48,7 +48,7 @@ export const monitoringDraftReducer = (draft: MonitoringDraft, action: Monitorin
 
       for (const sport of action.sports) {
         for (const league of sport.leagues) {
-          const key = getProviderKey(league)
+          const key = getProviderIdentity(league)
           const change = draft[key]
 
           if (!change || (change.sport === sport && change.league === league)) {
@@ -76,31 +76,31 @@ export const getChangesCount = (draft: MonitoringDraft): number => Object.keys(d
 
 // Compared with the given (current) league, so a change the server already has is not highlighted before `sync`.
 export const isLeagueChanged = (draft: MonitoringDraft, league: CatalogLeague): boolean => {
-  const change = draft[getProviderKey(league)]
+  const change = draft[getProviderIdentity(league)]
 
   return change !== undefined && change.isMonitored !== league.isMonitored
 }
 
 export const isLeagueMonitored = (draft: MonitoringDraft, league: CatalogLeague): boolean =>
-  draft[getProviderKey(league)]?.isMonitored ?? league.isMonitored
+  draft[getProviderIdentity(league)]?.isMonitored ?? league.isMonitored
 
 // Only changed leagues are sent – the API leaves leagues missing from the request untouched.
 export const buildUpdateMonitoringRequest = (draft: MonitoringDraft): UpdateMonitoringRequest => {
   const sportsByKey = new Map<string, UpdateMonitoringSportRequest>()
 
   for (const { sport, league, isMonitored } of Object.values(draft)) {
-    const sportKey = getProviderKey(sport)
+    const sportKey = getProviderIdentity(sport)
     let sportRequest = sportsByKey.get(sportKey)
 
     if (!sportRequest) {
-      sportRequest = { id: sport.id, providerId: sport.providerId, providerName: sport.providerName, leagues: [] }
+      sportRequest = { id: sport.id, providerId: sport.providerId, providerKey: sport.providerKey, leagues: [] }
       sportsByKey.set(sportKey, sportRequest)
     }
 
     sportRequest.leagues.push({
       id: league.id,
       providerId: league.providerId,
-      providerName: league.providerName,
+      providerKey: league.providerKey,
       isMonitored,
     })
   }

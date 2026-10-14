@@ -12,7 +12,7 @@ using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 namespace Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 
 /// <summary>
-/// Orchestrates fixture batch synchronization by processing isolated chunks in fresh DI scopes.
+/// Orchestrates saving a fixture batch by processing isolated chunks in fresh DI scopes.
 /// </summary>
 internal sealed class SyncFixturesBatchCommandHandler(
     ILeagueRepository leagueRepository,
@@ -26,21 +26,22 @@ internal sealed class SyncFixturesBatchCommandHandler(
         SyncFixturesBatchCommand request,
         CancellationToken cancellationToken)
     {
-        var league = await leagueRepository.GetByExternalProviderAsync(
-            request.ProviderName,
-            request.ExternalLeagueId,
-            cancellationToken);
-
+        var league = await leagueRepository.GetByIdAsync(request.LeagueId, cancellationToken);
         if (league is null)
-            return Result.Failure<SyncBatchResultDto>(Errors.League.NotFound(request.ExternalLeagueId));
+            return Result.Failure<SyncBatchResultDto>(Errors.League.NotFound(request.LeagueId));
 
-        var incomingSeasonNames = request.Fixtures
+        if (league.ExternalProviderKey is null)
+            return Result.Failure<SyncBatchResultDto>(Errors.League.NotLinkedToProvider);
+
+        var fixtures = request.Fixtures;
+
+        var incomingSeasonNames = fixtures
             .Select(f => f.SeasonName)
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .Distinct()
             .ToList();
 
-        var firstUpcomingFixture = request.Fixtures
+        var firstUpcomingFixture = fixtures
             .Where(f => f.StartDate >= DateTimeOffset.UtcNow)
             .MinBy(f => f.StartDate);
 
@@ -57,15 +58,15 @@ internal sealed class SyncFixturesBatchCommandHandler(
         var seasonMap = seasonMapResult.Value;
         var aggregate = SyncBatchResultDto.Empty;
 
-        foreach (var chunk in request.Fixtures.Chunk(SyncFixturesBatchCommand.ChunkSize))
+        foreach (var chunk in fixtures.Chunk(SyncFixturesBatchCommand.ChunkSize))
         {
             try
             {
                 var chunkReport = await chunkExecutor.ProcessChunkWithIsolationAsync(
                     league.SportId,
                     league.Id,
+                    league.ExternalProviderKey,
                     seasonMap,
-                    request,
                     chunk.ToList(),
                     cancellationToken);
 
@@ -75,10 +76,9 @@ internal sealed class SyncFixturesBatchCommandHandler(
             {
                 logger.LogError(
                     ex,
-                    "Unhandled failure while syncing a chunk of {Count} fixtures for league {ProviderName}/{ExternalLeagueId}.",
+                    "Unhandled failure while syncing a chunk of {Count} fixtures for league {LeagueId}.",
                     chunk.Length,
-                    request.ProviderName,
-                    request.ExternalLeagueId);
+                    league.Id.Value);
 
                 aggregate = aggregate.Add(
                     SyncBatchResultDto.Create(0, 0, skipped: 0, failed: chunk.Length));
@@ -88,7 +88,8 @@ internal sealed class SyncFixturesBatchCommandHandler(
         if (aggregate.HasWarnings)
         {
             logger.LogWarning(
-                "Fixture batch sync completed with partial success. Status={Status}, Inserted={Inserted}, Updated={Updated}, Skipped={Skipped}, Failed={Failed}",
+                "Fixture batch sync of league {LeagueId} completed with partial success. Status={Status}, Inserted={Inserted}, Updated={Updated}, Skipped={Skipped}, Failed={Failed}",
+                league.Id.Value,
                 aggregate.Status,
                 aggregate.Inserted,
                 aggregate.Updated,
@@ -98,7 +99,8 @@ internal sealed class SyncFixturesBatchCommandHandler(
         else
         {
             logger.LogInformation(
-                "Fixture batch sync succeeded. Inserted={Inserted}, Updated={Updated}",
+                "Fixture batch sync of league {LeagueId} succeeded. Inserted={Inserted}, Updated={Updated}",
+                league.Id.Value,
                 aggregate.Inserted,
                 aggregate.Updated);
         }

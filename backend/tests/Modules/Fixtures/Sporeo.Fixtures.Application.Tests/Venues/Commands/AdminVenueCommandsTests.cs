@@ -112,8 +112,7 @@ public sealed class AdminVenueCommandsTests
         withoutCoordinates.MarkGeocodingFailed(GeocodingStatus.NotFound, "Geocoding.NotFound");
         var withCoordinates = Venue.CreateFromProvider(
             "Geocoded",
-            "TheSportsDB",
-            "venue-2",
+            TestProviders.Ref("venue-2", "thesportsdb"),
             coordinates: Coordinates.Create(52.2, 21.0).Value).Value;
         var unknownId = VenueId.New();
         withoutCoordinates.ClearDomainEvents();
@@ -196,7 +195,7 @@ public sealed class AdminVenueCommandsTests
     public async Task UpdateMetadata_ShouldRenameVenueKeepLocationAndLockItFromSync()
     {
         var coordinates = Coordinates.Create(52.2, 21.0).Value;
-        var venue = ArrangeVenue(Venue.CreateFromProvider("National Stadium", "TheSportsDB", "venue-1", coordinates: coordinates).Value);
+        var venue = ArrangeVenue(Venue.CreateFromProvider("National Stadium", TestProviders.Ref("venue-1", "thesportsdb"), coordinates: coordinates).Value);
 
         var result = await UpdateMetadataHandler().Handle(
             new UpdateVenueMetadataCommand(venue.Id, new UpdateVenueMetadataDto("PGE Narodowy")),
@@ -277,7 +276,7 @@ public sealed class AdminVenueCommandsTests
         new(_venueRepository, _catalogLock);
 
     private static Venue CreateProviderVenue() =>
-        Venue.CreateFromProvider("National Stadium", "TheSportsDB", "venue-1").Value;
+        Venue.CreateFromProvider("National Stadium", TestProviders.Ref("venue-1", "thesportsdb")).Value;
 
     private Venue ArrangeVenue(Venue venue)
     {

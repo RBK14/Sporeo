@@ -98,8 +98,6 @@ internal sealed class LeagueAdminReadStore(ISqlConnectionFactory sqlConnectionFa
                 sea.Id,
                 sea.Name,
                 sea.IsCurrent,
-                sea.ExternalProviderName,
-                sea.ExternalProviderId,
                 (SELECT COUNT(*) FROM fixtures f WHERE f.SeasonId = sea.Id AND f.IsDeleted = 0) AS FixturesCount,
                 sea.CreatedOn,
                 sea.ModifiedOn,
@@ -146,10 +144,10 @@ internal sealed class LeagueAdminReadStore(ISqlConnectionFactory sqlConnectionFa
             parameters.Add("IsManuallyEdited", filters.IsManuallyEdited.Value);
         }
 
-        if (!string.IsNullOrWhiteSpace(filters.ExternalProviderName))
+        if (filters.ProviderKey is not null)
         {
-            whereClauses.Add($"l.ExternalProviderName LIKE @ExternalProviderName {SqlLikePattern.EscapeClause}");
-            parameters.Add("ExternalProviderName", SqlLikePattern.Contains(filters.ExternalProviderName.Trim()));
+            whereClauses.Add("l.ExternalProviderName = @ProviderKey");
+            parameters.Add("ProviderKey", filters.ProviderKey);
         }
 
         if (!string.IsNullOrWhiteSpace(filters.SearchTerm))
@@ -203,8 +201,6 @@ internal sealed class LeagueAdminReadStore(ISqlConnectionFactory sqlConnectionFa
         public Guid Id { get; init; }
         public string Name { get; init; } = null!;
         public bool IsCurrent { get; init; }
-        public string? ExternalProviderName { get; init; }
-        public string? ExternalProviderId { get; init; }
         public int FixturesCount { get; init; }
         public DateTimeOffset CreatedOn { get; init; }
         public DateTimeOffset? ModifiedOn { get; init; }
@@ -245,7 +241,6 @@ internal sealed class LeagueAdminReadStore(ISqlConnectionFactory sqlConnectionFa
                     SeasonId.FromValue(season.Id),
                     season.Name,
                     season.IsCurrent,
-                    ExternalProviderReadModel.From(season.ExternalProviderName, season.ExternalProviderId),
                     season.FixturesCount,
                     new AuditInfoReadModel(season.CreatedOn, season.ModifiedOn, season.IsDeleted, season.DeletedOn)))
                 .ToList());

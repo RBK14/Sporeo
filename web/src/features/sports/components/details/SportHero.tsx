@@ -79,7 +79,7 @@ export const SportHero = ({ sport, onAction }: SportHeroProps) => {
               {t('sports.details.monitoredSummary', { count: sport.monitoredLeaguesCount })}
             </MetaItem>
             <MetaItem icon={<CloudSyncOutlinedIcon />}>
-              {sport.externalProvider?.name ?? t('common.provider.none')}
+              {sport.externalProvider?.displayName ?? t('common.provider.none')}
             </MetaItem>
           </Box>
         </Box>

@@ -146,7 +146,7 @@ public sealed class FixturesDbContextTests : IDisposable
     public async Task SaveChangesAsync_ClearsLocation_WhenCoordinatesRemoved()
     {
         var coordinates = DomainCoordinates.Create(50.0, 19.0).Value;
-        var venue = Venue.CreateFromProvider("Hall", "TheSportsDB", "hall-1", coordinates: coordinates).Value;
+        var venue = Venue.CreateFromProvider("Hall", TestProviders.Ref("hall-1", "thesportsdb"), coordinates: coordinates).Value;
         _dbContext.Venues.Add(venue);
         await _dbContext.SaveChangesAsync();
 
@@ -162,8 +162,7 @@ public sealed class FixturesDbContextTests : IDisposable
     {
         var venue = Venue.CreateFromProvider(
             "Wembley",
-            "TheSportsDB",
-            "venue-1",
+            TestProviders.Ref("venue-1", "thesportsdb"),
             Address.Create(null, "London", "England").Value).Value;
 
         _dbContext.Venues.Add(venue);
@@ -180,8 +179,7 @@ public sealed class FixturesDbContextTests : IDisposable
     {
         var venue = Venue.CreateFromProvider(
             "Wembley",
-            "TheSportsDB",
-            "venue-2",
+            TestProviders.Ref("venue-2", "thesportsdb"),
             Address.Create(null, "London", "England").Value,
             DomainCoordinates.Create(51.5557, -0.2795).Value).Value;
 

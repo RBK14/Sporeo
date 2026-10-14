@@ -1,4 +1,6 @@
 using FluentValidation;
+using Sporeo.Fixtures.Application.Common.ExternalProviders;
+using Sporeo.Fixtures.Application.Common;
 
 namespace Sporeo.Fixtures.Application.Catalogs.Commands.UpdateMonitoring;
 
@@ -18,10 +20,10 @@ internal sealed class UpdateMonitoringCommandValidator : AbstractValidator<Updat
                 .WithErrorCode("Catalog.InvalidRequest")
                 .WithMessage("Sport provider id is required.");
 
-            sport.RuleFor(s => s.ProviderName)
-                .NotEmpty()
-                .WithErrorCode("Catalog.InvalidRequest")
-                .WithMessage("Sport provider name is required.");
+            sport.RuleFor(s => s.ProviderKey)
+                .Must(KnownExternalProviders.IsKnown)
+                .WithErrorCode(Errors.Catalog.UnknownProvider.Code)
+                .WithMessage(Errors.Catalog.UnknownProvider.Message);
 
             sport.RuleForEach(s => s.Leagues).ChildRules(league =>
             {
@@ -30,10 +32,10 @@ internal sealed class UpdateMonitoringCommandValidator : AbstractValidator<Updat
                     .WithErrorCode("Catalog.InvalidRequest")
                     .WithMessage("League provider id is required.");
 
-                league.RuleFor(l => l.ProviderName)
-                    .NotEmpty()
-                    .WithErrorCode("Catalog.InvalidRequest")
-                    .WithMessage("League provider name is required.");
+                league.RuleFor(l => l.ProviderKey)
+                    .Must(KnownExternalProviders.IsKnown)
+                    .WithErrorCode(Errors.Catalog.UnknownProvider.Code)
+                    .WithMessage(Errors.Catalog.UnknownProvider.Message);
             });
         });
     }

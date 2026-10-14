@@ -82,9 +82,10 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<string>("ExternalProviderName")
+                    b.Property<string>("ExternalProviderKey")
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("ExternalProviderName");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
@@ -133,12 +134,12 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("VenueId");
 
-                    b.HasIndex("ExternalProviderName", "ExternalProviderId")
+                    b.HasIndex("ExternalProviderKey", "ExternalProviderId")
                         .IsUnique()
                         .HasDatabaseName("IX_fixtures_ExternalProvider")
                         .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0");
 
-                    b.HasIndex(new[] { "ExternalProviderName", "ExternalProviderId" }, "IX_fixtures_ExternalProvider_Deleted")
+                    b.HasIndex(new[] { "ExternalProviderKey", "ExternalProviderId" }, "IX_fixtures_ExternalProvider_Deleted")
                         .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 1");
 
                     b.ToTable("fixtures", (string)null);
@@ -163,9 +164,10 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<string>("ExternalProviderName")
+                    b.Property<string>("ExternalProviderKey")
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("ExternalProviderName");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
@@ -192,7 +194,7 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
                     b.HasIndex("SportId")
                         .HasDatabaseName("IX_leagues_SportId");
 
-                    b.HasIndex("ExternalProviderName", "ExternalProviderId")
+                    b.HasIndex("ExternalProviderKey", "ExternalProviderId")
                         .IsUnique()
                         .HasDatabaseName("IX_leagues_ExternalProvider")
                         .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0");
@@ -213,14 +215,6 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset?>("DeletedOn")
                         .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("ExternalProviderId")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("ExternalProviderName")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
 
                     b.Property<bool>("IsCurrent")
                         .HasColumnType("bit");
@@ -246,11 +240,6 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_seasons_LeagueId_UniqueCurrentSeason")
                         .HasFilter("[IsCurrent] = 1 AND [IsDeleted] = 0");
 
-                    b.HasIndex("ExternalProviderName", "ExternalProviderId")
-                        .IsUnique()
-                        .HasDatabaseName("IX_seasons_ExternalProvider")
-                        .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0");
-
                     b.HasIndex(new[] { "LeagueId" }, "IX_seasons_LeagueId");
 
                     b.ToTable("seasons", (string)null);
@@ -271,9 +260,10 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<string>("ExternalProviderName")
+                    b.Property<string>("ExternalProviderKey")
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("ExternalProviderName");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
@@ -288,7 +278,7 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ExternalProviderName", "ExternalProviderId")
+                    b.HasIndex("ExternalProviderKey", "ExternalProviderId")
                         .IsUnique()
                         .HasDatabaseName("IX_sports_ExternalProvider")
                         .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0");
@@ -311,9 +301,10 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<string>("ExternalProviderName")
+                    b.Property<string>("ExternalProviderKey")
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("ExternalProviderName");
 
                     b.Property<string>("GeocodingErrorCode")
                         .HasMaxLength(100)
@@ -346,12 +337,12 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ExternalProviderName", "ExternalProviderId")
+                    b.HasIndex("ExternalProviderKey", "ExternalProviderId")
                         .IsUnique()
                         .HasDatabaseName("IX_venues_ExternalProvider")
                         .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0");
 
-                    b.HasIndex(new[] { "ExternalProviderName", "ExternalProviderId" }, "IX_venues_ExternalProvider_Deleted")
+                    b.HasIndex(new[] { "ExternalProviderKey", "ExternalProviderId" }, "IX_venues_ExternalProvider_Deleted")
                         .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 1");
 
                     b.ToTable("venues", (string)null);

@@ -37,7 +37,7 @@ export const VenueConfirmDialog = ({ command, venue, isPending, error, onClose, 
   return (
     <ConfirmDialog
       title={t(`venues.confirm.${command}.title`)}
-      message={t(`venues.confirm.${command}.message`, { name: venue.name, provider: venue.externalProvider?.name ?? '' })}
+      message={t(`venues.confirm.${command}.message`, { name: venue.name, provider: venue.externalProvider?.displayName ?? '' })}
       consequences={consequences}
       note={isDelete ? t('venues.confirm.delete.softDelete') : undefined}
       color={colorByCommand[command]}

@@ -10,37 +10,15 @@ public class SeasonTests
     private static LeagueId LeagueId => LeagueId.FromValue(Guid.Parse("22222222-2222-2222-2222-222222222222"));
 
     [Fact]
-    public void Create_WithOnlyName_ShouldNotRequireProviderMetadata()
+    public void Create_WithName_ShouldCreateNonCurrentSeason()
     {
         var result = SeasonAggregate.Create(LeagueId, "2025/2026");
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Name.Should().Be("2025/2026");
         result.Value.LeagueId.Should().Be(LeagueId);
-        result.Value.ExternalProviderName.Should().BeNull();
-        result.Value.ExternalProviderId.Should().BeNull();
         result.Value.IsCurrent.Should().BeFalse();
         result.Value.IsDeleted.Should().BeFalse();
-    }
-
-    [Fact]
-    public void Create_WithPartialProviderMetadata_ShouldSucceed()
-    {
-        var result = SeasonAggregate.Create(LeagueId, "2025/2026", "ProviderA", null);
-
-        result.IsSuccess.Should().BeTrue();
-        result.Value.ExternalProviderName.Should().Be("ProviderA");
-        result.Value.ExternalProviderId.Should().BeNull();
-    }
-
-    [Fact]
-    public void Create_WithOptionalProviderMetadata_ShouldPersistProviderFields()
-    {
-        var result = SeasonAggregate.Create(LeagueId, "2025/2026", "ProviderA", "external-123");
-
-        result.IsSuccess.Should().BeTrue();
-        result.Value.ExternalProviderName.Should().Be("ProviderA");
-        result.Value.ExternalProviderId.Should().Be("external-123");
     }
 
     [Fact]

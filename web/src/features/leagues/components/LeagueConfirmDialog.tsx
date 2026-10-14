@@ -39,7 +39,7 @@ export const LeagueConfirmDialog = ({ command, league, isPending, error, onClose
   return (
     <ConfirmDialog
       title={t(`leagues.confirm.${command}.title`)}
-      message={t(`leagues.confirm.${command}.message`, { name: league.name, provider: league.externalProvider?.name ?? '' })}
+      message={t(`leagues.confirm.${command}.message`, { name: league.name, provider: league.externalProvider?.displayName ?? '' })}
       consequences={consequences}
       note={isDelete ? t('leagues.confirm.delete.softDelete') : undefined}
       color={colorByCommand[command]}

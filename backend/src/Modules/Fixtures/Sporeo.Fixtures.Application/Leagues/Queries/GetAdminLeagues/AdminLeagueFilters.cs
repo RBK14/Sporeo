@@ -8,13 +8,13 @@ namespace Sporeo.Fixtures.Application.Leagues.Queries.GetAdminLeagues;
 /// <param name="SportId">When set, only leagues for the specified sport are returned.</param>
 /// <param name="IsMonitored">When set, only leagues with the matching monitoring flag are returned.</param>
 /// <param name="IsManuallyEdited">When set, only leagues with the matching manual-edit flag are returned.</param>
-/// <param name="ExternalProviderName">When set, only leagues whose provider name contains this text are returned.</param>
+/// <param name="ProviderKey">When set, only leagues of the provider with this key are returned (exact match).</param>
 /// <param name="IncludeDeleted">When <see langword="true"/>, soft-deleted leagues are included.</param>
 /// <param name="SearchTerm">When set, only leagues whose name contains this text are returned.</param>
 public sealed record AdminLeagueFilters(
     SportId? SportId = null,
     bool? IsMonitored = null,
     bool? IsManuallyEdited = null,
-    string? ExternalProviderName = null,
+    string? ProviderKey = null,
     bool IncludeDeleted = false,
     string? SearchTerm = null);

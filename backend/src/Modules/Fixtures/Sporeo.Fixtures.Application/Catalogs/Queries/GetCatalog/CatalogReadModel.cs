@@ -8,13 +8,13 @@ namespace Sporeo.Fixtures.Application.Catalogs.Queries.GetCatalog;
 /// </summary>
 /// <param name="Id">The local sport identifier when the sport already exists; otherwise <see langword="null"/>.</param>
 /// <param name="ProviderId">The sport identifier assigned by the external provider.</param>
-/// <param name="ProviderName">The external provider name.</param>
+/// <param name="ProviderKey">The key of the external provider.</param>
 /// <param name="Name">The display name of the sport.</param>
 /// <param name="Leagues">The leagues associated with this sport in the provider catalog.</param>
 public sealed record CatalogSportReadModel(
     SportId? Id,
     string ProviderId,
-    string ProviderName,
+    string ProviderKey,
     string Name,
     IReadOnlyList<CatalogLeagueReadModel> Leagues);
 
@@ -23,12 +23,12 @@ public sealed record CatalogSportReadModel(
 /// </summary>
 /// <param name="Id">The local league identifier when the league already exists; otherwise <see langword="null"/>.</param>
 /// <param name="ProviderId">The league identifier assigned by the external provider.</param>
-/// <param name="ProviderName">The external provider name.</param>
+/// <param name="ProviderKey">The key of the external provider.</param>
 /// <param name="Name">The display name of the league.</param>
 /// <param name="IsMonitored">Indicates whether the league is monitored by synchronization processes.</param>
 public sealed record CatalogLeagueReadModel(
     LeagueId? Id,
     string ProviderId,
-    string ProviderName,
+    string ProviderKey,
     string Name,
     bool IsMonitored);

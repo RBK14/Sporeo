@@ -6,6 +6,7 @@ using Sporeo.Fixtures.Application.Leagues.ReadModels;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Reading.ReadStores;
 
@@ -14,7 +15,7 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
     private sealed record LeagueStatusDto(string ExternalProviderId, Guid Id, bool IsMonitored);
 
     public async Task<IReadOnlyDictionary<string, (LeagueId Id, bool IsMonitored)>> GetLeagueStatusesAsync(
-        string providerName,
+        ExternalProviderKey providerKey,
         IEnumerable<string> leagueProviderIds,
         CancellationToken cancellationToken = default)
     {
@@ -38,7 +39,7 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
         var result = await connection.QueryAsync<LeagueStatusDto>(
             new CommandDefinition(
                 sql,
-                new { ProviderName = providerName, ProviderIds = providerIds},
+                new { ProviderName = providerKey.Value, ProviderIds = providerIds},
                 cancellationToken: cancellationToken));
 
         return result.ToDictionary(
@@ -52,14 +53,12 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
         using var connection = sqlConnectionFactory.CreateConnection();
 
         const string sql = """
-        SELECT 
-            l.Id AS LeagueId,
-            l.SportId,
-            l.ExternalProviderName,
-            l.ExternalProviderId
+        SELECT
+            l.Id AS LeagueId
         FROM Leagues l
-        WHERE IsMonitored = 1
-          AND IsDeleted = 0
+        WHERE l.IsMonitored = 1
+          AND l.IsDeleted = 0
+          AND l.ExternalProviderId IS NOT NULL
         """;
 
         var result = await connection.QueryAsync<MonitoredLeagueForSyncReadModel>(
@@ -75,10 +74,8 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
         using var connection = sqlConnectionFactory.CreateConnection();
 
         const string sql = """
-        SELECT 
+        SELECT
             l.Id AS LeagueId,
-            l.ExternalProviderName,
-            l.ExternalProviderId,
             s.Name AS CurrentSeasonName
         FROM Leagues l
         INNER JOIN seasons s ON s.LeagueId = l.Id
@@ -102,9 +99,9 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
         using var connection = sqlConnectionFactory.CreateConnection();
 
         const string sql = """
-        SELECT 
-            l.ExternalProviderName,
-            l.ExternalProviderId
+        SELECT
+            l.ExternalProviderName AS ProviderKey,
+            l.ExternalProviderId AS ProviderId
         FROM Leagues l
         WHERE l.Id = @LeagueId
           AND l.IsDeleted = 0

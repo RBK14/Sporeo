@@ -1,6 +1,7 @@
 ﻿using Sporeo.BuildingBlocks.Domain.Models;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Domain.Common;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Domain.Fixtures.Rules;
 using Sporeo.Fixtures.Domain.Fixtures.ValueObjects;
@@ -52,14 +53,19 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
     public FixtureStatus Status { get; private set; }
 
     /// <summary>
-    /// Gets the name of the external data provider, if the fixture originated from synchronization.
+    /// Gets the key of the external data provider, if the fixture originated from synchronization.
     /// </summary>
-    public string? ExternalProviderName { get; private set; }
+    public ExternalProviderKey? ExternalProviderKey { get; private set; }
 
     /// <summary>
     /// Gets the identifier assigned by the external data provider, if the fixture originated from synchronization.
     /// </summary>
     public string? ExternalProviderId { get; private set; }
+
+    /// <summary>
+    /// Gets the identity of the fixture at the external data provider, or <see langword="null"/> when it was created locally.
+    /// </summary>
+    public ExternalProviderRef? ExternalProviderRef => ExternalProviderRef.FromValues(ExternalProviderKey, ExternalProviderId);
 
     /// <summary>
     /// Gets a value indicating whether the fixture has been manually edited and is locked from external synchronization.
@@ -85,8 +91,7 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
         SeasonId? seasonId,
         string name,
         DateTimeOffset startDate,
-        string? externalProviderName,
-        string? externalProviderId,
+        ExternalProviderRef? providerRef,
         bool isManuallyEdited) : base(id)
     {
         SportId = sportId;
@@ -94,8 +99,8 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
         SeasonId = seasonId;
         Name = name;
         StartDate = startDate;
-        ExternalProviderName = externalProviderName;
-        ExternalProviderId = externalProviderId;
+        ExternalProviderKey = providerRef?.ProviderKey;
+        ExternalProviderId = providerRef?.ProviderId;
         Status = FixtureStatus.Scheduled;
         IsManuallyEdited = isManuallyEdited;
         IsDeleted = false;
@@ -109,8 +114,7 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
     /// <param name="seasonId">The season to which the fixture belongs, if known.</param>
     /// <param name="name">The display name of the fixture.</param>
     /// <param name="startDate">The scheduled start date and time.</param>
-    /// <param name="providerName">The name of the external data provider.</param>
-    /// <param name="providerId">The identifier assigned by the external data provider.</param>
+    /// <param name="providerRef">The identity of the fixture at the external data provider.</param>
     /// <returns>A successful result containing the new fixture, or a failure when validation fails.</returns>
     public static Result<Fixture> CreateFromProvider(
         SportId sportId,
@@ -118,16 +122,13 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
         SeasonId? seasonId,
         string name,
         DateTimeOffset startDate,
-        string providerName,
-        string providerId)
+        ExternalProviderRef providerRef)
     {
         var nameValidation = ValidateName(name);
         if (nameValidation.IsFailure)
             return Result.Failure<Fixture>(nameValidation.Error);
 
-        var providerValidation = ValidateProvider(providerName, providerId);
-        if (providerValidation.IsFailure)
-            return Result.Failure<Fixture>(providerValidation.Error);
+        ArgumentNullException.ThrowIfNull(providerRef);
 
         return new Fixture(
             FixtureId.New(),
@@ -136,8 +137,7 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
             seasonId,
             name,
             startDate,
-            providerName,
-            providerId,
+            providerRef,
             false);
     }
 
@@ -168,7 +168,6 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
             seasonId,
             name,
             startDate,
-            null,
             null,
             true);
     }
@@ -392,7 +391,7 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
         if (guard.IsFailure) return guard;
 
         // A manually created fixture is never matched by synchronization, so unlocking it would only hide that.
-        if (string.IsNullOrWhiteSpace(ExternalProviderName) || string.IsNullOrWhiteSpace(ExternalProviderId))
+        if (ExternalProviderRef is null)
             return Result.Failure(Errors.Fixture.NotLinkedToProvider);
 
         // Cancelled is terminal, so every later provider snapshot would be rejected as an invalid transition.
@@ -436,16 +435,6 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
             ? Result.Failure(Errors.Fixture.EmptyName)
             : Result.Success();
 
-    private static Result ValidateProvider(string providerName, string providerId)
-    {
-        if (string.IsNullOrWhiteSpace(providerName))
-            return Result.Failure(Errors.Fixture.EmptyProviderName);
-
-        if (string.IsNullOrWhiteSpace(providerId))
-            return Result.Failure(Errors.Fixture.EmptyProviderId);
-
-        return Result.Success();
-    }
 
     private void UpdateCoreFields(
         SportId sportId,

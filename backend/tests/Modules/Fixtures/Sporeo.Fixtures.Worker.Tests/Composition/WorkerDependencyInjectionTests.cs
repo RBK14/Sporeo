@@ -32,7 +32,8 @@ public sealed class WorkerDependencyInjectionTests
         services.GetRequiredService<IGeocodingService>().Should().NotBeNull();
         services.GetRequiredService<ICacheService>().Should().NotBeNull();
         services.GetRequiredService<IGeocodingRateLimiter>().Should().NotBeNull();
-        services.GetRequiredService<IExternalFixturesClient>().Should().NotBeNull();
+        services.GetRequiredService<IExternalProviderGateway>().Should().NotBeNull();
+        services.GetRequiredService<IExternalProviderIdResolver>().Should().NotBeNull();
         services.GetRequiredService<IOutboxProcessor>().Should().NotBeNull();
         services.GetRequiredService<IOptions<WorkerOptions>>().Value.DispatcherCron.Should().NotBeNullOrWhiteSpace();
     }

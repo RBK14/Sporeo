@@ -18,8 +18,8 @@ export interface CatalogSportResponse {
   id: string | null;
   /** External provider identifier for the sport. */
   providerId: string;
-  /** Name of the upstream sports data provider. */
-  providerName: string;
+  /** Key of the upstream sports data provider. */
+  providerKey: string;
   /** Display name of the sport. */
   name: string;
   /** Leagues associated with the sport. */

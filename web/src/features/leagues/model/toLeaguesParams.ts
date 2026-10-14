@@ -9,6 +9,6 @@ export const toLeaguesParams = (search: LeaguesSearch): GetAdminLeaguesParams =>
   SportId: search.sportId,
   IsMonitored: search.monitored,
   IsManuallyEdited: search.manual,
-  ExternalProviderName: search.provider,
+  ProviderKey: search.provider,
   IncludeDeleted: search.deleted,
 })

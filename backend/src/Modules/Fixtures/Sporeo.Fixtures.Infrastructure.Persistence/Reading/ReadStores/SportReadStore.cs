@@ -3,6 +3,7 @@ using Sporeo.BuildingBlocks.Application.Abstractions.Data;
 using Sporeo.Fixtures.Application.Sports.Data;
 using Sporeo.Fixtures.Application.Sports.Queries.GetActiveSports;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Reading.ReadStores;
 
@@ -11,7 +12,7 @@ internal sealed class SportReadStore(ISqlConnectionFactory sqlConnectionFactory)
     private sealed record SportStatusDto(string ExternalProviderId, Guid Id);
 
     public async Task<IReadOnlyDictionary<string, SportId>> GetSportStatusesAsync(
-        string providerName,
+        ExternalProviderKey providerKey,
         IEnumerable<string> sportProviderIds,
         CancellationToken cancellationToken = default)
     {
@@ -34,7 +35,7 @@ internal sealed class SportReadStore(ISqlConnectionFactory sqlConnectionFactory)
         var result = await connection.QueryAsync<SportStatusDto>(
             new CommandDefinition(
                 sql,
-                new { ProviderName = providerName, ProviderIds = providerIds },
+                new { ProviderName = providerKey.Value, ProviderIds = providerIds },
                 cancellationToken: cancellationToken));
 
         return result.ToDictionary(

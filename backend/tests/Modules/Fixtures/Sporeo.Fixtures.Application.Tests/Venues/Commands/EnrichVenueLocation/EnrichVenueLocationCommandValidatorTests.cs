@@ -12,8 +12,7 @@ public sealed class VenueCreatedDomainEventEmissionTests
     {
         var venue = VenueAggregate.CreateFromProvider(
             "Stadium",
-            "TheSportsDB",
-            "1",
+            TestProviders.Ref("1", "thesportsdb"),
             Address.Create(null, "Warsaw", "Poland").Value).Value;
 
         venue.DomainEvents.Should().ContainSingle(domainEvent => domainEvent is VenueCreatedDomainEvent);
@@ -24,8 +23,7 @@ public sealed class VenueCreatedDomainEventEmissionTests
     {
         var venue = VenueAggregate.CreateFromProvider(
             "Stadium",
-            "TheSportsDB",
-            "1",
+            TestProviders.Ref("1", "thesportsdb"),
             Address.Create(null, "Warsaw", "Poland").Value,
             Coordinates.Create(52.2, 21.0).Value).Value;
 

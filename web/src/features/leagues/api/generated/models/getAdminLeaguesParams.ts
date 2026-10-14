@@ -30,9 +30,9 @@ IsMonitored?: boolean;
  */
 IsManuallyEdited?: boolean;
 /**
- * When set, only leagues whose provider name contains this text are returned.
+ * When set, only leagues of the provider with this key are returned (exact match; see `GET /api/v1/admin/providers`).
  */
-ExternalProviderName?: string;
+ProviderKey?: string;
 /**
  * When `true`, soft-deleted leagues are included. Defaults to `false`.
  */

@@ -25,7 +25,7 @@ export const ProviderChip = ({ provider }: ProviderChipProps) => {
       <Chip
         size="small"
         variant="outlined"
-        label={provider.name}
+        label={provider.displayName}
         sx={{
           typography: 'caption',
           fontWeight: 'fontWeightBold',

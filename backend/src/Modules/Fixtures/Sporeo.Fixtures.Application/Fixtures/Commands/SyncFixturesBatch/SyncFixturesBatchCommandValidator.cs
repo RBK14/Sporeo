@@ -1,4 +1,5 @@
 using FluentValidation;
+using Sporeo.Fixtures.Application.Common;
 
 namespace Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 
@@ -10,13 +11,10 @@ internal sealed class SyncFixturesBatchCommandValidator : AbstractValidator<Sync
 {
     public SyncFixturesBatchCommandValidator()
     {
-        RuleFor(command => command.ProviderName)
-            .NotEmpty()
-            .WithErrorCode("SyncFixtures.InvalidProviderName");
-
-        RuleFor(command => command.ExternalLeagueId)
-            .NotEmpty()
-            .WithErrorCode("SyncFixtures.InvalidExternalLeagueId");
+        RuleFor(command => command.LeagueId)
+            .NotNull()
+            .WithErrorCode(Errors.AdminFilters.EmptyId.Code)
+            .WithMessage(Errors.AdminFilters.EmptyId.Message);
 
         RuleFor(command => command.Fixtures)
             .NotNull()

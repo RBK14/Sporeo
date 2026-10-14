@@ -3,13 +3,15 @@ using Quartz;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
+using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Worker.Observability;
 using Errors = Sporeo.Fixtures.Application.Common.Errors;
 
 namespace Sporeo.Fixtures.Worker.Jobs.Fixtures;
 
 /// <summary>
-/// Quartz job that fetches fixtures from an external provider and dispatches a batch sync command.
+/// Quartz job that fetches near-term fixtures of a single league through the provider gateway
+/// and dispatches a batch save command.
 /// </summary>
 /// <remarks>
 /// Quartz creates a DI scope per firing. This job must not store scoped dependencies in static state.
@@ -18,43 +20,46 @@ namespace Sporeo.Fixtures.Worker.Jobs.Fixtures;
 /// </remarks>
 [DisallowConcurrentExecution]
 internal sealed class ShortTermSyncJob(
-    IEnumerable<IExternalFixturesClient> clients,
+    IExternalProviderGateway providerGateway,
     ISender sender,
     ILogger<ShortTermSyncJob> logger) : IJob
 {
+    /// <summary>
+    /// Job data key holding the internal identifier of the league to synchronize.
+    /// </summary>
+    public const string LeagueIdKey = "LeagueId";
+
     /// <inheritdoc />
     public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
     {
-        var dataMap = context.MergedJobDataMap;
+        var rawLeagueId = context.MergedJobDataMap.GetString(LeagueIdKey);
 
-        var providerName = dataMap.GetString("ProviderName")!;
-        var externalLeagueId = dataMap.GetString("ExternalLeagueId")!;
+        // Triggers persisted before the job data switched to internal ids carry no league id; the next dispatch replaces them.
+        if (!Guid.TryParse(rawLeagueId, out var leagueGuid) || leagueGuid == Guid.Empty)
+        {
+            logger.LogWarning(
+                "Short-Term sync skipped: the trigger has no valid league id ({RawLeagueId}).",
+                rawLeagueId);
+            return;
+        }
 
-        var client = clients.FirstOrDefault(c =>
-            string.Equals(c.ProviderName, providerName, StringComparison.OrdinalIgnoreCase));
-
-        if (client is null)
-            throw new JobExecutionException($"No client found for provider '{providerName}'.");
+        var leagueId = LeagueId.FromValue(leagueGuid);
 
         try
         {
-            logger.LogInformation("Starting Short-Term sync for league {LeagueId} via {Provider}", externalLeagueId, providerName);
+            logger.LogInformation("Starting Short-Term sync for league {LeagueId}", leagueGuid);
 
-            var fetchResult = await client.FetchShortTermFixturesAsync(
-                externalLeagueId,
-                cancellationToken);
+            var fetchResult = await providerGateway.FetchShortTermFixturesAsync(leagueId, cancellationToken);
 
             if (fetchResult.IsFailure)
             {
                 logger.LogError(
-                    "Provider {Provider} failed for league {LeagueId}: {ErrorCode} {ErrorMessage}",
-                    providerName,
-                    externalLeagueId,
+                    "Fetching fixtures of league {LeagueId} failed: {ErrorCode} {ErrorMessage}",
+                    leagueGuid,
                     fetchResult.Error.Code,
                     fetchResult.Error.Message);
 
-                throw new JobExecutionException(
-                    $"Provider '{providerName}' failed: {fetchResult.Error.Code}")
+                throw new JobExecutionException($"Provider fetch failed: {fetchResult.Error.Code}")
                 {
                     RefireImmediately = IsRetriable(fetchResult.Error)
                 };
@@ -65,24 +70,19 @@ internal sealed class ShortTermSyncJob(
             {
                 logger.LogInformation(
                     "External API returned no fixtures for league {LeagueId} (empty success).",
-                    externalLeagueId);
+                    leagueGuid);
                 FixturesWorkerMetrics.SyncJobsCompleted.Add(1);
                 return;
             }
 
             FixturesWorkerMetrics.FixturesFetched.Add(fixtures.Count);
 
-            var command = new SyncFixturesBatchCommand(
-                providerName,
-                externalLeagueId,
-                fixtures);
-
-            var result = await sender.Send(command, cancellationToken);
+            var result = await sender.Send(new SyncFixturesBatchCommand(leagueId, fixtures), cancellationToken);
             if (result.IsFailure)
             {
                 logger.LogError(
                     "During sync of league {LeagueId}, an error occurred: {ErrorCode} {ErrorMessage}",
-                    externalLeagueId,
+                    leagueGuid,
                     result.Error.Code,
                     result.Error.Message);
 
@@ -94,7 +94,7 @@ internal sealed class ShortTermSyncJob(
             {
                 logger.LogWarning(
                     "Sync of league {LeagueId} completed with partial success. Status={Status}, Failed={Failed}, Inserted={Inserted}, Updated={Updated}, Skipped={Skipped}",
-                    externalLeagueId,
+                    leagueGuid,
                     report.Status,
                     report.Failed,
                     report.Inserted,
@@ -106,7 +106,7 @@ internal sealed class ShortTermSyncJob(
                 logger.LogInformation(
                     "Successfully synchronized {Count} fixtures for league {LeagueId}. Inserted={Inserted}, Updated={Updated}",
                     fixtures.Count,
-                    externalLeagueId,
+                    leagueGuid,
                     report.Inserted,
                     report.Updated);
             }
@@ -125,12 +125,12 @@ internal sealed class ShortTermSyncJob(
         catch (Exception ex)
         {
             FixturesWorkerMetrics.SyncJobsFailed.Add(1);
-            logger.LogError(ex, "Critical error during sync of league {LeagueId}", externalLeagueId);
+            logger.LogError(ex, "Critical error during sync of league {LeagueId}", leagueGuid);
             throw new JobExecutionException(ex);
         }
     }
 
     private static bool IsRetriable(Error error) =>
-        error.Code == Errors.ExternalFixtures.Transient.Code
-        || error.Code == Errors.ExternalFixtures.RateLimited.Code;
+        error.Code == Errors.ExternalProvider.Transient.Code
+        || error.Code == Errors.ExternalProvider.RateLimited.Code;
 }

@@ -1,18 +1,28 @@
+using Sporeo.Fixtures.Application.Common.ExternalProviders;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
+
 namespace Sporeo.Fixtures.Application.Common.ReadModels;
 
 /// <summary>
-/// External provider identity of a record that originated from synchronization.
+/// Identity of a record at the external data provider it was synchronized from.
 /// </summary>
-/// <param name="Name">The external provider name.</param>
-/// <param name="Id">The identifier assigned by the external provider.</param>
-public sealed record ExternalProviderReadModel(string Name, string Id)
+/// <param name="Key">The stable provider key.</param>
+/// <param name="DisplayName">The provider name shown to administrators.</param>
+/// <param name="Id">The identifier assigned by the provider.</param>
+public sealed record ExternalProviderReadModel(string Key, string DisplayName, string Id)
 {
     /// <summary>
-    /// Creates a provider identity when both values are present.
+    /// Builds the read model from stored values, resolving the display name from the (normalized) provider key.
     /// </summary>
-    /// <param name="name">The external provider name, if any.</param>
-    /// <param name="id">The identifier assigned by the external provider, if any.</param>
-    /// <returns>The provider identity, or <see langword="null"/> for locally created records.</returns>
-    public static ExternalProviderReadModel? From(string? name, string? id) =>
-        name is null || id is null ? null : new ExternalProviderReadModel(name, id);
+    /// <param name="key">The stored provider key, or <see langword="null"/> for a locally created record.</param>
+    /// <param name="id">The stored provider identifier, or <see langword="null"/> for a locally created record.</param>
+    /// <returns>The read model, or <see langword="null"/> when the record is not linked to a provider.</returns>
+    public static ExternalProviderReadModel? From(string? key, string? id)
+    {
+        if (key is null || id is null)
+            return null;
+
+        var providerKey = ExternalProviderKey.FromValue(key).Value;
+        return new ExternalProviderReadModel(providerKey, KnownExternalProviders.GetDisplayName(providerKey), id);
+    }
 }

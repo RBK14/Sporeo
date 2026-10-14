@@ -71,7 +71,7 @@ export const CatalogPage = () => {
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {vm.catalog.sports.map((sport, index) => (
                   <CatalogSportAccordion
-                    key={`${sport.providerName}:${sport.providerId}`}
+                    key={`${sport.providerKey}:${sport.providerId}`}
                     sport={sport}
                     defaultExpanded={index === 0}
                     isDisabled={vm.isSaving}

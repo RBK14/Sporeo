@@ -159,7 +159,7 @@ public sealed class AdminDashboardSqlServerTests
             var sportDeleted = Sport.Create("Curling").Value;
 
             var leagueMonitored = League.CreateFromProvider(
-                sportFootball.Id, "Premier League", "England", "TheSportsDB", "league-1").Value;
+                sportFootball.Id, "Premier League", "England", TestProviders.Ref("league-1", "thesportsdb")).Value;
             var leagueLocal = League.CreateManually(sportFootball.Id, "Local League", "Poland").Value;
             var leagueDeleted = League.CreateManually(sportFootball.Id, "Deleted League", "Poland").Value;
 
@@ -173,8 +173,7 @@ public sealed class AdminDashboardSqlServerTests
             var venuePending = Venue.CreateManually("Pending Hall").Value;
             var venueNotFound = Venue.CreateFromProvider(
                 "Old Ground",
-                "TheSportsDB",
-                "v-3",
+                TestProviders.Ref("v-3", "thesportsdb"),
                 Address.Create(null, "Lodz", "Poland").Value).Value;
             venueNotFound.MarkGeocodingFailed(GeocodingStatus.NotFound, "Geocoding.NotFound");
             var venueDeleted = Venue.CreateManually("Deleted Hall").Value;
@@ -245,8 +244,8 @@ public sealed class AdminDashboardSqlServerTests
         Season season,
         string name,
         DateTimeOffset startDate,
-        string externalId) =>
-        Fixture.CreateFromProvider(sport.Id, league.Id, season.Id, name, startDate, "TheSportsDB", externalId).Value;
+        string providerId) =>
+        Fixture.CreateFromProvider(sport.Id, league.Id, season.Id, name, startDate, TestProviders.Ref(providerId, "thesportsdb")).Value;
 
     private sealed record SeedData(
         Sport SportFootball,

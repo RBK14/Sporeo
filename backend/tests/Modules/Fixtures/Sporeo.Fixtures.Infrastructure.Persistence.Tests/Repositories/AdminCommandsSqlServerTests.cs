@@ -69,9 +69,9 @@ public sealed class AdminCommandsSqlServerTests
         await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_VenueReads");
 
         var address = Address.Create("Main St 1", "Warsaw", "Poland").Value;
-        var active = Venue.CreateFromProvider("Active", "provider", "venue-active", address).Value;
-        var geocoded = Venue.CreateFromProvider("Geocoded", "provider", "venue-geocoded", coordinates: Coordinates.Create(52.2, 21.0).Value).Value;
-        var deleted = Venue.CreateFromProvider("Deleted", "provider", "venue-deleted").Value;
+        var active = Venue.CreateFromProvider("Active", TestProviders.Ref("venue-active", "provider"), address).Value;
+        var geocoded = Venue.CreateFromProvider("Geocoded", TestProviders.Ref("venue-geocoded", "provider"), coordinates: Coordinates.Create(52.2, 21.0).Value).Value;
+        var deleted = Venue.CreateFromProvider("Deleted", TestProviders.Ref("venue-deleted", "provider")).Value;
         deleted.Delete();
 
         await using (var scope = provider.CreateAsyncScope())
@@ -197,7 +197,7 @@ public sealed class AdminCommandsSqlServerTests
             fixture.Name.Should().Be("Local Derby");
             fixture.StartDate.Should().Be(StartDate.AddDays(3));
             fixture.Status.Should().Be(FixtureStatus.Scheduled);
-            fixture.ExternalProviderName.Should().BeNull();
+            fixture.ExternalProviderKey.Should().BeNull();
 
             var sender = scope.ServiceProvider.GetRequiredService<ISender>();
             var localOnly = await sender.Send(new GetAdminFixturesQuery(
@@ -211,7 +211,7 @@ public sealed class AdminCommandsSqlServerTests
     public async Task UpdateVenueCoordinates_ShouldPersistLocationAndSpatialColumn()
     {
         await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_VenueLocation");
-        var venue = Venue.CreateFromProvider("Stadium", "provider", "venue-location").Value;
+        var venue = Venue.CreateFromProvider("Stadium", TestProviders.Ref("venue-location", "provider")).Value;
 
         await using (var scope = provider.CreateAsyncScope())
         {
@@ -250,9 +250,9 @@ public sealed class AdminCommandsSqlServerTests
     public async Task RetryVenueGeocoding_ShouldResetStatusAndWriteOutboxMessage()
     {
         await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Retry");
-        var failed = Venue.CreateFromProvider("Unknown Stadium", "provider", "venue-failed").Value;
+        var failed = Venue.CreateFromProvider("Unknown Stadium", TestProviders.Ref("venue-failed", "provider")).Value;
         failed.MarkGeocodingFailed(GeocodingStatus.NotFound, "Geocoding.NotFound");
-        var geocoded = Venue.CreateFromProvider("Known Stadium", "provider", "venue-known", coordinates: Coordinates.Create(52.2, 21.0).Value).Value;
+        var geocoded = Venue.CreateFromProvider("Known Stadium", TestProviders.Ref("venue-known", "provider"), coordinates: Coordinates.Create(52.2, 21.0).Value).Value;
 
         await using (var scope = provider.CreateAsyncScope())
         {
@@ -314,7 +314,7 @@ public sealed class AdminCommandsSqlServerTests
             stored.Coordinates.Should().BeNull();
             stored.GeocodingStatus.Should().Be(GeocodingStatus.Pending);
             stored.IsManuallyEdited.Should().BeTrue();
-            stored.ExternalProviderName.Should().BeNull();
+            stored.ExternalProviderKey.Should().BeNull();
             messages.Should().ContainSingle(message => message.Content.Contains(venueId.Value.ToString()));
         }
     }
@@ -323,7 +323,7 @@ public sealed class AdminCommandsSqlServerTests
     public async Task UpdateVenueMetadata_ShouldPersistNameAndLockVenueFromSync()
     {
         await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_VenueMetadata");
-        var venue = Venue.CreateFromProvider("Stadium", "provider", "venue-metadata", coordinates: Coordinates.Create(52.2, 21.0).Value).Value;
+        var venue = Venue.CreateFromProvider("Stadium", TestProviders.Ref("venue-metadata", "provider"), coordinates: Coordinates.Create(52.2, 21.0).Value).Value;
 
         await using (var scope = provider.CreateAsyncScope())
         {
@@ -352,10 +352,10 @@ public sealed class AdminCommandsSqlServerTests
 
     private static async Task<SeededCatalog> SeedAsync(ServiceProvider provider)
     {
-        var sport = Sport.Create("Football", "provider", "sport-1").Value;
-        var league = League.CreateFromProvider(sport.Id, "Premier League", "England", "provider", "league-1", isMonitored: false).Value;
-        var venue = Venue.CreateFromProvider("Old Stadium", "provider", "venue-1", coordinates: Coordinates.Create(51.5, -0.1).Value).Value;
-        var fixture = Fixture.CreateFromProvider(sport.Id, league.Id, null, "Team A vs Team B", StartDate, "provider", "fixture-1").Value;
+        var sport = Sport.Create("Football", TestProviders.Ref("sport-1", "provider")).Value;
+        var league = League.CreateFromProvider(sport.Id, "Premier League", "England", TestProviders.Ref("league-1", "provider"), isMonitored: false).Value;
+        var venue = Venue.CreateFromProvider("Old Stadium", TestProviders.Ref("venue-1", "provider"), coordinates: Coordinates.Create(51.5, -0.1).Value).Value;
+        var fixture = Fixture.CreateFromProvider(sport.Id, league.Id, null, "Team A vs Team B", StartDate, TestProviders.Ref("fixture-1", "provider")).Value;
         fixture.AssignVenue(venue.Id);
 
         await using var scope = provider.CreateAsyncScope();

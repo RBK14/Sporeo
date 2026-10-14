@@ -1,4 +1,5 @@
 using FluentValidation;
+using Sporeo.Fixtures.Application.Common.ExternalProviders;
 using Sporeo.BuildingBlocks.Application.Pagination;
 using Sporeo.Fixtures.Application.Fixtures.Queries.Common;
 
@@ -65,5 +66,23 @@ internal static class PagedQueryValidationRules
             .OverridePropertyName(propertyName)
             .WithErrorCode(errorCode)
             .WithMessage($"{propertyName} must not exceed {MaxFilterTextLength} characters.");
+    }
+
+    /// <summary>
+    /// Adds a rule rejecting a provider key filter that does not belong to a supported provider.
+    /// </summary>
+    /// <param name="validator">The validator to configure.</param>
+    /// <param name="selector">Selects the provider key filter; <see langword="null"/> means no filter.</param>
+    /// <param name="propertyName">The property name reported in validation errors.</param>
+    public static void ApplyKnownProviderRule<T>(
+        AbstractValidator<T> validator,
+        Func<T, string?> selector,
+        string propertyName)
+    {
+        validator.RuleFor(query => selector(query))
+            .Must(key => key is null || KnownExternalProviders.IsKnown(key))
+            .OverridePropertyName(propertyName)
+            .WithErrorCode(Errors.AdminFilters.UnknownProvider.Code)
+            .WithMessage(Errors.AdminFilters.UnknownProvider.Message);
     }
 }

@@ -44,18 +44,17 @@ public sealed class RepositorySqlServerTests
             var sportRepository = scope.ServiceProvider.GetRequiredService<ISportRepository>();
             var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
 
-            var sport = Sport.Create("Football", "provider", "sport-1").Value;
-            var league = League.CreateFromProvider(sport.Id, "Premier League", "England", "provider", "league-1").Value;
-            var season = Season.Create(league.Id, "2025/26", "provider", "season-1").Value;
-            var venue = Venue.CreateFromProvider("Stadium", "provider", "venue-1").Value;
+            var sport = Sport.Create("Football", TestProviders.Ref("sport-1", "provider")).Value;
+            var league = League.CreateFromProvider(sport.Id, "Premier League", "England", TestProviders.Ref("league-1", "provider")).Value;
+            var season = Season.Create(league.Id, "2025/26").Value;
+            var venue = Venue.CreateFromProvider("Stadium", TestProviders.Ref("venue-1", "provider")).Value;
             var fixture = Fixture.CreateFromProvider(
                 sport.Id,
                 league.Id,
                 season.Id,
                 "Team A vs Team B",
                 new DateTimeOffset(2025, 9, 14, 15, 0, 0, TimeSpan.Zero),
-                "provider",
-                "fixture-1").Value;
+                TestProviders.Ref("fixture-1", "provider")).Value;
 
             sportId = sport.Id;
             leagueId = league.Id;
@@ -75,12 +74,6 @@ public sealed class RepositorySqlServerTests
             (await seasonRepository.GetByIdAsync(season.Id)).Should().NotBeNull();
             (await venueRepository.GetByIdAsync(venue.Id)).Should().NotBeNull();
             (await fixtureRepository.GetByIdAsync(fixture.Id)).Should().NotBeNull();
-
-            (await sportRepository.GetByExternalProviderAsync("provider", "sport-1"))!.Id.Should().Be(sport.Id);
-            (await leagueRepository.GetByExternalProviderAsync("provider", "league-1"))!.Id.Should().Be(league.Id);
-            (await seasonRepository.GetByExternalProviderAsync("provider", "season-1"))!.Id.Should().Be(season.Id);
-            (await venueRepository.GetByExternalProviderAsync("provider", "venue-1"))!.Id.Should().Be(venue.Id);
-            (await fixtureRepository.GetByExternalProviderAsync("provider", "fixture-1"))!.Id.Should().Be(fixture.Id);
 
             fixture.Delete().IsSuccess.Should().BeTrue();
             venue.Delete().IsSuccess.Should().BeTrue();
@@ -103,17 +96,11 @@ public sealed class RepositorySqlServerTests
             (await seasonRepository.GetByIdAsync(seasonId)).Should().BeNull();
             (await leagueRepository.GetByIdAsync(leagueId)).Should().BeNull();
             (await sportRepository.GetByIdAsync(sportId)).Should().BeNull();
-
-            (await fixtureRepository.GetByExternalProviderAsync("provider", "fixture-1")).Should().BeNull();
-            (await venueRepository.GetByExternalProviderAsync("provider", "venue-1")).Should().BeNull();
-            (await seasonRepository.GetByExternalProviderAsync("provider", "season-1")).Should().BeNull();
-            (await leagueRepository.GetByExternalProviderAsync("provider", "league-1")).Should().BeNull();
-            (await sportRepository.GetByExternalProviderAsync("provider", "sport-1")).Should().BeNull();
         }
     }
 
     [Fact]
-    public async Task FixturesAndVenues_ShouldGetByExternalProviderIds()
+    public async Task FixturesAndVenues_ShouldGetActiveAggregatesByIds()
     {
         await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(
             $"{DatabaseName}_Batch");
@@ -124,55 +111,49 @@ public sealed class RepositorySqlServerTests
         var sportRepository = scope.ServiceProvider.GetRequiredService<ISportRepository>();
         var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
 
-        var sport = Sport.Create("Football", "provider", "sport-batch").Value;
-        var venue1 = Venue.CreateFromProvider("Stadium 1", "provider", "venue-a").Value;
-        var venue2 = Venue.CreateFromProvider("Stadium 2", "provider", "venue-b").Value;
-        var venueOther = Venue.CreateFromProvider("Other Stadium", "other-provider", "venue-a").Value;
+        var sport = Sport.Create("Football", TestProviders.Ref("sport-batch", "provider")).Value;
+        var venue1 = Venue.CreateFromProvider("Stadium 1", TestProviders.Ref("venue-a", "provider")).Value;
+        var venue2 = Venue.CreateFromProvider("Stadium 2", TestProviders.Ref("venue-b", "provider")).Value;
+        var deletedVenue = Venue.CreateFromProvider("Old Stadium", TestProviders.Ref("venue-c", "provider")).Value;
         var fixture1 = Fixture.CreateFromProvider(
             sport.Id,
             null,
             null,
             "Match 1",
             new DateTimeOffset(2025, 9, 14, 15, 0, 0, TimeSpan.Zero),
-            "provider",
-            "fixture-a").Value;
+            TestProviders.Ref("fixture-a", "provider")).Value;
         var fixture2 = Fixture.CreateFromProvider(
             sport.Id,
             null,
             null,
             "Match 2",
             new DateTimeOffset(2025, 9, 15, 15, 0, 0, TimeSpan.Zero),
-            "provider",
-            "fixture-b").Value;
-        var fixtureOther = Fixture.CreateFromProvider(
+            TestProviders.Ref("fixture-b", "provider")).Value;
+        var deletedFixture = Fixture.CreateFromProvider(
             sport.Id,
             null,
             null,
-            "Other Match",
+            "Old Match",
             new DateTimeOffset(2025, 9, 16, 15, 0, 0, TimeSpan.Zero),
-            "other-provider",
-            "fixture-a").Value;
+            TestProviders.Ref("fixture-c", "provider")).Value;
+        deletedVenue.Delete();
+        deletedFixture.Delete();
 
         sportRepository.Add(sport);
         venueRepository.Add(venue1);
         venueRepository.Add(venue2);
-        venueRepository.Add(venueOther);
+        venueRepository.Add(deletedVenue);
         fixtureRepository.Add(fixture1);
         fixtureRepository.Add(fixture2);
-        fixtureRepository.Add(fixtureOther);
+        fixtureRepository.Add(deletedFixture);
         await db.SaveChangesAsync();
 
-        var venues = await venueRepository.GetByExternalProviderIdsAsync(
-            "provider",
-            ["venue-a", "venue-b", "missing-venue"]);
-        venues.Select(venue => venue.ExternalProviderId).Should().BeEquivalentTo("venue-a", "venue-b");
+        (await venueRepository.GetByIdsAsync([venue1.Id, venue2.Id, deletedVenue.Id, VenueId.New()]))
+            .Select(venue => venue.Id).Should().BeEquivalentTo([venue1.Id, venue2.Id]);
+        (await fixtureRepository.GetByIdsAsync([fixture1.Id, fixture2.Id, deletedFixture.Id, FixtureId.New()]))
+            .Select(fixture => fixture.Id).Should().BeEquivalentTo([fixture1.Id, fixture2.Id]);
 
-        var fixtures = await fixtureRepository.GetByExternalProviderIdsAsync(
-            "provider",
-            ["fixture-a", "fixture-b", "missing-fixture"]);
-        fixtures.Select(fixture => fixture.ExternalProviderId).Should().BeEquivalentTo("fixture-a", "fixture-b");
-
-        (await venueRepository.GetByExternalProviderIdsAsync("provider", [])).Should().BeEmpty();
-        (await fixtureRepository.GetByExternalProviderIdsAsync("provider", [])).Should().BeEmpty();
+        (await venueRepository.GetByIdsAsync([])).Should().BeEmpty();
+        (await fixtureRepository.GetByIdsAsync([])).Should().BeEmpty();
     }
 }

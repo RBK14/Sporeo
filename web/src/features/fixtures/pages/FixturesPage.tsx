@@ -37,6 +37,7 @@ export const FixturesPage = () => {
       <FixturesFilterBar
         filters={vm.search}
         hasActiveFilters={vm.hasActiveFilters}
+        providers={vm.providers}
         sports={vm.sports}
         leagues={vm.leagues}
         seasons={vm.seasons}

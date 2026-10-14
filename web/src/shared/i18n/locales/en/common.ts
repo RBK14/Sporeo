@@ -19,6 +19,7 @@ export default {
   provider: {
     none: 'No provider',
     id: 'Provider ID: {{id}}',
+    all: 'All',
   },
   deletedOn: 'Deleted on {{date}}',
   // Parts of the details pages designed ahead of the API.

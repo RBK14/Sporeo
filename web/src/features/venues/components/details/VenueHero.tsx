@@ -77,7 +77,7 @@ export const VenueHero = ({ venue, target, onAction }: VenueHeroProps) => {
               {t('venues.details.fixturesSummary', { count: venue.fixturesCount })}
             </MetaItem>
             <MetaItem icon={<CloudSyncOutlinedIcon />}>
-              {venue.externalProvider?.name ?? t('common.provider.none')}
+              {venue.externalProvider?.displayName ?? t('common.provider.none')}
             </MetaItem>
           </Box>
         </Box>

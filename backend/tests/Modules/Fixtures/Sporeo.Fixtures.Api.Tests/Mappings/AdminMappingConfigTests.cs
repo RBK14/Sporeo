@@ -59,8 +59,8 @@ public class AdminMappingConfigTests
             DateFrom: CreatedOn,
             DateTo: CreatedOn.AddDays(7),
             Statuses: ["scheduled", "Finished"],
-            ExternalProviderName: "TheSportsDB",
-            ExternalProviderId: "123",
+            ProviderKey: "thesportsdb",
+            ProviderId: "123",
             IsManuallyEdited: true,
             IncludeDeleted: true,
             SearchTerm: "derby",
@@ -76,8 +76,8 @@ public class AdminMappingConfigTests
         query.Filters.DateFrom.Should().Be(CreatedOn);
         query.Filters.DateTo.Should().Be(CreatedOn.AddDays(7));
         query.Filters.Statuses.Should().Equal(FixtureStatus.Scheduled, FixtureStatus.Finished);
-        query.Filters.ExternalProviderName.Should().Be("TheSportsDB");
-        query.Filters.ExternalProviderId.Should().Be("123");
+        query.Filters.ProviderKey.Should().Be("thesportsdb");
+        query.Filters.ProviderId.Should().Be("123");
         query.Filters.IsManuallyEdited.Should().BeTrue();
         query.Filters.IncludeDeleted.Should().BeTrue();
         query.Filters.SearchTerm.Should().Be("derby");
@@ -111,7 +111,7 @@ public class AdminMappingConfigTests
                     "Premier League",
                     "2025-2026",
                     null,
-                    new ExternalProviderReadModel("TheSportsDB", "42"),
+                    new ExternalProviderReadModel("thesportsdb", "TheSportsDB", "42"),
                     true,
                     SyncState.ManuallyLocked,
                     new AuditInfoReadModel(CreatedOn, null, false, null))
@@ -127,7 +127,7 @@ public class AdminMappingConfigTests
         item.Status.Should().Be("Postponed");
         item.SyncState.Should().Be("ManuallyLocked");
         item.VenueName.Should().BeNull();
-        item.ExternalProvider.Should().Be(new ExternalProviderResponse("TheSportsDB", "42"));
+        item.ExternalProvider.Should().Be(new ExternalProviderResponse("thesportsdb", "TheSportsDB", "42"));
         item.Audit.Should().Be(new AuditInfoResponse(CreatedOn, null, false, null));
     }
 
@@ -168,13 +168,13 @@ public class AdminMappingConfigTests
     public void GetAdminLeaguesRequest_ShouldMapToQuery()
     {
         var sportId = Guid.NewGuid();
-        var request = new GetAdminLeaguesRequest(2, 5, sportId, true, false, "TheSportsDB", true, "liga");
+        var request = new GetAdminLeaguesRequest(2, 5, sportId, true, false, "thesportsdb", true, "liga");
 
         var query = request.Adapt<GetAdminLeaguesQuery>(Config);
 
         query.Pagination.Should().Be(new PaginationParams(2, 5));
         query.Filters.Should().Be(new AdminLeagueFilters(
-            SportId.FromValue(sportId), true, false, "TheSportsDB", true, "liga"));
+            SportId.FromValue(sportId), true, false, "thesportsdb", true, "liga"));
     }
 
     [Fact]
@@ -188,7 +188,7 @@ public class AdminMappingConfigTests
             "Premier League",
             "England",
             new AdminLeagueSportReadModel(sportId, "Soccer", false),
-            new ExternalProviderReadModel("TheSportsDB", "4328"),
+            new ExternalProviderReadModel("thesportsdb", "TheSportsDB", "4328"),
             true,
             false,
             SyncState.Synced,
@@ -198,7 +198,6 @@ public class AdminMappingConfigTests
                     seasonId,
                     "2025-2026",
                     true,
-                    null,
                     12,
                     new AuditInfoReadModel(CreatedOn, null, false, null))
             ]);
@@ -208,11 +207,10 @@ public class AdminMappingConfigTests
         response.Id.Should().Be(leagueId.Value);
         response.SyncState.Should().Be("Synced");
         response.Sport.Should().Be(new AdminLeagueSportResponse(sportId.Value, "Soccer", false));
-        response.ExternalProvider.Should().Be(new ExternalProviderResponse("TheSportsDB", "4328"));
+        response.ExternalProvider.Should().Be(new ExternalProviderResponse("thesportsdb", "TheSportsDB", "4328"));
         var season = response.Seasons.Should().ContainSingle().Subject;
         season.Id.Should().Be(seasonId.Value);
         season.IsCurrent.Should().BeTrue();
-        season.ExternalProvider.Should().BeNull();
         season.FixturesCount.Should().Be(12);
     }
 
@@ -290,7 +288,7 @@ public class AdminMappingConfigTests
         var venueId = VenueId.New();
         var source = new AdminVenueListItemReadModel(
             venueId, "Arena", "Warsaw", "Poland", 52.2, 21.0, GeocodingStatus.Pending, null, null,
-            false, SyncState.Synced, new ExternalProviderReadModel("TheSportsDB", "7"), 1,
+            false, SyncState.Synced, new ExternalProviderReadModel("thesportsdb", "TheSportsDB", "7"), 1,
             new AuditInfoReadModel(CreatedOn, null, false, null));
 
         var response = source.Adapt<AdminVenueListItemResponse>(Config);
@@ -298,18 +296,18 @@ public class AdminMappingConfigTests
         response.Id.Should().Be(venueId.Value);
         response.GeocodingStatus.Should().Be("Pending");
         response.SyncState.Should().Be("Synced");
-        response.ExternalProvider.Should().Be(new ExternalProviderResponse("TheSportsDB", "7"));
+        response.ExternalProvider.Should().Be(new ExternalProviderResponse("thesportsdb", "TheSportsDB", "7"));
     }
 
     [Fact]
     public void GetAdminSportsRequest_ShouldMapToQuery()
     {
-        var request = new GetAdminSportsRequest(2, 25, "TheSportsDB", true, "foot");
+        var request = new GetAdminSportsRequest(2, 25, "thesportsdb", true, "foot");
 
         var query = request.Adapt<GetAdminSportsQuery>(Config);
 
         query.Pagination.Should().Be(new PaginationParams(2, 25));
-        query.Filters.Should().Be(new AdminSportFilters("TheSportsDB", true, "foot"));
+        query.Filters.Should().Be(new AdminSportFilters("thesportsdb", true, "foot"));
     }
 
     [Fact]
@@ -321,7 +319,7 @@ public class AdminMappingConfigTests
                 new AdminSportListItemReadModel(
                     sportId,
                     "Football",
-                    new ExternalProviderReadModel("TheSportsDB", "102"),
+                    new ExternalProviderReadModel("thesportsdb", "TheSportsDB", "102"),
                     4,
                     2,
                     new AuditInfoReadModel(CreatedOn, null, false, null)),
@@ -342,7 +340,7 @@ public class AdminMappingConfigTests
         response.Items[0].Should().Be(new AdminSportListItemResponse(
             sportId.Value,
             "Football",
-            new ExternalProviderResponse("TheSportsDB", "102"),
+            new ExternalProviderResponse("thesportsdb", "TheSportsDB", "102"),
             4,
             2,
             new AuditInfoResponse(CreatedOn, null, false, null)));
@@ -357,7 +355,7 @@ public class AdminMappingConfigTests
         var source = new AdminSportDetailsReadModel(
             sportId,
             "Football",
-            new ExternalProviderReadModel("TheSportsDB", "102"),
+            new ExternalProviderReadModel("thesportsdb", "TheSportsDB", "102"),
             4,
             2,
             new AuditInfoReadModel(CreatedOn, null, true, CreatedOn));
@@ -367,7 +365,7 @@ public class AdminMappingConfigTests
         response.Should().Be(new AdminSportDetailsResponse(
             sportId.Value,
             "Football",
-            new ExternalProviderResponse("TheSportsDB", "102"),
+            new ExternalProviderResponse("thesportsdb", "TheSportsDB", "102"),
             4,
             2,
             new AuditInfoResponse(CreatedOn, null, true, CreatedOn)));

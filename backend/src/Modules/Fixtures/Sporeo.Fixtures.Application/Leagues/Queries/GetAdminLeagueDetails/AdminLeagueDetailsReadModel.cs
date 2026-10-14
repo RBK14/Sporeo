@@ -44,13 +44,11 @@ public sealed record AdminLeagueSportReadModel(SportId Id, string Name, bool IsD
 /// <param name="Id">The season identifier.</param>
 /// <param name="Name">The season display name.</param>
 /// <param name="IsCurrent">Indicates whether the season is the current season of the league.</param>
-/// <param name="ExternalProvider">The provider identity, or <see langword="null"/> for locally created seasons.</param>
 /// <param name="FixturesCount">The number of non-deleted fixtures assigned to the season.</param>
 /// <param name="Audit">Audit and soft-delete metadata.</param>
 public sealed record AdminLeagueSeasonReadModel(
     SeasonId Id,
     string Name,
     bool IsCurrent,
-    ExternalProviderReadModel? ExternalProvider,
     int FixturesCount,
     AuditInfoReadModel Audit);

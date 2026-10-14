@@ -5,6 +5,7 @@ using Sporeo.Fixtures.Domain.Leagues;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.QueryFilters;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Repositories;
 
@@ -15,17 +16,8 @@ internal sealed class LeagueRepository(FixturesDbContext dbContext) : ILeagueRep
     public Task<League?> GetByIdAsync(LeagueId id, CancellationToken cancellationToken = default) =>
         dbContext.Leagues.SingleOrDefaultAsync(league => league.Id == id, cancellationToken);
 
-    public Task<League?> GetByExternalProviderAsync(
-        string providerName,
-        string providerId,
-        CancellationToken cancellationToken = default) =>
-        dbContext.Leagues.SingleOrDefaultAsync(
-            league => league.ExternalProviderName == providerName
-                && league.ExternalProviderId == providerId,
-            cancellationToken);
-
     public async Task<IReadOnlyList<League>> GetByExternalProviderIdsAsync(
-        string providerName,
+        ExternalProviderKey providerKey,
         IEnumerable<string> providerIds,
         CancellationToken cancellationToken = default)
     {
@@ -38,7 +30,7 @@ internal sealed class LeagueRepository(FixturesDbContext dbContext) : ILeagueRep
         {
             var chunkIds = chunk.ToArray();
             var leagues = await dbContext.Leagues
-                .Where(league => league.ExternalProviderName == providerName
+                .Where(league => league.ExternalProviderKey == providerKey
                     && league.ExternalProviderId != null
                     && chunkIds.Contains(league.ExternalProviderId))
                 .ToListAsync(cancellationToken);

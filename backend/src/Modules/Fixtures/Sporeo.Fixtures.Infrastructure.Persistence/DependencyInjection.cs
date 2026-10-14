@@ -35,6 +35,8 @@ using Sporeo.Fixtures.Infrastructure.Persistence.Reading.ReadStores;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Repositories;
 using Sporeo.Fixtures.Infrastructure.Persistence.Seeding;
 using Sporeo.Fixtures.Application.Abstractions;
+using Sporeo.Fixtures.Application.Fixtures.Abstractions;
+using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Translation;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence;
 
@@ -163,6 +165,7 @@ public static class DependencyInjection
         services.AddScoped<ILeagueRepository, LeagueRepository>();
         services.AddScoped<ISeasonRepository, SeasonRepository>();
         services.AddScoped<ISportRepository, SportRepository>();
+        services.AddScoped<IExternalProviderIdResolver, ExternalProviderIdResolver>();
         services.AddScoped<IFixtureReadStore, FixtureReadStore>();
         services.AddScoped<IVenueReadStore, VenueReadStore>();
         services.AddScoped<ILeagueReadStore, LeagueReadStore>();

@@ -23,16 +23,6 @@ public static class Errors
         public static readonly Error EmptyName = new("Fixture.EmptyName", "Fixture name cannot be empty.");
 
         /// <summary>
-        /// Returned when an external provider name is required but missing.
-        /// </summary>
-        public static readonly Error EmptyProviderName = new("Fixture.EmptyProviderName", "External provider name is required.");
-
-        /// <summary>
-        /// Returned when an external provider identifier is required but missing.
-        /// </summary>
-        public static readonly Error EmptyProviderId = new("Fixture.EmptyProviderId", "External provider ID is required.");
-
-        /// <summary>
         /// Returned when an operation targets a soft-deleted fixture.
         /// </summary>
         public static readonly Error Deleted = new("Fixture.Deleted", "Cannot modify a deleted fixture.");
@@ -84,16 +74,6 @@ public static class Errors
         /// Returned when a venue name is missing or whitespace.
         /// </summary>
         public static readonly Error EmptyName = new("Venue.EmptyName", "Venue name cannot be empty.");
-
-        /// <summary>
-        /// Returned when an external provider name is required but missing.
-        /// </summary>
-        public static readonly Error EmptyProviderName = new("Venue.EmptyProviderName", "External provider name is required.");
-
-        /// <summary>
-        /// Returned when an external provider identifier is required but missing.
-        /// </summary>
-        public static readonly Error EmptyProviderId = new("Venue.EmptyProviderId", "External provider ID is required.");
 
         /// <summary>
         /// Returned when an operation targets a soft-deleted venue.
@@ -204,16 +184,6 @@ public static class Errors
         public static readonly Error EmptyName = new("League.EmptyName", "League name cannot be empty.");
 
         /// <summary>
-        /// Returned when an external provider name is required but missing.
-        /// </summary>
-        public static readonly Error EmptyProviderName = new("League.EmptyProviderName", "External provider name is required.");
-
-        /// <summary>
-        /// Returned when an external provider identifier is required but missing.
-        /// </summary>
-        public static readonly Error EmptyProviderId = new("League.EmptyProviderId", "External provider ID is required.");
-
-        /// <summary>
         /// Returned when an operation targets a soft-deleted league.
         /// </summary>
         public static readonly Error Deleted = new("League.Deleted", "Cannot modify a deleted league.");
@@ -241,13 +211,6 @@ public static class Errors
             new(NotFoundCode, $"League with ID '{leagueId.Value}' was not found.");
 
         /// <summary>
-        /// Returned when a league with the specified external identifier cannot be found.
-        /// </summary>
-        /// <param name="externalLeagueId">The external identifier of the league that could not be found.</param>
-        public static Error NotFound(string externalLeagueId) =>
-            new(NotFoundCode, $"League with external ID '{externalLeagueId}' was not found.");
-
-        /// <summary>
         /// Returned when a league is associated with a sport that does not match the expected sport.
         /// </summary>
         public static readonly Error InconsistentHierarchy = new("League.InconsistentHierarchy", "The specified League does not belong to the provided Sport.");
@@ -262,16 +225,6 @@ public static class Errors
         /// Returned when a season name is missing or whitespace.
         /// </summary>
         public static readonly Error EmptyName = new("Season.EmptyName", "Season name cannot be empty.");
-
-        /// <summary>
-        /// Returned when an external provider name is required but missing.
-        /// </summary>
-        public static readonly Error EmptyProviderName = new("Season.EmptyProviderName", "External provider name is required.");
-
-        /// <summary>
-        /// Returned when an external provider identifier is required but missing.
-        /// </summary>
-        public static readonly Error EmptyProviderId = new("Season.EmptyProviderId", "External provider ID is required.");
 
         /// <summary>
         /// Returned when an operation targets a soft-deleted season.
@@ -299,5 +252,28 @@ public static class Errors
         /// Returned when a season is associated with a league that does not match the expected league.
         /// </summary>
         public static readonly Error InconsistentHierarchy = new("Season.InconsistentHierarchy", "The specified Season does not belong to the provided League.");
+    }
+
+    /// <summary>
+    /// Errors related to the identity of resources at external data providers.
+    /// </summary>
+    public static class ExternalProvider
+    {
+        /// <summary>
+        /// Returned when a provider key is empty, too long or contains characters other than lowercase letters, digits and hyphens.
+        /// </summary>
+        public static readonly Error InvalidKey = new(
+            "ExternalProvider.InvalidKey",
+            $"Provider key must be non-empty, at most {FieldLengths.ProviderKey} characters, and contain only lowercase letters, digits and hyphens.");
+
+        /// <summary>
+        /// Returned when the identifier assigned by an external provider is missing.
+        /// </summary>
+        public static readonly Error EmptyProviderId = new("ExternalProvider.EmptyProviderId", "External provider ID is required.");
+
+        /// <summary>
+        /// Returned when the identifier assigned by an external provider is too long.
+        /// </summary>
+        public static readonly Error ProviderIdTooLong = new("ExternalProvider.ProviderIdTooLong", $"External provider ID must be at most {FieldLengths.ProviderId} characters.");
     }
 }

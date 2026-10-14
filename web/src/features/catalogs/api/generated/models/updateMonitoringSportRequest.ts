@@ -11,6 +11,6 @@ export interface UpdateMonitoringSportRequest {
   /** @nullable */
   id: string | null;
   providerId: string;
-  providerName: string;
+  providerKey: string;
   leagues: UpdateMonitoringLeagueRequest[];
 }

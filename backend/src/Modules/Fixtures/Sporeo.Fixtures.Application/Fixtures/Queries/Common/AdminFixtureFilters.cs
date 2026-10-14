@@ -17,8 +17,8 @@ namespace Sporeo.Fixtures.Application.Fixtures.Queries.Common;
 /// <param name="DateFrom">When set, only fixtures that start on or after this instant are returned.</param>
 /// <param name="DateTo">When set, only fixtures that start on or before this instant are returned.</param>
 /// <param name="Statuses">When non-empty, only fixtures in one of the specified statuses are returned.</param>
-/// <param name="ExternalProviderName">When set, only fixtures whose provider name contains this text are returned. Matched exactly when <paramref name="ExternalProviderId"/> is also set.</param>
-/// <param name="ExternalProviderId">When set, only the fixture with the specified provider identifier is returned. Requires <paramref name="ExternalProviderName"/>.</param>
+/// <param name="ProviderKey">When set, only fixtures of the provider with this key are returned (exact match).</param>
+/// <param name="ProviderId">When set, only the fixture with this provider identifier is returned. Requires <paramref name="ProviderKey"/>.</param>
 /// <param name="IsManuallyEdited">When set, only fixtures with the matching manual-edit flag are returned.</param>
 /// <param name="IncludeDeleted">When <see langword="true"/>, soft-deleted fixtures are included.</param>
 /// <param name="SearchTerm">When set, only fixtures whose name contains this text are returned.</param>
@@ -31,8 +31,8 @@ public sealed record AdminFixtureFilters(
     DateTimeOffset? DateFrom = null,
     DateTimeOffset? DateTo = null,
     IReadOnlyCollection<FixtureStatus>? Statuses = null,
-    string? ExternalProviderName = null,
-    string? ExternalProviderId = null,
+    string? ProviderKey = null,
+    string? ProviderId = null,
     bool? IsManuallyEdited = null,
     bool IncludeDeleted = false,
     string? SearchTerm = null,

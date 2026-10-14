@@ -10,7 +10,6 @@ import StarIcon from '@mui/icons-material/Star'
 import { DataTable, type DataTableColumn } from '@/shared/components/DataTable'
 import { DeletedChip } from '@/shared/components/DeletedChip'
 import { EmptyState } from '@/shared/components/EmptyState'
-import { ProviderChip } from '@/shared/components/ProviderChip'
 import { RowActions } from '@/shared/components/RowActions'
 import { SectionCard } from '@/shared/components/SectionCard'
 import { truncateSx } from '@/shared/styles/truncate'
@@ -68,12 +67,6 @@ export const LeagueSeasonsCard = ({ league, canManage, onAdd, onOpenDialog }: Le
       label: t('leagues.seasons.columns.fixtures'),
       width: 100,
       render: (season) => season.fixturesCount,
-    },
-    {
-      key: 'provider',
-      label: t('leagues.seasons.columns.provider'),
-      width: 130,
-      render: (season) => <ProviderChip provider={season.externalProvider} />,
     },
     {
       key: 'actions',

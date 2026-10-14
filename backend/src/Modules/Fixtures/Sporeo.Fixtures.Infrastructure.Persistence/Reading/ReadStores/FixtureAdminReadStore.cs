@@ -173,22 +173,16 @@ internal sealed class FixtureAdminReadStore(ISqlConnectionFactory sqlConnectionF
             parameters.Add("Statuses", filters.Statuses.Select(status => status.ToString()).ToArray());
         }
 
-        if (filters.ExternalProviderName is not null && filters.ExternalProviderId is not null)
+        if (filters.ProviderKey is not null)
         {
-            // Provider name and identifier together identify a single fixture, so the name must match exactly.
-            whereClauses.Add("f.ExternalProviderName = @ExternalProviderName");
-            parameters.Add("ExternalProviderName", filters.ExternalProviderName);
-        }
-        else if (!string.IsNullOrWhiteSpace(filters.ExternalProviderName))
-        {
-            whereClauses.Add($"f.ExternalProviderName LIKE @ExternalProviderName {SqlLikePattern.EscapeClause}");
-            parameters.Add("ExternalProviderName", SqlLikePattern.Contains(filters.ExternalProviderName.Trim()));
+            whereClauses.Add("f.ExternalProviderName = @ProviderKey");
+            parameters.Add("ProviderKey", filters.ProviderKey);
         }
 
-        if (filters.ExternalProviderId is not null)
+        if (filters.ProviderId is not null)
         {
-            whereClauses.Add("f.ExternalProviderId = @ExternalProviderId");
-            parameters.Add("ExternalProviderId", filters.ExternalProviderId);
+            whereClauses.Add("f.ExternalProviderId = @ProviderId");
+            parameters.Add("ProviderId", filters.ProviderId);
         }
 
         if (filters.SyncStates is { Count: > 0 })

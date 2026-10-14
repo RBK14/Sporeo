@@ -51,7 +51,7 @@ public sealed class CatalogDeletionCascadeTests
     public async Task DeleteSportAsync_ShouldDeleteLeaguesSeasonsAndAllFixturesOfSport()
     {
         var sport = Sport.Create("Football").Value;
-        var league = League.CreateFromProvider(sport.Id, "Premier League", "England", "ProviderA", "4328").Value;
+        var league = League.CreateFromProvider(sport.Id, "Premier League", "England", TestProviders.Ref("4328", "provider-a")).Value;
         var season = Season.Create(league.Id, "2025/2026").Value;
         var leagueFixture = CreateFixture(sport.Id, league.Id, null);
         var seasonOnlyFixture = CreateFixture(sport.Id, null, season.Id);

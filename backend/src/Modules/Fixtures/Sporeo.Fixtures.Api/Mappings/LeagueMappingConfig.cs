@@ -48,7 +48,7 @@ internal sealed class LeagueMappingConfig : IRegister
                     src.SportId.HasValue ? SportId.FromValue(src.SportId.Value) : null,
                     src.IsMonitored,
                     src.IsManuallyEdited,
-                    src.ExternalProviderName,
+                    src.ProviderKey,
                     src.IncludeDeleted,
                     src.SearchTerm)));
 

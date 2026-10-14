@@ -29,11 +29,11 @@ public static class SyncStateResolver
     /// <summary>
     /// Resolves the synchronization state of a record.
     /// </summary>
-    /// <param name="externalProviderName">The external provider name, if any.</param>
+    /// <param name="providerKey">The external provider key, if any.</param>
     /// <param name="isManuallyEdited">Indicates whether the record was manually edited.</param>
     /// <returns>The resolved synchronization state.</returns>
-    public static SyncState Resolve(string? externalProviderName, bool isManuallyEdited) =>
-        externalProviderName is null
+    public static SyncState Resolve(string? providerKey, bool isManuallyEdited) =>
+        providerKey is null
             ? SyncState.LocalOnly
             : isManuallyEdited ? SyncState.ManuallyLocked : SyncState.Synced;
 }

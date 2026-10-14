@@ -14,38 +14,24 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Repositories;
 
 internal sealed class FixtureRepository(FixturesDbContext dbContext) : IFixtureRepository
 {
-    private const int ProviderIdChunkSize = 500;
     private const int IdChunkSize = 500;
 
     public Task<Fixture?> GetByIdAsync(FixtureId id, CancellationToken cancellationToken = default) =>
         dbContext.Fixtures.SingleOrDefaultAsync(fixture => fixture.Id == id, cancellationToken);
 
-    public Task<Fixture?> GetByExternalProviderAsync(
-        string providerName,
-        string providerId,
-        CancellationToken cancellationToken = default) =>
-        dbContext.Fixtures.SingleOrDefaultAsync(
-            fixture => fixture.ExternalProviderName == providerName
-                && fixture.ExternalProviderId == providerId,
-            cancellationToken);
-
-    public async Task<IReadOnlyList<Fixture>> GetByExternalProviderIdsAsync(
-        string providerName,
-        IEnumerable<string> providerIds,
+    public async Task<IReadOnlyList<Fixture>> GetByIdsAsync(
+        IEnumerable<FixtureId> ids,
         CancellationToken cancellationToken = default)
     {
-        var ids = providerIds as IList<string> ?? providerIds.ToList();
-        if (ids.Count == 0)
+        var fixtureIds = ids.Distinct().ToArray();
+        if (fixtureIds.Length == 0)
             return [];
 
-        var results = new List<Fixture>();
-        foreach (var chunk in ids.Chunk(ProviderIdChunkSize))
+        var results = new List<Fixture>(fixtureIds.Length);
+        foreach (var chunk in fixtureIds.Chunk(IdChunkSize))
         {
-            var chunkIds = chunk.ToArray();
             var fixtures = await dbContext.Fixtures
-                .Where(fixture => fixture.ExternalProviderName == providerName
-                    && fixture.ExternalProviderId != null
-                    && chunkIds.Contains(fixture.ExternalProviderId))
+                .Where(fixture => chunk.Contains(fixture.Id))
                 .ToListAsync(cancellationToken);
 
             results.AddRange(fixtures);
@@ -58,34 +44,6 @@ internal sealed class FixtureRepository(FixturesDbContext dbContext) : IFixtureR
         dbContext.Fixtures
             .IncludeSoftDeleted()
             .SingleOrDefaultAsync(fixture => fixture.Id == id, cancellationToken);
-
-    public async Task<IReadOnlySet<string>> GetDeletedExternalProviderIdsAsync(
-        string providerName,
-        IEnumerable<string> providerIds,
-        CancellationToken cancellationToken = default)
-    {
-        var ids = providerIds as IList<string> ?? providerIds.ToList();
-        var results = new HashSet<string>(StringComparer.Ordinal);
-        if (ids.Count == 0)
-            return results;
-
-        foreach (var chunk in ids.Chunk(ProviderIdChunkSize))
-        {
-            var chunkIds = chunk.ToArray();
-            var deletedIds = await dbContext.Fixtures
-                .IncludeSoftDeleted()
-                .Where(fixture => fixture.IsDeleted
-                    && fixture.ExternalProviderName == providerName
-                    && fixture.ExternalProviderId != null
-                    && chunkIds.Contains(fixture.ExternalProviderId))
-                .Select(fixture => fixture.ExternalProviderId!)
-                .ToListAsync(cancellationToken);
-
-            results.UnionWith(deletedIds);
-        }
-
-        return results;
-    }
 
     public async Task<IReadOnlyList<Fixture>> GetBySportIdAsync(
         SportId sportId,

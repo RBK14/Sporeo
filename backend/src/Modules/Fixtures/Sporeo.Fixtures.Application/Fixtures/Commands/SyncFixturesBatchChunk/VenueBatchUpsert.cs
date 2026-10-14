@@ -3,6 +3,8 @@ using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Application.Venues.Data;
 using Sporeo.Fixtures.Domain.Venues;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
+using Sporeo.BuildingBlocks.Domain.Results;
 
 namespace Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatchChunk;
 
@@ -14,24 +16,24 @@ internal sealed class VenueBatchUpsert(
     ILogger logger)
 {
     public void Process(
-        string providerName,
-        IReadOnlyList<ExternalFixtureVenueDto> incomingVenues,
+        ExternalProviderKey providerKey,
+        IReadOnlyList<ExternalProviderFixtureVenueDto> incomingVenues,
         Dictionary<string, Venue> existingVenues,
         IReadOnlySet<string> deletedVenueIds,
         Dictionary<string, VenueId> venueIdMap)
     {
         foreach (var incomingVenue in incomingVenues)
         {
-            if (existingVenues.TryGetValue(incomingVenue.ExternalId, out var existingVenue))
+            if (existingVenues.TryGetValue(incomingVenue.ProviderId, out var existingVenue))
             {
-                venueIdMap[incomingVenue.ExternalId] = existingVenue.Id;
+                venueIdMap[incomingVenue.ProviderId] = existingVenue.Id;
 
                 if (!TryResolveCoordinates(incomingVenue, existingVenue.Coordinates, out var coordinates, out var coordError))
                 {
                     logger.LogWarning(
-                        "Skipping venue sync for {ProviderName}/{ProviderId}: {ErrorCode}",
-                        providerName,
-                        incomingVenue.ExternalId,
+                        "Skipping venue sync for {ProviderKey}/{ProviderId}: {ErrorCode}",
+                        providerKey,
+                        incomingVenue.ProviderId,
                         coordError);
                     continue;
                 }
@@ -39,9 +41,9 @@ internal sealed class VenueBatchUpsert(
                 if (!TryResolveAddress(incomingVenue, existingVenue.Address, out var address, out var addressError))
                 {
                     logger.LogWarning(
-                        "Skipping venue sync for {ProviderName}/{ProviderId}: {ErrorCode}",
-                        providerName,
-                        incomingVenue.ExternalId,
+                        "Skipping venue sync for {ProviderKey}/{ProviderId}: {ErrorCode}",
+                        providerKey,
+                        incomingVenue.ProviderId,
                         addressError);
                     continue;
                 }
@@ -50,52 +52,54 @@ internal sealed class VenueBatchUpsert(
                 if (syncResult.IsFailure)
                 {
                     logger.LogInformation(
-                        "Venue {ProviderName}/{ProviderId} was skipped during sync: {ErrorCode}",
-                        providerName,
-                        incomingVenue.ExternalId,
+                        "Venue {ProviderKey}/{ProviderId} was skipped during sync: {ErrorCode}",
+                        providerKey,
+                        incomingVenue.ProviderId,
                         syncResult.Error.Code);
                 }
 
                 continue;
             }
 
-            if (deletedVenueIds.Contains(incomingVenue.ExternalId))
+            if (deletedVenueIds.Contains(incomingVenue.ProviderId))
             {
                 // Deleted on purpose; do not re-create it and keep fixtures from being re-pointed to it.
                 logger.LogDebug(
-                    "Venue {ProviderName}/{ProviderId} was skipped during sync: venue is deleted",
-                    providerName,
-                    incomingVenue.ExternalId);
+                    "Venue {ProviderKey}/{ProviderId} was skipped during sync: venue is deleted",
+                    providerKey,
+                    incomingVenue.ProviderId);
                 continue;
             }
 
             TryResolveCoordinates(incomingVenue, existing: null, out var newCoordinates, out _);
             TryResolveAddress(incomingVenue, existing: null, out var newAddress, out _);
 
-            var newVenueResult = Venue.CreateFromProvider(
-                incomingVenue.Name,
-                providerName,
-                incomingVenue.ExternalId,
-                newAddress,
-                newCoordinates);
+            var providerRefResult = ExternalProviderRef.Create(providerKey, incomingVenue.ProviderId);
+            var newVenueResult = providerRefResult.IsFailure
+                ? Result.Failure<Venue>(providerRefResult.Error)
+                : Venue.CreateFromProvider(
+                    incomingVenue.Name,
+                    providerRefResult.Value,
+                    newAddress,
+                    newCoordinates);
 
             if (newVenueResult.IsFailure)
             {
                 logger.LogWarning(
-                    "Failed to create venue {ProviderName}/{ProviderId}: {ErrorCode}",
-                    providerName,
-                    incomingVenue.ExternalId,
+                    "Failed to create venue {ProviderKey}/{ProviderId}: {ErrorCode}",
+                    providerKey,
+                    incomingVenue.ProviderId,
                     newVenueResult.Error.Code);
                 continue;
             }
 
             venueRepository.Add(newVenueResult.Value);
-            venueIdMap[incomingVenue.ExternalId] = newVenueResult.Value.Id;
+            venueIdMap[incomingVenue.ProviderId] = newVenueResult.Value.Id;
         }
     }
 
     private static bool TryResolveCoordinates(
-        ExternalFixtureVenueDto incomingVenue,
+        ExternalProviderFixtureVenueDto incomingVenue,
         Coordinates? existing,
         out Coordinates? coordinates,
         out string? errorCode)
@@ -121,7 +125,7 @@ internal sealed class VenueBatchUpsert(
     }
 
     private static bool TryResolveAddress(
-        ExternalFixtureVenueDto incomingVenue,
+        ExternalProviderFixtureVenueDto incomingVenue,
         Address? existing,
         out Address? address,
         out string? errorCode)

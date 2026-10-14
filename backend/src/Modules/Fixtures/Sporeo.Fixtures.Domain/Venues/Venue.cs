@@ -2,6 +2,7 @@
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.BuildingBlocks.Domain.Time;
 using Sporeo.Fixtures.Domain.Common;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 using Sporeo.Fixtures.Domain.Venues.Enums;
 using Sporeo.Fixtures.Domain.Venues.Events;
 using Sporeo.Fixtures.Domain.Venues.Rules;
@@ -30,14 +31,19 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
     public Coordinates? Coordinates { get; private set; }
 
     /// <summary>
-    /// Gets the name of the external data provider, if the venue originated from synchronization.
+    /// Gets the key of the external data provider, if the venue originated from synchronization.
     /// </summary>
-    public string? ExternalProviderName { get; private set; }
+    public ExternalProviderKey? ExternalProviderKey { get; private set; }
 
     /// <summary>
     /// Gets the identifier assigned by the external data provider, if the venue originated from synchronization.
     /// </summary>
     public string? ExternalProviderId { get; private set; }
+
+    /// <summary>
+    /// Gets the identity of the venue at the external data provider, or <see langword="null"/> when it was created locally.
+    /// </summary>
+    public ExternalProviderRef? ExternalProviderRef => ExternalProviderRef.FromValues(ExternalProviderKey, ExternalProviderId);
 
     /// <summary>
     /// Gets a value indicating whether the venue has been manually edited and is locked from external synchronization.
@@ -76,16 +82,15 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
         string name,
         Address? address,
         Coordinates? coordinates,
-        string? externalProviderName,
-        string? externalProviderId,
+        ExternalProviderRef? providerRef,
         bool isManuallyEdited) : base(id)
     {
         Name = name;
         Address = address;
         Coordinates = coordinates;
         GeocodingStatus = ResolveGeocodingStatus(coordinates);
-        ExternalProviderName = externalProviderName;
-        ExternalProviderId = externalProviderId;
+        ExternalProviderKey = providerRef?.ProviderKey;
+        ExternalProviderId = providerRef?.ProviderId;
         IsManuallyEdited = isManuallyEdited;
         IsDeleted = false;
     }
@@ -94,15 +99,13 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
     /// Creates a venue from external provider data.
     /// </summary>
     /// <param name="name">The display name of the venue.</param>
-    /// <param name="providerName">The name of the external data provider.</param>
-    /// <param name="providerId">The identifier assigned by the external data provider.</param>
+    /// <param name="providerRef">The identity of the venue at the external data provider.</param>
     /// <param name="address">The postal address of the venue, if known.</param>
     /// <param name="coordinates">The geographic coordinates of the venue, if known.</param>
     /// <returns>A successful result containing the new venue, or a failure when validation fails.</returns>
     public static Result<Venue> CreateFromProvider(
         string name,
-        string providerName,
-        string providerId,
+        ExternalProviderRef providerRef,
         Address? address = null,
         Coordinates? coordinates = null)
     {
@@ -110,17 +113,14 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
         if (nameValidation.IsFailure)
             return Result.Failure<Venue>(nameValidation.Error);
 
-        var providerValidation = ValidateProvider(providerName, providerId);
-        if (providerValidation.IsFailure)
-            return Result.Failure<Venue>(providerValidation.Error);
+        ArgumentNullException.ThrowIfNull(providerRef);
 
         var venue = new Venue(
             VenueId.New(),
             name,
             address,
             coordinates,
-            providerName,
-            providerId,
+            providerRef,
             false);
 
         if (coordinates is null)
@@ -150,7 +150,6 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
             name,
             address,
             coordinates,
-            null,
             null,
             true);
 
@@ -319,7 +318,7 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
         if (guard.IsFailure) return guard;
 
         // A manually created venue is never matched by synchronization, so unlocking it would only hide that.
-        if (string.IsNullOrWhiteSpace(ExternalProviderName) || string.IsNullOrWhiteSpace(ExternalProviderId))
+        if (ExternalProviderRef is null)
             return Result.Failure(Errors.Venue.NotLinkedToProvider);
 
         IsManuallyEdited = false;
@@ -352,16 +351,6 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
             ? Result.Failure(Errors.Venue.EmptyName)
             : Result.Success();
 
-    private static Result ValidateProvider(string providerName, string providerId)
-    {
-        if (string.IsNullOrWhiteSpace(providerName))
-            return Result.Failure(Errors.Venue.EmptyProviderName);
-
-        if (string.IsNullOrWhiteSpace(providerId))
-            return Result.Failure(Errors.Venue.EmptyProviderId);
-
-        return Result.Success();
-    }
 
     private void UpdateCoreFields(
         string name,

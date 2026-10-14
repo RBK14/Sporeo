@@ -24,8 +24,7 @@ internal sealed class GetAdminSportsQueryValidator : AbstractValidator<GetAdminS
 
         When(query => query.Filters is not null, () =>
         {
-            PagedQueryValidationRules.ApplyMaxLengthRule(
-                this, query => query.Filters.ExternalProviderName, "ExternalProviderName", "AdminSportFilters.ProviderNameTooLong");
+            PagedQueryValidationRules.ApplyKnownProviderRule(this, query => query.Filters.ProviderKey, "ProviderKey");
             PagedQueryValidationRules.ApplyMaxLengthRule(
                 this, query => query.Filters.SearchTerm, "SearchTerm", "AdminSportFilters.SearchTermTooLong");
         });

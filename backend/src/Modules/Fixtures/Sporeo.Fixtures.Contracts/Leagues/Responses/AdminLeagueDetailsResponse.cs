@@ -41,13 +41,11 @@ public sealed record AdminLeagueSportResponse(Guid Id, string Name, bool IsDelet
 /// <param name="Id">The season identifier.</param>
 /// <param name="Name">The season display name.</param>
 /// <param name="IsCurrent">Indicates whether the season is the current season of the league.</param>
-/// <param name="ExternalProvider">The provider identity, or null for locally created seasons.</param>
 /// <param name="FixturesCount">The number of non-deleted fixtures assigned to the season.</param>
 /// <param name="Audit">Audit and soft-delete metadata.</param>
 public sealed record AdminLeagueSeasonResponse(
     Guid Id,
     string Name,
     bool IsCurrent,
-    ExternalProviderResponse? ExternalProvider,
     int FixturesCount,
     AuditInfoResponse Audit);

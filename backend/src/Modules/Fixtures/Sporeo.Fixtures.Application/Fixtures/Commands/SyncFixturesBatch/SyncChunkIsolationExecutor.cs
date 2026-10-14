@@ -7,6 +7,7 @@ using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatchChunk;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 
@@ -23,15 +24,15 @@ internal sealed class SyncChunkIsolationExecutor(
     public Task<SyncBatchResultDto> ProcessChunkWithIsolationAsync(
         SportId sportId,
         LeagueId leagueId,
+        ExternalProviderKey providerKey,
         IReadOnlyDictionary<string, SeasonId> seasonMap,
-        SyncFixturesBatchCommand request,
-        IReadOnlyList<ExternalFixtureDto> chunk,
+        IReadOnlyList<ExternalProviderFixtureDto> chunk,
         CancellationToken cancellationToken) =>
         ProcessWithRetriesAsync(
             sportId,
             leagueId,
+            providerKey,
             seasonMap,
-            request,
             chunk,
             fallbackToPerItem: true,
             cancellationToken);
@@ -39,9 +40,9 @@ internal sealed class SyncChunkIsolationExecutor(
     private async Task<SyncBatchResultDto> ProcessWithRetriesAsync(
         SportId sportId,
         LeagueId leagueId,
+        ExternalProviderKey providerKey,
         IReadOnlyDictionary<string, SeasonId> seasonMap,
-        SyncFixturesBatchCommand request,
-        IReadOnlyList<ExternalFixtureDto> chunk,
+        IReadOnlyList<ExternalProviderFixtureDto> chunk,
         bool fallbackToPerItem,
         CancellationToken cancellationToken)
     {
@@ -51,7 +52,7 @@ internal sealed class SyncChunkIsolationExecutor(
         {
             try
             {
-                return await SendChunkAsync(sportId, leagueId, seasonMap, request, chunk, cancellationToken);
+                return await SendChunkAsync(sportId, leagueId, providerKey, seasonMap, chunk, cancellationToken);
             }
             catch (Exception ex) when (exceptionClassifier.IsUniqueConstraintViolation(ex))
             {
@@ -76,15 +77,15 @@ internal sealed class SyncChunkIsolationExecutor(
             "Chunk unique-constraint retries exhausted. Falling back to per-item isolation for {Count} fixtures.",
             chunk.Count);
 
-        return await ProcessItemsIsolatedAsync(sportId, leagueId, seasonMap, request, chunk, cancellationToken);
+        return await ProcessItemsIsolatedAsync(sportId, leagueId, providerKey, seasonMap, chunk, cancellationToken);
     }
 
     private async Task<SyncBatchResultDto> ProcessItemsIsolatedAsync(
         SportId sportId,
         LeagueId leagueId,
+        ExternalProviderKey providerKey,
         IReadOnlyDictionary<string, SeasonId> seasonMap,
-        SyncFixturesBatchCommand request,
-        IReadOnlyList<ExternalFixtureDto> chunk,
+        IReadOnlyList<ExternalProviderFixtureDto> chunk,
         CancellationToken cancellationToken)
     {
         var aggregate = SyncBatchResultDto.Empty;
@@ -96,8 +97,8 @@ internal sealed class SyncChunkIsolationExecutor(
                 var itemReport = await ProcessWithRetriesAsync(
                     sportId,
                     leagueId,
+                    providerKey,
                     seasonMap,
-                    request,
                     [fixture],
                     fallbackToPerItem: false,
                     cancellationToken);
@@ -108,9 +109,9 @@ internal sealed class SyncChunkIsolationExecutor(
             {
                 logger.LogWarning(
                     ex,
-                    "Skipping fixture {ProviderName}/{ExternalId} after unique constraint conflict.",
-                    request.ProviderName,
-                    fixture.ExternalId);
+                    "Skipping fixture {ProviderKey}/{ProviderId} after unique constraint conflict.",
+                    providerKey,
+                    fixture.ProviderId);
 
                 aggregate = aggregate.Add(SyncBatchResultDto.Create(0, 0, skipped: 1, failed: 0));
             }
@@ -118,9 +119,9 @@ internal sealed class SyncChunkIsolationExecutor(
             {
                 logger.LogError(
                     ex,
-                    "Failed to sync fixture {ProviderName}/{ExternalId} during per-item fallback.",
-                    request.ProviderName,
-                    fixture.ExternalId);
+                    "Failed to sync fixture {ProviderKey}/{ProviderId} during per-item fallback.",
+                    providerKey,
+                    fixture.ProviderId);
 
                 aggregate = aggregate.Add(SyncBatchResultDto.Create(0, 0, skipped: 0, failed: 1));
             }
@@ -132,16 +133,16 @@ internal sealed class SyncChunkIsolationExecutor(
     private async Task<SyncBatchResultDto> SendChunkAsync(
         SportId sportId,
         LeagueId leagueId,
+        ExternalProviderKey providerKey,
         IReadOnlyDictionary<string, SeasonId> seasonMap,
-        SyncFixturesBatchCommand request,
-        IReadOnlyList<ExternalFixtureDto> chunk,
+        IReadOnlyList<ExternalProviderFixtureDto> chunk,
         CancellationToken cancellationToken)
     {
         using var scope = scopeFactory.CreateScope();
         var sender = scope.ServiceProvider.GetRequiredService<ISender>();
 
         var command = new SyncFixturesBatchChunkCommand(
-            request.ProviderName,
+            providerKey,
             sportId,
             leagueId,
             seasonMap,

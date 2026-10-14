@@ -14,7 +14,7 @@ const catalog: Translation['catalog'] = {
   columns: {
     league: 'Liga',
     providerId: 'ID dostawcy',
-    providerName: 'Nazwa dostawcy',
+    providerKey: 'Klucz dostawcy',
     status: 'Status',
     monitor: 'Monitoruj',
   },

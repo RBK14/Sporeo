@@ -6,26 +6,57 @@ using Sporeo.BuildingBlocks.Application.Messaging.DomainEvents;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
-using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Application.Leagues.EventHandlers;
-using Sporeo.Fixtures.Application.Leagues.ReadModels;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Domain.Leagues.Events;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
+using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
+using Errors = Sporeo.Fixtures.Application.Common.Errors;
 
 namespace Sporeo.Fixtures.Application.Tests.Leagues.EventHandlers;
 
 public sealed class LeagueMonitoringEnabledDomainEventHandlerTests
 {
+    private static readonly IReadOnlyList<ExternalProviderFixtureDto> Fixtures =
+    [
+        new(TestProviders.Key("thesportsdb"), "1", "Home vs Away", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
+    ];
+
+    private readonly IExternalProviderGateway _gateway = Substitute.For<IExternalProviderGateway>();
+    private readonly ISender _sender = Substitute.For<ISender>();
+
+    [Fact]
+    public async Task Handle_ShouldFetchShortTermFixturesAndSaveThemForTheLeague()
+    {
+        var leagueId = LeagueId.New();
+        GatewayReturns(Result.Success(Fixtures));
+        SenderReturns(Result.Success(SyncBatchResultDto.Create(1, 0, 0, 0)));
+
+        await CreateHandler().Handle(CreateNotification(leagueId), CancellationToken.None);
+
+        await _gateway.Received(1).FetchShortTermFixturesAsync(leagueId, Arg.Any<CancellationToken>());
+        await _sender.Received(1).Send(
+            Arg.Is<SyncFixturesBatchCommand>(command => command.LeagueId == leagueId && command.Fixtures == Fixtures),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenProviderReturnsNoFixtures_ShouldNotSave()
+    {
+        GatewayReturns(Result.Success<IReadOnlyList<ExternalProviderFixtureDto>>([]));
+
+        await CreateHandler().Handle(CreateNotification(LeagueId.New()), CancellationToken.None);
+
+        await _sender.DidNotReceive().Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task Handle_WhenBatchOnlyHasSkips_ShouldNotThrow()
     {
-        var leagueId = LeagueId.New();
-        var handler = CreateHandler(
-            leagueId,
-            SyncBatchResultDto.Create(inserted: 1, updated: 0, skipped: 2, failed: 0));
+        GatewayReturns(Result.Success(Fixtures));
+        SenderReturns(Result.Success(SyncBatchResultDto.Create(inserted: 1, updated: 0, skipped: 2, failed: 0)));
 
-        var act = async () => await handler.Handle(CreateNotification(leagueId), CancellationToken.None);
+        var act = async () => await CreateHandler().Handle(CreateNotification(LeagueId.New()), CancellationToken.None);
 
         await act.Should().NotThrowAsync();
     }
@@ -33,44 +64,70 @@ public sealed class LeagueMonitoringEnabledDomainEventHandlerTests
     [Fact]
     public async Task Handle_WhenBatchHasFailures_ShouldThrow()
     {
-        var leagueId = LeagueId.New();
-        var handler = CreateHandler(
-            leagueId,
-            SyncBatchResultDto.Create(inserted: 1, updated: 0, skipped: 0, failed: 1));
+        GatewayReturns(Result.Success(Fixtures));
+        SenderReturns(Result.Success(SyncBatchResultDto.Create(inserted: 1, updated: 0, skipped: 0, failed: 1)));
 
-        var act = async () => await handler.Handle(CreateNotification(leagueId), CancellationToken.None);
+        var act = async () => await CreateHandler().Handle(CreateNotification(LeagueId.New()), CancellationToken.None);
 
         await act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("*failures*");
     }
 
-    private static LeagueMonitoringEnabledDomainEventHandler CreateHandler(
-        LeagueId leagueId,
-        SyncBatchResultDto batchResult)
+    [Fact]
+    public async Task Handle_WhenProviderFails_ShouldThrowSoTheOutboxRetries()
     {
-        var leagueReadStore = Substitute.For<ILeagueReadStore>();
-        leagueReadStore.GetLeagueExternalProviderDataAsync(leagueId, Arg.Any<CancellationToken>())
-            .Returns(new LeagueExternalProviderDataReadModel("TheSportsDB", "4328"));
+        GatewayReturns(Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(Errors.ExternalProvider.Transient));
 
-        var fixtures = new List<ExternalFixtureDto>
-        {
-            new("TheSportsDB", "1", "Home vs Away", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
-        };
+        var act = async () => await CreateHandler().Handle(CreateNotification(LeagueId.New()), CancellationToken.None);
 
-        var client = Substitute.For<IExternalFixturesClient>();
-        client.FetchShortTermFixturesAsync("4328", Arg.Any<CancellationToken>())
-            .Returns(Result.Success<IReadOnlyList<ExternalFixtureDto>>(fixtures));
-
-        var sender = Substitute.For<ISender>();
-        sender.Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success(batchResult));
-
-        return new LeagueMonitoringEnabledDomainEventHandler(
-            client,
-            leagueReadStore,
-            sender,
-            NullLogger<LeagueMonitoringEnabledDomainEventHandler>.Instance);
+        await act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage($"*{Errors.ExternalProvider.Transient.Code}*");
+        await _sender.DidNotReceive().Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task Handle_WhenSaveFails_ShouldThrowSoTheOutboxRetries()
+    {
+        GatewayReturns(Result.Success(Fixtures));
+        SenderReturns(Result.Failure<SyncBatchResultDto>(DomainErrors.League.Deleted));
+
+        var act = async () => await CreateHandler().Handle(CreateNotification(LeagueId.New()), CancellationToken.None);
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task Handle_WhenLeagueWasDeleted_ShouldSkipWithoutThrowing()
+    {
+        var leagueId = LeagueId.New();
+        GatewayReturns(Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(DomainErrors.League.NotFound(leagueId)));
+
+        var act = async () => await CreateHandler().Handle(CreateNotification(leagueId), CancellationToken.None);
+
+        await act.Should().NotThrowAsync();
+        await _sender.DidNotReceive().Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenLeagueIsNotLinkedToProvider_ShouldSkipWithoutThrowing()
+    {
+        GatewayReturns(Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(DomainErrors.League.NotLinkedToProvider));
+
+        var act = async () => await CreateHandler().Handle(CreateNotification(LeagueId.New()), CancellationToken.None);
+
+        await act.Should().NotThrowAsync();
+    }
+
+    private void GatewayReturns(Result<IReadOnlyList<ExternalProviderFixtureDto>> result) =>
+        _gateway.FetchShortTermFixturesAsync(Arg.Any<LeagueId>(), Arg.Any<CancellationToken>())
+            .Returns(result);
+
+    private void SenderReturns(Result<SyncBatchResultDto> result) =>
+        _sender.Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>())
+            .Returns(result);
+
+    private LeagueMonitoringEnabledDomainEventHandler CreateHandler() =>
+        new(_gateway, _sender, NullLogger<LeagueMonitoringEnabledDomainEventHandler>.Instance);
 
     private static DomainEventNotification<LeagueMonitoringEnabledDomainEvent> CreateNotification(LeagueId leagueId) =>
         new(new LeagueMonitoringEnabledDomainEvent(leagueId));

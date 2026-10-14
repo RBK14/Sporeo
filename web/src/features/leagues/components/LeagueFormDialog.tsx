@@ -116,7 +116,7 @@ export const LeagueFormDialog = ({ league, onClose, onSaved }: LeagueFormDialogP
 
           {league?.externalProvider && (
             <Typography variant="caption" component="p" sx={{ color: 'text.disabled' }}>
-              {t('leagues.form.lockHint', { provider: league.externalProvider.name })}
+              {t('leagues.form.lockHint', { provider: league.externalProvider.displayName })}
             </Typography>
           )}
           {!vm.isEdit && (

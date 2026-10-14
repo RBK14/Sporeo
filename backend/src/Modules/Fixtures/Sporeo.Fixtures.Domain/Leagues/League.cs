@@ -1,6 +1,7 @@
 ﻿using Sporeo.BuildingBlocks.Domain.Models;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Domain.Common;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 using Sporeo.Fixtures.Domain.Leagues.Events;
 using Sporeo.Fixtures.Domain.Leagues.Rules;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
@@ -29,14 +30,19 @@ public sealed class League : AggregateRoot<LeagueId>, IAuditable, IDeletable
     public string? Country { get; private set; }
 
     /// <summary>
-    /// Gets the name of the external data provider, if the league originated from synchronization.
+    /// Gets the key of the external data provider, if the league originated from synchronization.
     /// </summary>
-    public string? ExternalProviderName { get; private set; }
+    public ExternalProviderKey? ExternalProviderKey { get; private set; }
 
     /// <summary>
     /// Gets the identifier assigned by the external data provider, if the league originated from synchronization.
     /// </summary>
     public string? ExternalProviderId { get; private set; }
+
+    /// <summary>
+    /// Gets the identity of the league at the external data provider, or <see langword="null"/> when it was created locally.
+    /// </summary>
+    public ExternalProviderRef? ExternalProviderRef => ExternalProviderRef.FromValues(ExternalProviderKey, ExternalProviderId);
 
     /// <summary>
     /// Gets a value indicating whether this league is actively monitored for synchronization.
@@ -65,16 +71,15 @@ public sealed class League : AggregateRoot<LeagueId>, IAuditable, IDeletable
         SportId sportId,
         string name,
         string? country,
-        string? externalProviderName,
-        string? externalProviderId,
+        ExternalProviderRef? providerRef,
         bool isMonitored,
         bool isManuallyEdited) : base(id)
     {
         SportId = sportId;
         Name = name;
         Country = country;
-        ExternalProviderName = externalProviderName;
-        ExternalProviderId = externalProviderId;
+        ExternalProviderKey = providerRef?.ProviderKey;
+        ExternalProviderId = providerRef?.ProviderId;
         IsMonitored = isMonitored;
         IsManuallyEdited = isManuallyEdited;
         IsDeleted = false;
@@ -86,33 +91,28 @@ public sealed class League : AggregateRoot<LeagueId>, IAuditable, IDeletable
     /// <param name="sportId">The sport to which the league belongs.</param>
     /// <param name="name">The display name of the league.</param>
     /// <param name="country">The country in which the league operates, if known.</param>
-    /// <param name="providerName">The name of the external data provider.</param>
-    /// <param name="providerId">The identifier assigned by the external data provider.</param>
+    /// <param name="providerRef">The identity of the league at the external data provider.</param>
     /// <param name="isMonitored">Whether the league should be actively monitored for synchronization. Defaults to <see langword="true"/>.</param>
     /// <returns>A successful result containing the new league, or a failure when validation fails.</returns>
     public static Result<League> CreateFromProvider(
         SportId sportId,
         string name,
         string? country,
-        string providerName,
-        string providerId,
+        ExternalProviderRef providerRef,
         bool isMonitored = true)
     {
         var nameValidation = ValidateName(name);
         if (nameValidation.IsFailure)
             return Result.Failure<League>(nameValidation.Error);
 
-        var providerValidation = ValidateProvider(providerName, providerId);
-        if (providerValidation.IsFailure)
-            return Result.Failure<League>(providerValidation.Error);
+        ArgumentNullException.ThrowIfNull(providerRef);
 
         var league = new League(
             LeagueId.New(),
             sportId,
             name,
             country,
-            providerName,
-            providerId,
+            providerRef,
             isMonitored,
             false);
 
@@ -140,7 +140,6 @@ public sealed class League : AggregateRoot<LeagueId>, IAuditable, IDeletable
             sportId,
             name,
             country,
-            null,
             null,
             false,
             true);
@@ -245,15 +244,12 @@ public sealed class League : AggregateRoot<LeagueId>, IAuditable, IDeletable
     /// <summary>
     /// Determines whether the league originates from the given external provider entry.
     /// </summary>
-    /// <param name="providerName">The external provider name.</param>
-    /// <param name="providerId">The identifier assigned by the external provider.</param>
-    /// <returns><see langword="true"/> when both values match exactly; otherwise, <see langword="false"/>.</returns>
-    public bool HasProviderIdentity(string providerName, string providerId) =>
-        string.Equals(ExternalProviderName, providerName, StringComparison.Ordinal)
-        && string.Equals(ExternalProviderId, providerId, StringComparison.Ordinal);
+    /// <param name="providerRef">The identity at the external provider.</param>
+    /// <returns><see langword="true"/> when the provider key and identifier match exactly; otherwise, <see langword="false"/>.</returns>
+    public bool HasProviderIdentity(ExternalProviderRef providerRef) =>
+        ExternalProviderRef == providerRef;
 
-    private bool IsLinkedToProvider =>
-        !string.IsNullOrWhiteSpace(ExternalProviderName) && !string.IsNullOrWhiteSpace(ExternalProviderId);
+    private bool IsLinkedToProvider => ExternalProviderRef is not null;
 
     /// <summary>
     /// Soft-deletes the league and stops its monitoring so it is no longer synchronized.
@@ -282,16 +278,6 @@ public sealed class League : AggregateRoot<LeagueId>, IAuditable, IDeletable
             ? Result.Failure(Errors.League.EmptyName)
             : Result.Success();
 
-    private static Result ValidateProvider(string providerName, string providerId)
-    {
-        if (string.IsNullOrWhiteSpace(providerName))
-            return Result.Failure(Errors.League.EmptyProviderName);
-
-        if (string.IsNullOrWhiteSpace(providerId))
-            return Result.Failure(Errors.League.EmptyProviderId);
-
-        return Result.Success();
-    }
 
     private void UpdateCoreFields(string name, string? country, SportId sportId)
     {

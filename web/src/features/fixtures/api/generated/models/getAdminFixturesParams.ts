@@ -46,13 +46,13 @@ DateTo?: string;
  */
 Statuses?: string[];
 /**
- * When set, only fixtures whose provider name contains this text are returned. Matched exactly when ExternalProviderId is also set.
+ * When set, only fixtures of the provider with this key are returned (exact match; see `GET /api/v1/admin/providers`).
  */
-ExternalProviderName?: string;
+ProviderKey?: string;
 /**
- * When set, only the fixture with the specified provider identifier is returned. Requires ExternalProviderName.
+ * When set, only the fixture with the specified provider identifier is returned. Requires ProviderKey.
  */
-ExternalProviderId?: string;
+ProviderId?: string;
 /**
  * When set, only fixtures with the matching manual-edit flag are returned.
  */

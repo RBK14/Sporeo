@@ -90,7 +90,7 @@ export const FixtureDetailsPage = () => {
             fixture.sync.isManuallyEdited &&
             provider && (
               <Alert severity="warning" variant="outlined" sx={{ borderRadius: 2 }}>
-                {t('fixtures.details.lockedBanner', { provider: provider.name })}
+                {t('fixtures.details.lockedBanner', { provider: provider.displayName })}
               </Alert>
             )
           )}

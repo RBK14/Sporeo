@@ -3,6 +3,8 @@ using Microsoft.Extensions.Logging;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Infrastructure.Integration.Observability;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
+using Sporeo.Fixtures.Application.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Infrastructure.Integration.Providers.TheSportsDb;
 
@@ -11,7 +13,7 @@ namespace Sporeo.Fixtures.Infrastructure.Integration.Providers.TheSportsDb;
 /// </summary>
 internal sealed class TheSportsDbFixtureMapper(ILogger<TheSportsDbFixtureMapper> logger)
 {
-    private const string ProviderName = "TheSportsDB";
+    private static readonly ExternalProviderKey ProviderKey = KnownExternalProviders.TheSportsDb.Key;
     private const string DropReasonMissingId = "missing_id";
     private const string DropReasonInvalidDate = "invalid_date";
 
@@ -24,7 +26,7 @@ internal sealed class TheSportsDbFixtureMapper(ILogger<TheSportsDbFixtureMapper>
             return MapResult.Dropped(DropReasonInvalidDate);
 
         // Venue external id is not used for venue upsert; name/address matching is preferred.
-        ExternalFixtureVenueDto? venueDto = null;
+        ExternalProviderFixtureVenueDto? venueDto = null;
         if (!string.IsNullOrWhiteSpace(apiEvent.StrVenue))
         {
             var venueProviderId = string.IsNullOrWhiteSpace(apiEvent.IdVenue)
@@ -33,9 +35,9 @@ internal sealed class TheSportsDbFixtureMapper(ILogger<TheSportsDbFixtureMapper>
 
             var country = string.IsNullOrWhiteSpace(apiEvent.StrCountry) ? null : apiEvent.StrCountry.Trim();
 
-            venueDto = new ExternalFixtureVenueDto(
-                ExternalId: venueProviderId,
-                ProviderName: ProviderName,
+            venueDto = new ExternalProviderFixtureVenueDto(
+                ProviderId: venueProviderId,
+                ProviderKey: ProviderKey,
                 Name: apiEvent.StrVenue,
                 Street: null,
                 City: null,
@@ -44,9 +46,9 @@ internal sealed class TheSportsDbFixtureMapper(ILogger<TheSportsDbFixtureMapper>
                 Longitude: null);
         }
 
-        return MapResult.Mapped(new ExternalFixtureDto(
-            ExternalId: apiEvent.IdEvent,
-            ProviderName: ProviderName,
+        return MapResult.Mapped(new ExternalProviderFixtureDto(
+            ProviderId: apiEvent.IdEvent,
+            ProviderKey: ProviderKey,
             Name: string.IsNullOrWhiteSpace(apiEvent.StrEvent) ? "Unknown Match" : apiEvent.StrEvent,
             SeasonName: string.IsNullOrWhiteSpace(apiEvent.StrSeason) ? "Unknown Season" : apiEvent.StrSeason,
             StartDate: startDate,
@@ -135,7 +137,7 @@ internal sealed class TheSportsDbFixtureMapper(ILogger<TheSportsDbFixtureMapper>
             default:
                 FixturesIntegrationMetrics.UnknownStatuses.Add(
                     1,
-                    new KeyValuePair<string, object?>("provider", ProviderName));
+                    new KeyValuePair<string, object?>("provider", ProviderKey.Value));
 
                 logger.LogWarning(
                     "Unknown TheSportsDb status '{ApiStatus}' for event {EventId} on {Path}; defaulting to Scheduled.",
@@ -147,9 +149,9 @@ internal sealed class TheSportsDbFixtureMapper(ILogger<TheSportsDbFixtureMapper>
         }
     }
 
-    internal readonly record struct MapResult(ExternalFixtureDto? Dto, string? DropReason)
+    internal readonly record struct MapResult(ExternalProviderFixtureDto? Dto, string? DropReason)
     {
-        public static MapResult Mapped(ExternalFixtureDto dto) => new(dto, null);
+        public static MapResult Mapped(ExternalProviderFixtureDto dto) => new(dto, null);
         public static MapResult Dropped(string reason) => new(null, reason);
     }
 }

@@ -80,8 +80,8 @@ public sealed class AdminDetailsQueryHandlerTests
     }
 
     [Theory]
-    [InlineData("TheSportsDB", false, SyncState.Synced)]
-    [InlineData("TheSportsDB", true, SyncState.ManuallyLocked)]
+    [InlineData("thesportsdb", false, SyncState.Synced)]
+    [InlineData("thesportsdb", true, SyncState.ManuallyLocked)]
     [InlineData(null, true, SyncState.LocalOnly)]
     [InlineData(null, false, SyncState.LocalOnly)]
     public void SyncStateResolver_ShouldDeriveStateFromProviderAndManualEdit(

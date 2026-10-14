@@ -11,9 +11,11 @@ using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Application.Seasons.Commands.EnsureSeasonsForSync;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Domain.Leagues;
+using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 using Sporeo.Fixtures.Application.Abstractions;
+using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
 
 namespace Sporeo.Fixtures.Application.Tests.Fixtures.Commands;
 
@@ -25,8 +27,8 @@ public sealed class SyncFixturesBatchCommandOrchestratorTests
     public async Task Handle_ShouldEnsureSeasonsThenSplitIntoChunksAndAggregateReports()
     {
         var fixtures = Enumerable.Range(1, SyncFixturesBatchCommand.ChunkSize + 25)
-            .Select(index => new ExternalFixtureDto(
-                "TheSportsDB",
+            .Select(index => new ExternalProviderFixtureDto(
+                TestProviders.Key("thesportsdb"),
                 index.ToString(),
                 $"Match {index}",
                 "2025-2026",
@@ -53,7 +55,7 @@ public sealed class SyncFixturesBatchCommandOrchestratorTests
         var handler = CreateHandler(sender);
 
         var result = await handler.Handle(
-            new SyncFixturesBatchCommand("TheSportsDB", "ext-league-1", fixtures),
+            new SyncFixturesBatchCommand(League.Id, fixtures),
             CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
@@ -66,10 +68,10 @@ public sealed class SyncFixturesBatchCommandOrchestratorTests
     [Fact]
     public async Task Handle_WhenUniqueViolation_ShouldRetryThenFallbackToPerItem()
     {
-        var fixtures = new List<ExternalFixtureDto>
+        var fixtures = new List<ExternalProviderFixtureDto>
         {
-            new("TheSportsDB", "1", "A", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null),
-            new("TheSportsDB", "2", "B", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
+            new(TestProviders.Key("thesportsdb"), "1", "A", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null),
+            new(TestProviders.Key("thesportsdb"), "2", "B", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
         };
 
         var sender = Substitute.For<ISender>();
@@ -98,7 +100,7 @@ public sealed class SyncFixturesBatchCommandOrchestratorTests
         var handler = CreateHandler(sender, classifier);
 
         var result = await handler.Handle(
-            new SyncFixturesBatchCommand("TheSportsDB", "ext-league-1", fixtures),
+            new SyncFixturesBatchCommand(League.Id, fixtures),
             CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
@@ -109,9 +111,9 @@ public sealed class SyncFixturesBatchCommandOrchestratorTests
     [Fact]
     public async Task Handle_WhenPerItemUniqueViolationExhausted_ShouldSkipItem()
     {
-        var fixtures = new List<ExternalFixtureDto>
+        var fixtures = new List<ExternalProviderFixtureDto>
         {
-            new("TheSportsDB", "1", "A", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
+            new(TestProviders.Key("thesportsdb"), "1", "A", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
         };
 
         var sender = Substitute.For<ISender>();
@@ -128,7 +130,7 @@ public sealed class SyncFixturesBatchCommandOrchestratorTests
         var handler = CreateHandler(sender, classifier);
 
         var result = await handler.Handle(
-            new SyncFixturesBatchCommand("TheSportsDB", "ext-league-1", fixtures),
+            new SyncFixturesBatchCommand(League.Id, fixtures),
             CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
@@ -139,9 +141,9 @@ public sealed class SyncFixturesBatchCommandOrchestratorTests
     [Fact]
     public async Task Handle_WhenInfrastructureFailure_ShouldMarkChunkAsFailedAndContinue()
     {
-        var fixtures = new List<ExternalFixtureDto>
+        var fixtures = new List<ExternalProviderFixtureDto>
         {
-            new("TheSportsDB", "1", "A", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
+            new(TestProviders.Key("thesportsdb"), "1", "A", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
         };
 
         var sender = Substitute.For<ISender>();
@@ -155,7 +157,7 @@ public sealed class SyncFixturesBatchCommandOrchestratorTests
         var handler = CreateHandler(sender);
 
         var result = await handler.Handle(
-            new SyncFixturesBatchCommand("TheSportsDB", "ext-league-1", fixtures),
+            new SyncFixturesBatchCommand(League.Id, fixtures),
             CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
@@ -164,51 +166,82 @@ public sealed class SyncFixturesBatchCommandOrchestratorTests
     }
 
     [Fact]
+    public async Task Handle_ShouldPassTheLeagueProviderToChunks()
+    {
+        var sender = CreateSenderWithSeasons();
+        sender.Send(Arg.Any<SyncFixturesBatchChunkCommand>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success(SyncBatchResultDto.Create(1, 0, 0, 0)));
+
+        await CreateHandler(sender).Handle(
+            new SyncFixturesBatchCommand(League.Id, [CreateFixture("1")]),
+            CancellationToken.None);
+
+        await sender.Received(1).Send(
+            Arg.Is<SyncFixturesBatchChunkCommand>(command =>
+                command.ProviderKey == TestProviders.Key() &&
+                command.LeagueId == League.Id &&
+                command.SportId == League.SportId),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Handle_WhenLeagueMissing_ShouldFailWithoutEnsuringSeasons()
     {
-        var fixtures = new List<ExternalFixtureDto>
-        {
-            new("TheSportsDB", "1", "A", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
-        };
+        var sender = CreateSenderWithSeasons();
+        var missingLeagueId = LeagueId.New();
 
-        var sender = Substitute.For<ISender>();
-        var leagueRepository = Substitute.For<ILeagueRepository>();
-        leagueRepository
-            .GetByExternalProviderAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns((League?)null);
-
-        var handler = new SyncFixturesBatchCommandHandler(
-            leagueRepository,
-            new SyncChunkIsolationExecutor(
-                CreateScopeFactory(sender),
-                Substitute.For<IDatabaseExceptionClassifier>(),
-                NullLogger<SyncChunkIsolationExecutor>.Instance),
-            CreateScopeFactory(sender),
-            NullLogger<SyncFixturesBatchCommandHandler>.Instance);
-
-        var result = await handler.Handle(
-            new SyncFixturesBatchCommand("TheSportsDB", "missing", fixtures),
+        var result = await CreateHandler(sender).Handle(
+            new SyncFixturesBatchCommand(missingLeagueId, [CreateFixture("1")]),
             CancellationToken.None);
 
         result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(DomainErrors.League.NotFound(missingLeagueId));
         await sender.DidNotReceive().Send(Arg.Any<EnsureSeasonsForSyncCommand>(), Arg.Any<CancellationToken>());
         await sender.DidNotReceive().Send(Arg.Any<SyncFixturesBatchChunkCommand>(), Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task Handle_WhenLeagueIsNotLinkedToProvider_ShouldFailWithoutEnsuringSeasons()
+    {
+        var manualLeague = League.CreateManually(SportId.FromValue(SportGuid), "Local Cup", "Poland").Value;
+        var sender = CreateSenderWithSeasons();
+
+        var result = await CreateHandler(sender, league: manualLeague).Handle(
+            new SyncFixturesBatchCommand(manualLeague.Id, [CreateFixture("1")]),
+            CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(DomainErrors.League.NotLinkedToProvider);
+        await sender.DidNotReceive().Send(Arg.Any<EnsureSeasonsForSyncCommand>(), Arg.Any<CancellationToken>());
+    }
+
+    private static readonly League League = League.CreateFromProvider(
+        SportId.FromValue(SportGuid),
+        "Premier League",
+        "England",
+        TestProviders.Ref("ext-league-1", "thesportsdb")).Value;
+
+    private static ExternalProviderFixtureDto CreateFixture(string providerId) =>
+        new(TestProviders.Key("thesportsdb"), providerId, $"Match {providerId}", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null);
+
+    private static ISender CreateSenderWithSeasons()
+    {
+        var sender = Substitute.For<ISender>();
+        sender.Send(Arg.Any<EnsureSeasonsForSyncCommand>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyDictionary<string, SeasonId>>(
+                new Dictionary<string, SeasonId> { ["2025-2026"] = SeasonId.FromValue(Guid.NewGuid()) }));
+        return sender;
+    }
+
     private static SyncFixturesBatchCommandHandler CreateHandler(
         ISender sender,
-        IDatabaseExceptionClassifier? classifier = null)
+        IDatabaseExceptionClassifier? classifier = null,
+        League? league = null)
     {
+        league ??= League;
         var leagueRepository = Substitute.For<ILeagueRepository>();
-        var league = League.CreateFromProvider(
-            SportId.FromValue(SportGuid),
-            "Premier League",
-            "England",
-            "TheSportsDB",
-            "ext-league-1").Value;
-
         leagueRepository
-            .GetByExternalProviderAsync("TheSportsDB", "ext-league-1", Arg.Any<CancellationToken>())
+            .GetByIdAsync(league.Id, Arg.Any<CancellationToken>())
             .Returns(league);
 
         if (classifier is null)

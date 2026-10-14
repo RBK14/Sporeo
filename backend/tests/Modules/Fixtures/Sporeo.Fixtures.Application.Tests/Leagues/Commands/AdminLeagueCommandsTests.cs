@@ -198,7 +198,7 @@ public sealed class AdminLeagueCommandsTests
     [Fact]
     public async Task UpdateSport_ShouldRenameSportUnderSportLock()
     {
-        var sport = Sport.Create("Soccer", "TheSportsDB", "sport-1").Value;
+        var sport = Sport.Create("Soccer", TestProviders.Ref("sport-1", "thesportsdb")).Value;
         _sportRepository.GetByIdIncludingDeletedAsync(sport.Id, Arg.Any<CancellationToken>()).Returns(sport);
 
         var result = await new UpdateSportCommandHandler(_sportRepository, _catalogLock)
@@ -247,8 +247,7 @@ public sealed class AdminLeagueCommandsTests
             SportId.New(),
             "Premier League",
             "England",
-            "TheSportsDB",
-            "league-1",
+            TestProviders.Ref("league-1", "thesportsdb"),
             isMonitored).Value;
         league.ClearDomainEvents();
         return league;

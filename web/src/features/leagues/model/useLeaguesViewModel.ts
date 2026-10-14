@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { keepPreviousData } from '@tanstack/react-query'
 
+import { useProviderFilter } from '@/features/providers/model/useProviderFilter'
 import { hasActiveFilters } from '@/shared/model/filterSearch'
 import { useFeedbackSnackbar } from '@/shared/hooks/useFeedbackSnackbar'
 
@@ -26,10 +27,11 @@ export const useLeaguesViewModel = () => {
   const feedback = useFeedbackSnackbar()
   const dialogs = useLeagueDialogs(feedback.show)
   const sportOptions = useSportOptions({ selectedSportId: search.sportId })
+  const providerFilter = useProviderFilter(search.provider)
 
   const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetAdminLeagues(
-    toLeaguesParams(search),
-    { query: { select: mapLeagues, placeholderData: keepPreviousData } },
+    toLeaguesParams({ ...search, provider: providerFilter.providerKey }),
+    { query: { enabled: providerFilter.isReady, select: mapLeagues, placeholderData: keepPreviousData } },
   )
 
   const lastPage = data ? Math.max(1, Math.ceil(data.totalCount / search.pageSize)) : undefined
@@ -41,13 +43,21 @@ export const useLeaguesViewModel = () => {
     }
   }, [lastPage, isPlaceholderData, search.page, navigate])
 
+  // A provider missing from the list (e.g. an old link with a provider name) is dropped from the URL.
+  useEffect(() => {
+    if (providerFilter.isSelectedUnknown) {
+      void navigate({ search: (prev) => ({ ...prev, provider: undefined }), replace: true })
+    }
+  }, [providerFilter.isSelectedUnknown, navigate])
+
   // Any filter change starts again from the first page.
   const changeFilters = (patch: Partial<LeaguesFilters>) =>
     void navigate({ search: (prev) => ({ ...prev, ...patch, page: 1 }) })
 
   return {
     leagues: data,
-    isLoading,
+    // The list waits while the provider selected in the URL is being checked.
+    isLoading: isLoading || !providerFilter.isReady,
     // The requested page cannot be shown (previous page data is only a placeholder while the next page loads).
     isLoadError: isError && (!data || isPlaceholderData),
     // A background refetch (e.g. after a change) failed – the loaded data stays visible but may be outdated.
@@ -60,6 +70,7 @@ export const useLeaguesViewModel = () => {
     search,
     sportOptions,
     hasActiveFilters: hasActiveFilters(search),
+    providers: providerFilter.providers,
     changeFilters,
     clearFilters: () => void navigate({ search: ({ pageSize }) => ({ page: 1, pageSize }) }),
     changePage: (page: number) => void navigate({ search: (prev) => ({ ...prev, page }) }),

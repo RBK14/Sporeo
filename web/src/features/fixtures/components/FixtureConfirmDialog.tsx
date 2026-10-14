@@ -22,7 +22,7 @@ export const FixtureConfirmDialog = ({ command, fixture, isPending, error, onClo
   return (
     <ConfirmDialog
       title={t(`fixtures.confirm.${command}.title`)}
-      message={t(`fixtures.confirm.${command}.message`, { name: fixture.name, provider: fixture.externalProvider?.name ?? '' })}
+      message={t(`fixtures.confirm.${command}.message`, { name: fixture.name, provider: fixture.externalProvider?.displayName ?? '' })}
       consequences={isDelete && fixture.externalProvider ? [t('fixtures.confirm.delete.syncWontRestore')] : []}
       note={isDelete ? t('fixtures.confirm.delete.softDelete') : undefined}
       color={isDelete ? 'error' : 'warning'}

@@ -91,10 +91,10 @@ internal sealed class SportAdminReadStore(ISqlConnectionFactory sqlConnectionFac
         if (!filters.IncludeDeleted)
             whereClauses.Add("s.IsDeleted = 0");
 
-        if (!string.IsNullOrWhiteSpace(filters.ExternalProviderName))
+        if (filters.ProviderKey is not null)
         {
-            whereClauses.Add($"s.ExternalProviderName LIKE @ExternalProviderName {SqlLikePattern.EscapeClause}");
-            parameters.Add("ExternalProviderName", SqlLikePattern.Contains(filters.ExternalProviderName.Trim()));
+            whereClauses.Add("s.ExternalProviderName = @ProviderKey");
+            parameters.Add("ProviderKey", filters.ProviderKey);
         }
 
         if (!string.IsNullOrWhiteSpace(filters.SearchTerm))
