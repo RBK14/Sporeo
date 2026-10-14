@@ -111,7 +111,7 @@ public static class DependencyInjection
                 var options = sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value;
                 var baseUrl = options.BaseUrl.TrimEnd('/') + "/";
 
-                client.BaseAddress = new Uri($"{baseUrl}/[API_KEY]/", UriKind.Absolute);
+                client.BaseAddress = new Uri($"{baseUrl}[API_KEY]/", UriKind.Absolute);
 
                 // Polly owns both timeout scopes; HttpClient.Timeout must not compete with them.
                 client.Timeout = Timeout.InfiniteTimeSpan;
