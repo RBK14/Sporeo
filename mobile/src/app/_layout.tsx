@@ -15,7 +15,7 @@ function RootStack() {
 
   return (
     <Stack>
-      <Stack.Screen name="index" options={{ title: t('common.screens.fixtures') }} />
+      <Stack.Screen name="(events)" options={{ title: t('common.screens.fixtures'), headerShown: false }} />
     </Stack>
   )
 }
