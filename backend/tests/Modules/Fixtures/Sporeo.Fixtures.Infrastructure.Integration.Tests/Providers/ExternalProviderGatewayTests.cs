@@ -65,6 +65,18 @@ public sealed class ExternalProviderGatewayTests
     }
 
     [Fact]
+    public async Task Fetch_WhenTheStoredKeyIsDifferentlyCased_ShouldStillPickTheProviderClient()
+    {
+        var leagueClient = new FakeProviderClient("thesportsdb", Result.Success(Fixtures));
+        var gateway = CreateGateway(new LeagueExternalProviderDataReadModel("TheSportsDB", "4328"), leagueClient);
+
+        var result = await gateway.FetchShortTermFixturesAsync(LeagueId);
+
+        result.IsSuccess.Should().BeTrue();
+        leagueClient.Calls.Should().Equal("short:4328");
+    }
+
+    [Fact]
     public async Task Fetch_WhenLeagueDoesNotExist_ShouldFailWithoutCallingTheProvider()
     {
         var client = new FakeProviderClient("thesportsdb", Result.Success(Fixtures));

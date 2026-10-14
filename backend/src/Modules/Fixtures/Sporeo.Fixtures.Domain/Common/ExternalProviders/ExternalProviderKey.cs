@@ -38,10 +38,12 @@ public sealed partial record ExternalProviderKey
 
     /// <summary>
     /// Restores a key from a trusted source, such as persisted data, without validation.
+    /// The value is normalized to lowercase: the database compares provider keys case-insensitively,
+    /// so a row may still hold a differently cased key (for example one written before keys were normalized).
     /// </summary>
     /// <param name="value">The stored key value.</param>
     /// <returns>The key.</returns>
-    public static ExternalProviderKey FromValue(string value) => new(value);
+    public static ExternalProviderKey FromValue(string value) => new(value.Trim().ToLowerInvariant());
 
     /// <inheritdoc />
     public override string ToString() => Value;

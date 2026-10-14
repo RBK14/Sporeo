@@ -34,6 +34,13 @@ public sealed class KnownExternalProvidersTests
     }
 
     [Fact]
+    public void ReadModel_ForADifferentlyCasedStoredKey_ShouldNormalizeIt()
+    {
+        ExternalProviderReadModel.From("TheSportsDB", "4328")
+            .Should().Be(new ExternalProviderReadModel("thesportsdb", "TheSportsDB", "4328"));
+    }
+
+    [Fact]
     public void ReadModel_ForAProviderNoLongerSupported_ShouldFallBackToTheKey()
     {
         ExternalProviderReadModel.From("retired-provider", "1")

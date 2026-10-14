@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
+using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
@@ -12,6 +13,7 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 public sealed class NormalizeExternalProviderKeysMigrationSqlServerTests
 {
     private const string DatabaseName = "SporeoFixturesProviderKeyMigrationTests";
+    private const string LoadingDatabaseName = "SporeoFixturesProviderKeyLoadingTests";
     private const string PreviousMigration = "20261013101359_RemoveSeasonExternalProvider";
 
     [Fact]
@@ -64,9 +66,34 @@ public sealed class NormalizeExternalProviderKeysMigrationSqlServerTests
         }
     }
 
-    private static async Task<SqlConnection> OpenAsync()
+    [Fact]
+    public async Task Loading_ARowWrittenWithTheDisplayName_ShouldNormalizeItsKey()
     {
-        var connection = new SqlConnection(SqlServerTestDatabase.CreateConnectionString(DatabaseName));
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(LoadingDatabaseName);
+        var sportId = Guid.NewGuid();
+
+        // A row written by code that still stored the display name, e.g. during a deployment.
+        await using (var connection = await OpenAsync(LoadingDatabaseName))
+        {
+            await using var insert = connection.CreateCommand();
+            insert.CommandText = """
+                INSERT INTO sports (Id, Name, ExternalProviderName, ExternalProviderId, CreatedOn, IsDeleted)
+                VALUES (@Id, N'Rugby', N'TheSportsDB', N'rugby-1', SYSDATETIMEOFFSET(), 0);
+                """;
+            insert.Parameters.AddWithValue("@Id", sportId);
+            await insert.ExecuteNonQueryAsync();
+        }
+
+        await using var scope = provider.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+        var sport = await dbContext.Sports.SingleAsync(s => s.Id == SportId.FromValue(sportId));
+
+        sport.ExternalProviderKey!.Value.Should().Be("thesportsdb");
+    }
+
+    private static async Task<SqlConnection> OpenAsync(string databaseName = DatabaseName)
+    {
+        var connection = new SqlConnection(SqlServerTestDatabase.CreateConnectionString(databaseName));
         await connection.OpenAsync();
         return connection;
     }

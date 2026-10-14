@@ -50,6 +50,14 @@ public class ExternalProviderKeyTests
         (ExternalProviderKey.FromValue("thesportsdb") == ExternalProviderKey.FromValue("other")).Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData("TheSportsDB")]
+    [InlineData(" thesportsdb ")]
+    public void FromValue_ShouldNormalizeAStoredKey(string storedValue)
+    {
+        ExternalProviderKey.FromValue(storedValue).Value.Should().Be("thesportsdb");
+    }
+
     [Fact]
     public void Json_ShouldSerializeTheKeyAsAPlainString()
     {
