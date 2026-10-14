@@ -16,6 +16,7 @@ const featureByTag = {
   Dashboard: 'dashboard',
   Fixtures: 'fixtures',
   Leagues: 'leagues',
+  Providers: 'providers',
   Seasons: 'seasons',
   Sports: 'sports',
   Venues: 'venues',

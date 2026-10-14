@@ -44,7 +44,7 @@ export const FixtureStatusDialog = ({ fixture, isPending, error, onClose, onConf
         </Box>
         {fixture.externalProvider && (
           <Alert severity="warning" sx={{ mt: 2 }}>
-            {t('fixtures.statusChange.lockWarning', { provider: fixture.externalProvider.name })}
+            {t('fixtures.statusChange.lockWarning', { provider: fixture.externalProvider.displayName })}
           </Alert>
         )}
         {status === 'Finished' && status !== fixture.status && (

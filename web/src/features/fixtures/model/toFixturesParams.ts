@@ -17,7 +17,7 @@ export const toFixturesParams = (search: FixturesSearch): GetAdminFixturesParams
   LeagueId: search.leagueId,
   SeasonId: search.seasonId,
   VenueId: search.venueId,
-  ExternalProviderName: search.provider,
+  ProviderKey: search.provider,
   SyncStates: search.syncStates,
   IncludeDeleted: search.deleted,
 })

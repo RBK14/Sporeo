@@ -6,6 +6,6 @@ export const toSportsParams = (search: SportsSearch): GetAdminSportsParams => ({
   PageNumber: search.page,
   PageSize: search.pageSize,
   SearchTerm: search.search,
-  ExternalProviderName: search.provider,
+  ProviderKey: search.provider,
   IncludeDeleted: search.deleted,
 })

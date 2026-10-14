@@ -77,7 +77,7 @@ export const CatalogSportAccordion = ({
                 <TableRow sx={{ bgcolor: 'background.default' }}>
                   <TableCell sx={headerCellSx}>{t('catalog.columns.league')}</TableCell>
                   <TableCell sx={headerCellSx}>{t('catalog.columns.providerId')}</TableCell>
-                  <TableCell sx={headerCellSx}>{t('catalog.columns.providerName')}</TableCell>
+                  <TableCell sx={headerCellSx}>{t('catalog.columns.providerKey')}</TableCell>
                   <TableCell sx={headerCellSx}>{t('catalog.columns.status')}</TableCell>
                   <TableCell sx={headerCellSx} align="right">
                     {t('catalog.columns.monitor')}
@@ -87,7 +87,7 @@ export const CatalogSportAccordion = ({
               <TableBody>
                 {sport.leagues.map((league) => (
                   <TableRow
-                    key={`${league.providerName}:${league.providerId}`}
+                    key={`${league.providerKey}:${league.providerId}`}
                     sx={{
                       bgcolor: isLeagueChanged(league) ? 'action.selected' : undefined,
                       '&:last-of-type td': { borderBottom: 0 },
@@ -95,7 +95,7 @@ export const CatalogSportAccordion = ({
                   >
                     <TableCell sx={{ fontWeight: 'fontWeightMedium' }}>{league.name}</TableCell>
                     <TableCell sx={{ color: 'text.disabled', fontFamily: 'monospace' }}>{league.providerId}</TableCell>
-                    <TableCell sx={{ color: 'text.disabled', fontFamily: 'monospace' }}>{league.providerName}</TableCell>
+                    <TableCell sx={{ color: 'text.disabled', fontFamily: 'monospace' }}>{league.providerKey}</TableCell>
                     <TableCell>
                       {league.id ? (
                         <StatusChip label={t('catalog.importedLeague')} color="success" />

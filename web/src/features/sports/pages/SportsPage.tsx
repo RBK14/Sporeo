@@ -37,6 +37,7 @@ export const SportsPage = () => {
       <SportsFilterBar
         filters={vm.search}
         hasActiveFilters={vm.hasActiveFilters}
+        providers={vm.providers}
         onChange={vm.changeFilters}
         onClear={vm.clearFilters}
       />

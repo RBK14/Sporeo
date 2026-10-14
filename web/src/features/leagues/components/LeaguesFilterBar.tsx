@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next'
 import { Box, Button, Checkbox, FormControlLabel, MenuItem, Paper, Switch, TextField, Typography } from '@mui/material'
 import SearchIcon from '@mui/icons-material/Search'
 
+import { type ExternalProviderInfoResponse } from '@/features/providers/api/generated/models'
+import { ProviderFilterSelect } from '@/features/providers/components/ProviderFilterSelect'
 import { SearchField } from '@/shared/components/SearchField'
 import { MAX_FILTER_TEXT_LENGTH } from '@/shared/model/filterSearch'
 import { type LookupOption } from '@/shared/model/lookup'
@@ -22,11 +24,19 @@ interface LeaguesFilterBarProps {
   filters: LeaguesFilters
   hasActiveFilters: boolean
   sports: LookupOption[]
+  providers: ExternalProviderInfoResponse[]
   onChange: (patch: Partial<LeaguesFilters>) => void
   onClear: () => void
 }
 
-export const LeaguesFilterBar = ({ filters, hasActiveFilters, sports, onChange, onClear }: LeaguesFilterBarProps) => {
+export const LeaguesFilterBar = ({
+  filters,
+  hasActiveFilters,
+  sports,
+  providers,
+  onChange,
+  onClear,
+}: LeaguesFilterBarProps) => {
   const { t } = useTranslation()
   // The selected sport is shown once its option is loaded – a select must not get a value it has no option for.
   const sportValue = sports.some((sport) => sport.id === filters.sportId) ? filters.sportId : ''
@@ -76,12 +86,11 @@ export const LeaguesFilterBar = ({ filters, hasActiveFilters, sports, onChange, 
         <MenuItem value="no">{t('common.no')}</MenuItem>
       </TextField>
 
-      <SearchField
+      <ProviderFilterSelect
         label={t('leagues.filters.provider')}
         value={filters.provider}
+        providers={providers}
         onChange={(provider) => onChange({ provider })}
-        maxLength={MAX_FILTER_TEXT_LENGTH}
-        minWidth={150}
       />
 
       <FormControlLabel

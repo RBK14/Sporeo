@@ -10,8 +10,10 @@
  * External provider identity of a record that originated from synchronization.
  */
 export interface ExternalProviderResponse {
-  /** The external provider name. */
-  name: string;
+  /** The stable key of the external provider (for example `thesportsdb`). */
+  key: string;
+  /** The provider name shown to administrators. */
+  displayName: string;
   /** The identifier assigned by the external provider. */
   id: string;
 }

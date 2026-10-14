@@ -50,7 +50,7 @@ export const FixtureEditDialog = ({ fixtureId, onClose, onSaved }: FixtureEditDi
           <>
             {vm.fixture.sync.externalProvider && !vm.fixture.sync.isManuallyEdited && (
               <Alert severity="warning" sx={{ mb: 2.5 }}>
-                {t('fixtures.edit.lockWarning', { provider: vm.fixture.sync.externalProvider.name })}
+                {t('fixtures.edit.lockWarning', { provider: vm.fixture.sync.externalProvider.displayName })}
               </Alert>
             )}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>

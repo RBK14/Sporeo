@@ -76,7 +76,7 @@ export const LeagueHero = ({ league, target, onAction }: LeagueHeroProps) => {
               {t('leagues.details.seasonsSummary', { count: league.seasonsCount })}
             </MetaItem>
             <MetaItem icon={<CloudSyncOutlinedIcon />}>
-              {league.externalProvider?.name ?? t('common.provider.none')}
+              {league.externalProvider?.displayName ?? t('common.provider.none')}
             </MetaItem>
           </Box>
         </Box>

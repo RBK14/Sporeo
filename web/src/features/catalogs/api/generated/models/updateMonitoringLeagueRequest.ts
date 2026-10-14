@@ -10,6 +10,6 @@ export interface UpdateMonitoringLeagueRequest {
   /** @nullable */
   id: string | null;
   providerId: string;
-  providerName: string;
+  providerKey: string;
   isMonitored: boolean;
 }

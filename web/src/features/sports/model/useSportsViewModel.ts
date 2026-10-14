@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { keepPreviousData } from '@tanstack/react-query'
 
+import { useProviderFilter } from '@/features/providers/model/useProviderFilter'
 import { hasActiveFilters } from '@/shared/model/filterSearch'
 import { useFeedbackSnackbar } from '@/shared/hooks/useFeedbackSnackbar'
 
@@ -23,10 +24,11 @@ export const useSportsViewModel = () => {
   const search = sportsRoute.useSearch()
   const feedback = useFeedbackSnackbar()
   const dialogs = useSportDialogs(feedback.show)
+  const providerFilter = useProviderFilter(search.provider)
 
   const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetAdminSports(
-    toSportsParams(search),
-    { query: { select: mapSports, placeholderData: keepPreviousData } },
+    toSportsParams({ ...search, provider: providerFilter.providerKey }),
+    { query: { enabled: providerFilter.isReady, select: mapSports, placeholderData: keepPreviousData } },
   )
 
   const lastPage = data ? Math.max(1, Math.ceil(data.totalCount / search.pageSize)) : undefined
@@ -44,7 +46,8 @@ export const useSportsViewModel = () => {
 
   return {
     sports: data,
-    isLoading,
+    // The list waits while the provider selected in the URL is being checked.
+    isLoading: isLoading || !providerFilter.isReady,
     // The requested page cannot be shown (previous page data is only a placeholder while the next page loads).
     isLoadError: isError && (!data || isPlaceholderData),
     // A background refetch (e.g. after a change) failed – the loaded data stays visible but may be outdated.
@@ -56,6 +59,7 @@ export const useSportsViewModel = () => {
 
     search,
     hasActiveFilters: hasActiveFilters(search),
+    providers: providerFilter.providers,
     changeFilters,
     clearFilters: () => void navigate({ search: ({ pageSize }) => ({ page: 1, pageSize }) }),
     changePage: (page: number) => void navigate({ search: (prev) => ({ ...prev, page }) }),

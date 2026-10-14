@@ -13,7 +13,7 @@ export default {
   columns: {
     league: 'League',
     providerId: 'Provider ID',
-    providerName: 'Provider name',
+    providerKey: 'Provider key',
     status: 'Status',
     monitor: 'Monitor',
   },

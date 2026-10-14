@@ -17,8 +17,8 @@ export interface CatalogLeagueResponse {
   id: string | null;
   /** External provider identifier for the league. */
   providerId: string;
-  /** Name of the upstream sports data provider. */
-  providerName: string;
+  /** Key of the upstream sports data provider. */
+  providerKey: string;
   /** Display name of the league. */
   name: string;
   /** Whether fixture sync is currently enabled for this league. */

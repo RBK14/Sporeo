@@ -29,7 +29,7 @@ export const SeasonConfirmDialog = ({
   const { t } = useTranslation()
   const isDelete = command === 'delete'
   const currentSeason = league.seasons.find((other) => other.isCurrent && other.id !== season.id)
-  const provider = league.externalProvider?.name
+  const provider = league.externalProvider?.displayName
 
   // Only the consequences that apply are listed.
   const consequences = (

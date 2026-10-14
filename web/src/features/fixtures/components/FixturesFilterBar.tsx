@@ -12,6 +12,8 @@ import {
 } from '@mui/material'
 import SearchIcon from '@mui/icons-material/Search'
 
+import { type ExternalProviderInfoResponse } from '@/features/providers/api/generated/models'
+import { ProviderFilterSelect } from '@/features/providers/components/ProviderFilterSelect'
 import { MultiSelectFilter } from '@/shared/components/MultiSelectFilter'
 import { SearchField } from '@/shared/components/SearchField'
 import { MAX_FILTER_TEXT_LENGTH } from '@/shared/model/filterSearch'
@@ -37,6 +39,7 @@ interface FixturesFilterBarProps {
   isVenuesLoading: boolean
   onVenuePickerOpen: () => void
   onVenueInputChange: (text: string) => void
+  providers: ExternalProviderInfoResponse[]
   onChange: (patch: Partial<FixturesFilters>) => void
   onSportChange: (sportId?: string) => void
   onLeagueChange: (leagueId?: string) => void
@@ -58,6 +61,7 @@ export const FixturesFilterBar = ({
   isVenuesLoading,
   onVenuePickerOpen,
   onVenueInputChange,
+  providers,
   onChange,
   onSportChange,
   onLeagueChange,
@@ -177,12 +181,11 @@ export const FixturesFilterBar = ({
         sx={{ minWidth: 220 }}
       />
 
-      <SearchField
+      <ProviderFilterSelect
         label={t('fixtures.filters.provider')}
         value={filters.provider}
+        providers={providers}
         onChange={(provider) => onChange({ provider })}
-        maxLength={MAX_FILTER_TEXT_LENGTH}
-        minWidth={150}
       />
 
       <MultiSelectFilter

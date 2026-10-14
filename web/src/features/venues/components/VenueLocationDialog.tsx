@@ -48,7 +48,7 @@ export const VenueLocationDialog = ({ venue, onClose, onSaved }: VenueLocationDi
               </Typography>
               {venue.externalProvider && (
                 <Typography variant="caption" component="p" sx={{ color: 'warning.dark' }}>
-                  {t('venues.form.lockHint', { provider: venue.externalProvider.name })}
+                  {t('venues.form.lockHint', { provider: venue.externalProvider.displayName })}
                 </Typography>
               )}
             </>

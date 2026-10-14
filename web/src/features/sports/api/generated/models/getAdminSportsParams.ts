@@ -18,9 +18,9 @@ PageNumber?: number | string;
  */
 PageSize?: number | string;
 /**
- * When set, only sports whose provider name contains this text are returned.
+ * When set, only sports of the provider with this key are returned (exact match; see `GET /api/v1/admin/providers`).
  */
-ExternalProviderName?: string;
+ProviderKey?: string;
 /**
  * When `true`, soft-deleted sports are included. Defaults to `false`.
  */
