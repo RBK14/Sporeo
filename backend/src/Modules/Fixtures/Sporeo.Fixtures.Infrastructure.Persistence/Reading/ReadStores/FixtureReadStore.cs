@@ -111,7 +111,9 @@ internal sealed class FixtureReadStore(ISqlConnectionFactory sqlConnectionFactor
                 l.Name AS LeagueName,
                 v.Location.STDistance(@Origin) AS DistanceInMeters,
                 CAST(v.Latitude AS float) AS Latitude,
-                CAST(v.Longitude AS float) AS Longitude
+                CAST(v.Longitude AS float) AS Longitude,
+                v.Name AS VenueName,
+                v.City AS VenueCity
             FROM fixtures f
             INNER JOIN venues v ON f.VenueId = v.Id
             INNER JOIN sports s ON f.SportId = s.Id

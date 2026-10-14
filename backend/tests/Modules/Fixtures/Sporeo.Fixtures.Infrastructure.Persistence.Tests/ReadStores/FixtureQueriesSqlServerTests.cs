@@ -216,6 +216,8 @@ public sealed class FixtureQueriesSqlServerTests
         {
             item.Latitude.Should().BeApproximately(52.2297, 1e-6);
             item.Longitude.Should().BeApproximately(21.0122, 1e-6);
+            item.VenueName.Should().Be("National Stadium");
+            item.VenueCity.Should().Be("Warsaw");
         });
 
         var wider = await sender.Send(new GetNearbyFixturesQuery(
@@ -239,6 +241,8 @@ public sealed class FixtureQueriesSqlServerTests
         var krakow = wider.Value.Items.Single(item => item.Id == seed.FixtureKrakow.Id);
         krakow.Latitude.Should().BeApproximately(51.8700, 1e-6);
         krakow.Longitude.Should().BeApproximately(21.0122, 1e-6);
+        krakow.VenueName.Should().Be("Tauron Arena");
+        krakow.VenueCity.Should().Be("Krakow");
 
         var basketballOnly = await sender.Send(new GetNearbyFixturesQuery(
             Latitude: 52.2297,

@@ -26,6 +26,8 @@ public sealed record FixtureListItemResponse(
 /// <param name="DistanceInMeters">The distance in meters from the search origin to the fixture venue.</param>
 /// <param name="Latitude">The venue latitude in decimal degrees.</param>
 /// <param name="Longitude">The venue longitude in decimal degrees.</param>
+/// <param name="VenueName">The display name of the fixture venue.</param>
+/// <param name="VenueCity">The city of the fixture venue, if known.</param>
 public sealed record NearbyFixtureListItemResponse(
     Guid Id,
     string Name,
@@ -34,4 +36,6 @@ public sealed record NearbyFixtureListItemResponse(
     string? LeagueName,
     double DistanceInMeters,
     double Latitude,
-    double Longitude);
+    double Longitude,
+    string VenueName,
+    string? VenueCity);
