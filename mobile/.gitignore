@@ -42,3 +42,6 @@ yarn-error.*
 
 # env – .env.example is the committed template
 .env
+
+CLAUDE.md
+.claude
