@@ -47,6 +47,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-localization',
     'expo-secure-store',
     [
+      'expo-location',
+      {
+        // Foreground only – events are searched around the user's position.
+        locationWhenInUsePermission: 'Sporeo uses your location to show sports events near you.',
+      },
+    ],
+    // OpenFreeMap vector map with native clustering – no API key needed.
+    '@maplibre/maplibre-react-native',
+    '@react-native-community/datetimepicker',
+    [
       'expo-splash-screen',
       {
         image: './assets/images/splash-icon.png',
