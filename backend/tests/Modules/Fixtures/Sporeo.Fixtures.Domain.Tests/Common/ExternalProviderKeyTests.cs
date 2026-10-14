@@ -38,7 +38,7 @@ public class ExternalProviderKeyTests
     [Fact]
     public void Create_WithTooLongValue_ShouldFail()
     {
-        var result = ExternalProviderKey.Create(new string('a', FieldLengths.ProviderName + 1));
+        var result = ExternalProviderKey.Create(new string('a', FieldLengths.ProviderKey + 1));
 
         result.Error.Should().Be(Errors.ExternalProvider.InvalidKey);
     }

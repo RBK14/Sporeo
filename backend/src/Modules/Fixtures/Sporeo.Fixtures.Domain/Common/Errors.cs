@@ -264,7 +264,7 @@ public static class Errors
         /// </summary>
         public static readonly Error InvalidKey = new(
             "ExternalProvider.InvalidKey",
-            "Provider key must be non-empty, at most 100 characters, and contain only lowercase letters, digits and hyphens.");
+            $"Provider key must be non-empty, at most {FieldLengths.ProviderKey} characters, and contain only lowercase letters, digits and hyphens.");
 
         /// <summary>
         /// Returned when the identifier assigned by an external provider is missing.
@@ -274,6 +274,6 @@ public static class Errors
         /// <summary>
         /// Returned when the identifier assigned by an external provider is too long.
         /// </summary>
-        public static readonly Error ProviderIdTooLong = new("ExternalProvider.ProviderIdTooLong", "External provider ID must be at most 100 characters.");
+        public static readonly Error ProviderIdTooLong = new("ExternalProvider.ProviderIdTooLong", $"External provider ID must be at most {FieldLengths.ProviderId} characters.");
     }
 }

@@ -27,7 +27,7 @@ public sealed partial record ExternalProviderKey
     public static Result<ExternalProviderKey> Create(string? value)
     {
         if (string.IsNullOrWhiteSpace(value) ||
-            value.Length > FieldLengths.ProviderName ||
+            value.Length > FieldLengths.ProviderKey ||
             !KeyPattern().IsMatch(value))
         {
             return Result.Failure<ExternalProviderKey>(Errors.ExternalProvider.InvalidKey);

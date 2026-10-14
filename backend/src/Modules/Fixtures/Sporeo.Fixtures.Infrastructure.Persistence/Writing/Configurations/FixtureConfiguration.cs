@@ -95,7 +95,7 @@ internal class FixtureConfiguration : IEntityTypeConfiguration<Fixture>
         builder.Property(x => x.ExternalProviderKey)
             .HasColumnName("ExternalProviderName")
             .HasConversion(key => key!.Value, value => ExternalProviderKey.FromValue(value))
-            .HasMaxLength(FieldLengths.ProviderName);
+            .HasMaxLength(FieldLengths.ProviderKey);
 
         builder.Property(x => x.ExternalProviderId)
             .HasMaxLength(FieldLengths.ProviderId);

@@ -47,9 +47,9 @@ public static class FieldLengths
     public const int Street = 200;
 
     /// <summary>
-    /// Maximum length of an external provider name.
+    /// Maximum length of an external provider key.
     /// </summary>
-    public const int ProviderName = 100;
+    public const int ProviderKey = 100;
 
     /// <summary>
     /// Maximum length of an identifier assigned by an external provider.
