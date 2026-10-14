@@ -22,10 +22,10 @@ public sealed class LeagueSyncReadStoreSqlServerTests
         await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(DatabaseName);
 
         var sport = Sport.Create("Football").Value;
-        var withSeason = League.CreateFromProvider(sport.Id, "Premier League", "England", Provider, "4328").Value;
-        var withoutSeason = League.CreateFromProvider(sport.Id, "Championship", "England", Provider, "4329").Value;
-        var notMonitored = League.CreateFromProvider(sport.Id, "League One", "England", Provider, "4396", isMonitored: false).Value;
-        var deleted = League.CreateFromProvider(sport.Id, "League Two", "England", Provider, "4397").Value;
+        var withSeason = League.CreateFromProvider(sport.Id, "Premier League", "England", TestProviders.Ref("4328", Provider)).Value;
+        var withoutSeason = League.CreateFromProvider(sport.Id, "Championship", "England", TestProviders.Ref("4329", Provider)).Value;
+        var notMonitored = League.CreateFromProvider(sport.Id, "League One", "England", TestProviders.Ref("4396", Provider), isMonitored: false).Value;
+        var deleted = League.CreateFromProvider(sport.Id, "League Two", "England", TestProviders.Ref("4397", Provider)).Value;
         deleted.Delete().IsSuccess.Should().BeTrue();
         var manual = League.CreateManually(sport.Id, "Local Cup", "Poland").Value;
 

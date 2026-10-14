@@ -31,8 +31,8 @@ public sealed class SeasonSwitchSqlServerTests
     public async Task Sync_WhenLeagueMovesToNextSeason_ShouldSwitchCurrentSeasonWithoutIndexViolation(
         bool nextSeasonHasLowerId)
     {
-        var sport = Sport.Create("Football", ProviderName, "sport-1").Value;
-        var league = League.CreateFromProvider(sport.Id, "Premier League", "England", ProviderName, ExternalLeagueId).Value;
+        var sport = Sport.Create("Football", TestProviders.Ref("sport-1", ProviderName)).Value;
+        var league = League.CreateFromProvider(sport.Id, "Premier League", "England", TestProviders.Ref(ExternalLeagueId, ProviderName)).Value;
         league.ClearDomainEvents();
 
         var seasons = new[] { Season.Create(league.Id, "first").Value, Season.Create(league.Id, "second").Value }
@@ -61,7 +61,7 @@ public sealed class SeasonSwitchSqlServerTests
                 league.Id,
                 [
                     new ExternalProviderFixtureDto(
-                        ProviderName,
+                        TestProviders.Key(ProviderName),
                         "fixture-1",
                         "Home vs Away",
                         nextSeason.Name,
@@ -96,8 +96,8 @@ public sealed class SeasonSwitchSqlServerTests
         await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(
             $"{DatabaseName}_Admin{(nextSeasonHasLowerId ? "Lower" : "Higher")}");
 
-        var sport = Sport.Create("Football", ProviderName, "sport-1").Value;
-        var league = League.CreateFromProvider(sport.Id, "Premier League", "England", ProviderName, ExternalLeagueId).Value;
+        var sport = Sport.Create("Football", TestProviders.Ref("sport-1", ProviderName)).Value;
+        var league = League.CreateFromProvider(sport.Id, "Premier League", "England", TestProviders.Ref(ExternalLeagueId, ProviderName)).Value;
         league.ClearDomainEvents();
 
         var seasons = new[] { Season.Create(league.Id, "first").Value, Season.Create(league.Id, "second").Value }
@@ -141,8 +141,8 @@ public sealed class SeasonSwitchSqlServerTests
     {
         await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_LeagueId");
 
-        var sport = Sport.Create("Football", ProviderName, "sport-1").Value;
-        var league = League.CreateFromProvider(sport.Id, "Premier League", "England", ProviderName, ExternalLeagueId).Value;
+        var sport = Sport.Create("Football", TestProviders.Ref("sport-1", ProviderName)).Value;
+        var league = League.CreateFromProvider(sport.Id, "Premier League", "England", TestProviders.Ref(ExternalLeagueId, ProviderName)).Value;
         league.ClearDomainEvents();
         var deletedSeason = Season.Create(league.Id, "deleted").Value;
         deletedSeason.Delete();

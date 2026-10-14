@@ -56,8 +56,11 @@ internal static class ResultExtensions
                 || code == DomainErrors.Fixture.EmptyName.Code
                 || code == DomainErrors.League.InconsistentHierarchy.Code
                 || code == DomainErrors.Season.InconsistentHierarchy.Code
-                || code == DomainErrors.League.EmptyProviderName.Code
-                || code == DomainErrors.League.EmptyProviderId.Code
+                || code == DomainErrors.ExternalProvider.InvalidKey.Code
+                || code == DomainErrors.ExternalProvider.EmptyProviderId.Code
+                || code == DomainErrors.ExternalProvider.ProviderIdTooLong.Code
+                || code == AppErrors.Catalog.UnknownProvider.Code
+                || code == AppErrors.AdminFilters.UnknownProvider.Code
                 || code == DomainErrors.Venue.Coordinates.InvalidLatitude.Code
                 || code == DomainErrors.Venue.Coordinates.InvalidLongitude.Code
                 || code == DomainErrors.Venue.Address.EmptyStreet.Code

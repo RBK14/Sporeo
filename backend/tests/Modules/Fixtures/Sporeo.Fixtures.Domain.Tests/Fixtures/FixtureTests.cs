@@ -47,30 +47,12 @@ public class FixtureTests
             SeasonId,
             "Home vs Away",
             StartDate,
-            "ProviderA",
-            "external-123");
+            TestProviders.Ref("external-123", "provider-a"));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.IsManuallyEdited.Should().BeFalse();
-        result.Value.ExternalProviderName.Should().Be("ProviderA");
+        result.Value.ExternalProviderKey!.Value.Should().Be("provider-a");
         result.Value.ExternalProviderId.Should().Be("external-123");
-    }
-
-    [Theory]
-    [InlineData("", "external-123")]
-    [InlineData("ProviderA", "")]
-    public void CreateFromProvider_WithMissingProviderData_ShouldFail(string providerName, string providerId)
-    {
-        var result = Fixture.CreateFromProvider(
-            SportId,
-            LeagueId,
-            SeasonId,
-            "Home vs Away",
-            StartDate,
-            providerName,
-            providerId);
-
-        result.IsFailure.Should().BeTrue();
     }
 
     [Fact]
@@ -538,8 +520,7 @@ public class FixtureTests
             SeasonId,
             "Home vs Away",
             StartDate,
-            "ProviderA",
-            "external-123").Value;
+            TestProviders.Ref("external-123", "provider-a")).Value;
     }
 
     private static Fixture CreateFinishedFixture()

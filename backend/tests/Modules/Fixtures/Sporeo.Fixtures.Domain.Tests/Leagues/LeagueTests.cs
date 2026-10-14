@@ -21,7 +21,7 @@ public class LeagueTests
         result.Value.Country.Should().Be("England");
         result.Value.SportId.Should().Be(SportId);
         result.Value.IsManuallyEdited.Should().BeTrue();
-        result.Value.ExternalProviderName.Should().BeNull();
+        result.Value.ExternalProviderKey.Should().BeNull();
         result.Value.ExternalProviderId.Should().BeNull();
     }
 
@@ -41,28 +41,12 @@ public class LeagueTests
             SportId,
             "Premier League",
             "England",
-            "ProviderA",
-            "external-123");
+            TestProviders.Ref("external-123", "provider-a"));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.IsManuallyEdited.Should().BeFalse();
-        result.Value.ExternalProviderName.Should().Be("ProviderA");
+        result.Value.ExternalProviderKey!.Value.Should().Be("provider-a");
         result.Value.ExternalProviderId.Should().Be("external-123");
-    }
-
-    [Theory]
-    [InlineData("", "external-123")]
-    [InlineData("ProviderA", "")]
-    public void CreateFromProvider_WithMissingProviderData_ShouldFail(string providerName, string providerId)
-    {
-        var result = LeagueAggregate.CreateFromProvider(
-            SportId,
-            "Premier League",
-            "England",
-            providerName,
-            providerId);
-
-        result.IsFailure.Should().BeTrue();
     }
 
     [Fact]
@@ -121,7 +105,7 @@ public class LeagueTests
     [Fact]
     public void ChangeMonitoringStatus_Enabling_ShouldRequestInitialSync()
     {
-        var league = LeagueAggregate.CreateFromProvider(SportId, "Premier League", "England", "ProviderA", "external-123", isMonitored: false).Value;
+        var league = LeagueAggregate.CreateFromProvider(SportId, "Premier League", "England", TestProviders.Ref("external-123", "provider-a"), isMonitored: false).Value;
 
         var result = league.ChangeMonitoringStatus(true);
 
@@ -157,10 +141,10 @@ public class LeagueTests
     {
         var league = CreateProviderLeague();
 
-        league.HasProviderIdentity("ProviderA", "external-123").Should().BeTrue();
-        league.HasProviderIdentity("providera", "external-123").Should().BeFalse();
-        league.HasProviderIdentity("ProviderA", "external-999").Should().BeFalse();
-        CreateManualLeague().HasProviderIdentity("ProviderA", "external-123").Should().BeFalse();
+        league.HasProviderIdentity(TestProviders.Ref("external-123", "provider-a")).Should().BeTrue();
+        league.HasProviderIdentity(TestProviders.Ref("external-123", "providera")).Should().BeFalse();
+        league.HasProviderIdentity(TestProviders.Ref("external-999", "provider-a")).Should().BeFalse();
+        CreateManualLeague().HasProviderIdentity(TestProviders.Ref("external-123", "provider-a")).Should().BeFalse();
     }
 
     [Fact]
@@ -233,7 +217,6 @@ public class LeagueTests
             SportId,
             "Premier League",
             "England",
-            "ProviderA",
-            "external-123").Value;
+            TestProviders.Ref("external-123", "provider-a")).Value;
     }
 }

@@ -190,8 +190,7 @@ public sealed class EnrichVenueLocationCommandHandlerTests
         var coordinates = Coordinates.Create(52.2, 21.0).Value;
         var venue = Venue.CreateFromProvider(
             "National Stadium",
-            "TheSportsDB",
-            "1",
+            TestProviders.Ref("1", "thesportsdb"),
             Address.Create(null, "Warsaw", "Poland").Value,
             coordinates).Value;
         var handler = CreateHandler(venue, Result.Failure<GeocodedLocation>(Errors.Geocoding.HttpError));
@@ -222,8 +221,7 @@ public sealed class EnrichVenueLocationCommandHandlerTests
     private static Venue CreateVenueWithoutCoordinates() =>
         Venue.CreateFromProvider(
             "National Stadium",
-            "TheSportsDB",
-            "1",
+            TestProviders.Ref("1", "thesportsdb"),
             Address.Create(null, "Warsaw", "Poland").Value).Value;
 
     private EnrichVenueLocationCommandHandler CreateHandler(Venue venue, Result<GeocodedLocation> geocodingResult)

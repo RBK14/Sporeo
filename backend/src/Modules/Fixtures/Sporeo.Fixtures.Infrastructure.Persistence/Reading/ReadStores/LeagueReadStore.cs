@@ -6,6 +6,7 @@ using Sporeo.Fixtures.Application.Leagues.ReadModels;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Reading.ReadStores;
 
@@ -14,7 +15,7 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
     private sealed record LeagueStatusDto(string ExternalProviderId, Guid Id, bool IsMonitored);
 
     public async Task<IReadOnlyDictionary<string, (LeagueId Id, bool IsMonitored)>> GetLeagueStatusesAsync(
-        string providerName,
+        ExternalProviderKey providerKey,
         IEnumerable<string> leagueProviderIds,
         CancellationToken cancellationToken = default)
     {
@@ -38,7 +39,7 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
         var result = await connection.QueryAsync<LeagueStatusDto>(
             new CommandDefinition(
                 sql,
-                new { ProviderName = providerName, ProviderIds = providerIds},
+                new { ProviderName = providerKey.Value, ProviderIds = providerIds},
                 cancellationToken: cancellationToken));
 
         return result.ToDictionary(
@@ -99,7 +100,7 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
 
         const string sql = """
         SELECT
-            l.ExternalProviderName AS ProviderName,
+            l.ExternalProviderName AS ProviderKey,
             l.ExternalProviderId AS ProviderId
         FROM Leagues l
         WHERE l.Id = @LeagueId

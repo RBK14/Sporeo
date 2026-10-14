@@ -29,19 +29,19 @@ public class CatalogMappingConfigTests
                 new CatalogSportReadModel(
                     null,
                     "1",
-                    "TheSportsDB",
+                    "thesportsdb",
                     "Soccer",
                     [
                         new CatalogLeagueReadModel(
                             leagueId,
                             "4328",
-                            "TheSportsDB",
+                            "thesportsdb",
                             "English Premier League",
                             true),
                         new CatalogLeagueReadModel(
                             null,
                             "4335",
-                            "TheSportsDB",
+                            "thesportsdb",
                             "Spanish La Liga",
                             false)
                     ])

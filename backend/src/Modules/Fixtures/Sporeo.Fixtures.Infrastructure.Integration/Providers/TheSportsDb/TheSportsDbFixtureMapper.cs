@@ -3,6 +3,8 @@ using Microsoft.Extensions.Logging;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Infrastructure.Integration.Observability;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
+using Sporeo.Fixtures.Application.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Infrastructure.Integration.Providers.TheSportsDb;
 
@@ -11,7 +13,7 @@ namespace Sporeo.Fixtures.Infrastructure.Integration.Providers.TheSportsDb;
 /// </summary>
 internal sealed class TheSportsDbFixtureMapper(ILogger<TheSportsDbFixtureMapper> logger)
 {
-    private const string ProviderName = "TheSportsDB";
+    private static readonly ExternalProviderKey ProviderKey = KnownExternalProviders.TheSportsDb.Key;
     private const string DropReasonMissingId = "missing_id";
     private const string DropReasonInvalidDate = "invalid_date";
 
@@ -35,7 +37,7 @@ internal sealed class TheSportsDbFixtureMapper(ILogger<TheSportsDbFixtureMapper>
 
             venueDto = new ExternalProviderFixtureVenueDto(
                 ProviderId: venueProviderId,
-                ProviderName: ProviderName,
+                ProviderKey: ProviderKey,
                 Name: apiEvent.StrVenue,
                 Street: null,
                 City: null,
@@ -46,7 +48,7 @@ internal sealed class TheSportsDbFixtureMapper(ILogger<TheSportsDbFixtureMapper>
 
         return MapResult.Mapped(new ExternalProviderFixtureDto(
             ProviderId: apiEvent.IdEvent,
-            ProviderName: ProviderName,
+            ProviderKey: ProviderKey,
             Name: string.IsNullOrWhiteSpace(apiEvent.StrEvent) ? "Unknown Match" : apiEvent.StrEvent,
             SeasonName: string.IsNullOrWhiteSpace(apiEvent.StrSeason) ? "Unknown Season" : apiEvent.StrSeason,
             StartDate: startDate,
@@ -135,7 +137,7 @@ internal sealed class TheSportsDbFixtureMapper(ILogger<TheSportsDbFixtureMapper>
             default:
                 FixturesIntegrationMetrics.UnknownStatuses.Add(
                     1,
-                    new KeyValuePair<string, object?>("provider", ProviderName));
+                    new KeyValuePair<string, object?>("provider", ProviderKey.Value));
 
                 logger.LogWarning(
                     "Unknown TheSportsDb status '{ApiStatus}' for event {EventId} on {Path}; defaulting to Scheduled.",

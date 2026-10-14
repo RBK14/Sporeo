@@ -112,7 +112,7 @@ public sealed class CatalogQueriesSqlServerTests
             // Only leagues linked to a provider can be monitored.
             static League MonitoredLeague(SportId sportId, string name)
             {
-                var league = League.CreateFromProvider(sportId, name, "PL", "provider", name).Value;
+                var league = League.CreateFromProvider(sportId, name, "PL", TestProviders.Ref(name, "provider")).Value;
                 league.ClearDomainEvents();
                 return league;
             }

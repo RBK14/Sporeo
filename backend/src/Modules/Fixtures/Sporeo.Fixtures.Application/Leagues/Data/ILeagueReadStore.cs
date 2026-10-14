@@ -2,6 +2,7 @@ using Sporeo.Fixtures.Application.Leagues.Queries.GetActiveLeagues;
 using Sporeo.Fixtures.Application.Leagues.ReadModels;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Application.Leagues.Data;
 
@@ -13,7 +14,7 @@ public interface ILeagueReadStore
     /// <summary>
     /// Gets monitoring status for leagues matching the given external provider identity.
     /// </summary>
-    /// <param name="providerName">The external provider name.</param>
+    /// <param name="providerKey">The key of the external provider.</param>
     /// <param name="leagueProviderIds">The league identifiers assigned by the external provider.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>
@@ -21,7 +22,7 @@ public interface ILeagueReadStore
     /// Missing identifiers are omitted.
     /// </returns>
     Task<IReadOnlyDictionary<string, (LeagueId Id, bool IsMonitored)>> GetLeagueStatusesAsync(
-        string providerName,
+        ExternalProviderKey providerKey,
         IEnumerable<string> leagueProviderIds,
         CancellationToken cancellationToken = default);
 

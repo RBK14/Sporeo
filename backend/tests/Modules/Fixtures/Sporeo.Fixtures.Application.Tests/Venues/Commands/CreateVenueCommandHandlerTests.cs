@@ -32,7 +32,7 @@ public sealed class CreateVenueCommandHandlerTests
         added.Coordinates.Should().Be(Coordinates.Create(52.2, 21.0).Value);
         added.GeocodingStatus.Should().Be(GeocodingStatus.Resolved);
         added.IsManuallyEdited.Should().BeTrue();
-        added.ExternalProviderName.Should().BeNull();
+        added.ExternalProviderKey.Should().BeNull();
         added.DomainEvents.Should().NotContain(domainEvent => domainEvent is VenueCreatedDomainEvent);
     }
 

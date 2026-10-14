@@ -1,4 +1,5 @@
 using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Application.Catalogs.Abstractions;
 
@@ -8,9 +9,9 @@ namespace Sporeo.Fixtures.Application.Catalogs.Abstractions;
 public interface IExternalProviderCatalogClient
 {
     /// <summary>
-    /// Gets the stable provider name used for identity and configuration matching.
+    /// Gets the key of the provider served by this client.
     /// </summary>
-    string ProviderName { get; }
+    ExternalProviderKey ProviderKey { get; }
 
     /// <summary>
     /// Fetches all available sports from the external provider.

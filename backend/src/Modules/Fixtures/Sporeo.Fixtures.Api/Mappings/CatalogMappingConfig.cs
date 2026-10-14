@@ -16,7 +16,7 @@ internal sealed class CatalogMappingConfig : IRegister
             .MapWith(src => new CatalogLeagueResponse(
                 src.Id != null ? src.Id.Value : null,
                 src.ProviderId,
-                src.ProviderName,
+                src.ProviderKey,
                 src.Name,
                 src.IsMonitored));
 
@@ -24,7 +24,7 @@ internal sealed class CatalogMappingConfig : IRegister
             .MapWith(src => new CatalogSportResponse(
                 src.Id != null ? src.Id.Value : null,
                 src.ProviderId,
-                src.ProviderName,
+                src.ProviderKey,
                 src.Name,
                 src.Leagues.Adapt<IReadOnlyList<CatalogLeagueResponse>>(config)));
 
@@ -32,14 +32,14 @@ internal sealed class CatalogMappingConfig : IRegister
             .MapWith(src => new UpdateMonitoringLeagueDto(
                 src.Id.HasValue ? LeagueId.FromValue(src.Id.Value) : null,
                 src.ProviderId,
-                src.ProviderName,
+                src.ProviderKey,
                 src.IsMonitored));
 
         config.NewConfig<UpdateMonitoringSportRequest, UpdateMonitoringSportDto>()
             .MapWith(src => new UpdateMonitoringSportDto(
                 src.Id.HasValue ? SportId.FromValue(src.Id.Value) : null,
                 src.ProviderId,
-                src.ProviderName,
+                src.ProviderKey,
                 src.Leagues.Adapt<IReadOnlyList<UpdateMonitoringLeagueDto>>(config)));
 
         config.NewConfig<UpdateMonitoringRequest, UpdateMonitoringCommand>()

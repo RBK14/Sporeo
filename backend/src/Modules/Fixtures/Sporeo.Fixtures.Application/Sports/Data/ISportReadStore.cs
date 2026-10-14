@@ -1,5 +1,6 @@
 using Sporeo.Fixtures.Application.Sports.Queries.GetActiveSports;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Application.Sports.Data;
 
@@ -11,7 +12,7 @@ public interface ISportReadStore
     /// <summary>
     /// Gets local identifiers for sports matching the given external provider identity.
     /// </summary>
-    /// <param name="providerName">The external provider name.</param>
+    /// <param name="providerKey">The key of the external provider.</param>
     /// <param name="sportProviderIds">The sport identifiers assigned by the external provider.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>
@@ -19,7 +20,7 @@ public interface ISportReadStore
     /// Missing identifiers are omitted.
     /// </returns>
     Task<IReadOnlyDictionary<string, SportId>> GetSportStatusesAsync(
-        string providerName,
+        ExternalProviderKey providerKey,
         IEnumerable<string> sportProviderIds,
         CancellationToken cancellationToken = default);
 

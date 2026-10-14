@@ -10,6 +10,8 @@ using Sporeo.Fixtures.Domain.Leagues;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
+using Sporeo.Fixtures.Application.Common.ExternalProviders;
 using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
 using Errors = Sporeo.Fixtures.Application.Common.Errors;
 
@@ -33,13 +35,19 @@ internal sealed class UpdateMonitoringCommandHandler(
 
         foreach (var sportDto in request.Sports)
         {
-            if (string.IsNullOrWhiteSpace(sportDto.ProviderName) || string.IsNullOrWhiteSpace(sportDto.ProviderId))
+            if (string.IsNullOrWhiteSpace(sportDto.ProviderId))
                 return Result.Failure(Errors.Catalog.InvalidRequest);
+
+            if (!KnownExternalProviders.IsKnown(sportDto.ProviderKey))
+                return Result.Failure(Errors.Catalog.UnknownProvider);
 
             foreach (var leagueDto in sportDto.Leagues)
             {
-                if (string.IsNullOrWhiteSpace(leagueDto.ProviderName) || string.IsNullOrWhiteSpace(leagueDto.ProviderId))
+                if (string.IsNullOrWhiteSpace(leagueDto.ProviderId))
                     return Result.Failure(Errors.Catalog.InvalidRequest);
+
+                if (!KnownExternalProviders.IsKnown(leagueDto.ProviderKey))
+                    return Result.Failure(Errors.Catalog.UnknownProvider);
             }
         }
 
@@ -62,34 +70,36 @@ internal sealed class UpdateMonitoringCommandHandler(
         var leaguesById = (await leagueRepository.GetByIdsAsync(leagueIds, cancellationToken))
             .ToDictionary(l => l.Id);
 
-        var sportsByProvider = new Dictionary<(string ProviderName, string ProviderId), Sport>();
-        var leaguesByProvider = new Dictionary<(string ProviderName, string ProviderId), League>();
+        var sportsByProvider = new Dictionary<(string ProviderKey, string ProviderId), Sport>();
+        var leaguesByProvider = new Dictionary<(string ProviderKey, string ProviderId), League>();
 
-        foreach (var group in request.Sports.GroupBy(s => s.ProviderName, StringComparer.Ordinal))
+        foreach (var group in request.Sports.GroupBy(s => s.ProviderKey, StringComparer.Ordinal))
         {
             var providerIds = group.Select(s => s.ProviderId).Distinct(StringComparer.Ordinal).ToList();
-            var existing = await sportRepository.GetByExternalProviderIdsAsync(group.Key, providerIds, cancellationToken);
+            var existing = await sportRepository.GetByExternalProviderIdsAsync(
+                ExternalProviderKey.FromValue(group.Key),
+                providerIds,
+                cancellationToken);
             foreach (var sport in existing)
             {
-                if (sport.ExternalProviderId is null)
-                    continue;
-
-                sportsByProvider[(sport.ExternalProviderName!, sport.ExternalProviderId)] = sport;
+                if (sport.ExternalProviderRef is { } providerRef)
+                    sportsByProvider[(providerRef.ProviderKey.Value, providerRef.ProviderId)] = sport;
             }
         }
 
         foreach (var group in request.Sports
                      .SelectMany(s => s.Leagues)
-                     .GroupBy(l => l.ProviderName, StringComparer.Ordinal))
+                     .GroupBy(l => l.ProviderKey, StringComparer.Ordinal))
         {
             var providerIds = group.Select(l => l.ProviderId).Distinct(StringComparer.Ordinal).ToList();
-            var existing = await leagueRepository.GetByExternalProviderIdsAsync(group.Key, providerIds, cancellationToken);
+            var existing = await leagueRepository.GetByExternalProviderIdsAsync(
+                ExternalProviderKey.FromValue(group.Key),
+                providerIds,
+                cancellationToken);
             foreach (var league in existing)
             {
-                if (league.ExternalProviderId is null)
-                    continue;
-
-                leaguesByProvider[(league.ExternalProviderName!, league.ExternalProviderId)] = league;
+                if (league.ExternalProviderRef is { } providerRef)
+                    leaguesByProvider[(providerRef.ProviderKey.Value, providerRef.ProviderId)] = league;
             }
         }
 
@@ -127,28 +137,28 @@ internal sealed class UpdateMonitoringCommandHandler(
                 leagueDto.IsMonitored
                 && ResolveExistingLeague(leagueDto, leaguesById, leaguesByProvider) is null));
 
-        Dictionary<(string ProviderName, string ProviderId), ExternalProviderSportDto>? cachedSportsDict = null;
-        Dictionary<(string ProviderName, string ProviderId), ExternalProviderLeagueDto>? cachedLeaguesDict = null;
+        Dictionary<(string ProviderKey, string ProviderId), ExternalProviderSportDto>? cachedSportsDict = null;
+        Dictionary<(string ProviderKey, string ProviderId), ExternalProviderLeagueDto>? cachedLeaguesDict = null;
 
         if (needsCache)
         {
-            var providerNames = request.Sports
-                .Select(s => s.ProviderName)
-                .Concat(request.Sports.SelectMany(s => s.Leagues.Select(l => l.ProviderName)))
-                .Where(name => !string.IsNullOrWhiteSpace(name))
+            var providerKeys = request.Sports
+                .Select(s => s.ProviderKey)
+                .Concat(request.Sports.SelectMany(s => s.Leagues.Select(l => l.ProviderKey)))
                 .Distinct(StringComparer.Ordinal)
+                .Select(ExternalProviderKey.FromValue)
                 .ToList();
 
             var cachedSports = new List<ExternalProviderSportDto>();
             var cachedLeagues = new List<ExternalProviderLeagueDto>();
 
-            foreach (var providerName in providerNames)
+            foreach (var providerKey in providerKeys)
             {
                 var sports = await cacheService.GetAsync<List<ExternalProviderSportDto>>(
-                    CatalogCacheKeys.SportsKey(providerName),
+                    CatalogCacheKeys.SportsKey(providerKey),
                     cancellationToken) ?? [];
                 var leagues = await cacheService.GetAsync<List<ExternalProviderLeagueDto>>(
-                    CatalogCacheKeys.LeaguesKey(providerName),
+                    CatalogCacheKeys.LeaguesKey(providerKey),
                     cancellationToken) ?? [];
 
                 if (sports.Count == 0 || leagues.Count == 0)
@@ -162,11 +172,11 @@ internal sealed class UpdateMonitoringCommandHandler(
                 return Result.Failure(Errors.Catalog.CacheExpired);
 
             cachedSportsDict = cachedSports
-                .GroupBy(s => (s.ProviderName, s.ProviderId))
+                .GroupBy(s => (s.ProviderKey.Value, s.ProviderId))
                 .ToDictionary(g => g.Key, g => g.First());
 
             cachedLeaguesDict = cachedLeagues
-                .GroupBy(l => (l.ProviderName, l.ProviderId))
+                .GroupBy(l => (l.ProviderKey.Value, l.ProviderId))
                 .ToDictionary(g => g.Key, g => g.First());
         }
 
@@ -177,32 +187,35 @@ internal sealed class UpdateMonitoringCommandHandler(
             if (sportCommandDto.Id is not null && sportEntity is null)
                 return Result.Failure(DomainErrors.Sport.NotFound(sportCommandDto.Id));
 
+            var sportRefResult = ExternalProviderRef.Create(
+                ExternalProviderKey.FromValue(sportCommandDto.ProviderKey),
+                sportCommandDto.ProviderId);
+            if (sportRefResult.IsFailure)
+                return sportRefResult;
+
             if (sportEntity is not null)
             {
-                if (!sportEntity.HasProviderIdentity(sportCommandDto.ProviderName, sportCommandDto.ProviderId))
+                if (!sportEntity.HasProviderIdentity(sportRefResult.Value))
                     return Result.Failure(Errors.Catalog.IdentityMismatch);
             }
             else
             {
                 if (cachedSportsDict is null
                     || !cachedSportsDict.TryGetValue(
-                        (sportCommandDto.ProviderName, sportCommandDto.ProviderId),
+                        (sportCommandDto.ProviderKey, sportCommandDto.ProviderId),
                         out var cachedSport))
                 {
                     return Result.Failure(Errors.Catalog.ItemNotFoundInCache);
                 }
 
-                var sportResult = Sport.Create(
-                    cachedSport.Name,
-                    sportCommandDto.ProviderName,
-                    cachedSport.ProviderId);
+                var sportResult = Sport.Create(cachedSport.Name, sportRefResult.Value);
 
                 if (sportResult.IsFailure)
                     return sportResult;
 
                 sportEntity = sportResult.Value;
                 sportRepository.Add(sportEntity);
-                sportsByProvider[(sportCommandDto.ProviderName, sportCommandDto.ProviderId)] = sportEntity;
+                sportsByProvider[(sportCommandDto.ProviderKey, sportCommandDto.ProviderId)] = sportEntity;
             }
 
             foreach (var leagueCommandDto in sportCommandDto.Leagues)
@@ -212,9 +225,15 @@ internal sealed class UpdateMonitoringCommandHandler(
                 if (leagueCommandDto.Id is not null && leagueEntity is null)
                     return Result.Failure(DomainErrors.League.NotFound(leagueCommandDto.Id));
 
+                var leagueRefResult = ExternalProviderRef.Create(
+                    ExternalProviderKey.FromValue(leagueCommandDto.ProviderKey),
+                    leagueCommandDto.ProviderId);
+                if (leagueRefResult.IsFailure)
+                    return leagueRefResult;
+
                 if (leagueEntity is not null)
                 {
-                    if (!leagueEntity.HasProviderIdentity(leagueCommandDto.ProviderName, leagueCommandDto.ProviderId))
+                    if (!leagueEntity.HasProviderIdentity(leagueRefResult.Value))
                         return Result.Failure(Errors.Catalog.IdentityMismatch);
 
                     if (leagueEntity.SportId != sportEntity.Id)
@@ -228,7 +247,7 @@ internal sealed class UpdateMonitoringCommandHandler(
                 {
                     if (cachedLeaguesDict is null
                         || !cachedLeaguesDict.TryGetValue(
-                            (leagueCommandDto.ProviderName, leagueCommandDto.ProviderId),
+                            (leagueCommandDto.ProviderKey, leagueCommandDto.ProviderId),
                             out var cachedLeague))
                     {
                         return Result.Failure(Errors.Catalog.ItemNotFoundInCache);
@@ -238,14 +257,13 @@ internal sealed class UpdateMonitoringCommandHandler(
                         sportEntity.Id,
                         cachedLeague.Name,
                         cachedLeague.Country,
-                        leagueCommandDto.ProviderName,
-                        cachedLeague.ProviderId);
+                        leagueRefResult.Value);
 
                     if (leagueResult.IsFailure)
                         return leagueResult;
 
                     leagueRepository.Add(leagueResult.Value);
-                    leaguesByProvider[(leagueCommandDto.ProviderName, leagueCommandDto.ProviderId)] = leagueResult.Value;
+                    leaguesByProvider[(leagueCommandDto.ProviderKey, leagueCommandDto.ProviderId)] = leagueResult.Value;
                 }
             }
         }
@@ -256,12 +274,12 @@ internal sealed class UpdateMonitoringCommandHandler(
     private static Sport? ResolveExistingSport(
         UpdateMonitoringSportDto sportDto,
         IReadOnlyDictionary<SportId, Sport> sportsById,
-        IReadOnlyDictionary<(string ProviderName, string ProviderId), Sport> sportsByProvider)
+        IReadOnlyDictionary<(string ProviderKey, string ProviderId), Sport> sportsByProvider)
     {
         if (sportDto.Id is not null && sportsById.TryGetValue(sportDto.Id, out var byId))
             return byId;
 
-        if (sportsByProvider.TryGetValue((sportDto.ProviderName, sportDto.ProviderId), out var byProvider))
+        if (sportsByProvider.TryGetValue((sportDto.ProviderKey, sportDto.ProviderId), out var byProvider))
             return byProvider;
 
         return null;
@@ -270,12 +288,12 @@ internal sealed class UpdateMonitoringCommandHandler(
     private static League? ResolveExistingLeague(
         UpdateMonitoringLeagueDto leagueDto,
         IReadOnlyDictionary<LeagueId, League> leaguesById,
-        IReadOnlyDictionary<(string ProviderName, string ProviderId), League> leaguesByProvider)
+        IReadOnlyDictionary<(string ProviderKey, string ProviderId), League> leaguesByProvider)
     {
         if (leagueDto.Id is not null && leaguesById.TryGetValue(leagueDto.Id, out var byId))
             return byId;
 
-        if (leaguesByProvider.TryGetValue((leagueDto.ProviderName, leagueDto.ProviderId), out var byProvider))
+        if (leaguesByProvider.TryGetValue((leagueDto.ProviderKey, leagueDto.ProviderId), out var byProvider))
             return byProvider;
 
         return null;

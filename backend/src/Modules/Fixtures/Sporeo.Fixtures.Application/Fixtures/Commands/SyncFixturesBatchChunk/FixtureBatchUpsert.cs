@@ -9,6 +9,8 @@ using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
+using Sporeo.BuildingBlocks.Domain.Results;
 
 namespace Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatchChunk;
 
@@ -23,7 +25,7 @@ internal sealed class FixtureBatchUpsert(
         SportId sportId,
         LeagueId leagueId,
         IReadOnlyDictionary<string, SeasonId> seasonMap,
-        string providerName,
+        ExternalProviderKey providerKey,
         IReadOnlyList<ExternalProviderFixtureDto> incomingFixtures,
         Dictionary<string, Fixture> existingFixtures,
         IReadOnlySet<string> deletedFixtureIds,
@@ -57,8 +59,8 @@ internal sealed class FixtureBatchUpsert(
                 skipped++;
                 skippedDeletedSeasons++;
                 logger.LogDebug(
-                    "Fixture {ProviderName}/{ProviderId} skipped during sync: season {SeasonName} is deleted",
-                    providerName,
+                    "Fixture {ProviderKey}/{ProviderId} skipped during sync: season {SeasonName} is deleted",
+                    providerKey,
                     incomingFixture.ProviderId,
                     incomingFixture.SeasonName);
                 continue;
@@ -84,8 +86,8 @@ internal sealed class FixtureBatchUpsert(
                     {
                         skipped++;
                         logger.LogInformation(
-                            "Fixture {ProviderName}/{ProviderId} skipped during sync: {ErrorCode}",
-                            providerName,
+                            "Fixture {ProviderKey}/{ProviderId} skipped during sync: {ErrorCode}",
+                            providerKey,
                             incomingFixture.ProviderId,
                             syncResult.Error.Code);
                     }
@@ -93,8 +95,8 @@ internal sealed class FixtureBatchUpsert(
                     {
                         failed++;
                         logger.LogWarning(
-                            "Fixture {ProviderName}/{ProviderId} sync failed: {ErrorCode}",
-                            providerName,
+                            "Fixture {ProviderKey}/{ProviderId} sync failed: {ErrorCode}",
+                            providerKey,
                             incomingFixture.ProviderId,
                             syncResult.Error.Code);
                     }
@@ -112,27 +114,29 @@ internal sealed class FixtureBatchUpsert(
                 skipped++;
                 skippedDeletedFixtures++;
                 logger.LogDebug(
-                    "Fixture {ProviderName}/{ProviderId} skipped during sync: fixture is deleted",
-                    providerName,
+                    "Fixture {ProviderKey}/{ProviderId} skipped during sync: fixture is deleted",
+                    providerKey,
                     incomingFixture.ProviderId);
                 continue;
             }
 
-            var newFixtureResult = Fixture.CreateFromProvider(
-                sportId,
-                leagueId,
-                seasonId,
-                incomingFixture.Name,
-                incomingFixture.StartDate,
-                providerName,
-                incomingFixture.ProviderId);
+            var providerRefResult = ExternalProviderRef.Create(providerKey, incomingFixture.ProviderId);
+            var newFixtureResult = providerRefResult.IsFailure
+                ? Result.Failure<Fixture>(providerRefResult.Error)
+                : Fixture.CreateFromProvider(
+                    sportId,
+                    leagueId,
+                    seasonId,
+                    incomingFixture.Name,
+                    incomingFixture.StartDate,
+                    providerRefResult.Value);
 
             if (newFixtureResult.IsFailure)
             {
                 failed++;
                 logger.LogWarning(
-                    "Failed to create fixture {ProviderName}/{ProviderId}: {ErrorCode}",
-                    providerName,
+                    "Failed to create fixture {ProviderKey}/{ProviderId}: {ErrorCode}",
+                    providerKey,
                     incomingFixture.ProviderId,
                     newFixtureResult.Error.Code);
                 continue;
@@ -152,8 +156,8 @@ internal sealed class FixtureBatchUpsert(
             {
                 failed++;
                 logger.LogWarning(
-                    "Fixture {ProviderName}/{ProviderId} initial sync failed: {ErrorCode}",
-                    providerName,
+                    "Fixture {ProviderKey}/{ProviderId} initial sync failed: {ErrorCode}",
+                    providerKey,
                     incomingFixture.ProviderId,
                     applyResult.Error.Code);
                 continue;
@@ -166,8 +170,8 @@ internal sealed class FixtureBatchUpsert(
         if (skippedDeletedFixtures > 0 || skippedDeletedSeasons > 0)
         {
             logger.LogInformation(
-                "Fixture sync skipped soft-deleted data for {ProviderName}: DeletedFixtures={DeletedFixtures}, FixturesOfDeletedSeasons={FixturesOfDeletedSeasons}",
-                providerName,
+                "Fixture sync skipped soft-deleted data for {ProviderKey}: DeletedFixtures={DeletedFixtures}, FixturesOfDeletedSeasons={FixturesOfDeletedSeasons}",
+                providerKey,
                 skippedDeletedFixtures,
                 skippedDeletedSeasons);
         }

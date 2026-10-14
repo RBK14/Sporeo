@@ -35,7 +35,7 @@ public sealed class SyncFixturesBatchCommandValidatorTests
         var result = await _validator.ValidateAsync(CreateCommand(
         [
             CreateFixture("1"),
-            CreateFixture("2") with { ProviderName = "OtherProvider" }
+            CreateFixture("2") with { ProviderKey = TestProviders.Key("other-provider") }
         ]));
 
         result.IsValid.Should().BeTrue();
@@ -78,7 +78,7 @@ public sealed class SyncFixturesBatchCommandValidatorTests
 
     private static ExternalProviderFixtureDto CreateFixture(string providerId) =>
         new(
-            "TheSportsDB",
+            TestProviders.Key("thesportsdb"),
             providerId,
             "Home vs Away",
             "2025-2026",

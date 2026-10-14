@@ -8,6 +8,7 @@ using Sporeo.Fixtures.Application.Leagues.ReadModels;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Infrastructure.Integration.Providers;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
 using Errors = Sporeo.Fixtures.Application.Common.Errors;
 
@@ -19,14 +20,14 @@ public sealed class ExternalProviderGatewayTests
 
     private static readonly IReadOnlyList<ExternalProviderFixtureDto> Fixtures =
     [
-        new("TheSportsDB", "1", "Home vs Away", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
+        new(TestProviders.Key(), "1", "Home vs Away", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
     ];
 
     [Fact]
     public async Task FetchShortTerm_ShouldCallTheLeagueProviderWithItsProviderLeagueId()
     {
-        var client = new FakeProviderClient("TheSportsDB", Result.Success(Fixtures));
-        var gateway = CreateGateway(new LeagueExternalProviderDataReadModel("TheSportsDB", "4328"), client);
+        var client = new FakeProviderClient("thesportsdb", Result.Success(Fixtures));
+        var gateway = CreateGateway(new LeagueExternalProviderDataReadModel("thesportsdb", "4328"), client);
 
         var result = await gateway.FetchShortTermFixturesAsync(LeagueId);
 
@@ -38,8 +39,8 @@ public sealed class ExternalProviderGatewayTests
     [Fact]
     public async Task FetchLongTerm_ShouldPassTheSeasonNameUnchanged()
     {
-        var client = new FakeProviderClient("TheSportsDB", Result.Success(Fixtures));
-        var gateway = CreateGateway(new LeagueExternalProviderDataReadModel("TheSportsDB", "4328"), client);
+        var client = new FakeProviderClient("thesportsdb", Result.Success(Fixtures));
+        var gateway = CreateGateway(new LeagueExternalProviderDataReadModel("thesportsdb", "4328"), client);
 
         var result = await gateway.FetchLongTermFixturesAsync(LeagueId, "2025-2026");
 
@@ -50,8 +51,8 @@ public sealed class ExternalProviderGatewayTests
     [Fact]
     public async Task Fetch_ShouldPickTheClientRegisteredForTheLeagueProvider()
     {
-        var otherClient = new FakeProviderClient("OtherProvider", Result.Success(Fixtures));
-        var leagueClient = new FakeProviderClient("TheSportsDB", Result.Success(Fixtures));
+        var otherClient = new FakeProviderClient("other-provider", Result.Success(Fixtures));
+        var leagueClient = new FakeProviderClient("thesportsdb", Result.Success(Fixtures));
         var gateway = CreateGateway(
             new LeagueExternalProviderDataReadModel("thesportsdb", "4328"),
             otherClient,
@@ -66,7 +67,7 @@ public sealed class ExternalProviderGatewayTests
     [Fact]
     public async Task Fetch_WhenLeagueDoesNotExist_ShouldFailWithoutCallingTheProvider()
     {
-        var client = new FakeProviderClient("TheSportsDB", Result.Success(Fixtures));
+        var client = new FakeProviderClient("thesportsdb", Result.Success(Fixtures));
         var gateway = CreateGateway(null, client);
 
         var shortTerm = await gateway.FetchShortTermFixturesAsync(LeagueId);
@@ -79,13 +80,13 @@ public sealed class ExternalProviderGatewayTests
 
     [Theory]
     [InlineData(null, null)]
-    [InlineData("TheSportsDB", null)]
+    [InlineData("thesportsdb", null)]
     [InlineData(null, "4328")]
     public async Task Fetch_WhenLeagueIsNotLinkedToProvider_ShouldFailWithoutCallingTheProvider(
         string? providerName,
         string? providerLeagueId)
     {
-        var client = new FakeProviderClient("TheSportsDB", Result.Success(Fixtures));
+        var client = new FakeProviderClient("thesportsdb", Result.Success(Fixtures));
         var gateway = CreateGateway(new LeagueExternalProviderDataReadModel(providerName, providerLeagueId), client);
 
         var result = await gateway.FetchShortTermFixturesAsync(LeagueId);
@@ -98,21 +99,21 @@ public sealed class ExternalProviderGatewayTests
     public async Task Fetch_WhenNoClientServesTheProvider_ShouldFail()
     {
         var gateway = CreateGateway(
-            new LeagueExternalProviderDataReadModel("UnknownProvider", "4328"),
-            new FakeProviderClient("TheSportsDB", Result.Success(Fixtures)));
+            new LeagueExternalProviderDataReadModel("unknown-provider", "4328"),
+            new FakeProviderClient("thesportsdb", Result.Success(Fixtures)));
 
         var result = await gateway.FetchShortTermFixturesAsync(LeagueId);
 
-        result.Error.Should().Be(Errors.ExternalProvider.ProviderNotRegistered("UnknownProvider"));
+        result.Error.Should().Be(Errors.ExternalProvider.ProviderNotRegistered("unknown-provider"));
     }
 
     [Fact]
     public async Task Fetch_WhenProviderFails_ShouldReturnItsErrorUnchanged()
     {
         var client = new FakeProviderClient(
-            "TheSportsDB",
+            "thesportsdb",
             Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(Errors.ExternalProvider.RateLimited));
-        var gateway = CreateGateway(new LeagueExternalProviderDataReadModel("TheSportsDB", "4328"), client);
+        var gateway = CreateGateway(new LeagueExternalProviderDataReadModel("thesportsdb", "4328"), client);
 
         var result = await gateway.FetchLongTermFixturesAsync(LeagueId, "2025-2026");
 
@@ -139,7 +140,7 @@ public sealed class ExternalProviderGatewayTests
     {
         public List<string> Calls { get; } = [];
 
-        public string ProviderName => providerName;
+        public ExternalProviderKey ProviderKey => TestProviders.Key(providerName);
 
         public Task<Result<IReadOnlyList<ExternalProviderFixtureDto>>> FetchShortTermFixturesAsync(
             string providerLeagueId,

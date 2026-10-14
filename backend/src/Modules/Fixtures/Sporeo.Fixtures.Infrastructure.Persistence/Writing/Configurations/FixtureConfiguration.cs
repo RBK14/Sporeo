@@ -11,6 +11,7 @@ using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 using Sporeo.Fixtures.Domain.Venues;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 using Sporeo.Fixtures.Domain.Common;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Configurations;
 
@@ -90,19 +91,24 @@ internal class FixtureConfiguration : IEntityTypeConfiguration<Fixture>
             .HasMaxLength(50)
             .IsRequired();
 
-        builder.Property(x => x.ExternalProviderName)
+        // The column keeps its original name; it now stores the provider key (for example "thesportsdb").
+        builder.Property(x => x.ExternalProviderKey)
+            .HasColumnName("ExternalProviderName")
+            .HasConversion(key => key!.Value, value => ExternalProviderKey.FromValue(value))
             .HasMaxLength(FieldLengths.ProviderName);
 
         builder.Property(x => x.ExternalProviderId)
             .HasMaxLength(FieldLengths.ProviderId);
 
-        builder.HasIndex(x => new { x.ExternalProviderName, x.ExternalProviderId })
+        builder.Ignore(x => x.ExternalProviderRef);
+
+        builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId })
             .IsUnique()
             .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0")
             .HasDatabaseName("IX_fixtures_ExternalProvider");
 
         // Lets synchronization find soft-deleted rows by provider id; the unique index above only covers active rows.
-        builder.HasIndex(x => new { x.ExternalProviderName, x.ExternalProviderId }, "IX_fixtures_ExternalProvider_Deleted")
+        builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId }, "IX_fixtures_ExternalProvider_Deleted")
             .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 1");
 
         builder.Property(x => x.IsManuallyEdited)

@@ -1,5 +1,6 @@
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Infrastructure.Integration.Providers;
 
@@ -11,9 +12,9 @@ namespace Sporeo.Fixtures.Infrastructure.Integration.Providers;
 internal interface IExternalProviderClient
 {
     /// <summary>
-    /// Gets the stable provider name used for identity and configuration matching.
+    /// Gets the key of the provider served by this client.
     /// </summary>
-    string ProviderName { get; }
+    ExternalProviderKey ProviderKey { get; }
 
     /// <summary>
     /// Fetches near-term fixtures for the given external league identifier.

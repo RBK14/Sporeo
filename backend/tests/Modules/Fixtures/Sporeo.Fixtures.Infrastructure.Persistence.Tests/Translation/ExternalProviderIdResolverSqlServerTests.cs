@@ -30,7 +30,7 @@ public sealed class ExternalProviderIdResolverSqlServerTests
         await using var scope = provider.CreateAsyncScope();
         var resolver = scope.ServiceProvider.GetRequiredService<IExternalProviderIdResolver>();
 
-        var resolved = await resolver.ResolveFixturesAsync("provider", ["fixture-a", "fixture-b", "missing"]);
+        var resolved = await resolver.ResolveFixturesAsync(TestProviders.Key("provider"), ["fixture-a", "fixture-b", "missing"]);
 
         resolved.Should().BeEquivalentTo(new Dictionary<string, ResolvedId<FixtureId>>
         {
@@ -44,17 +44,17 @@ public sealed class ExternalProviderIdResolverSqlServerTests
     {
         await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Venues");
 
-        var deletedOnly = Venue.CreateFromProvider("Old", "provider", "venue-1").Value;
+        var deletedOnly = Venue.CreateFromProvider("Old", TestProviders.Ref("venue-1", "provider")).Value;
         deletedOnly.Delete();
-        var deletedCopy = Venue.CreateFromProvider("Old copy", "provider", "venue-2").Value;
+        var deletedCopy = Venue.CreateFromProvider("Old copy", TestProviders.Ref("venue-2", "provider")).Value;
         deletedCopy.Delete();
-        var activeCopy = Venue.CreateFromProvider("New", "provider", "venue-2").Value;
+        var activeCopy = Venue.CreateFromProvider("New", TestProviders.Ref("venue-2", "provider")).Value;
         await SaveAsync(provider, deletedOnly, deletedCopy, activeCopy);
 
         await using var scope = provider.CreateAsyncScope();
         var resolver = scope.ServiceProvider.GetRequiredService<IExternalProviderIdResolver>();
 
-        var resolved = await resolver.ResolveVenuesAsync("provider", ["venue-1", "venue-2"]);
+        var resolved = await resolver.ResolveVenuesAsync(TestProviders.Key("provider"), ["venue-1", "venue-2"]);
 
         resolved["venue-1"].Should().Be(new ResolvedId<VenueId>(deletedOnly.Id, IsDeleted: true));
         resolved["venue-2"].Should().Be(new ResolvedId<VenueId>(activeCopy.Id, IsDeleted: false));
@@ -75,7 +75,7 @@ public sealed class ExternalProviderIdResolverSqlServerTests
         var resolver = scope.ServiceProvider.GetRequiredService<IExternalProviderIdResolver>();
 
         var resolved = await resolver.ResolveFixturesAsync(
-            "provider",
+            TestProviders.Key("provider"),
             fixtures.Select(fixture => fixture.ExternalProviderId!).Append("fixture-1"));
 
         resolved.Should().HaveCount(fixtures.Count);
@@ -90,8 +90,8 @@ public sealed class ExternalProviderIdResolverSqlServerTests
         await using var scope = provider.CreateAsyncScope();
         var resolver = scope.ServiceProvider.GetRequiredService<IExternalProviderIdResolver>();
 
-        (await resolver.ResolveFixturesAsync("provider", [])).Should().BeEmpty();
-        (await resolver.ResolveVenuesAsync("provider", [])).Should().BeEmpty();
+        (await resolver.ResolveFixturesAsync(TestProviders.Key("provider"), [])).Should().BeEmpty();
+        (await resolver.ResolveVenuesAsync(TestProviders.Key("provider"), [])).Should().BeEmpty();
     }
 
     [Fact]
@@ -99,20 +99,20 @@ public sealed class ExternalProviderIdResolverSqlServerTests
     {
         await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Tracking");
 
-        var venue = Venue.CreateFromProvider("Stadium", "provider", "venue-1").Value;
+        var venue = Venue.CreateFromProvider("Stadium", TestProviders.Ref("venue-1", "provider")).Value;
         await SaveAsync(provider, venue);
 
         await using var scope = provider.CreateAsyncScope();
         var resolver = scope.ServiceProvider.GetRequiredService<IExternalProviderIdResolver>();
         var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
 
-        await resolver.ResolveVenuesAsync("provider", ["venue-1"]);
+        await resolver.ResolveVenuesAsync(TestProviders.Key("provider"), ["venue-1"]);
 
         db.ChangeTracker.Entries().Should().BeEmpty();
     }
 
     private static Fixture CreateFixture(Sport sport, string providerName, string providerId) =>
-        Fixture.CreateFromProvider(sport.Id, null, null, $"Match {providerId}", StartDate, providerName, providerId).Value;
+        Fixture.CreateFromProvider(sport.Id, null, null, $"Match {providerId}", StartDate, TestProviders.Ref(providerId, providerName)).Value;
 
     private static async Task SaveAsync(ServiceProvider provider, params object[] entities)
     {

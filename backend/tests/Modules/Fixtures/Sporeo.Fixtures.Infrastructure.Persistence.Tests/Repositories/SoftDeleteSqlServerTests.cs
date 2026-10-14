@@ -52,7 +52,7 @@ public sealed class SoftDeleteSqlServerTests
         {
             var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
             var sport = Sport.Create("Football").Value;
-            var league = League.CreateFromProvider(sport.Id, "Premier League", "England", "provider", "league-1").Value;
+            var league = League.CreateFromProvider(sport.Id, "Premier League", "England", TestProviders.Ref("league-1", "provider")).Value;
             var otherLeague = League.CreateManually(sport.Id, "Championship", "England").Value;
             season = Season.Create(league.Id, "2025/26").Value;
             leagueFixture = Fixture.CreateManually(sport.Id, league.Id, null, "A vs B", DateTimeOffset.UtcNow.AddDays(5)).Value;
@@ -360,8 +360,8 @@ public sealed class SoftDeleteSqlServerTests
         await using (var scope = provider.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
-            activeVenue = Venue.CreateFromProvider("New", "provider", "venue-1").Value;
-            var deletedVenue = Venue.CreateFromProvider("Old", "provider", "venue-2").Value;
+            activeVenue = Venue.CreateFromProvider("New", TestProviders.Ref("venue-1", "provider")).Value;
+            var deletedVenue = Venue.CreateFromProvider("Old", TestProviders.Ref("venue-2", "provider")).Value;
             activeSport = Sport.Create("Football").Value;
             deletedSport = Sport.Create("Rugby").Value;
             activeLeague = League.CreateManually(activeSport.Id, "Premier League", "England").Value;
@@ -379,7 +379,7 @@ public sealed class SoftDeleteSqlServerTests
             var resolver = scope.ServiceProvider.GetRequiredService<IExternalProviderIdResolver>();
             var sportRepository = scope.ServiceProvider.GetRequiredService<ISportRepository>();
 
-            (await resolver.ResolveVenuesAsync("provider", ["venue-1", "venue-2", "venue-3"]))
+            (await resolver.ResolveVenuesAsync(TestProviders.Key("provider"), ["venue-1", "venue-2", "venue-3"]))
                 .Where(entry => !entry.Value.IsDeleted)
                 .Select(entry => entry.Value.Id)
                 .Should().Equal(activeVenue.Id);
@@ -429,7 +429,7 @@ public sealed class SoftDeleteSqlServerTests
         {
             var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
             var sport = Sport.Create("Football").Value;
-            var league = League.CreateFromProvider(sport.Id, "Premier League", "England", "provider", "league-1").Value;
+            var league = League.CreateFromProvider(sport.Id, "Premier League", "England", TestProviders.Ref("league-1", "provider")).Value;
             league.ClearDomainEvents();
             leagueId = league.Id;
             db.AddRange(sport, league);
@@ -440,8 +440,8 @@ public sealed class SoftDeleteSqlServerTests
         SyncFixturesBatchCommand CreateBatch() => new(
             leagueId,
             [
-                new ExternalProviderFixtureDto("provider", "fixture-1", "A vs B", "2025-2026", startDate, FixtureStatus.Scheduled, null),
-                new ExternalProviderFixtureDto("provider", "fixture-2", "C vs D", "2025-2026", startDate, FixtureStatus.Scheduled, null)
+                new ExternalProviderFixtureDto(TestProviders.Key("provider"), "fixture-1", "A vs B", "2025-2026", startDate, FixtureStatus.Scheduled, null),
+                new ExternalProviderFixtureDto(TestProviders.Key("provider"), "fixture-2", "C vs D", "2025-2026", startDate, FixtureStatus.Scheduled, null)
             ]);
 
         await using (var scope = provider.CreateAsyncScope())
@@ -492,11 +492,11 @@ public sealed class SoftDeleteSqlServerTests
             league = League.CreateManually(sport.Id, "Premier League", "England").Value;
             var deletedSeason = Season.Create(league.Id, "2024/25").Value;
             var activeSeason = Season.Create(league.Id, "2025/26").Value;
-            var deletedVenue = Venue.CreateFromProvider("Old", "provider", "venue-1").Value;
-            var activeVenue = Venue.CreateFromProvider("New", "provider", "venue-2").Value;
+            var deletedVenue = Venue.CreateFromProvider("Old", TestProviders.Ref("venue-1", "provider")).Value;
+            var activeVenue = Venue.CreateFromProvider("New", TestProviders.Ref("venue-2", "provider")).Value;
             var startDate = DateTimeOffset.UtcNow.AddDays(1);
-            var deletedFixture = Fixture.CreateFromProvider(sport.Id, league.Id, null, "A vs B", startDate, "provider", "fixture-1").Value;
-            var activeFixture = Fixture.CreateFromProvider(sport.Id, league.Id, null, "C vs D", startDate, "provider", "fixture-2").Value;
+            var deletedFixture = Fixture.CreateFromProvider(sport.Id, league.Id, null, "A vs B", startDate, TestProviders.Ref("fixture-1", "provider")).Value;
+            var activeFixture = Fixture.CreateFromProvider(sport.Id, league.Id, null, "C vs D", startDate, TestProviders.Ref("fixture-2", "provider")).Value;
 
             deletedSeason.Delete();
             deletedVenue.Delete();
@@ -511,11 +511,11 @@ public sealed class SoftDeleteSqlServerTests
             var resolver = scope.ServiceProvider.GetRequiredService<IExternalProviderIdResolver>();
             var seasonRepository = scope.ServiceProvider.GetRequiredService<ISeasonRepository>();
 
-            (await resolver.ResolveFixturesAsync("provider", ["fixture-1", "fixture-2", "fixture-3"]))
+            (await resolver.ResolveFixturesAsync(TestProviders.Key("provider"), ["fixture-1", "fixture-2", "fixture-3"]))
                 .Where(entry => entry.Value.IsDeleted)
                 .Select(entry => entry.Key)
                 .Should().BeEquivalentTo(["fixture-1"]);
-            (await resolver.ResolveVenuesAsync("provider", ["venue-1", "venue-2"]))
+            (await resolver.ResolveVenuesAsync(TestProviders.Key("provider"), ["venue-1", "venue-2"]))
                 .Where(entry => entry.Value.IsDeleted)
                 .Select(entry => entry.Key)
                 .Should().BeEquivalentTo(["venue-1"]);

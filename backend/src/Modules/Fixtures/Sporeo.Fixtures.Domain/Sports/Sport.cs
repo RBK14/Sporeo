@@ -1,6 +1,7 @@
 ﻿using Sporeo.BuildingBlocks.Domain.Models;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Domain.Common;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 
 namespace Sporeo.Fixtures.Domain.Sports;
@@ -16,14 +17,19 @@ public sealed class Sport : AggregateRoot<SportId>, IAuditable, IDeletable
     public string Name { get; private set; }
 
     /// <summary>
-    /// Gets the name of the external data provider, if the sport originated from synchronization.
+    /// Gets the key of the external data provider, if the sport originated from synchronization.
     /// </summary>
-    public string? ExternalProviderName { get; private set; }
+    public ExternalProviderKey? ExternalProviderKey { get; private set; }
 
     /// <summary>
     /// Gets the identifier assigned by the external data provider, if the sport originated from synchronization.
     /// </summary>
     public string? ExternalProviderId { get; private set; }
+
+    /// <summary>
+    /// Gets the identity of the sport at the external data provider, or <see langword="null"/> when it was created locally.
+    /// </summary>
+    public ExternalProviderRef? ExternalProviderRef => ExternalProviderRef.FromValues(ExternalProviderKey, ExternalProviderId);
 
     /// <inheritdoc />
     public DateTimeOffset CreatedOn { get; private set; }
@@ -40,12 +46,11 @@ public sealed class Sport : AggregateRoot<SportId>, IAuditable, IDeletable
     private Sport(
         SportId id,
         string name,
-        string? externalProviderName,
-        string? externalProviderId) : base(id)
+        ExternalProviderRef? providerRef) : base(id)
     {
         Name = name;
-        ExternalProviderName = externalProviderName;
-        ExternalProviderId = externalProviderId;
+        ExternalProviderKey = providerRef?.ProviderKey;
+        ExternalProviderId = providerRef?.ProviderId;
         IsDeleted = false;
     }
 
@@ -53,13 +58,11 @@ public sealed class Sport : AggregateRoot<SportId>, IAuditable, IDeletable
     /// Creates a new sport.
     /// </summary>
     /// <param name="name">The display name of the sport.</param>
-    /// <param name="externalProviderName">The name of the external data provider, if known.</param>
-    /// <param name="externalProviderId">The identifier assigned by the external data provider, if known.</param>
+    /// <param name="providerRef">The identity of the sport at the external data provider, if it originates from one.</param>
     /// <returns>A successful result containing the new sport, or a failure when validation fails.</returns>
     public static Result<Sport> Create(
         string name,
-        string? externalProviderName = null,
-        string? externalProviderId = null)
+        ExternalProviderRef? providerRef = null)
     {
         var nameValidation = ValidateName(name);
         if (nameValidation.IsFailure)
@@ -68,8 +71,7 @@ public sealed class Sport : AggregateRoot<SportId>, IAuditable, IDeletable
         return new Sport(
             SportId.New(),
             name,
-            externalProviderName,
-            externalProviderId);
+            providerRef);
     }
 
     /// <summary>
@@ -109,12 +111,10 @@ public sealed class Sport : AggregateRoot<SportId>, IAuditable, IDeletable
     /// <summary>
     /// Determines whether the sport originates from the given external provider entry.
     /// </summary>
-    /// <param name="providerName">The external provider name.</param>
-    /// <param name="providerId">The identifier assigned by the external provider.</param>
-    /// <returns><see langword="true"/> when both values match exactly; otherwise, <see langword="false"/>.</returns>
-    public bool HasProviderIdentity(string providerName, string providerId) =>
-        string.Equals(ExternalProviderName, providerName, StringComparison.Ordinal)
-        && string.Equals(ExternalProviderId, providerId, StringComparison.Ordinal);
+    /// <param name="providerRef">The identity at the external provider.</param>
+    /// <returns><see langword="true"/> when the provider key and identifier match exactly; otherwise, <see langword="false"/>.</returns>
+    public bool HasProviderIdentity(ExternalProviderRef providerRef) =>
+        ExternalProviderRef == providerRef;
 
     private Result EnsureModifiable() =>
         EnsureNotDeleted();

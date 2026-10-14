@@ -21,12 +21,13 @@ using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Application.Seasons.Data;
 using Sporeo.Fixtures.Domain.Leagues;
 using Sporeo.Fixtures.Domain.Seasons;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Application.Tests.Fixtures.Commands;
 
 public sealed class SyncFixturesBatchChunkCommandHandlerTests
 {
-    private const string Provider = "TheSportsDB";
+    private const string Provider = "thesportsdb";
     private static readonly Guid SportGuid = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid LeagueGuid = Guid.Parse("22222222-2222-2222-2222-222222222222");
     private static readonly Season ActiveSeason = Season.Create(LeagueId.FromValue(LeagueGuid), "2025-2026").Value;
@@ -134,7 +135,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
     [Fact]
     public async Task Handle_WithMixedProvider_ShouldFailItem()
     {
-        var fixture = CreateExternalFixture("1") with { ProviderName = "OtherProvider" };
+        var fixture = CreateExternalFixture("1") with { ProviderKey = TestProviders.Key("other-provider") };
         var context = new TestContext();
 
         var result = await context.CreateHandler().Handle(
@@ -151,18 +152,18 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
     {
         var fixture = CreateExternalFixture("42") with
         {
-            Venue = new ExternalProviderFixtureVenueDto(Provider, "venue-7", "Old Trafford", null, null, null, null, null)
+            Venue = new ExternalProviderFixtureVenueDto(TestProviders.Key(Provider), "venue-7", "Old Trafford", null, null, null, null, null)
         };
         var context = new TestContext();
 
         await context.CreateHandler().Handle(CreateChunkCommand([fixture]), CancellationToken.None);
 
         await context.Resolver.Received(1).ResolveFixturesAsync(
-            Provider,
+            TestProviders.Key(Provider),
             Arg.Is<IEnumerable<string>>(ids => ids.Single() == "42"),
             Arg.Any<CancellationToken>());
         await context.Resolver.Received(1).ResolveVenuesAsync(
-            Provider,
+            TestProviders.Key(Provider),
             Arg.Is<IEnumerable<string>>(ids => ids.Single() == "venue-7"),
             Arg.Any<CancellationToken>());
     }
@@ -223,7 +224,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
         context.ResolvedVenues["venue-1"] = new ResolvedId<VenueId>(VenueId.New(), IsDeleted: true);
         var fixture = CreateExternalFixture("1") with
         {
-            Venue = new ExternalProviderFixtureVenueDto(Provider, "venue-1", "Old Trafford", null, null, null, null, null)
+            Venue = new ExternalProviderFixtureVenueDto(TestProviders.Key(Provider), "venue-1", "Old Trafford", null, null, null, null, null)
         };
 
         var result = await context.CreateHandler().Handle(
@@ -247,7 +248,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
         context.ResolvedVenues["venue-1"] = new ResolvedId<VenueId>(VenueId.New(), IsDeleted: false);
         var fixture = CreateExternalFixture("1") with
         {
-            Venue = new ExternalProviderFixtureVenueDto(Provider, "venue-1", "Old Trafford", null, null, null, null, null)
+            Venue = new ExternalProviderFixtureVenueDto(TestProviders.Key(Provider), "venue-1", "Old Trafford", null, null, null, null, null)
         };
 
         var result = await context.CreateHandler().Handle(CreateChunkCommand([fixture]), CancellationToken.None);
@@ -261,14 +262,14 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
     [Fact]
     public async Task Handle_WithExistingVenue_ShouldAssignItsInternalIdToTheFixture()
     {
-        var venue = Venue.CreateFromProvider("Old Trafford", Provider, "venue-1", null, null).Value;
+        var venue = Venue.CreateFromProvider("Old Trafford", TestProviders.Ref("venue-1", Provider), null, null).Value;
         var context = new TestContext();
         context.ResolvedVenues["venue-1"] = new ResolvedId<VenueId>(venue.Id, IsDeleted: false);
         context.VenueRepository.GetByIdsAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<CancellationToken>())
             .Returns([venue]);
         var fixture = CreateExternalFixture("1") with
         {
-            Venue = new ExternalProviderFixtureVenueDto(Provider, "venue-1", "Old Trafford", null, null, null, null, null)
+            Venue = new ExternalProviderFixtureVenueDto(TestProviders.Key(Provider), "venue-1", "Old Trafford", null, null, null, null, null)
         };
 
         var result = await context.CreateHandler().Handle(CreateChunkCommand([fixture]), CancellationToken.None);
@@ -330,7 +331,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
         context.ResolvedVenues["venue-1"] = new ResolvedId<VenueId>(venueId, IsDeleted: false);
         var fixture = CreateExternalFixture("1") with
         {
-            Venue = new ExternalProviderFixtureVenueDto(Provider, "venue-1", "Old Trafford", null, null, null, null, null)
+            Venue = new ExternalProviderFixtureVenueDto(TestProviders.Key(Provider), "venue-1", "Old Trafford", null, null, null, null, null)
         };
 
         var result = await context.CreateHandler().Handle(CreateChunkCommand([fixture]), CancellationToken.None);
@@ -342,7 +343,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
                 Arg.Is<IEnumerable<LeagueId>>(ids => ids.Single() == LeagueId.FromValue(LeagueGuid)),
                 LockPurpose.Synchronization,
                 Arg.Any<CancellationToken>());
-            context.Resolver.ResolveVenuesAsync(Provider, Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>());
+            context.Resolver.ResolveVenuesAsync(TestProviders.Key(Provider), Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>());
             context.CatalogLock.AcquireVenuesAsync(
                 Arg.Is<IEnumerable<VenueId>>(ids => ids.Single() == venueId),
                 LockPurpose.Synchronization,
@@ -369,7 +370,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
     private static SyncFixturesBatchChunkCommand CreateChunkCommand(
         IReadOnlyList<ExternalProviderFixtureDto> fixtures) =>
         new(
-            Provider,
+            TestProviders.Key(Provider),
             SportId.FromValue(SportGuid),
             LeagueId.FromValue(LeagueGuid),
             new Dictionary<string, SeasonId> { ["2025-2026"] = ActiveSeason.Id },
@@ -377,7 +378,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
 
     private static ExternalProviderFixtureDto CreateExternalFixture(string providerId) =>
         new(
-            Provider,
+            TestProviders.Key(Provider),
             providerId,
             "Home vs Away",
             "2025-2026",
@@ -392,8 +393,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
             null,
             "Home vs Away",
             DateTimeOffset.UtcNow.AddDays(1),
-            Provider,
-            providerId).Value;
+            TestProviders.Ref(providerId, Provider)).Value;
 
     private sealed class TestContext
     {
@@ -404,9 +404,9 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
             VenueRepository.GetByIdsAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<CancellationToken>())
                 .Returns([]);
 
-            Resolver.ResolveFixturesAsync(Arg.Any<string>(), Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
+            Resolver.ResolveFixturesAsync(Arg.Any<ExternalProviderKey>(), Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
                 .Returns(_ => ResolvedFixtures);
-            Resolver.ResolveVenuesAsync(Arg.Any<string>(), Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
+            Resolver.ResolveVenuesAsync(Arg.Any<ExternalProviderKey>(), Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
                 .Returns(_ => ResolvedVenues);
 
             LeagueRepository.GetByIdAsync(Arg.Any<LeagueId>(), Arg.Any<CancellationToken>())

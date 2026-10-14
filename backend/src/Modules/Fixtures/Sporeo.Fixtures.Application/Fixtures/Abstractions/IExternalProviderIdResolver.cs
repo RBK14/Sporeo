@@ -1,5 +1,6 @@
 using Sporeo.Fixtures.Domain.Fixtures.ValueObjects;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Application.Fixtures.Abstractions;
 
@@ -23,24 +24,24 @@ public interface IExternalProviderIdResolver
     /// <summary>
     /// Resolves provider fixture identifiers, including soft-deleted fixtures.
     /// </summary>
-    /// <param name="providerName">The external provider name.</param>
+    /// <param name="providerKey">The key of the external provider.</param>
     /// <param name="providerIds">The fixture identifiers assigned by the provider.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>Resolved fixtures keyed by provider identifier. Unknown identifiers are omitted.</returns>
     Task<IReadOnlyDictionary<string, ResolvedId<FixtureId>>> ResolveFixturesAsync(
-        string providerName,
+        ExternalProviderKey providerKey,
         IEnumerable<string> providerIds,
         CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Resolves provider venue identifiers, including soft-deleted venues.
     /// </summary>
-    /// <param name="providerName">The external provider name.</param>
+    /// <param name="providerKey">The key of the external provider.</param>
     /// <param name="providerIds">The venue identifiers assigned by the provider.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>Resolved venues keyed by provider identifier. Unknown identifiers are omitted.</returns>
     Task<IReadOnlyDictionary<string, ResolvedId<VenueId>>> ResolveVenuesAsync(
-        string providerName,
+        ExternalProviderKey providerKey,
         IEnumerable<string> providerIds,
         CancellationToken cancellationToken = default);
 }

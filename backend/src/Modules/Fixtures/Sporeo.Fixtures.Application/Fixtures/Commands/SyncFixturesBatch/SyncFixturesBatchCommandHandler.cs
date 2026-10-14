@@ -30,7 +30,7 @@ internal sealed class SyncFixturesBatchCommandHandler(
         if (league is null)
             return Result.Failure<SyncBatchResultDto>(Errors.League.NotFound(request.LeagueId));
 
-        if (string.IsNullOrWhiteSpace(league.ExternalProviderName))
+        if (league.ExternalProviderKey is null)
             return Result.Failure<SyncBatchResultDto>(Errors.League.NotLinkedToProvider);
 
         var fixtures = request.Fixtures;
@@ -65,7 +65,7 @@ internal sealed class SyncFixturesBatchCommandHandler(
                 var chunkReport = await chunkExecutor.ProcessChunkWithIsolationAsync(
                     league.SportId,
                     league.Id,
-                    league.ExternalProviderName,
+                    league.ExternalProviderKey,
                     seasonMap,
                     chunk.ToList(),
                     cancellationToken);

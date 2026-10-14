@@ -19,7 +19,7 @@ public sealed class LeagueMonitoringEnabledDomainEventHandlerTests
 {
     private static readonly IReadOnlyList<ExternalProviderFixtureDto> Fixtures =
     [
-        new("TheSportsDB", "1", "Home vs Away", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
+        new(TestProviders.Key("thesportsdb"), "1", "Home vs Away", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
     ];
 
     private readonly IExternalProviderGateway _gateway = Substitute.For<IExternalProviderGateway>();

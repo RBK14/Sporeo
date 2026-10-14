@@ -1,5 +1,6 @@
 using Sporeo.Fixtures.Domain.Sports;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Application.Sports.Data;
 
@@ -20,12 +21,12 @@ public interface ISportRepository
     /// <summary>
     /// Gets sports matching the given external provider name and provider identifiers.
     /// </summary>
-    /// <param name="providerName">The external provider name.</param>
+    /// <param name="providerKey">The key of the external provider.</param>
     /// <param name="providerIds">The identifiers assigned by the external provider.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>The matching sports. Missing identifiers are omitted.</returns>
     Task<IReadOnlyList<Sport>> GetByExternalProviderIdsAsync(
-        string providerName,
+        ExternalProviderKey providerKey,
         IEnumerable<string> providerIds,
         CancellationToken cancellationToken = default);
 

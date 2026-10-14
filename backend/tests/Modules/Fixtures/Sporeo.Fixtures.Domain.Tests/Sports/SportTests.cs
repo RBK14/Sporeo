@@ -12,17 +12,7 @@ public class SportTests
         var result = SportAggregate.Create("Football");
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.ExternalProviderName.Should().BeNull();
-        result.Value.ExternalProviderId.Should().BeNull();
-    }
-
-    [Fact]
-    public void Create_WithPartialProviderMetadata_ShouldSucceed()
-    {
-        var result = SportAggregate.Create("Football", "ProviderA", null);
-
-        result.IsSuccess.Should().BeTrue();
-        result.Value.ExternalProviderName.Should().Be("ProviderA");
+        result.Value.ExternalProviderKey.Should().BeNull();
         result.Value.ExternalProviderId.Should().BeNull();
     }
 
@@ -33,7 +23,7 @@ public class SportTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Name.Should().Be("Football");
-        result.Value.ExternalProviderName.Should().BeNull();
+        result.Value.ExternalProviderKey.Should().BeNull();
         result.Value.ExternalProviderId.Should().BeNull();
         result.Value.IsDeleted.Should().BeFalse();
     }
@@ -41,10 +31,10 @@ public class SportTests
     [Fact]
     public void Create_WithOptionalProviderMetadata_ShouldPersistProviderFields()
     {
-        var result = SportAggregate.Create("Football", "ProviderA", "external-123");
+        var result = SportAggregate.Create("Football", TestProviders.Ref("external-123", "provider-a"));
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.ExternalProviderName.Should().Be("ProviderA");
+        result.Value.ExternalProviderKey!.Value.Should().Be("provider-a");
         result.Value.ExternalProviderId.Should().Be("external-123");
     }
 
@@ -108,11 +98,11 @@ public class SportTests
     [Fact]
     public void HasProviderIdentity_ShouldMatchExactProviderNameAndId()
     {
-        var sport = SportAggregate.Create("Football", "ProviderA", "sport-1").Value;
+        var sport = SportAggregate.Create("Football", TestProviders.Ref("sport-1", "provider-a")).Value;
 
-        sport.HasProviderIdentity("ProviderA", "sport-1").Should().BeTrue();
-        sport.HasProviderIdentity("ProviderA", "sport-2").Should().BeFalse();
-        sport.HasProviderIdentity("PROVIDERA", "sport-1").Should().BeFalse();
-        SportAggregate.Create("Football").Value.HasProviderIdentity("ProviderA", "sport-1").Should().BeFalse();
+        sport.HasProviderIdentity(TestProviders.Ref("sport-1", "provider-a")).Should().BeTrue();
+        sport.HasProviderIdentity(TestProviders.Ref("sport-2", "provider-a")).Should().BeFalse();
+        sport.HasProviderIdentity(TestProviders.Ref("sport-1", "provider-b")).Should().BeFalse();
+        SportAggregate.Create("Football").Value.HasProviderIdentity(TestProviders.Ref("sport-1", "provider-a")).Should().BeFalse();
     }
 }

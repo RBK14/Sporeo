@@ -3,6 +3,7 @@ using Sporeo.BuildingBlocks.Infrastructure.Persistence.QueryFilters;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Domain.Fixtures.ValueObjects;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Translation;
 
@@ -16,7 +17,7 @@ internal sealed class ExternalProviderIdResolver(FixturesDbContext dbContext) : 
 
     /// <inheritdoc />
     public async Task<IReadOnlyDictionary<string, ResolvedId<FixtureId>>> ResolveFixturesAsync(
-        string providerName,
+        ExternalProviderKey providerKey,
         IEnumerable<string> providerIds,
         CancellationToken cancellationToken = default)
     {
@@ -27,7 +28,7 @@ internal sealed class ExternalProviderIdResolver(FixturesDbContext dbContext) : 
             var chunkRows = await dbContext.Fixtures
                 .IncludeSoftDeleted()
                 .AsNoTracking()
-                .Where(fixture => fixture.ExternalProviderName == providerName
+                .Where(fixture => fixture.ExternalProviderKey == providerKey
                     && fixture.ExternalProviderId != null
                     && chunk.Contains(fixture.ExternalProviderId))
                 .Select(fixture => new { ProviderId = fixture.ExternalProviderId!, fixture.Id, fixture.IsDeleted })
@@ -41,7 +42,7 @@ internal sealed class ExternalProviderIdResolver(FixturesDbContext dbContext) : 
 
     /// <inheritdoc />
     public async Task<IReadOnlyDictionary<string, ResolvedId<VenueId>>> ResolveVenuesAsync(
-        string providerName,
+        ExternalProviderKey providerKey,
         IEnumerable<string> providerIds,
         CancellationToken cancellationToken = default)
     {
@@ -52,7 +53,7 @@ internal sealed class ExternalProviderIdResolver(FixturesDbContext dbContext) : 
             var chunkRows = await dbContext.Venues
                 .IncludeSoftDeleted()
                 .AsNoTracking()
-                .Where(venue => venue.ExternalProviderName == providerName
+                .Where(venue => venue.ExternalProviderKey == providerKey
                     && venue.ExternalProviderId != null
                     && chunk.Contains(venue.ExternalProviderId))
                 .Select(venue => new { ProviderId = venue.ExternalProviderId!, venue.Id, venue.IsDeleted })

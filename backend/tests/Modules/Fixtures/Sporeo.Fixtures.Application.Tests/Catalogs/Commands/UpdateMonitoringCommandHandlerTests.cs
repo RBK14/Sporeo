@@ -17,24 +17,24 @@ namespace Sporeo.Fixtures.Application.Tests.Catalogs.Commands;
 
 public sealed class UpdateMonitoringCommandHandlerTests
 {
-    private const string Provider = "TheSportsDB";
+    private const string Provider = "thesportsdb";
 
     private readonly ISportRepository _sportRepository = Substitute.For<ISportRepository>();
     private readonly ILeagueRepository _leagueRepository = Substitute.For<ILeagueRepository>();
     private readonly ICatalogLock _catalogLock = Substitute.For<ICatalogLock>();
-    private readonly Sport _sport = Sport.Create("Football", Provider, "sport-1").Value;
+    private readonly Sport _sport = Sport.Create("Football", TestProviders.Ref("sport-1", Provider)).Value;
     private readonly League _league;
 
     public UpdateMonitoringCommandHandlerTests()
     {
-        _league = League.CreateFromProvider(_sport.Id, "Premier League", "England", Provider, "league-1", isMonitored: false).Value;
+        _league = League.CreateFromProvider(_sport.Id, "Premier League", "England", TestProviders.Ref("league-1", Provider), isMonitored: false).Value;
 
         _sportRepository.GetByIdsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<CancellationToken>()).Returns([]);
-        _sportRepository.GetByExternalProviderIdsAsync(Provider, Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
+        _sportRepository.GetByExternalProviderIdsAsync(TestProviders.Key(Provider), Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
             .Returns([_sport]);
         _sportRepository.GetDeletedIdsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<CancellationToken>()).Returns([]);
         _leagueRepository.GetByIdsAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<CancellationToken>()).Returns([]);
-        _leagueRepository.GetByExternalProviderIdsAsync(Provider, Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
+        _leagueRepository.GetByExternalProviderIdsAsync(TestProviders.Key(Provider), Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
             .Returns([_league]);
         _leagueRepository.GetDeletedIdsAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<CancellationToken>()).Returns([]);
         _catalogLock.AcquireSportsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
@@ -116,8 +116,8 @@ public sealed class UpdateMonitoringCommandHandlerTests
     [Fact]
     public async Task Handle_WhenExistingLeagueBelongsToAnotherSport_ShouldFailWithoutChangingIt()
     {
-        var otherSport = Sport.Create("Basketball", Provider, "sport-2").Value;
-        _sportRepository.GetByExternalProviderIdsAsync(Provider, Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
+        var otherSport = Sport.Create("Basketball", TestProviders.Ref("sport-2", Provider)).Value;
+        _sportRepository.GetByExternalProviderIdsAsync(TestProviders.Key(Provider), Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
             .Returns([otherSport]);
         var command = new UpdateMonitoringCommand(
             [new UpdateMonitoringSportDto(null, "sport-2", Provider, [new UpdateMonitoringLeagueDto(null, "league-1", Provider, true)])]);

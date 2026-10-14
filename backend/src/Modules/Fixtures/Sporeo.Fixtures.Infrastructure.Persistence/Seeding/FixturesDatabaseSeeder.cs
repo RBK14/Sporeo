@@ -3,6 +3,8 @@ using Sporeo.Fixtures.Domain.Leagues;
 using Sporeo.Fixtures.Domain.Seasons;
 using Sporeo.Fixtures.Domain.Sports;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
+using Sporeo.Fixtures.Application.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Seeding;
 
@@ -10,17 +12,17 @@ internal sealed class FixturesDatabaseSeeder(FixturesDbContext dbContext)
 {
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
-        const string providerName = "TheSportsDB";
+        var providerKey = KnownExternalProviders.TheSportsDb.Key;
 
         var soccer = await dbContext.Sports
             .SingleOrDefaultAsync(sport =>
-                sport.ExternalProviderName == providerName &&
+                sport.ExternalProviderKey == providerKey &&
                 sport.ExternalProviderId == "102",
                 cancellationToken);
 
         if (soccer is null)
         {
-            soccer = Sport.Create("Soccer", providerName, "102").Value;
+            soccer = Sport.Create("Soccer", ExternalProviderRef.Create(providerKey, "102").Value).Value;
             dbContext.Sports.Add(soccer);
         }
 
@@ -40,7 +42,7 @@ internal sealed class FixturesDatabaseSeeder(FixturesDbContext dbContext)
         {
             var league = await dbContext.Leagues
                 .SingleOrDefaultAsync(l =>
-                    l.ExternalProviderName == providerName &&
+                    l.ExternalProviderKey == providerKey &&
                     l.ExternalProviderId == providerId,
                     cancellationToken);
 
@@ -52,8 +54,7 @@ internal sealed class FixturesDatabaseSeeder(FixturesDbContext dbContext)
                     soccer.Id,
                     name,
                     null,
-                    providerName,
-                    providerId,
+                    ExternalProviderRef.Create(providerKey, providerId).Value,
                     isMonitored: shouldMonitor).Value;
                 dbContext.Leagues.Add(league);
             }
@@ -71,13 +72,13 @@ internal sealed class FixturesDatabaseSeeder(FixturesDbContext dbContext)
 
         var motorsport = await dbContext.Sports
             .SingleOrDefaultAsync(sport =>
-                sport.ExternalProviderName == providerName &&
+                sport.ExternalProviderKey == providerKey &&
                 sport.ExternalProviderId == "103",
                 cancellationToken);
 
         if (motorsport is null)
         {
-            motorsport = Sport.Create("Motorsport", providerName, "103").Value;
+            motorsport = Sport.Create("Motorsport", ExternalProviderRef.Create(providerKey, "103").Value).Value;
             dbContext.Sports.Add(motorsport);
         }
 

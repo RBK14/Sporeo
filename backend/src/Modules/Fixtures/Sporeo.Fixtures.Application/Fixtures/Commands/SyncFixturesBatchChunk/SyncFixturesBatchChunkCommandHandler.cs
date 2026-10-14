@@ -11,6 +11,7 @@ using Sporeo.Fixtures.Application.Venues.Data;
 using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 using Sporeo.Fixtures.Domain.Venues;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatchChunk;
 
@@ -49,7 +50,7 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
         }
 
         var seasonMap = await GetActiveSeasonMapAsync(request, cancellationToken);
-        var prepared = Prepare(request.ProviderName, request.Fixtures);
+        var prepared = Prepare(request.ProviderKey, request.Fixtures);
         var venues = prepared.Fixtures
             .Where(fixture => fixture.Venue is not null &&
                               !string.IsNullOrWhiteSpace(fixture.Venue.ProviderId))
@@ -59,7 +60,7 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
 
         // Translate provider identifiers to internal ones; everything below works on internal ids.
         var resolvedVenues = await idResolver.ResolveVenuesAsync(
-            request.ProviderName,
+            request.ProviderKey,
             venues.Select(venue => venue.ProviderId),
             cancellationToken);
 
@@ -84,7 +85,7 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
             .ToHashSet(StringComparer.Ordinal);
 
         var resolvedFixtures = await idResolver.ResolveFixturesAsync(
-            request.ProviderName,
+            request.ProviderKey,
             prepared.Fixtures.Select(fixture => fixture.ProviderId),
             cancellationToken);
 
@@ -103,7 +104,7 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
 
         var venueIdMap = new Dictionary<string, VenueId>(StringComparer.Ordinal);
         new VenueBatchUpsert(venueRepository, logger).Process(
-            request.ProviderName,
+            request.ProviderKey,
             venues,
             existingVenues,
             deletedVenueIds,
@@ -113,7 +114,7 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
             request.SportId,
             request.LeagueId,
             seasonMap,
-            request.ProviderName,
+            request.ProviderKey,
             prepared.Fixtures,
             existingFixtures,
             deletedFixtureIds,
@@ -168,7 +169,7 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
             .ToDictionary(entry => entry.Key, entry => loaded[entry.Value.Id], StringComparer.Ordinal);
 
     private static PreparedFixtures Prepare(
-        string providerName,
+        ExternalProviderKey providerKey,
         IReadOnlyList<ExternalProviderFixtureDto> incoming)
     {
         var fixtures = new List<ExternalProviderFixtureDto>(incoming.Count);
@@ -179,11 +180,11 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
         foreach (var fixture in incoming)
         {
             if (string.IsNullOrWhiteSpace(fixture.ProviderId) ||
-                string.IsNullOrWhiteSpace(fixture.ProviderName) ||
+                fixture.ProviderKey is null ||
                 string.IsNullOrWhiteSpace(fixture.Name) ||
-                !string.Equals(fixture.ProviderName, providerName, StringComparison.Ordinal) ||
+                fixture.ProviderKey != providerKey ||
                 (fixture.Venue is not null &&
-                 (!string.Equals(fixture.Venue.ProviderName, providerName, StringComparison.Ordinal) ||
+                 (fixture.Venue.ProviderKey != providerKey ||
                   string.IsNullOrWhiteSpace(fixture.Venue.ProviderId) ||
                   string.IsNullOrWhiteSpace(fixture.Venue.Name))))
             {

@@ -25,7 +25,7 @@ public class VenueTests
         result.Value.Address.Should().Be(ValidAddress);
         result.Value.Coordinates.Should().Be(ValidCoordinates);
         result.Value.IsManuallyEdited.Should().BeTrue();
-        result.Value.ExternalProviderName.Should().BeNull();
+        result.Value.ExternalProviderKey.Should().BeNull();
         result.Value.ExternalProviderId.Should().BeNull();
     }
 
@@ -43,25 +43,14 @@ public class VenueTests
     {
         var result = VenueAggregate.CreateFromProvider(
             "Stadium Arena",
-            "ProviderA",
-            "external-123",
+            TestProviders.Ref("external-123", "provider-a"),
             ValidAddress,
             ValidCoordinates);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.IsManuallyEdited.Should().BeFalse();
-        result.Value.ExternalProviderName.Should().Be("ProviderA");
+        result.Value.ExternalProviderKey!.Value.Should().Be("provider-a");
         result.Value.ExternalProviderId.Should().Be("external-123");
-    }
-
-    [Theory]
-    [InlineData("", "external-123")]
-    [InlineData("ProviderA", "")]
-    public void CreateFromProvider_WithMissingProviderData_ShouldFail(string providerName, string providerId)
-    {
-        var result = VenueAggregate.CreateFromProvider("Stadium Arena", providerName, providerId);
-
-        result.IsFailure.Should().BeTrue();
     }
 
     [Fact]
@@ -122,7 +111,7 @@ public class VenueTests
     [Fact]
     public void UpdateManually_WithoutCoordinatesAfterFailure_ShouldPreserveFailureStatus()
     {
-        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123", ValidAddress).Value;
+        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", TestProviders.Ref("external-123", "provider-a"), ValidAddress).Value;
         venue.MarkGeocodingFailed(GeocodingStatus.NotFound, "Geocoding.NotFound");
 
         venue.UpdateManually("Stadium Arena Renamed").IsSuccess.Should().BeTrue();
@@ -180,7 +169,7 @@ public class VenueTests
     [Fact]
     public void SetLocationManually_ShouldSetLocationKeepNameAndLockFromSync()
     {
-        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123").Value;
+        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", TestProviders.Ref("external-123", "provider-a")).Value;
         venue.MarkGeocodingFailed(GeocodingStatus.NotFound, "Geocoding.NotFound").IsSuccess.Should().BeTrue();
 
         var result = venue.SetLocationManually(ValidAddress, ValidCoordinates);
@@ -197,7 +186,7 @@ public class VenueTests
     [Fact]
     public void SetLocationManually_OnDeletedVenue_ShouldFail()
     {
-        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123").Value;
+        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", TestProviders.Ref("external-123", "provider-a")).Value;
         venue.Delete();
 
         venue.SetLocationManually(ValidAddress, ValidCoordinates).Error.Should().Be(Errors.Venue.Deleted);
@@ -232,7 +221,7 @@ public class VenueTests
     [Fact]
     public void Create_WithoutCoordinates_ShouldBePendingGeocoding()
     {
-        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123", ValidAddress).Value;
+        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", TestProviders.Ref("external-123", "provider-a"), ValidAddress).Value;
 
         venue.GeocodingStatus.Should().Be(GeocodingStatus.Pending);
         venue.LastGeocodingAttemptOn.Should().BeNull();
@@ -250,7 +239,7 @@ public class VenueTests
     [InlineData(GeocodingStatus.Failed)]
     public void MarkGeocodingFailed_ShouldRecordFailure(GeocodingStatus status)
     {
-        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123", ValidAddress).Value;
+        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", TestProviders.Ref("external-123", "provider-a"), ValidAddress).Value;
 
         var result = venue.MarkGeocodingFailed(status, "Geocoding.Error");
 
@@ -265,7 +254,7 @@ public class VenueTests
     [InlineData(GeocodingStatus.Resolved)]
     public void MarkGeocodingFailed_WithNonFailureStatus_ShouldFail(GeocodingStatus status)
     {
-        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123", ValidAddress).Value;
+        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", TestProviders.Ref("external-123", "provider-a"), ValidAddress).Value;
 
         var result = venue.MarkGeocodingFailed(status, "Geocoding.Error");
 
@@ -277,7 +266,7 @@ public class VenueTests
     [Fact]
     public void MarkGeocodingFailed_OnDeletedVenue_ShouldFail()
     {
-        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123", ValidAddress).Value;
+        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", TestProviders.Ref("external-123", "provider-a"), ValidAddress).Value;
         venue.Delete();
 
         var result = venue.MarkGeocodingFailed(GeocodingStatus.Failed, "Geocoding.Error");
@@ -289,7 +278,7 @@ public class VenueTests
     [Fact]
     public void SetLocationManually_AfterFailure_ShouldResolveAndClearError()
     {
-        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123", ValidAddress).Value;
+        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", TestProviders.Ref("external-123", "provider-a"), ValidAddress).Value;
         venue.MarkGeocodingFailed(GeocodingStatus.NotFound, "Geocoding.NotFound");
 
         venue.SetLocationManually(ValidAddress, ValidCoordinates);
@@ -301,7 +290,7 @@ public class VenueTests
     [Fact]
     public void SyncExternalData_WithoutCoordinatesAfterFailure_ShouldPreserveFailureStatus()
     {
-        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123", ValidAddress).Value;
+        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", TestProviders.Ref("external-123", "provider-a"), ValidAddress).Value;
         venue.MarkGeocodingFailed(GeocodingStatus.NotFound, "Geocoding.NotFound");
         var lastAttempt = venue.LastGeocodingAttemptOn;
 
@@ -343,7 +332,7 @@ public class VenueTests
     [Fact]
     public void ApplyGeocodedLocation_OnProviderVenue_ShouldUseGeocodedAddress()
     {
-        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123", ValidAddress).Value;
+        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", TestProviders.Ref("external-123", "provider-a"), ValidAddress).Value;
         venue.MarkGeocodingFailed(GeocodingStatus.Failed, "Geocoding.HttpError");
         var geocodedAddress = Address.Create("Other St 2", "Krakow", "Poland").Value;
 
@@ -359,7 +348,7 @@ public class VenueTests
     [Fact]
     public void ApplyGeocodedLocation_OnDeletedVenue_ShouldFail()
     {
-        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123", ValidAddress).Value;
+        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", TestProviders.Ref("external-123", "provider-a"), ValidAddress).Value;
         venue.Delete();
 
         var result = venue.ApplyGeocodedLocation(null, ValidCoordinates);
@@ -372,7 +361,7 @@ public class VenueTests
     [Fact]
     public void RequestGeocodingRetry_WithoutCoordinates_ShouldResetStatusAndRaiseEvent()
     {
-        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123", ValidAddress).Value;
+        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", TestProviders.Ref("external-123", "provider-a"), ValidAddress).Value;
         venue.MarkGeocodingFailed(GeocodingStatus.NotFound, "Geocoding.NotFound").IsSuccess.Should().BeTrue();
         venue.ClearDomainEvents();
 
@@ -404,7 +393,7 @@ public class VenueTests
     [Fact]
     public void RequestGeocodingRetry_OnDeletedVenue_ShouldFail()
     {
-        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", "ProviderA", "external-123").Value;
+        var venue = VenueAggregate.CreateFromProvider("Stadium Arena", TestProviders.Ref("external-123", "provider-a")).Value;
         venue.Delete();
         venue.ClearDomainEvents();
 
@@ -423,8 +412,7 @@ public class VenueTests
     {
         return VenueAggregate.CreateFromProvider(
             "Stadium Arena",
-            "ProviderA",
-            "external-123",
+            TestProviders.Ref("external-123", "provider-a"),
             ValidAddress,
             ValidCoordinates).Value;
     }

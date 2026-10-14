@@ -28,7 +28,7 @@ public sealed class SyncFixturesBatchCommandOrchestratorTests
     {
         var fixtures = Enumerable.Range(1, SyncFixturesBatchCommand.ChunkSize + 25)
             .Select(index => new ExternalProviderFixtureDto(
-                "TheSportsDB",
+                TestProviders.Key("thesportsdb"),
                 index.ToString(),
                 $"Match {index}",
                 "2025-2026",
@@ -70,8 +70,8 @@ public sealed class SyncFixturesBatchCommandOrchestratorTests
     {
         var fixtures = new List<ExternalProviderFixtureDto>
         {
-            new("TheSportsDB", "1", "A", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null),
-            new("TheSportsDB", "2", "B", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
+            new(TestProviders.Key("thesportsdb"), "1", "A", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null),
+            new(TestProviders.Key("thesportsdb"), "2", "B", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
         };
 
         var sender = Substitute.For<ISender>();
@@ -113,7 +113,7 @@ public sealed class SyncFixturesBatchCommandOrchestratorTests
     {
         var fixtures = new List<ExternalProviderFixtureDto>
         {
-            new("TheSportsDB", "1", "A", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
+            new(TestProviders.Key("thesportsdb"), "1", "A", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
         };
 
         var sender = Substitute.For<ISender>();
@@ -143,7 +143,7 @@ public sealed class SyncFixturesBatchCommandOrchestratorTests
     {
         var fixtures = new List<ExternalProviderFixtureDto>
         {
-            new("TheSportsDB", "1", "A", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
+            new(TestProviders.Key("thesportsdb"), "1", "A", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
         };
 
         var sender = Substitute.For<ISender>();
@@ -178,7 +178,7 @@ public sealed class SyncFixturesBatchCommandOrchestratorTests
 
         await sender.Received(1).Send(
             Arg.Is<SyncFixturesBatchChunkCommand>(command =>
-                command.ProviderName == "TheSportsDB" &&
+                command.ProviderKey == TestProviders.Key() &&
                 command.LeagueId == League.Id &&
                 command.SportId == League.SportId),
             Arg.Any<CancellationToken>());
@@ -219,11 +219,10 @@ public sealed class SyncFixturesBatchCommandOrchestratorTests
         SportId.FromValue(SportGuid),
         "Premier League",
         "England",
-        "TheSportsDB",
-        "ext-league-1").Value;
+        TestProviders.Ref("ext-league-1", "thesportsdb")).Value;
 
     private static ExternalProviderFixtureDto CreateFixture(string providerId) =>
-        new("TheSportsDB", providerId, $"Match {providerId}", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null);
+        new(TestProviders.Key("thesportsdb"), providerId, $"Match {providerId}", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null);
 
     private static ISender CreateSenderWithSeasons()
     {

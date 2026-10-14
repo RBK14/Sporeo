@@ -72,7 +72,7 @@ public sealed class CreateFixtureCommandHandlerTests
             fixture.Name == "Local Derby" &&
             fixture.StartDate == StartDate &&
             fixture.Status == FixtureStatus.Scheduled &&
-            fixture.ExternalProviderName == null &&
+            fixture.ExternalProviderKey == null &&
             fixture.IsManuallyEdited));
     }
 

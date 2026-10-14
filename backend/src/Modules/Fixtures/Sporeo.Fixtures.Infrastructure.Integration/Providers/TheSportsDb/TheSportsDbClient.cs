@@ -3,6 +3,8 @@ using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Catalogs.Abstractions;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Infrastructure.Integration.Observability;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
+using Sporeo.Fixtures.Application.Common.ExternalProviders;
 using Errors = Sporeo.Fixtures.Application.Common.Errors;
 
 namespace Sporeo.Fixtures.Infrastructure.Integration.Providers.TheSportsDb;
@@ -20,7 +22,7 @@ internal sealed class TheSportsDbClient(
     ILogger<TheSportsDbClient> logger) : IExternalProviderClient, IExternalProviderCatalogClient
 {
     /// <inheritdoc />
-    public string ProviderName => "TheSportsDB";
+    public ExternalProviderKey ProviderKey => KnownExternalProviders.TheSportsDb.Key;
 
     public async Task<Result<IReadOnlyList<ExternalProviderFixtureDto>>> FetchShortTermFixturesAsync(
         string providerLeagueId,
@@ -78,7 +80,7 @@ internal sealed class TheSportsDbClient(
             .Where(s => !string.IsNullOrWhiteSpace(s.IdSport) && !string.IsNullOrWhiteSpace(s.StrSport))
             .Select(s => new ExternalProviderSportDto(
                 ProviderId: s.IdSport!,
-                ProviderName: ProviderName,
+                ProviderKey: ProviderKey,
                 Name: s.StrSport!))
             .ToList();
 
@@ -102,7 +104,7 @@ internal sealed class TheSportsDbClient(
                 && !string.IsNullOrWhiteSpace(l.StrLeague))
             .Select(l => new ExternalProviderLeagueDto(
                 ProviderId: l.IdLeague!,
-                ProviderName: ProviderName,
+                ProviderKey: ProviderKey,
                 ProviderSportName: l.StrSport!,
                 Name: l.StrLeague!,
                 Country: string.Empty))
@@ -147,7 +149,7 @@ internal sealed class TheSportsDbClient(
                 dropped++;
                 FixturesIntegrationMetrics.EventsDropped.Add(
                     1,
-                    new KeyValuePair<string, object?>("provider", ProviderName),
+                    new KeyValuePair<string, object?>("provider", ProviderKey.Value),
                     new KeyValuePair<string, object?>("reason", mapResult.DropReason ?? "unknown"));
 
                 logger.LogWarning(

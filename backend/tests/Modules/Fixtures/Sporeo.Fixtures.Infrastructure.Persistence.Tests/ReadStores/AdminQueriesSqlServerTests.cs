@@ -50,7 +50,7 @@ public sealed class AdminQueriesSqlServerTests
             seed.FixtureProvider.Id);
 
         var providerItem = active.Value.Items.Single(item => item.Id == seed.FixtureProvider.Id);
-        providerItem.ExternalProvider.Should().Be(new ExternalProviderReadModel("TheSportsDB", "fx-1"));
+        providerItem.ExternalProvider.Should().Be(new ExternalProviderReadModel("thesportsdb", "TheSportsDB", "fx-1"));
         providerItem.SyncState.Should().Be(SyncState.Synced);
         providerItem.LeagueName.Should().Be("Premier League");
         providerItem.SeasonName.Should().Be("2026/27");
@@ -134,7 +134,7 @@ public sealed class AdminQueriesSqlServerTests
         var details = await sender.Send(new GetAdminFixtureDetailsQuery(seed.FixtureProvider.Id));
         details.IsSuccess.Should().BeTrue();
         details.Value.Sync.Should().Be(new AdminFixtureSyncReadModel(
-            new ExternalProviderReadModel("TheSportsDB", "fx-1"), false, SyncState.Synced));
+            new ExternalProviderReadModel("thesportsdb", "TheSportsDB", "fx-1"), false, SyncState.Synced));
         details.Value.Sport.Should().Be(new AdminFixtureSportReadModel(seed.SportFootball.Id, "Football", false));
         details.Value.League.Should().Be(new AdminFixtureLeagueReadModel(seed.LeagueProvider.Id, "Premier League", true, false));
         details.Value.Season.Should().Be(new AdminFixtureSeasonReadModel(seed.SeasonCurrent.Id, "2026/27", true, false));
@@ -175,7 +175,7 @@ public sealed class AdminQueriesSqlServerTests
         item.SportName.Should().Be("Football");
         item.CurrentSeasonName.Should().Be("2026/27");
         item.SeasonsCount.Should().Be(2);
-        item.ExternalProvider.Should().Be(new ExternalProviderReadModel("TheSportsDB", "league-1"));
+        item.ExternalProvider.Should().Be(new ExternalProviderReadModel("thesportsdb", "TheSportsDB", "league-1"));
 
         var withDeleted = await sender.Send(new GetAdminLeaguesQuery(
             new PaginationParams(1, 10),
@@ -207,7 +207,7 @@ public sealed class AdminQueriesSqlServerTests
 
         var details = await sender.Send(new GetAdminLeagueDetailsQuery(seed.LeagueProvider.Id));
         details.IsSuccess.Should().BeTrue();
-        details.Value.ExternalProvider.Should().Be(new ExternalProviderReadModel("TheSportsDB", "league-1"));
+        details.Value.ExternalProvider.Should().Be(new ExternalProviderReadModel("thesportsdb", "TheSportsDB", "league-1"));
         details.Value.Sport.Should().Be(new AdminLeagueSportReadModel(seed.SportFootball.Id, "Football", false));
         details.Value.Seasons.Select(season => season.Id).Should().BeEquivalentTo(
             [seed.SeasonCurrent.Id, seed.SeasonPrevious.Id, seed.SeasonDeleted.Id]);
@@ -236,7 +236,7 @@ public sealed class AdminQueriesSqlServerTests
         var seed = await SeedAsync(provider);
         var sender = provider.GetRequiredService<ISender>();
 
-        var sportBasketball = Sport.Create("Basketball", "TheSportsDB", "sport-2").Value;
+        var sportBasketball = Sport.Create("Basketball", TestProviders.Ref("sport-2", "thesportsdb")).Value;
         var sportDeleted = Sport.Create("Zeta Deleted Sport").Value;
         await using (var scope = provider.CreateAsyncScope())
         {
@@ -264,7 +264,7 @@ public sealed class AdminQueriesSqlServerTests
         var basketball = active.Value.Items.Single(item => item.Id == sportBasketball.Id);
         basketball.LeaguesCount.Should().Be(0);
         basketball.MonitoredLeaguesCount.Should().Be(0);
-        basketball.ExternalProvider.Should().Be(new ExternalProviderReadModel("TheSportsDB", "sport-2"));
+        basketball.ExternalProvider.Should().Be(new ExternalProviderReadModel("thesportsdb", "TheSportsDB", "sport-2"));
 
         var bySearch = await sender.Send(new GetAdminSportsQuery(
             new PaginationParams(1, 10),
@@ -274,7 +274,7 @@ public sealed class AdminQueriesSqlServerTests
         var byProvider = await sender.Send(new GetAdminSportsQuery(
             new PaginationParams(1, 100),
             new AdminSportFilters(ExternalProviderName: "sportsdb")));
-        byProvider.Value.Items.Should().OnlyContain(item => item.ExternalProvider!.Name == "TheSportsDB");
+        byProvider.Value.Items.Should().OnlyContain(item => item.ExternalProvider!.Key == "thesportsdb");
         byProvider.Value.Items.Select(item => item.Id).Should().Contain(sportBasketball.Id)
             .And.NotContain(seed.SportFootball.Id);
 
@@ -293,7 +293,7 @@ public sealed class AdminQueriesSqlServerTests
         var sender = provider.GetRequiredService<ISender>();
 
         // Deleting a sport deletes its leagues as well.
-        var sportDeleted = Sport.Create("Deleted Sport", "TheSportsDB", "sport-9").Value;
+        var sportDeleted = Sport.Create("Deleted Sport", TestProviders.Ref("sport-9", "thesportsdb")).Value;
         var leagueOfDeletedSport = League.CreateManually(sportDeleted.Id, "Deleted Sport League", null).Value;
         await using (var scope = provider.CreateAsyncScope())
         {
@@ -317,7 +317,7 @@ public sealed class AdminQueriesSqlServerTests
 
         var deleted = await sender.Send(new GetAdminSportDetailsQuery(sportDeleted.Id));
         deleted.IsSuccess.Should().BeTrue();
-        deleted.Value.ExternalProvider.Should().Be(new ExternalProviderReadModel("TheSportsDB", "sport-9"));
+        deleted.Value.ExternalProvider.Should().Be(new ExternalProviderReadModel("thesportsdb", "TheSportsDB", "sport-9"));
         deleted.Value.Audit.IsDeleted.Should().BeTrue();
         deleted.Value.Audit.DeletedOn.Should().NotBeNull();
         // The leagues deleted with the sport are counted, like the leagues listed for it.
@@ -398,7 +398,7 @@ public sealed class AdminQueriesSqlServerTests
             failed.Value.Coordinates.Should().BeNull();
             failed.Value.Address.Should().Be(new AdminVenueAddressReadModel(null, "Gdansk", "Poland"));
             failed.Value.Geocoding.Should().Be(new AdminVenueGeocodingReadModel(GeocodingStatus.Failed, "Geocoding.HttpError", Now));
-            failed.Value.ExternalProvider.Should().Be(new ExternalProviderReadModel("TheSportsDB", "v-2"));
+            failed.Value.ExternalProvider.Should().Be(new ExternalProviderReadModel("thesportsdb", "TheSportsDB", "v-2"));
             failed.Value.NextFixtureStartDate.Should().BeNull();
 
             var pending = await sender.Send(new GetAdminVenueDetailsQuery(seed.VenuePending.Id));
@@ -431,7 +431,7 @@ public sealed class AdminQueriesSqlServerTests
             var sportFootball = Sport.Create("Football").Value;
 
             var leagueProvider = League.CreateFromProvider(
-                sportFootball.Id, "Premier League", "England", "TheSportsDB", "league-1").Value;
+                sportFootball.Id, "Premier League", "England", TestProviders.Ref("league-1", "thesportsdb")).Value;
             var leagueManualDeleted = League.CreateManually(sportFootball.Id, "Local League", "Poland").Value;
 
             var seasonCurrent = Season.Create(leagueProvider.Id, "2026/27").Value;
@@ -445,14 +445,12 @@ public sealed class AdminQueriesSqlServerTests
                 Coordinates.Create(52.2297, 21.0122).Value).Value;
             var venueFailed = Venue.CreateFromProvider(
                 "Arena",
-                "TheSportsDB",
-                "v-2",
+                TestProviders.Ref("v-2", "thesportsdb"),
                 Address.Create(null, "Gdansk", "Poland").Value).Value;
             venueFailed.MarkGeocodingFailed(GeocodingStatus.Failed, "Geocoding.HttpError");
             var venueNotFound = Venue.CreateFromProvider(
                 "Old Ground",
-                "TheSportsDB",
-                "v-3",
+                TestProviders.Ref("v-3", "thesportsdb"),
                 Address.Create(null, "Lodz", "Poland").Value).Value;
             venueNotFound.MarkGeocodingFailed(GeocodingStatus.NotFound, "Geocoding.NotFound");
             var venuePending = Venue.CreateManually("Pending Hall").Value;
@@ -464,8 +462,7 @@ public sealed class AdminQueriesSqlServerTests
                 seasonCurrent.Id,
                 "Derby Match",
                 new DateTimeOffset(2026, 10, 1, 18, 0, 0, TimeSpan.Zero),
-                "TheSportsDB",
-                "fx-1").Value;
+                TestProviders.Ref("fx-1", "thesportsdb")).Value;
             fixtureProvider.AssignVenue(venueResolved.Id);
 
             var fixtureManual = Fixture.CreateManually(

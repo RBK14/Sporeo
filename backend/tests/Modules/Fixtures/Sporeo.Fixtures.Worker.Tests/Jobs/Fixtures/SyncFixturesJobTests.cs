@@ -21,7 +21,7 @@ public sealed class SyncFixturesJobTests
 
     private static readonly IReadOnlyList<ExternalProviderFixtureDto> Fixtures =
     [
-        new("TheSportsDB", "1", "Home vs Away", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
+        new(TestProviders.Key("thesportsdb"), "1", "Home vs Away", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
     ];
 
     private readonly IExternalProviderGateway _gateway = Substitute.For<IExternalProviderGateway>();
@@ -145,7 +145,7 @@ public sealed class SyncFixturesJobTests
         var context = Substitute.For<IJobExecutionContext>();
         context.MergedJobDataMap.Returns(new JobDataMap
         {
-            ["ProviderName"] = "TheSportsDB",
+            ["ProviderName"] = "thesportsdb",
             ["ExternalLeagueId"] = "4328"
         });
 

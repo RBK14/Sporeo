@@ -4,6 +4,7 @@ using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatchChunk;
 
@@ -12,7 +13,7 @@ namespace Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatchChunk;
 /// Runs in an explicit transaction because the league is locked against concurrent deletion.
 /// </summary>
 internal sealed record SyncFixturesBatchChunkCommand(
-    string ProviderName,
+    ExternalProviderKey ProviderKey,
     SportId SportId,
     LeagueId LeagueId,
     IReadOnlyDictionary<string, SeasonId> SeasonMap,

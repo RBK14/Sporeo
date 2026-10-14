@@ -5,6 +5,7 @@ using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 using Sporeo.Fixtures.Domain.Common;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Configurations;
 
@@ -43,13 +44,18 @@ internal class LeagueConfiguration : IEntityTypeConfiguration<League>
         builder.Property(x => x.Country)
             .HasMaxLength(FieldLengths.Country);
 
-        builder.Property(x => x.ExternalProviderName)
+        // The column keeps its original name; it now stores the provider key (for example "thesportsdb").
+        builder.Property(x => x.ExternalProviderKey)
+            .HasColumnName("ExternalProviderName")
+            .HasConversion(key => key!.Value, value => ExternalProviderKey.FromValue(value))
             .HasMaxLength(FieldLengths.ProviderName);
 
         builder.Property(x => x.ExternalProviderId)
             .HasMaxLength(FieldLengths.ProviderId);
 
-        builder.HasIndex(x => new { x.ExternalProviderName, x.ExternalProviderId })
+        builder.Ignore(x => x.ExternalProviderRef);
+
+        builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId })
             .IsUnique()
             .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0")
             .HasDatabaseName("IX_leagues_ExternalProvider");

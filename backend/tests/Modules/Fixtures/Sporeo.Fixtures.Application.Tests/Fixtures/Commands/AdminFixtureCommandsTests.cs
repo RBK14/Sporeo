@@ -303,8 +303,7 @@ public sealed class AdminFixtureCommandsTests
             null,
             "Home vs Away",
             StartDate,
-            "TheSportsDB",
-            "event-1").Value;
+            TestProviders.Ref("event-1", "thesportsdb")).Value;
 
         if (venueId is not null)
             fixture.AssignVenue(venueId);

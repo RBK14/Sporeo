@@ -106,6 +106,13 @@ public static class Errors
         public static readonly Error InvalidGeocodingStatus = new(
             "AdminFilters.InvalidGeocodingStatus",
             "Geocoding status filter contains an unknown status.");
+
+        /// <summary>
+        /// Returned when a provider filter contains a key that is not supported.
+        /// </summary>
+        public static readonly Error UnknownProvider = new(
+            "AdminFilters.UnknownProvider",
+            "Provider filter contains an unknown provider key.");
     }
 
     /// <summary>
@@ -143,7 +150,7 @@ public static class Errors
         /// </summary>
         public static readonly Error InvalidRequest = new(
             "Catalog.InvalidRequest",
-            "Provider name is missing in the request.");
+            "Provider identifier is missing in the request.");
 
         /// <summary>
         /// Returned when a supplied local id does not match the provider identity in the request.
@@ -158,6 +165,13 @@ public static class Errors
         public static readonly Error ItemNotFoundInCache = new(
             "Catalog.ItemNotFoundInCache",
             "A referenced catalog item was not found in the cached provider catalog.");
+
+        /// <summary>
+        /// Returned when a catalog mutation references a provider key that is not supported.
+        /// </summary>
+        public static readonly Error UnknownProvider = new(
+            "Catalog.UnknownProvider",
+            "The provider key is not supported.");
     }
 
     /// <summary>
@@ -273,10 +287,10 @@ public static class Errors
         /// <summary>
         /// Returned when no provider client is registered for the provider a league is linked to.
         /// </summary>
-        /// <param name="providerName">The provider name stored on the league.</param>
-        public static Error ProviderNotRegistered(string providerName) => new(
+        /// <param name="providerKey">The provider key stored on the league.</param>
+        public static Error ProviderNotRegistered(string providerKey) => new(
             "ExternalFixtures.ProviderNotRegistered",
-            $"No client is registered for provider '{providerName}'.");
+            $"No client is registered for provider '{providerKey}'.");
     }
 
     /// <summary>

@@ -8,6 +8,7 @@ using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Application.Sports.Data;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
 namespace Sporeo.Fixtures.Application.Catalogs.Queries.GetCatalog;
 
@@ -23,9 +24,9 @@ internal sealed class GetCatalogQueryHandler(
     /// <inheritdoc />
     public async Task<Result<PagedResult<CatalogSportReadModel>>> Handle(GetCatalogQuery request, CancellationToken cancellationToken)
     {
-        var providerName = externalClient.ProviderName;
-        var sportsCacheKey = CatalogCacheKeys.SportsKey(providerName);
-        var leaguesCacheKey = CatalogCacheKeys.LeaguesKey(providerName);
+        var providerKey = externalClient.ProviderKey;
+        var sportsCacheKey = CatalogCacheKeys.SportsKey(providerKey);
+        var leaguesCacheKey = CatalogCacheKeys.LeaguesKey(providerKey);
 
         var cachedSports = await cacheService.GetAsync<List<ExternalProviderSportDto>>(sportsCacheKey, cancellationToken) ?? [];
         var cachedLeagues = await cacheService.GetAsync<List<ExternalProviderLeagueDto>>(leaguesCacheKey, cancellationToken) ?? [];
@@ -64,15 +65,15 @@ internal sealed class GetCatalogQueryHandler(
             .ToList();
 
         var sportKeys = pagedSportDtos
-            .Select(s => (s.ProviderName, s.Name))
+            .Select(s => (s.ProviderKey, s.Name))
             .ToHashSet();
 
         var pagedLeaguesDto = cachedLeagues
-            .Where(l => sportKeys.Contains((l.ProviderName, l.ProviderSportName)))
+            .Where(l => sportKeys.Contains((l.ProviderKey, l.ProviderSportName)))
             .ToList();
 
-        var sportStatusesByProvider = new Dictionary<(string ProviderName, string ProviderId), SportId>();
-        foreach (var group in pagedSportDtos.GroupBy(s => s.ProviderName, StringComparer.Ordinal))
+        var sportStatusesByProvider = new Dictionary<(ExternalProviderKey ProviderKey, string ProviderId), SportId>();
+        foreach (var group in pagedSportDtos.GroupBy(s => s.ProviderKey))
         {
             var statuses = await sportReadStore.GetSportStatusesAsync(
                 group.Key,
@@ -83,8 +84,8 @@ internal sealed class GetCatalogQueryHandler(
                 sportStatusesByProvider[(group.Key, providerId)] = sportId;
         }
 
-        var leagueStatusesByProvider = new Dictionary<(string ProviderName, string ProviderId), (LeagueId Id, bool IsMonitored)>();
-        foreach (var group in pagedLeaguesDto.GroupBy(l => l.ProviderName, StringComparer.Ordinal))
+        var leagueStatusesByProvider = new Dictionary<(ExternalProviderKey ProviderKey, string ProviderId), (LeagueId Id, bool IsMonitored)>();
+        foreach (var group in pagedLeaguesDto.GroupBy(l => l.ProviderKey))
         {
             var statuses = await leagueReadStore.GetLeagueStatusesAsync(
                 group.Key,
@@ -99,7 +100,7 @@ internal sealed class GetCatalogQueryHandler(
             .Select(sport =>
             {
                 SportId? localSportId = sportStatusesByProvider.TryGetValue(
-                    (sport.ProviderName, sport.ProviderId),
+                    (sport.ProviderKey, sport.ProviderId),
                     out var sportId)
                     ? sportId
                     : null;
@@ -107,22 +108,22 @@ internal sealed class GetCatalogQueryHandler(
                 return new CatalogSportReadModel(
                     localSportId,
                     sport.ProviderId,
-                    sport.ProviderName,
+                    sport.ProviderKey.Value,
                     sport.Name,
                     pagedLeaguesDto
                         .Where(league =>
-                            league.ProviderName == sport.ProviderName
+                            league.ProviderKey == sport.ProviderKey
                             && league.ProviderSportName == sport.Name)
                         .Select(league =>
                         {
                             var existsInDb = leagueStatusesByProvider.TryGetValue(
-                                (league.ProviderName, league.ProviderId),
+                                (league.ProviderKey, league.ProviderId),
                                 out var dbStatus);
 
                             return new CatalogLeagueReadModel(
                                 existsInDb ? dbStatus.Id : null,
                                 league.ProviderId,
-                                league.ProviderName,
+                                league.ProviderKey.Value,
                                 league.Name,
                                 existsInDb && dbStatus.IsMonitored);
                         })
