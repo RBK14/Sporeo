@@ -11,10 +11,14 @@ namespace Sporeo.Fixtures.Application.Fixtures.Queries.GetNearbyFixtures;
 /// <param name="SportName">The display name of the fixture sport.</param>
 /// <param name="LeagueName">The display name of the fixture league, if assigned.</param>
 /// <param name="DistanceInMeters">The distance in meters from the search origin to the fixture venue.</param>
+/// <param name="Latitude">The venue latitude in decimal degrees.</param>
+/// <param name="Longitude">The venue longitude in decimal degrees.</param>
 public sealed record NearbyFixtureListItemReadModel(
     FixtureId Id,
     string Name,
     DateTimeOffset StartDate,
     string SportName,
     string? LeagueName,
-    double DistanceInMeters);
+    double DistanceInMeters,
+    double Latitude,
+    double Longitude);

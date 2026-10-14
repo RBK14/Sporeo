@@ -1,0 +1,67 @@
+import { type ConfigContext, type ExpoConfig } from 'expo/config'
+
+const BUNDLE_ID = 'app.sporeo'
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: 'Sporeo',
+  slug: 'sporeo',
+  scheme: 'sporeo',
+  version: '1.0.0',
+  orientation: 'portrait',
+  // Light and dark themes follow the device setting.
+  userInterfaceStyle: 'automatic',
+  icon: './assets/images/icon.png',
+  ios: {
+    bundleIdentifier: BUNDLE_ID,
+    supportsTablet: true,
+    icon: {
+      light: './assets/images/icon.png',
+      dark: './assets/images/icon-dark.png',
+      tinted: './assets/images/icon-tinted.png',
+    },
+  },
+  android: {
+    package: BUNDLE_ID,
+    adaptiveIcon: {
+      foregroundImage: './assets/images/android-icon-foreground.png',
+      backgroundImage: './assets/images/android-icon-background.png',
+      monochromeImage: './assets/images/android-icon-monochrome.png',
+      backgroundColor: '#2584FF',
+    },
+    predictiveBackGestureEnabled: false,
+  },
+  plugins: [
+    [
+      'expo-build-properties',
+      {
+        // Pinned explicitly so an SDK upgrade cannot move them silently.
+        android: {
+          minSdkVersion: 24,
+          compileSdkVersion: 36,
+          targetSdkVersion: 36,
+        },
+      },
+    ],
+    'expo-router',
+    'expo-localization',
+    'expo-secure-store',
+    [
+      'expo-splash-screen',
+      {
+        image: './assets/images/splash-icon.png',
+        imageWidth: 160,
+        resizeMode: 'contain',
+        // A single colour only – Brand Primary approximates the brand gradient.
+        backgroundColor: '#2584FF',
+        dark: {
+          image: './assets/images/splash-icon-dark.png',
+          backgroundColor: '#000000',
+        },
+      },
+    ],
+  ],
+  experiments: {
+    typedRoutes: true,
+  },
+})

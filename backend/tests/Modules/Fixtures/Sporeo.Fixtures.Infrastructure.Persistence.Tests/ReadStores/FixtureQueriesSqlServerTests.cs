@@ -212,6 +212,11 @@ public sealed class FixtureQueriesSqlServerTests
         ]);
         nearbyWarsaw.Value.Items.Should().OnlyContain(item => item.DistanceInMeters >= 0);
         nearbyWarsaw.Value.Items.Should().BeInAscendingOrder(item => item.DistanceInMeters);
+        nearbyWarsaw.Value.Items.Should().AllSatisfy(item =>
+        {
+            item.Latitude.Should().BeApproximately(52.2297, 1e-6);
+            item.Longitude.Should().BeApproximately(21.0122, 1e-6);
+        });
 
         var wider = await sender.Send(new GetNearbyFixturesQuery(
             Latitude: 52.2297,
@@ -231,6 +236,9 @@ public sealed class FixtureQueriesSqlServerTests
         wider.Value.Items.Should().NotContain(item => item.Id == seed.FixtureWithoutVenue.Id);
         wider.Value.Items.Should().NotContain(item => item.Id == seed.FixtureNoLocation.Id);
         wider.Value.Items.Should().NotContain(item => item.Id == seed.FixtureDeleted.Id);
+        var krakow = wider.Value.Items.Single(item => item.Id == seed.FixtureKrakow.Id);
+        krakow.Latitude.Should().BeApproximately(51.8700, 1e-6);
+        krakow.Longitude.Should().BeApproximately(21.0122, 1e-6);
 
         var basketballOnly = await sender.Send(new GetNearbyFixturesQuery(
             Latitude: 52.2297,
