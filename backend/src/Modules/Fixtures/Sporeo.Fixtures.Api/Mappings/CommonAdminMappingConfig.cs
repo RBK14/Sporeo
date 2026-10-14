@@ -1,4 +1,5 @@
 using Mapster;
+using Sporeo.Fixtures.Application.Common.ExternalProviders;
 using Sporeo.Fixtures.Application.Common.ReadModels;
 using Sporeo.Fixtures.Contracts.Common;
 
@@ -13,5 +14,8 @@ internal sealed class CommonAdminMappingConfig : IRegister
 
         config.NewConfig<AuditInfoReadModel, AuditInfoResponse>()
             .MapToConstructor(true);
+
+        config.NewConfig<ExternalProviderDefinition, ExternalProviderInfoResponse>()
+            .MapWith(src => new ExternalProviderInfoResponse(src.Key.Value, src.DisplayName));
     }
 }

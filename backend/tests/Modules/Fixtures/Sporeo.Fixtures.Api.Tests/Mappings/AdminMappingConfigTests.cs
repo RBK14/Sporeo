@@ -59,8 +59,8 @@ public class AdminMappingConfigTests
             DateFrom: CreatedOn,
             DateTo: CreatedOn.AddDays(7),
             Statuses: ["scheduled", "Finished"],
-            ExternalProviderName: "TheSportsDB",
-            ExternalProviderId: "123",
+            ProviderKey: "thesportsdb",
+            ProviderId: "123",
             IsManuallyEdited: true,
             IncludeDeleted: true,
             SearchTerm: "derby",
@@ -76,8 +76,8 @@ public class AdminMappingConfigTests
         query.Filters.DateFrom.Should().Be(CreatedOn);
         query.Filters.DateTo.Should().Be(CreatedOn.AddDays(7));
         query.Filters.Statuses.Should().Equal(FixtureStatus.Scheduled, FixtureStatus.Finished);
-        query.Filters.ExternalProviderName.Should().Be("TheSportsDB");
-        query.Filters.ExternalProviderId.Should().Be("123");
+        query.Filters.ProviderKey.Should().Be("thesportsdb");
+        query.Filters.ProviderId.Should().Be("123");
         query.Filters.IsManuallyEdited.Should().BeTrue();
         query.Filters.IncludeDeleted.Should().BeTrue();
         query.Filters.SearchTerm.Should().Be("derby");

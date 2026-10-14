@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Sporeo.BuildingBlocks.Application.Pagination;
+using Sporeo.Fixtures.Application.Common;
 using Sporeo.Fixtures.Application.Common.ReadModels;
 using Sporeo.Fixtures.Application.Fixtures.Queries.Common;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtures;
@@ -26,8 +27,8 @@ public class GetAdminFixturesQueryValidatorTests
             DateFrom: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
             DateTo: new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero),
             Statuses: [FixtureStatus.Scheduled, FixtureStatus.Postponed],
-            ExternalProviderName: "TheSportsDB",
-            ExternalProviderId: "123",
+            ProviderKey: "thesportsdb",
+            ProviderId: "123",
             IsManuallyEdited: true,
             IncludeDeleted: true,
             SearchTerm: "derby");
@@ -91,13 +92,25 @@ public class GetAdminFixturesQueryValidatorTests
     }
 
     [Fact]
-    public void Validate_WithProviderIdWithoutProviderName_ShouldFail()
+    public void Validate_WithProviderIdWithoutProviderKey_ShouldFail()
     {
-        var filters = new AdminFixtureFilters(ExternalProviderId: "123");
+        var filters = new AdminFixtureFilters(ProviderId: "123");
 
         var result = _validator.Validate(CreateQuery(filters));
 
-        result.Errors.Should().Contain(error => error.ErrorCode == "AdminFixtureFilters.ProviderNameRequired");
+        result.Errors.Should().Contain(error => error.ErrorCode == "AdminFixtureFilters.ProviderKeyRequired");
+    }
+
+    [Theory]
+    [InlineData("sportsdb")]
+    [InlineData("TheSportsDB")]
+    public void Validate_WithUnknownProviderKey_ShouldFail(string providerKey)
+    {
+        var filters = new AdminFixtureFilters(ProviderKey: providerKey);
+
+        var result = _validator.Validate(CreateQuery(filters));
+
+        result.Errors.Should().Contain(error => error.ErrorCode == Errors.AdminFilters.UnknownProvider.Code);
     }
 
     [Fact]

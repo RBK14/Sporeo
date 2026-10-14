@@ -42,17 +42,16 @@ internal sealed class GetAdminFixturesQueryValidator : AbstractValidator<GetAdmi
                 .WithErrorCode("AdminFixtureFilters.InvalidSyncState")
                 .WithMessage("Synchronization state filter contains an unknown state.");
 
-            RuleFor(query => query.Filters.ExternalProviderName)
+            RuleFor(query => query.Filters.ProviderKey)
                 .NotEmpty()
-                .OverridePropertyName("ExternalProviderName")
-                .WithErrorCode("AdminFixtureFilters.ProviderNameRequired")
-                .WithMessage("ExternalProviderName is required when ExternalProviderId is specified.")
-                .When(query => query.Filters.ExternalProviderId is not null);
+                .OverridePropertyName("ProviderKey")
+                .WithErrorCode("AdminFixtureFilters.ProviderKeyRequired")
+                .WithMessage("ProviderKey is required when ProviderId is specified.")
+                .When(query => query.Filters.ProviderId is not null);
 
+            PagedQueryValidationRules.ApplyKnownProviderRule(this, query => query.Filters.ProviderKey, "ProviderKey");
             PagedQueryValidationRules.ApplyMaxLengthRule(
-                this, query => query.Filters.ExternalProviderName, "ExternalProviderName", "AdminFixtureFilters.ProviderNameTooLong");
-            PagedQueryValidationRules.ApplyMaxLengthRule(
-                this, query => query.Filters.ExternalProviderId, "ExternalProviderId", "AdminFixtureFilters.ProviderIdTooLong");
+                this, query => query.Filters.ProviderId, "ProviderId", "AdminFixtureFilters.ProviderIdTooLong");
             PagedQueryValidationRules.ApplyMaxLengthRule(
                 this, query => query.Filters.SearchTerm, "SearchTerm", "AdminFixtureFilters.SearchTermTooLong");
         });

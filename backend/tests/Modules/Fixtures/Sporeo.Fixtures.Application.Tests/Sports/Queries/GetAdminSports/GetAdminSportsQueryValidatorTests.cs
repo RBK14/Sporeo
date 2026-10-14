@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Sporeo.BuildingBlocks.Application.Pagination;
+using Sporeo.Fixtures.Application.Common;
 using Sporeo.Fixtures.Application.Sports.Queries.GetAdminSports;
 
 namespace Sporeo.Fixtures.Application.Tests.Sports.Queries.GetAdminSports;
@@ -11,7 +12,7 @@ public class GetAdminSportsQueryValidatorTests
     [Fact]
     public void Validate_WithAllFilters_ShouldSucceed()
     {
-        var filters = new AdminSportFilters("TheSportsDB", true, "Foot");
+        var filters = new AdminSportFilters("thesportsdb", true, "Foot");
 
         var result = _validator.Validate(new GetAdminSportsQuery(new PaginationParams(1, 20), filters));
 
@@ -37,13 +38,23 @@ public class GetAdminSportsQueryValidatorTests
     }
 
     [Fact]
-    public void Validate_WithTooLongProviderName_ShouldFail()
+    public void Validate_WithUnknownProviderKey_ShouldFail()
     {
-        var filters = new AdminSportFilters(ExternalProviderName: new string('p', 101));
+        var filters = new AdminSportFilters(ProviderKey: "sportsdb");
 
         var result = _validator.Validate(new GetAdminSportsQuery(new PaginationParams(1, 20), filters));
 
-        result.Errors.Should().Contain(error => error.ErrorCode == "AdminSportFilters.ProviderNameTooLong");
+        result.Errors.Should().Contain(error => error.ErrorCode == Errors.AdminFilters.UnknownProvider.Code);
+    }
+
+    [Fact]
+    public void Validate_WithKnownProviderKey_ShouldSucceed()
+    {
+        var filters = new AdminSportFilters(ProviderKey: "thesportsdb");
+
+        var result = _validator.Validate(new GetAdminSportsQuery(new PaginationParams(1, 20), filters));
+
+        result.IsValid.Should().BeTrue();
     }
 
     [Fact]

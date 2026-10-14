@@ -70,18 +70,19 @@ public sealed class AdminQueriesSqlServerTests
 
         var byProvider = await sender.Send(new GetAdminFixturesQuery(
             new PaginationParams(1, 10),
-            new AdminFixtureFilters(ExternalProviderName: "TheSportsDB", ExternalProviderId: "fx-1")));
+            new AdminFixtureFilters(ProviderKey: "thesportsdb", ProviderId: "fx-1")));
         byProvider.Value.Items.Should().ContainSingle().Which.Id.Should().Be(seed.FixtureProvider.Id);
 
-        var byPartialProviderName = await sender.Send(new GetAdminFixturesQuery(
+        var byProviderKey = await sender.Send(new GetAdminFixturesQuery(
             new PaginationParams(1, 10),
-            new AdminFixtureFilters(ExternalProviderName: " sportsdb ")));
-        byPartialProviderName.Value.Items.Select(item => item.Id).Should().BeEquivalentTo([seed.FixtureProvider.Id]);
+            new AdminFixtureFilters(ProviderKey: "thesportsdb")));
+        byProviderKey.Value.Items.Select(item => item.Id).Should().BeEquivalentTo([seed.FixtureProvider.Id]);
 
-        var byPartialProviderNameWithId = await sender.Send(new GetAdminFixturesQuery(
+        // Provider keys are matched exactly: a part of a key is not a supported provider.
+        var byPartialProviderKey = await sender.Send(new GetAdminFixturesQuery(
             new PaginationParams(1, 10),
-            new AdminFixtureFilters(ExternalProviderName: "sportsdb", ExternalProviderId: "fx-1")));
-        byPartialProviderNameWithId.Value.TotalCount.Should().Be(0);
+            new AdminFixtureFilters(ProviderKey: "sportsdb")));
+        byPartialProviderKey.IsFailure.Should().BeTrue();
 
         var localOnly = await sender.Send(new GetAdminFixturesQuery(
             new PaginationParams(1, 10),
@@ -192,10 +193,10 @@ public sealed class AdminQueriesSqlServerTests
             new AdminLeagueFilters(SportId: seed.SportFootball.Id, IsMonitored: false)));
         notMonitored.Value.TotalCount.Should().Be(0);
 
-        var byPartialProviderName = await sender.Send(new GetAdminLeaguesQuery(
+        var byProviderKey = await sender.Send(new GetAdminLeaguesQuery(
             new PaginationParams(1, 10),
-            new AdminLeagueFilters(SportId: seed.SportFootball.Id, ExternalProviderName: "sportsdb", IncludeDeleted: true)));
-        byPartialProviderName.Value.Items.Should().ContainSingle().Which.Id.Should().Be(seed.LeagueProvider.Id);
+            new AdminLeagueFilters(SportId: seed.SportFootball.Id, ProviderKey: "thesportsdb", IncludeDeleted: true)));
+        byProviderKey.Value.Items.Should().ContainSingle().Which.Id.Should().Be(seed.LeagueProvider.Id);
     }
 
     [Fact]
@@ -273,7 +274,7 @@ public sealed class AdminQueriesSqlServerTests
 
         var byProvider = await sender.Send(new GetAdminSportsQuery(
             new PaginationParams(1, 100),
-            new AdminSportFilters(ExternalProviderName: "sportsdb")));
+            new AdminSportFilters(ProviderKey: "thesportsdb")));
         byProvider.Value.Items.Should().OnlyContain(item => item.ExternalProvider!.Key == "thesportsdb");
         byProvider.Value.Items.Select(item => item.Id).Should().Contain(sportBasketball.Id)
             .And.NotContain(seed.SportFootball.Id);

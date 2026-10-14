@@ -33,7 +33,7 @@ internal sealed class SportMappingConfig : IRegister
             .MapWith(src => new GetAdminSportsQuery(
                 new PaginationParams(src.PageNumber, src.PageSize),
                 new AdminSportFilters(
-                    src.ExternalProviderName,
+                    src.ProviderKey,
                     src.IncludeDeleted,
                     src.SearchTerm)));
 

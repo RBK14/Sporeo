@@ -82,6 +82,30 @@ public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Pr
         using var _ = await AssertValidationProblemAsync(url, "geocodingStatuses", "AdminFilters.InvalidGeocodingStatus");
     }
 
+    [Theory]
+    [InlineData("/api/v1/admin/fixtures?providerKey=sportsdb")]
+    [InlineData("/api/v1/admin/fixtures?providerKey=TheSportsDB&providerId=4328")]
+    [InlineData("/api/v1/admin/leagues?providerKey=sportsdb")]
+    [InlineData("/api/v1/admin/sports?providerKey=TheSportsDB")]
+    public async Task AdminLists_WithUnknownProviderKey_ShouldReturnValidationProblem(string url)
+    {
+        using var _ = await AssertValidationProblemAsync(url, "providerKey", "AdminFilters.UnknownProvider");
+    }
+
+    [Fact]
+    public async Task GetExternalProviders_ShouldListSupportedProvidersWithKeysAndDisplayNames()
+    {
+        var client = _factory.CreateClient();
+
+        var response = await client.GetAsync("/api/v1/admin/providers");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var provider = body.RootElement.EnumerateArray().Should().ContainSingle().Subject;
+        provider.GetProperty("key").GetString().Should().Be("thesportsdb");
+        provider.GetProperty("displayName").GetString().Should().Be("TheSportsDB");
+    }
+
     [Fact]
     public async Task GetAdminFixtures_WithApplicationValidationFailure_ShouldReturnCamelCaseErrorKeys()
     {
