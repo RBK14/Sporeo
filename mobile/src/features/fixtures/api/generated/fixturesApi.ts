@@ -6,16 +6,21 @@
  * OpenAPI spec version: 1.0.0
  */
 import {
+  useInfiniteQuery,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
+  DefinedUseInfiniteQueryResult,
   DefinedUseQueryResult,
+  InfiniteData,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseInfiniteQueryOptions,
+  UseInfiniteQueryResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
@@ -166,11 +171,84 @@ export const getNearbyFixtures = (
 
 
 
+export const getGetNearbyFixturesInfiniteQueryKey = (params?: GetNearbyFixturesParams,) => {
+    return [
+    'infinite', `/api/v1/fixtures/nearby`, ...(params ? [params] : [])
+    ] as const;
+    }
+
 export const getGetNearbyFixturesQueryKey = (params?: GetNearbyFixturesParams,) => {
     return [
     `/api/v1/fixtures/nearby`, ...(params ? [params] : [])
     ] as const;
     }
+
+
+export const getGetNearbyFixturesInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<typeof getNearbyFixtures>>, GetNearbyFixturesParams['PageNumber']>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params: GetNearbyFixturesParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getNearbyFixtures>>, TError, TData, QueryKey, GetNearbyFixturesParams['PageNumber']>>, request?: SecondParameter<typeof apiInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetNearbyFixturesInfiniteQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNearbyFixtures>>, QueryKey, GetNearbyFixturesParams['PageNumber']> = ({ signal, pageParam }) => getNearbyFixtures({...params, 'PageNumber': pageParam ?? params?.['PageNumber']}, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<typeof getNearbyFixtures>>, TError, TData, QueryKey, GetNearbyFixturesParams['PageNumber']> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetNearbyFixturesInfiniteQueryResult = NonNullable<Awaited<ReturnType<typeof getNearbyFixtures>>>
+export type GetNearbyFixturesInfiniteQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useGetNearbyFixturesInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getNearbyFixtures>>, GetNearbyFixturesParams['PageNumber']>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: GetNearbyFixturesParams, options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getNearbyFixtures>>, TError, TData, QueryKey, GetNearbyFixturesParams['PageNumber']>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNearbyFixtures>>,
+          TError,
+          Awaited<ReturnType<typeof getNearbyFixtures>>, QueryKey
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNearbyFixturesInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getNearbyFixtures>>, GetNearbyFixturesParams['PageNumber']>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: GetNearbyFixturesParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getNearbyFixtures>>, TError, TData, QueryKey, GetNearbyFixturesParams['PageNumber']>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNearbyFixtures>>,
+          TError,
+          Awaited<ReturnType<typeof getNearbyFixtures>>, QueryKey
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiInstance>}
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNearbyFixturesInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getNearbyFixtures>>, GetNearbyFixturesParams['PageNumber']>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: GetNearbyFixturesParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getNearbyFixtures>>, TError, TData, QueryKey, GetNearbyFixturesParams['PageNumber']>>, request?: SecondParameter<typeof apiInstance>}
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Gets a paged list of fixtures near a geographic point.
+ */
+
+export function useGetNearbyFixturesInfinite<TData = InfiniteData<Awaited<ReturnType<typeof getNearbyFixtures>>, GetNearbyFixturesParams['PageNumber']>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: GetNearbyFixturesParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof getNearbyFixtures>>, TError, TData, QueryKey, GetNearbyFixturesParams['PageNumber']>>, request?: SecondParameter<typeof apiInstance>}
+ , queryClient?: QueryClient
+ ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetNearbyFixturesInfiniteQueryOptions(params,options)
+
+  const query = useInfiniteQuery(queryOptions, queryClient) as  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
 
 
 export const getGetNearbyFixturesQueryOptions = <TData = Awaited<ReturnType<typeof getNearbyFixtures>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params: GetNearbyFixturesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNearbyFixtures>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}

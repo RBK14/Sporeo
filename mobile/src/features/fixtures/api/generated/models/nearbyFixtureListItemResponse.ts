@@ -38,4 +38,11 @@ export interface NearbyFixtureListItemResponse {
      * @pattern ^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$
      */
   longitude: number | string;
+  /** The display name of the fixture venue. */
+  venueName: string;
+  /**
+     * The city of the fixture venue, if known.
+     * @nullable
+     */
+  venueCity: string | null;
 }
