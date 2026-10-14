@@ -244,6 +244,22 @@ public sealed class TheSportsDbClientTests
     }
 
     [Fact]
+    public async Task FetchLongTermFixturesAsync_ShouldTagFixturesAndVenuesWithTheProviderKey()
+    {
+        var payload = BuildEventsJson(BuildEvent(idVenue: "v1", strVenue: "Emirates Stadium", strCountry: "England"));
+
+        using var httpClient = CreateClient(payload, HttpStatusCode.OK);
+        var sut = CreateSut(httpClient);
+
+        var result = await sut.FetchLongTermFixturesAsync("4328", "2025-2026", CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        sut.ProviderKey.Should().Be(TestProviders.Key("thesportsdb"));
+        result.Value[0].ProviderKey.Should().Be(sut.ProviderKey);
+        result.Value[0].Venue!.ProviderKey.Should().Be(sut.ProviderKey);
+    }
+
+    [Fact]
     public async Task FetchLongTermFixturesAsync_WithStrCountryOnlyAndNoVenue_ShouldReturnFixtureWithoutVenue()
     {
         var payload = BuildEventsJson(BuildEvent(strCountry: "England"));
