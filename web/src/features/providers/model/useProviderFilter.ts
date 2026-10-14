@@ -12,5 +12,7 @@ export const useProviderFilter = (selectedKey: string | undefined) => {
     // Sent as is when the providers could not be loaded – the API then reports an unknown one.
     providerKey: isKnown || isError ? selectedKey : undefined,
     isReady: selectedKey === undefined || providers !== undefined || isError,
+    // The selected provider is not supported; the ViewModel drops it from the URL.
+    isSelectedUnknown: selectedKey !== undefined && providers !== undefined && !isKnown,
   }
 }

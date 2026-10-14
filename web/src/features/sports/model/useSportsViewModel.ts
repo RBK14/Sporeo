@@ -40,6 +40,13 @@ export const useSportsViewModel = () => {
     }
   }, [lastPage, isPlaceholderData, search.page, navigate])
 
+  // A provider missing from the list (e.g. an old link with a provider name) is dropped from the URL.
+  useEffect(() => {
+    if (providerFilter.isSelectedUnknown) {
+      void navigate({ search: (prev) => ({ ...prev, provider: undefined }), replace: true })
+    }
+  }, [providerFilter.isSelectedUnknown, navigate])
+
   // Any filter change starts again from the first page.
   const changeFilters = (patch: Partial<SportsFilters>) =>
     void navigate({ search: (prev) => ({ ...prev, ...patch, page: 1 }) })
