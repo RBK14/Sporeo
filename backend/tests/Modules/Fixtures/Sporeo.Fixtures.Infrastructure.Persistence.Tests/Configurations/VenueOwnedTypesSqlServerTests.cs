@@ -83,7 +83,7 @@ public sealed class VenueOwnedTypesSqlServerTests
         command.CommandText = """
             SELECT Street, City, Country, Latitude, Longitude,
                    CASE WHEN Location IS NULL THEN 1 ELSE 0 END AS LocationIsNull
-            FROM venues
+            FROM Venues
             WHERE Id = @Id
             """;
         command.Parameters.AddWithValue("@Id", venueId);
