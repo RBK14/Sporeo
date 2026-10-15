@@ -38,9 +38,9 @@ internal sealed class FixtureReadStore(ISqlConnectionFactory sqlConnectionFactor
 
         var sql = $"""
             SELECT COUNT(*)
-            FROM fixtures f
-            INNER JOIN sports s ON f.SportId = s.Id
-            LEFT JOIN leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
+            FROM Fixtures f
+            INNER JOIN Sports s ON f.SportId = s.Id
+            LEFT JOIN Leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
             WHERE {whereSql};
 
             SELECT
@@ -49,9 +49,9 @@ internal sealed class FixtureReadStore(ISqlConnectionFactory sqlConnectionFactor
                 f.StartDate,
                 s.Name AS SportName,
                 l.Name AS LeagueName
-            FROM fixtures f
-            INNER JOIN sports s ON f.SportId = s.Id
-            LEFT JOIN leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
+            FROM Fixtures f
+            INNER JOIN Sports s ON f.SportId = s.Id
+            LEFT JOIN Leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
             WHERE {whereSql}
             ORDER BY f.StartDate ASC, f.Id ASC
             OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
@@ -97,10 +97,10 @@ internal sealed class FixtureReadStore(ISqlConnectionFactory sqlConnectionFactor
             DECLARE @Origin geography = geography::Point(@Latitude, @Longitude, 4326);
 
             SELECT COUNT(*)
-            FROM fixtures f
-            INNER JOIN venues v ON f.VenueId = v.Id
-            INNER JOIN sports s ON f.SportId = s.Id
-            LEFT JOIN leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
+            FROM Fixtures f
+            INNER JOIN Venues v ON f.VenueId = v.Id
+            INNER JOIN Sports s ON f.SportId = s.Id
+            LEFT JOIN Leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
             WHERE {whereSql};
 
             SELECT
@@ -112,10 +112,10 @@ internal sealed class FixtureReadStore(ISqlConnectionFactory sqlConnectionFactor
                 v.Location.STDistance(@Origin) AS DistanceInMeters,
                 CAST(v.Latitude AS float) AS Latitude,
                 CAST(v.Longitude AS float) AS Longitude
-            FROM fixtures f
-            INNER JOIN venues v ON f.VenueId = v.Id
-            INNER JOIN sports s ON f.SportId = s.Id
-            LEFT JOIN leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
+            FROM Fixtures f
+            INNER JOIN Venues v ON f.VenueId = v.Id
+            INNER JOIN Sports s ON f.SportId = s.Id
+            LEFT JOIN Leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
             WHERE {whereSql}
             ORDER BY v.Location.STDistance(@Origin) ASC, f.StartDate ASC, f.Id ASC
             OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
@@ -154,11 +154,11 @@ internal sealed class FixtureReadStore(ISqlConnectionFactory sqlConnectionFactor
                 l.Name AS LeagueName,
                 sea.Id AS SeasonId,
                 sea.Name AS SeasonName
-            FROM fixtures f
-            LEFT JOIN venues v ON f.VenueId = v.Id AND v.IsDeleted = 0
-            INNER JOIN sports spo ON f.SportId = spo.Id AND spo.IsDeleted = 0
-            LEFT JOIN leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
-            LEFT JOIN seasons sea ON f.SeasonId = sea.Id AND sea.IsDeleted = 0
+            FROM Fixtures f
+            LEFT JOIN Venues v ON f.VenueId = v.Id AND v.IsDeleted = 0
+            INNER JOIN Sports spo ON f.SportId = spo.Id AND spo.IsDeleted = 0
+            LEFT JOIN Leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
+            LEFT JOIN Seasons sea ON f.SeasonId = sea.Id AND sea.IsDeleted = 0
             WHERE f.Id = @FixtureId AND f.IsDeleted = 0
             """;
 

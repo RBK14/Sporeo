@@ -28,7 +28,7 @@ internal sealed class LeagueAdminReadStore(ISqlConnectionFactory sqlConnectionFa
 
         var sql = $"""
             SELECT COUNT(*)
-            FROM leagues l
+            FROM Leagues l
             WHERE {whereSql};
 
             SELECT
@@ -42,16 +42,16 @@ internal sealed class LeagueAdminReadStore(ISqlConnectionFactory sqlConnectionFa
                 l.IsMonitored,
                 l.IsManuallyEdited,
                 cur.Name AS CurrentSeasonName,
-                (SELECT COUNT(*) FROM seasons sc WHERE sc.LeagueId = l.Id AND sc.IsDeleted = 0) AS SeasonsCount,
+                (SELECT COUNT(*) FROM Seasons sc WHERE sc.LeagueId = l.Id AND sc.IsDeleted = 0) AS SeasonsCount,
                 l.CreatedOn,
                 l.ModifiedOn,
                 l.IsDeleted,
                 l.DeletedOn
-            FROM leagues l
-            INNER JOIN sports s ON l.SportId = s.Id
+            FROM Leagues l
+            INNER JOIN Sports s ON l.SportId = s.Id
             OUTER APPLY (
                 SELECT TOP (1) sea.Name
-                FROM seasons sea
+                FROM Seasons sea
                 WHERE sea.LeagueId = l.Id AND sea.IsCurrent = 1 AND sea.IsDeleted = 0
                 ORDER BY sea.CreatedOn DESC
             ) cur
@@ -90,20 +90,20 @@ internal sealed class LeagueAdminReadStore(ISqlConnectionFactory sqlConnectionFa
                 l.ModifiedOn,
                 l.IsDeleted,
                 l.DeletedOn
-            FROM leagues l
-            INNER JOIN sports s ON l.SportId = s.Id
+            FROM Leagues l
+            INNER JOIN Sports s ON l.SportId = s.Id
             WHERE l.Id = @LeagueId;
 
             SELECT
                 sea.Id,
                 sea.Name,
                 sea.IsCurrent,
-                (SELECT COUNT(*) FROM fixtures f WHERE f.SeasonId = sea.Id AND f.IsDeleted = 0) AS FixturesCount,
+                (SELECT COUNT(*) FROM Fixtures f WHERE f.SeasonId = sea.Id AND f.IsDeleted = 0) AS FixturesCount,
                 sea.CreatedOn,
                 sea.ModifiedOn,
                 sea.IsDeleted,
                 sea.DeletedOn
-            FROM seasons sea
+            FROM Seasons sea
             WHERE sea.LeagueId = @LeagueId
             ORDER BY sea.IsCurrent DESC, sea.CreatedOn DESC, sea.Id ASC;
             """;

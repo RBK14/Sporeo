@@ -12,7 +12,7 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 public sealed class FixturesDbContextFactory : IDesignTimeDbContextFactory<FixturesDbContext>
 {
     private const string DesignTimeConnectionString =
-        "Server=localhost;Database=fixtures-db;Trusted_Connection=True;TrustServerCertificate=True";
+        "Server=localhost;Database=Fixtures;Trusted_Connection=True;TrustServerCertificate=True";
 
     /// <inheritdoc />
     public FixturesDbContext CreateDbContext(string[] args)

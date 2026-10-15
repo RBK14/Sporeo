@@ -28,7 +28,7 @@ internal sealed class VenueAdminReadStore(ISqlConnectionFactory sqlConnectionFac
 
         var sql = $"""
             SELECT COUNT(*)
-            FROM venues v
+            FROM Venues v
             WHERE {whereSql};
 
             SELECT
@@ -44,12 +44,12 @@ internal sealed class VenueAdminReadStore(ISqlConnectionFactory sqlConnectionFac
                 v.IsManuallyEdited,
                 v.ExternalProviderName,
                 v.ExternalProviderId,
-                (SELECT COUNT(*) FROM fixtures f WHERE f.VenueId = v.Id AND f.IsDeleted = 0) AS FixturesCount,
+                (SELECT COUNT(*) FROM Fixtures f WHERE f.VenueId = v.Id AND f.IsDeleted = 0) AS FixturesCount,
                 v.CreatedOn,
                 v.ModifiedOn,
                 v.IsDeleted,
                 v.DeletedOn
-            FROM venues v
+            FROM Venues v
             WHERE {whereSql}
             ORDER BY v.Name ASC, v.Id ASC
             OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
@@ -84,14 +84,14 @@ internal sealed class VenueAdminReadStore(ISqlConnectionFactory sqlConnectionFac
                 v.IsManuallyEdited,
                 v.ExternalProviderName,
                 v.ExternalProviderId,
-                (SELECT COUNT(*) FROM fixtures f WHERE f.VenueId = v.Id AND f.IsDeleted = 0) AS FixturesCount,
-                (SELECT MIN(f.StartDate) FROM fixtures f
+                (SELECT COUNT(*) FROM Fixtures f WHERE f.VenueId = v.Id AND f.IsDeleted = 0) AS FixturesCount,
+                (SELECT MIN(f.StartDate) FROM Fixtures f
                     WHERE f.VenueId = v.Id AND f.IsDeleted = 0 AND f.StartDate >= @Now) AS NextFixtureStartDate,
                 v.CreatedOn,
                 v.ModifiedOn,
                 v.IsDeleted,
                 v.DeletedOn
-            FROM venues v
+            FROM Venues v
             WHERE v.Id = @VenueId
             """;
 
