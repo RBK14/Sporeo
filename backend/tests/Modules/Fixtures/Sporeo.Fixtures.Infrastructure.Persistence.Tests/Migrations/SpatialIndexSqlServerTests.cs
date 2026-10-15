@@ -64,11 +64,11 @@ public sealed class SpatialIndexSqlServerTests
             SELECT i.name
             FROM sys.spatial_indexes AS i
             INNER JOIN sys.tables AS t ON i.object_id = t.object_id
-            WHERE t.name = N'venues' AND i.name = N'IX_venues_Location';
+            WHERE t.name = N'Venues' AND i.name = N'IX_Venues_Location';
             """;
 
         var indexName = (string?)await indexCommand.ExecuteScalarAsync();
-        indexName.Should().Be("IX_venues_Location");
+        indexName.Should().Be("IX_Venues_Location");
 
         await using var planOn = new SqlCommand("SET SHOWPLAN_XML ON;", verifyConnection);
         await planOn.ExecuteNonQueryAsync();
@@ -77,7 +77,7 @@ public sealed class SpatialIndexSqlServerTests
         await using (var planQuery = new SqlCommand("""
             DECLARE @origin geography = geography::Point(52.2297, 21.0122, 4326);
             SELECT COUNT_BIG(*)
-            FROM venues WITH (INDEX([IX_venues_Location]))
+            FROM Venues WITH (INDEX([IX_Venues_Location]))
             WHERE Location.STDistance(@origin) <= 1000;
             """, verifyConnection))
         await using (var reader = await planQuery.ExecuteReaderAsync())
@@ -89,7 +89,7 @@ public sealed class SpatialIndexSqlServerTests
         await using var planOff = new SqlCommand("SET SHOWPLAN_XML OFF;", verifyConnection);
         await planOff.ExecuteNonQueryAsync();
 
-        planXml.Should().ContainEquivalentOf("IX_venues_Location");
+        planXml.Should().ContainEquivalentOf("IX_Venues_Location");
     }
 
     private static async Task EnsureLocalDbAvailableAsync()

@@ -1,3 +1,4 @@
+using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.Fixtures.Api;
 using Sporeo.Fixtures.Api.Exceptions;
 using Sporeo.Fixtures.Api.Extensions;
@@ -13,7 +14,7 @@ builder.Services
     .AddApplication()
     .AddPersistence(builder.Configuration)
     .AddIntegration(builder.Configuration)
-    .AddCaching(builder.Configuration)
+    .AddBuildingBlocksCaching(builder.Configuration, "fixtures-cache_")
     .AddPresentation(builder.Configuration);
 
 builder.Services.AddProblemDetails();

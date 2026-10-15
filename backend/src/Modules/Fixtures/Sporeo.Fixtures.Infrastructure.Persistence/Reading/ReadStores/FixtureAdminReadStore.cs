@@ -34,7 +34,7 @@ internal sealed class FixtureAdminReadStore(ISqlConnectionFactory sqlConnectionF
         // Related rows are joined regardless of soft-delete so administrators can see orphaned references.
         var sql = $"""
             SELECT COUNT(*)
-            FROM fixtures f
+            FROM Fixtures f
             WHERE {whereSql};
 
             SELECT
@@ -53,11 +53,11 @@ internal sealed class FixtureAdminReadStore(ISqlConnectionFactory sqlConnectionF
                 f.ModifiedOn,
                 f.IsDeleted,
                 f.DeletedOn
-            FROM fixtures f
-            INNER JOIN sports s ON f.SportId = s.Id
-            LEFT JOIN leagues l ON f.LeagueId = l.Id
-            LEFT JOIN seasons sea ON f.SeasonId = sea.Id
-            LEFT JOIN venues v ON f.VenueId = v.Id
+            FROM Fixtures f
+            INNER JOIN Sports s ON f.SportId = s.Id
+            LEFT JOIN Leagues l ON f.LeagueId = l.Id
+            LEFT JOIN Seasons sea ON f.SeasonId = sea.Id
+            LEFT JOIN Venues v ON f.VenueId = v.Id
             WHERE {whereSql}
             ORDER BY f.StartDate DESC, f.Id ASC
             OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
@@ -110,11 +110,11 @@ internal sealed class FixtureAdminReadStore(ISqlConnectionFactory sqlConnectionF
                 CAST(v.Longitude AS float) AS VenueLongitude,
                 v.GeocodingStatus AS VenueGeocodingStatus,
                 v.IsDeleted AS VenueIsDeleted
-            FROM fixtures f
-            INNER JOIN sports spo ON f.SportId = spo.Id
-            LEFT JOIN leagues l ON f.LeagueId = l.Id
-            LEFT JOIN seasons sea ON f.SeasonId = sea.Id
-            LEFT JOIN venues v ON f.VenueId = v.Id
+            FROM Fixtures f
+            INNER JOIN Sports spo ON f.SportId = spo.Id
+            LEFT JOIN Leagues l ON f.LeagueId = l.Id
+            LEFT JOIN Seasons sea ON f.SeasonId = sea.Id
+            LEFT JOIN Venues v ON f.VenueId = v.Id
             WHERE f.Id = @FixtureId
             """;
 

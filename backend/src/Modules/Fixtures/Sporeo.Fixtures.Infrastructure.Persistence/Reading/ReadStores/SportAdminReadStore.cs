@@ -25,12 +25,12 @@ internal sealed class SportAdminReadStore(ISqlConnectionFactory sqlConnectionFac
             s.ModifiedOn,
             s.IsDeleted,
             s.DeletedOn
-        FROM sports s
+        FROM Sports s
         OUTER APPLY (
             SELECT
                 COUNT(*) AS LeaguesCount,
                 ISNULL(SUM(CASE WHEN l.IsMonitored = 1 THEN 1 ELSE 0 END), 0) AS MonitoredLeaguesCount
-            FROM leagues l
+            FROM Leagues l
             WHERE l.SportId = s.Id AND (l.IsDeleted = 0 OR s.IsDeleted = 1)
         ) lc
         """;
@@ -50,7 +50,7 @@ internal sealed class SportAdminReadStore(ISqlConnectionFactory sqlConnectionFac
 
         var sql = $"""
             SELECT COUNT(*)
-            FROM sports s
+            FROM Sports s
             WHERE {whereSql};
 
             {SportSelectSql}

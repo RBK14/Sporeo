@@ -78,7 +78,7 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
             l.Id AS LeagueId,
             s.Name AS CurrentSeasonName
         FROM Leagues l
-        INNER JOIN seasons s ON s.LeagueId = l.Id
+        INNER JOIN Seasons s ON s.LeagueId = l.Id
           AND s.IsCurrent = 1
           AND s.IsDeleted = 0
         WHERE l.IsMonitored = 1
@@ -141,9 +141,9 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
                 s.Name AS SportName,
                 sea.Id AS CurrentSeasonId,
                 sea.Name AS CurrentSeasonName
-            FROM leagues l
-            INNER JOIN sports s ON l.SportId = s.Id AND s.IsDeleted = 0
-            LEFT JOIN seasons sea ON sea.LeagueId = l.Id AND sea.IsCurrent = 1 AND sea.IsDeleted = 0
+            FROM Leagues l
+            INNER JOIN Sports s ON l.SportId = s.Id AND s.IsDeleted = 0
+            LEFT JOIN Seasons sea ON sea.LeagueId = l.Id AND sea.IsCurrent = 1 AND sea.IsDeleted = 0
             WHERE {whereSql}
             ORDER BY s.Name ASC, l.Name ASC
             """;

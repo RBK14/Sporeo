@@ -16,7 +16,7 @@ internal class VenueConfiguration : IEntityTypeConfiguration<Venue>
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<Venue> builder)
     {
-        builder.ToTable("venues");
+        builder.ToTable("Venues");
 
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id)
@@ -87,10 +87,10 @@ internal class VenueConfiguration : IEntityTypeConfiguration<Venue>
         builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId })
             .IsUnique()
             .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0")
-            .HasDatabaseName("IX_venues_ExternalProvider");
+            .HasDatabaseName("IX_Venues_ExternalProvider");
 
         // Lets synchronization find soft-deleted rows by provider id; the unique index above only covers active rows.
-        builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId }, "IX_venues_ExternalProvider_Deleted")
+        builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId }, "IX_Venues_ExternalProvider_Deleted")
             .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 1");
 
         builder.Property(x => x.IsManuallyEdited)

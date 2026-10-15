@@ -16,7 +16,7 @@ internal class SeasonConfiguration : IEntityTypeConfiguration<Season>
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<Season> builder)
     {
-        builder.ToTable("seasons");
+        builder.ToTable("Seasons");
 
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id)
@@ -46,10 +46,10 @@ internal class SeasonConfiguration : IEntityTypeConfiguration<Season>
         builder.HasIndex(x => x.LeagueId)
             .IsUnique()
             .HasFilter("[IsCurrent] = 1 AND [IsDeleted] = 0")
-            .HasDatabaseName("IX_seasons_LeagueId_UniqueCurrentSeason");
+            .HasDatabaseName("IX_Seasons_LeagueId_UniqueCurrentSeason");
 
         // Named overload: an unnamed HasIndex(x => x.LeagueId) would resolve to the filtered index above.
-        builder.HasIndex(x => x.LeagueId, "IX_seasons_LeagueId");
+        builder.HasIndex(x => x.LeagueId, "IX_Seasons_LeagueId");
 
         builder.Property(x => x.CreatedOn).IsRequired();
         builder.Property(x => x.ModifiedOn);

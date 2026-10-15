@@ -23,7 +23,7 @@ internal sealed class VenueReadStore(ISqlConnectionFactory sqlConnectionFactory)
                 v.Country,
                 CAST(v.Latitude AS float) AS Latitude,
                 CAST(v.Longitude AS float) AS Longitude
-            FROM venues v
+            FROM Venues v
             WHERE v.Id = @VenueId AND v.IsDeleted = 0
             """;
 

@@ -15,6 +15,11 @@
     <Project Path="src/Modules/Fixtures/Sporeo.Fixtures.Infrastructure.Persistence/Sporeo.Fixtures.Infrastructure.Persistence.csproj" />
     <Project Path="src/Modules/Fixtures/Sporeo.Fixtures.Worker/Sporeo.Fixtures.Worker.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Location/">
+    <Project Path="src/Modules/Location/Sporeo.Location.Api/Sporeo.Location.Api.csproj" />
+    <Project Path="src/Modules/Location/Sporeo.Location.Core/Sporeo.Location.Core.csproj" />
+    <Project Path="src/Modules/Location/Sporeo.Location.Infrastructure/Sporeo.Location.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/Platform/">
     <Project Path="src/Platform/Sporeo.AppHost/Sporeo.AppHost.csproj" />
     <Project Path="src/Platform/Sporeo.ServiceDefaults/Sporeo.ServiceDefaults.csproj" />
@@ -32,5 +37,9 @@
     <Project Path="tests/Modules/Fixtures/Sporeo.Fixtures.Infrastructure.Integration.Tests/Sporeo.Fixtures.Infrastructure.Integration.Tests.csproj" />
     <Project Path="tests/Modules/Fixtures/Sporeo.Fixtures.Infrastructure.Persistence.Tests/Sporeo.Fixtures.Infrastructure.Persistence.Tests.csproj" />
     <Project Path="tests/Modules/Fixtures/Sporeo.Fixtures.Worker.Tests/Sporeo.Fixtures.Worker.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Modules/Location/">
+    <Project Path="tests/Modules/Location/Sporeo.Location.Core.Tests/Sporeo.Location.Core.Tests.csproj" />
+    <Project Path="tests/Modules/Location/Sporeo.Location.Infrastructure.Tests/Sporeo.Location.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>

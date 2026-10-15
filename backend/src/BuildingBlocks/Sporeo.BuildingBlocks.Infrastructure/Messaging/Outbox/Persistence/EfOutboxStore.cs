@@ -91,7 +91,7 @@ public sealed class EfOutboxStore<TDbContext>(
     private static string QuoteIdentifier(string schemaQualifiedName)
     {
         // GetSchemaQualifiedTableName returns "schema.table" or "table".
-        // Bracket each segment so hyphenated names like outbox-messages are valid T-SQL identifiers.
+        // Bracket each segment so any name configured in the model is a valid T-SQL identifier.
         var parts = schemaQualifiedName.Split('.', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         return string.Join('.', parts.Select(part => $"[{part.Trim('[', ']')}]"));
     }

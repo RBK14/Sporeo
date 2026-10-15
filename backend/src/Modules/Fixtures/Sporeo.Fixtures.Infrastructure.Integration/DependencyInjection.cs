@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Polly;
 using Polly.Timeout;
-using Sporeo.Fixtures.Application.Venues.Abstractions;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Infrastructure.Integration.Configuration;
 using Sporeo.Fixtures.Infrastructure.Integration.Health;
@@ -13,26 +12,19 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Threading.RateLimiting;
 using Sporeo.Fixtures.Application.Catalogs.Abstractions;
-using Sporeo.Fixtures.Infrastructure.Integration.Providers.Nominatim;
 
 namespace Sporeo.Fixtures.Infrastructure.Integration;
 
 /// <summary>
-/// Registers external integration services for fixture providers and geocoding.
+/// Registers external integration services for fixture providers.
 /// </summary>
 public static class DependencyInjection
 {
     private static readonly TimeSpan TotalRequestTimeout = TimeSpan.FromSeconds(90);
     private static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(5);
-    private static readonly string[] PlaceholderUserAgents =
-    [
-        "contact@example.com",
-        "example.com"
-    ];
 
     /// <summary>
-    /// Adds typed HTTP clients and options for TheSportsDB and Nominatim.
-    /// Prefer <see cref="AddExternalFixtures"/> / <see cref="AddGeocoding"/> when only one side is needed.
+    /// Adds typed HTTP clients, options and readiness health checks for TheSportsDB.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The application configuration.</param>
@@ -40,14 +32,13 @@ public static class DependencyInjection
     public static IServiceCollection AddIntegration(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddExternalFixtures(configuration);
-        services.AddGeocoding(configuration);
         services.AddExternalProviderHealthChecks();
 
         return services;
     }
 
     /// <summary>
-    /// Registers readiness health checks for upstream TheSportsDB and Nominatim endpoints.
+    /// Registers the readiness health check for the upstream TheSportsDB endpoint.
     /// </summary>
     public static IServiceCollection AddExternalProviderHealthChecks(this IServiceCollection services)
     {
@@ -56,14 +47,8 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromSeconds(5);
         });
 
-        services.AddHttpClient(NominatimHealthCheck.HttpClientName, client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(5);
-        });
-
         services.AddHealthChecks()
-            .AddCheck<TheSportsDbHealthCheck>("thesportsdb", tags: ["ready"])
-            .AddCheck<NominatimHealthCheck>("nominatim", tags: ["ready"]);
+            .AddCheck<TheSportsDbHealthCheck>("thesportsdb", tags: ["ready"]);
 
         return services;
     }
@@ -160,61 +145,6 @@ public static class DependencyInjection
         services.AddTransient<IExternalProviderCatalogClient>(sp => sp.GetRequiredService<TheSportsDbClient>());
         services.AddTransient<IExternalProviderClientRegistry, ExternalProviderClientRegistry>();
         services.AddScoped<IExternalProviderGateway, ExternalProviderGateway>();
-
-        return services;
-    }
-
-    /// <summary>
-    /// Adds the Nominatim geocoding client and its rate limiter.
-    /// Requires <c>AddCaching</c> so <see cref="IGeocodingService"/> can resolve <c>ICacheService</c>.
-    /// </summary>
-    /// <param name="services">The service collection.</param>
-    /// <param name="configuration">The application configuration.</param>
-    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
-    public static IServiceCollection AddGeocoding(
-        this IServiceCollection services,
-        IConfiguration configuration)
-    {
-        services.AddSingleton(TimeProvider.System);
-
-        services.AddOptions<NominatimOptions>()
-            .Bind(configuration.GetSection(NominatimOptions.SectionName))
-            .ValidateDataAnnotations()
-            .Validate(
-                options => Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out var uri) &&
-                           uri.Scheme == Uri.UriSchemeHttps,
-                "ExternalProviders:Nominatim requires an absolute HTTPS BaseUrl.")
-            .Validate(
-                options => !string.IsNullOrWhiteSpace(options.UserAgent) &&
-                           !PlaceholderUserAgents.Any(placeholder =>
-                               options.UserAgent.Contains(placeholder, StringComparison.OrdinalIgnoreCase)),
-                "ExternalProviders:Nominatim requires a non-placeholder identifying User-Agent.")
-            .Validate(
-                options => options.MinRequestInterval >= TimeSpan.FromSeconds(1),
-                "ExternalProviders:Nominatim MinRequestInterval must be at least 1 second.")
-            .Validate(
-                options => options.FoundCacheTtl > TimeSpan.Zero && options.MissCacheTtl > TimeSpan.Zero,
-                "ExternalProviders:Nominatim cache TTLs must be greater than zero.")
-            .ValidateOnStart();
-
-        services.AddSingleton<IGeocodingRateLimiter, NominatimRateLimiter>();
-
-        services.AddHttpClient<IGeocodingService, NominatimGeocodingService>((sp, client) =>
-            {
-                var options = sp.GetRequiredService<IOptions<NominatimOptions>>().Value;
-                client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/", UriKind.Absolute);
-                client.Timeout = TimeSpan.FromSeconds(15);
-                client.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
-                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-            })
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-            {
-                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-                ConnectTimeout = TimeSpan.FromSeconds(5),
-                MaxConnectionsPerServer = 1,
-                AutomaticDecompression = DecompressionMethods.All
-            });
-        // No standard resilience retries: Nominatim cadence is owned by GeocodingRateLimiter.
 
         return services;
     }

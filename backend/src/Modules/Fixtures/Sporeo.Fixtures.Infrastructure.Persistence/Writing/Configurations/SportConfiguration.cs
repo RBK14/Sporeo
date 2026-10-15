@@ -15,7 +15,7 @@ internal class SportConfiguration : IEntityTypeConfiguration<Sport>
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<Sport> builder)
     {
-        builder.ToTable("sports");
+        builder.ToTable("Sports");
 
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id)
@@ -42,7 +42,7 @@ internal class SportConfiguration : IEntityTypeConfiguration<Sport>
         builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId })
             .IsUnique()
             .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0")
-            .HasDatabaseName("IX_sports_ExternalProvider");
+            .HasDatabaseName("IX_Sports_ExternalProvider");
 
         builder.Property(x => x.CreatedOn).IsRequired();
         builder.Property(x => x.ModifiedOn);

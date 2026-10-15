@@ -37,7 +37,7 @@ public interface IVenueRepository
 
     /// <summary>
     /// Gets the data needed to geocode a non-deleted venue, without tracking it.
-    /// Used so the slow geocoding call runs before the venue is locked and loaded for modification.
+    /// Sent to the Location service, which geocodes the venue asynchronously.
     /// </summary>
     /// <param name="id">The venue identifier.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>

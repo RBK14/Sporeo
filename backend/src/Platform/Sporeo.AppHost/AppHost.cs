@@ -5,11 +5,20 @@ var theSportsDbApiKey = builder.AddParameter("thesportsdb-apikey", secret: true)
 
 var redis = builder.AddRedis("redis");
 
+// The masstransit/rabbitmq image ships the delayed message exchange plugin that delayed redeliveries rely on,
+// together with the management UI.
+var rabbitMq = builder.AddRabbitMQ("rabbitmq")
+    .WithImage("masstransit/rabbitmq")
+    .WithImageTag("4.3")
+    .WithHttpEndpoint(targetPort: 15672, name: "management")
+    .WithDataVolume("rabbitmq-data");
+
 var sqlServer = builder.AddSqlServer("sql-server", password: sqlPassword)
     .WithDataVolume("sql-server-data");
 
-var fixturesDb = sqlServer.AddDatabase("fixtures-db");
-var quartzDb = sqlServer.AddDatabase("quartz-db");
+var fixturesDb = sqlServer.AddDatabase("fixtures-db", "Fixtures");
+var quartzDb = sqlServer.AddDatabase("quartz-db", "Quartz");
+var locationDb = sqlServer.AddDatabase("location-db", "Location");
 
 var migrationTask = builder.AddProject<Projects.Sporeo_Fixtures_Worker>("migration-task")
     .WithArgs("--migrate")
@@ -17,6 +26,19 @@ var migrationTask = builder.AddProject<Projects.Sporeo_Fixtures_Worker>("migrati
     .WithReference(quartzDb)
     .WaitFor(fixturesDb)
     .WaitFor(quartzDb);
+
+var locationMigrationTask = builder.AddProject<Projects.Sporeo_Location_Api>("location-migration-task")
+    .WithArgs("--migrate")
+    .WithReference(locationDb)
+    .WaitFor(locationDb);
+
+builder.AddProject<Projects.Sporeo_Location_Api>("location-api")
+    .WithReference(locationDb)
+    .WithReference(redis)
+    .WithReference(rabbitMq)
+    .WaitFor(redis)
+    .WaitFor(rabbitMq)
+    .WaitForCompletion(locationMigrationTask);
 
 builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api")
     .WithReference(fixturesDb)
@@ -34,8 +56,10 @@ builder.AddProject<Projects.Sporeo_Fixtures_Worker>("fixtures-worker")
     .WithReference(fixturesDb)
     .WithReference(quartzDb)
     .WithReference(redis)
+    .WithReference(rabbitMq)
     .WithEnvironment("ExternalProviders__TheSportsDb__ApiKey", theSportsDbApiKey)
     .WaitFor(redis)
+    .WaitFor(rabbitMq)
     .WaitForCompletion(migrationTask);
 
 builder.Build().Run();

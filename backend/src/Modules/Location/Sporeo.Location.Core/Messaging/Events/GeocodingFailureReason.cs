@@ -1,0 +1,17 @@
+namespace Sporeo.Location.Core.Messaging.Events;
+
+/// <summary>
+/// Why the location of a venue could not be resolved.
+/// </summary>
+public enum GeocodingFailureReason
+{
+    /// <summary>
+    /// The geocoding provider found no location for the venue.
+    /// </summary>
+    NotFound,
+
+    /// <summary>
+    /// The provider answered, but its answer could not be used.
+    /// </summary>
+    Failed
+}

@@ -4,7 +4,7 @@
 -- and then recreating them from scratch.
 -- Should you only require it to create the tables, set @DropDb to 0.
 
-USE [quartz-db];
+USE [Quartz];
 GO
 
 DECLARE @DropDb BIT = 1; -- Set this to 0 to skip DROP statements, 1 to include them

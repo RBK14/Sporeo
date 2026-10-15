@@ -53,15 +53,15 @@ public sealed class NormalizeExternalProviderKeysMigrationSqlServerTests
 
         await using (var connection = await OpenAsync())
         {
-            var sports = await ReadProvidersAsync(connection, "sports");
+            var sports = await ReadProvidersAsync(connection, "Sports");
             sports[theSportsDbSportId].Should().Be("thesportsdb");
             sports[otherSportId].Should().Be("other-provider");
             sports[localSportId].Should().BeNull();
 
-            (await ReadProvidersAsync(connection, "venues"))[venueId].Should().Be("thesportsdb");
+            (await ReadProvidersAsync(connection, "Venues"))[venueId].Should().Be("thesportsdb");
 
             // Data seeded before the rollback was normalized again as well.
-            foreach (var table in new[] { "sports", "leagues", "fixtures", "venues" })
+            foreach (var table in new[] { "Sports", "Leagues", "Fixtures", "Venues" })
                 (await ReadProvidersAsync(connection, table)).Values.Should().NotContain("TheSportsDB");
         }
     }
@@ -77,7 +77,7 @@ public sealed class NormalizeExternalProviderKeysMigrationSqlServerTests
         {
             await using var insert = connection.CreateCommand();
             insert.CommandText = """
-                INSERT INTO sports (Id, Name, ExternalProviderName, ExternalProviderId, CreatedOn, IsDeleted)
+                INSERT INTO Sports (Id, Name, ExternalProviderName, ExternalProviderId, CreatedOn, IsDeleted)
                 VALUES (@Id, N'Rugby', N'TheSportsDB', N'rugby-1', SYSDATETIMEOFFSET(), 0);
                 """;
             insert.Parameters.AddWithValue("@Id", sportId);

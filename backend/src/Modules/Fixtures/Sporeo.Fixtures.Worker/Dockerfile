@@ -5,6 +5,7 @@ COPY Sporeo.slnx Directory.Packages.props Directory.Build.props ./
 COPY .editorconfig ./
 COPY src/BuildingBlocks ./src/BuildingBlocks
 COPY src/Modules/Fixtures ./src/Modules/Fixtures
+COPY src/Modules/Location ./src/Modules/Location
 COPY src/Platform/Sporeo.ServiceDefaults ./src/Platform/Sporeo.ServiceDefaults
 
 RUN dotnet restore src/Modules/Fixtures/Sporeo.Fixtures.Worker/Sporeo.Fixtures.Worker.csproj

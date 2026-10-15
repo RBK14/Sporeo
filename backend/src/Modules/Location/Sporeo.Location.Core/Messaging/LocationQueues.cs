@@ -1,0 +1,12 @@
+namespace Sporeo.Location.Core.Messaging;
+
+/// <summary>
+/// Names of the broker queues owned by the Location service.
+/// </summary>
+public static class LocationQueues
+{
+    /// <summary>
+    /// The queue that receives <see cref="Commands.GeocodeVenueIntegrationCommand"/>.
+    /// </summary>
+    public const string GeocodeVenue = "location-geocode-venue";
+}
