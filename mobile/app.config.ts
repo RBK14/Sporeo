@@ -60,7 +60,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-splash-screen',
       {
         image: './assets/images/splash-icon.png',
-        imageWidth: 160,
+        // The images keep the logo inside the central 2/3 circle that Android 12+ masks the splash icon to.
+        imageWidth: 240,
         resizeMode: 'contain',
         // A single colour only – Brand Primary approximates the brand gradient.
         backgroundColor: '#2584FF',
