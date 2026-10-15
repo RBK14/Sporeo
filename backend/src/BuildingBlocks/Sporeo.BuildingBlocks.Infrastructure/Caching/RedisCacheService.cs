@@ -2,7 +2,7 @@
 using Microsoft.Extensions.Caching.Distributed;
 using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
 
-namespace Sporeo.Fixtures.Infrastructure.Persistence.Caching;
+namespace Sporeo.BuildingBlocks.Infrastructure.Caching;
 
 /// <summary>
 /// Redis-backed implementation of <see cref="ICacheService"/> using System.Text.Json.

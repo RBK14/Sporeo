@@ -1,3 +1,4 @@
+using Sporeo.BuildingBlocks.Infrastructure.Caching;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging;
 using Sporeo.Fixtures.Application;
 using Sporeo.Fixtures.Infrastructure.Integration;
@@ -21,7 +22,7 @@ else
         .AddWorkerConfiguration(builder.Configuration)
         .AddApplication()
         .AddPersistence(builder.Configuration)
-        .AddCaching(builder.Configuration)
+        .AddBuildingBlocksCaching(builder.Configuration, "fixtures-cache_")
         .AddBuildingBlocksMessaging()
         .AddIntegration(builder.Configuration)
         .AddWorkerServices(builder.Configuration);
