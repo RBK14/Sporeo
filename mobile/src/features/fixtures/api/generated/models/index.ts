@@ -8,15 +8,11 @@
 
 export * from './fixtureDetailsResponse';
 export * from './fixtureLeagueResponse';
-export * from './fixtureListItemResponse';
 export * from './fixtureSeasonResponse';
 export * from './fixtureSportResponse';
 export * from './fixtureVenueResponse';
-export * from './getFixturesParams';
 export * from './getNearbyFixturesParams';
 export * from '@/shared/api/generated/models/httpValidationProblemDetails';
 export * from '@/shared/api/generated/models/httpValidationProblemDetailsErrors';
 export * from './nearbyFixtureListItemResponse';
-export * from './pagedResponseOfFixtureListItemResponse';
-export * from './pagedResponseOfNearbyFixtureListItemResponse';
 export * from '@/shared/api/generated/models/problemDetails';

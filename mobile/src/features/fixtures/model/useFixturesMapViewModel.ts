@@ -22,8 +22,6 @@ export const FIXTURE_SOURCE_ID = 'fixtures'
 export const CLUSTER_LAYER_ID = 'fixture-clusters'
 export const POINT_LAYER_ID = 'fixture-points'
 
-// The map needs every fixture within the radius, not just the first page – capped to keep it light.
-const MAP_MAX_FIXTURES = 500
 // "Search this area" appears once the map centre moved this share of the radius away from the origin.
 const AREA_SHIFT_RATIO = 0.25
 
@@ -43,7 +41,7 @@ interface FixtureProperties {
   point_count?: number
 }
 
-// Owns the map screen: filters, the search origin, all fixture pages within the radius,
+// Owns the map screen: filters, the search origin, the fixtures within the radius,
 // the GeoJSON fed to the clustered source, the selection shown under the map and the camera.
 export function useFixturesMapViewModel(devicePosition: Coordinates) {
   const filtersState = useFixtureFilters()
@@ -52,15 +50,7 @@ export function useFixturesMapViewModel(devicePosition: Coordinates) {
   const { width } = useWindowDimensions()
 
   const query = useNearbyFixtures(toNearbyFixturesParams(filters, origin))
-  // Placeholder pages belong to the previous filters – never page through them.
-  const { hasNextPage, isFetchingNextPage, isError, isPlaceholderData, fetchNextPage } = query
   const fixtures = query.data?.fixtures ?? EMPTY_FIXTURES
-
-  useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage && !isError && !isPlaceholderData && fixtures.length < MAP_MAX_FIXTURES) {
-      void fetchNextPage()
-    }
-  }, [hasNextPage, isFetchingNextPage, isError, isPlaceholderData, fixtures.length, fetchNextPage])
 
   const featureCollection = useMemo<GeoJSON.FeatureCollection<GeoJSON.Point, FixtureProperties>>(
     () => ({
@@ -171,8 +161,9 @@ export function useFixturesMapViewModel(devicePosition: Coordinates) {
   return {
     filtersState,
     isPending: query.isPending,
-    isError,
-    isLoadingMore: isFetchingNextPage,
+    isFetching: query.isFetching,
+    // A failed refetch keeps the loaded markers – the error only covers a map with nothing to show.
+    isError: query.isError && !query.data,
     refetch: () => void query.refetch(),
     featureCollection,
     mapRef,

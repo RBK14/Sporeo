@@ -9,7 +9,7 @@ export const DEFAULT_RADIUS_KM = 25
 export interface FixtureFilters {
   sportId: string | null
   leagueId: string | null
-  // Local calendar days as yyyy-mm-dd. Past events are not listed, so the range starts today at the earliest.
+  // Local calendar days as yyyy-mm-dd. Past days are not listed, so the range starts today at the earliest.
   dateFrom: string
   dateTo: string | null
   radiusKm: number

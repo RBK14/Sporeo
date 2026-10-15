@@ -41,7 +41,7 @@ function FixturesMapContent({ devicePosition }: { devicePosition: Coordinates })
             onRegionDidChange={vm.changeRegion}
           />
 
-          {(vm.isPending || vm.isLoadingMore) && <ProgressBar indeterminate style={styles.progress} />}
+          {(vm.isPending || vm.isFetching) && <ProgressBar indeterminate style={styles.progress} />}
 
           {vm.isAreaChanged && (
             <Button

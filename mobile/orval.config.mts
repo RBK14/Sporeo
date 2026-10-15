@@ -51,16 +51,6 @@ const createFeatureProject = (tag: string, feature: string): Options => ({
         path: 'src/shared/api/axiosInstance.ts',
         name: 'apiInstance',
       },
-      // The map and the list page through nearby fixtures, so it also gets an infinite query hook.
-      operations: {
-        GetNearbyFixtures: {
-          query: {
-            useQuery: true,
-            useInfinite: true,
-            useInfiniteQueryParam: 'PageNumber',
-          },
-        },
-      },
     },
   },
 })

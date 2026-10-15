@@ -1,5 +1,4 @@
 import { FlatList, StyleSheet, View } from 'react-native'
-import { ActivityIndicator } from 'react-native-paper'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 
@@ -21,30 +20,23 @@ export function FixturesListScreen() {
   )
 }
 
-// No ViewModel: the screen only reads the filters and pages through one query.
+// No ViewModel: the screen only reads the filters and one query.
 function FixturesListContent({ devicePosition }: { devicePosition: Coordinates }) {
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const filtersState = useFixtureFilters()
   const origin = filtersState.origin ?? devicePosition
-  const {
-    data,
-    isPending,
-    isError,
-    isRefetching,
-    isPlaceholderData,
-    refetch,
-    hasNextPage,
-    isFetchingNextPage,
-    fetchNextPage,
-  } = useNearbyFixtures(toNearbyFixturesParams(filtersState.filters, origin))
+  const { data, isPending, isRefetching, isPlaceholderData, refetch } = useNearbyFixtures(
+    toNearbyFixturesParams(filtersState.filters, origin),
+  )
 
   const renderContent = () => {
     if (isPending) {
       return <LoadingState />
     }
 
-    if (isError) {
+    // Only an error without loaded data – a failed refresh keeps the list on screen.
+    if (!data) {
       return <ErrorState onRetry={() => void refetch()} />
     }
 
@@ -66,15 +58,7 @@ function FixturesListContent({ devicePosition }: { devicePosition: Coordinates }
             onAction={filtersState.clearFilters}
           />
         }
-        ListFooterComponent={isFetchingNextPage ? <ActivityIndicator style={styles.footer} /> : null}
-        onEndReached={() => {
-          // Placeholder pages belong to the previous filters – never page through them.
-          if (hasNextPage && !isFetchingNextPage && !isPlaceholderData) {
-            void fetchNextPage()
-          }
-        }}
-        onEndReachedThreshold={0.5}
-        refreshing={isRefetching && !isFetchingNextPage && !isPlaceholderData}
+        refreshing={isRefetching && !isPlaceholderData}
         onRefresh={() => void refetch()}
       />
     )
@@ -99,8 +83,5 @@ const styles = StyleSheet.create({
   },
   emptyContent: {
     flexGrow: 1,
-  },
-  footer: {
-    paddingVertical: 16,
   },
 })
