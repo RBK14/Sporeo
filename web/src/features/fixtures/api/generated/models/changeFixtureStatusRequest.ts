@@ -11,7 +11,7 @@
  */
 export interface ChangeFixtureStatusRequest {
   /**
-     * The requested status (Scheduled, Postponed, Cancelled, Finished); required.
+     * The requested status (Scheduled, Live, Postponed, Cancelled, Finished); required. Unknown is set only by synchronization and cannot be requested.
      * @nullable
      */
   status: string | null;

@@ -104,7 +104,8 @@ internal sealed class FixtureRepository(FixturesDbContext dbContext) : IFixtureR
         CancellationToken cancellationToken = default) =>
         await dbContext.Fixtures
             .Where(fixture => fixture.VenueId == venueId
-                && ((fixture.Status == FixtureStatus.Scheduled && fixture.StartDate > now)
+                && (((fixture.Status == FixtureStatus.Scheduled || fixture.Status == FixtureStatus.Unknown)
+                        && fixture.StartDate > now)
                     // A postponed fixture has not been played yet, even when its original date has passed.
                     || fixture.Status == FixtureStatus.Postponed))
             .ToListAsync(cancellationToken);

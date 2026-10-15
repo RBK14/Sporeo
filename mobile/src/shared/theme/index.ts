@@ -50,14 +50,67 @@ export const colors = {
 
 export type StatusColorKey = keyof typeof colors.status
 
+// Base-map colours applied on top of the OpenFreeMap style (see shared/map/mapStyle.ts).
+export interface MapPalette {
+  background: string
+  water: string
+  park: string
+  land: string
+  roadMinor: string
+  roadMajor: string
+  roadCasing: string
+  boundary: string
+  label: string
+  waterLabel: string
+  labelHalo: string
+}
+
+const mapPalettes: Record<'light' | 'dark', MapPalette> = {
+  light: {
+    background: colors.neutral.background,
+    water: '#D6E7FF',
+    park: '#E4EFE9',
+    land: '#EBEFF4',
+    roadMinor: colors.neutral.border,
+    roadMajor: colors.common.white,
+    roadCasing: '#CBD5E1',
+    boundary: colors.neutral.textDisabled,
+    label: colors.neutral.textSecondary,
+    waterLabel: colors.brand.dark,
+    labelHalo: colors.common.white,
+  },
+  dark: {
+    background: colors.neutralDark.background,
+    water: '#0E2A4A',
+    park: '#13201A',
+    land: colors.neutralDark.surface,
+    roadMinor: colors.neutralDark.surfaceVariant,
+    roadMajor: colors.neutralDark.border,
+    roadCasing: colors.neutralDark.surfaceVariant,
+    boundary: colors.neutralDark.border,
+    label: colors.neutralDark.textSecondary,
+    waterLabel: colors.brand.light,
+    labelHalo: colors.neutralDark.background,
+  },
+}
+
 // App-specific tokens Paper has no slot for. Read them via useAppTheme().
-const custom = {
+const sharedCustom = {
   brand: colors.brand,
   status: colors.status,
   statusSurface: colors.statusSurface,
+  // Corner radii from the mobile design (cards, inner blocks, chips and pills).
+  radius: {
+    card: 18,
+    block: 14,
+    chip: 8,
+    pill: 999,
+  },
 }
 
-export type AppTheme = MD3Theme & { custom: typeof custom }
+type CustomTokens = typeof sharedCustom & { map: MapPalette }
+
+export type AppTheme = MD3Theme & { custom: CustomTokens }
 
 export const lightTheme: AppTheme = {
   ...MD3LightTheme,
@@ -85,7 +138,7 @@ export const lightTheme: AppTheme = {
     onErrorContainer: colors.statusSurface.error.dark,
     inversePrimary: colors.brand.light,
   },
-  custom,
+  custom: { ...sharedCustom, map: mapPalettes.light },
 }
 
 export const darkTheme: AppTheme = {
@@ -114,7 +167,7 @@ export const darkTheme: AppTheme = {
     onErrorContainer: colors.statusSurface.error.light,
     inversePrimary: colors.brand.dark,
   },
-  custom,
+  custom: { ...sharedCustom, map: mapPalettes.dark },
 }
 
 export const useAppTheme = () => useTheme<AppTheme>()

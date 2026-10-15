@@ -169,6 +169,7 @@ public class FixtureTests
     [Theory]
     [InlineData(FixtureStatus.Postponed, 1)]
     [InlineData(FixtureStatus.Scheduled, 1)]
+    [InlineData(FixtureStatus.Unknown, 1)]
     public void ReleaseDeletedVenue_ForFixtureNotYetPlayed_ShouldRemoveVenue(FixtureStatus status, int daysUntilStart)
     {
         var fixture = CreateProviderFixture();
@@ -185,6 +186,7 @@ public class FixtureTests
     [InlineData(FixtureStatus.Scheduled)]
     [InlineData(FixtureStatus.Finished)]
     [InlineData(FixtureStatus.Cancelled)]
+    [InlineData(FixtureStatus.Unknown)]
     public void ReleaseDeletedVenue_ForFixtureThatHasTakenPlace_ShouldKeepVenue(FixtureStatus status)
     {
         var fixture = CreateProviderFixture();
@@ -275,6 +277,19 @@ public class FixtureTests
     [InlineData(FixtureStatus.Scheduled, FixtureStatus.Finished)]
     [InlineData(FixtureStatus.Postponed, FixtureStatus.Scheduled)]
     [InlineData(FixtureStatus.Postponed, FixtureStatus.Finished)]
+    [InlineData(FixtureStatus.Scheduled, FixtureStatus.Live)]
+    [InlineData(FixtureStatus.Postponed, FixtureStatus.Live)]
+    [InlineData(FixtureStatus.Live, FixtureStatus.Postponed)]
+    [InlineData(FixtureStatus.Live, FixtureStatus.Cancelled)]
+    [InlineData(FixtureStatus.Live, FixtureStatus.Finished)]
+    [InlineData(FixtureStatus.Scheduled, FixtureStatus.Unknown)]
+    [InlineData(FixtureStatus.Postponed, FixtureStatus.Unknown)]
+    [InlineData(FixtureStatus.Live, FixtureStatus.Unknown)]
+    [InlineData(FixtureStatus.Unknown, FixtureStatus.Scheduled)]
+    [InlineData(FixtureStatus.Unknown, FixtureStatus.Live)]
+    [InlineData(FixtureStatus.Unknown, FixtureStatus.Postponed)]
+    [InlineData(FixtureStatus.Unknown, FixtureStatus.Cancelled)]
+    [InlineData(FixtureStatus.Unknown, FixtureStatus.Finished)]
     public void ChangeStatus_WithAllowedTransition_ShouldSucceed(FixtureStatus from, FixtureStatus to)
     {
         var fixture = CreateManualFixture();
@@ -290,6 +305,11 @@ public class FixtureTests
     [InlineData(FixtureStatus.Cancelled, FixtureStatus.Scheduled)]
     [InlineData(FixtureStatus.Finished, FixtureStatus.Scheduled)]
     [InlineData(FixtureStatus.Finished, FixtureStatus.Postponed)]
+    [InlineData(FixtureStatus.Live, FixtureStatus.Scheduled)]
+    [InlineData(FixtureStatus.Cancelled, FixtureStatus.Live)]
+    [InlineData(FixtureStatus.Finished, FixtureStatus.Live)]
+    [InlineData(FixtureStatus.Cancelled, FixtureStatus.Unknown)]
+    [InlineData(FixtureStatus.Finished, FixtureStatus.Unknown)]
     public void ChangeStatus_WithDisallowedTransition_ShouldFail(FixtureStatus from, FixtureStatus to)
     {
         var fixture = CreateManualFixture();
@@ -394,6 +414,11 @@ public class FixtureTests
     [InlineData(FixtureStatus.Postponed, FixtureStatus.Finished)]
     [InlineData(FixtureStatus.Cancelled, FixtureStatus.Scheduled)]
     [InlineData(FixtureStatus.Cancelled, FixtureStatus.Postponed)]
+    [InlineData(FixtureStatus.Unknown, FixtureStatus.Scheduled)]
+    [InlineData(FixtureStatus.Unknown, FixtureStatus.Live)]
+    [InlineData(FixtureStatus.Unknown, FixtureStatus.Postponed)]
+    [InlineData(FixtureStatus.Unknown, FixtureStatus.Cancelled)]
+    [InlineData(FixtureStatus.Unknown, FixtureStatus.Finished)]
     public void ChangeStatusManually_WithAllowedTransition_ShouldChangeStatusAndLockFromSync(
         FixtureStatus from,
         FixtureStatus to)
@@ -445,6 +470,23 @@ public class FixtureTests
 
         result.Error.Should().Be(Errors.Fixture.Finished);
         fixture.Status.Should().Be(FixtureStatus.Finished);
+    }
+
+    [Theory]
+    [InlineData(FixtureStatus.Scheduled)]
+    [InlineData(FixtureStatus.Live)]
+    [InlineData(FixtureStatus.Postponed)]
+    [InlineData(FixtureStatus.Cancelled)]
+    public void ChangeStatusManually_ToUnknown_ShouldFail(FixtureStatus from)
+    {
+        var fixture = CreateProviderFixture();
+        fixture.ChangeStatus(from).IsSuccess.Should().BeTrue();
+
+        var result = fixture.ChangeStatusManually(FixtureStatus.Unknown);
+
+        result.Error.Should().Be(Errors.Fixture.InvalidStatusTransition);
+        fixture.Status.Should().Be(from);
+        fixture.IsManuallyEdited.Should().BeFalse();
     }
 
     [Fact]

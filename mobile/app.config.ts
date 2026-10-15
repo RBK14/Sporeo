@@ -47,10 +47,21 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-localization',
     'expo-secure-store',
     [
+      'expo-location',
+      {
+        // Foreground only – events are searched around the user's position.
+        locationWhenInUsePermission: 'Sporeo uses your location to show sports events near you.',
+      },
+    ],
+    // OpenFreeMap vector map with native clustering – no API key needed.
+    '@maplibre/maplibre-react-native',
+    '@react-native-community/datetimepicker',
+    [
       'expo-splash-screen',
       {
         image: './assets/images/splash-icon.png',
-        imageWidth: 160,
+        // The images keep the logo inside the central 2/3 circle that Android 12+ masks the splash icon to.
+        imageWidth: 240,
         resizeMode: 'contain',
         // A single colour only – Brand Primary approximates the brand gradient.
         backgroundColor: '#2584FF',

@@ -3,9 +3,11 @@ import { type Translation } from '../en'
 const common: Translation['common'] = {
   fixtureStatus: {
     Scheduled: 'Zaplanowane',
+    Live: 'Na żywo',
     Postponed: 'Przełożone',
     Cancelled: 'Odwołane',
     Finished: 'Zakończone',
+    Unknown: 'Nieznany',
   },
   syncState: {
     Synced: 'Zsynchronizowane',

@@ -1,9 +1,11 @@
 export default {
   fixtureStatus: {
     Scheduled: 'Scheduled',
+    Live: 'Live',
     Postponed: 'Postponed',
     Cancelled: 'Cancelled',
     Finished: 'Finished',
+    Unknown: 'Unknown',
   },
   syncState: {
     Synced: 'Synced',

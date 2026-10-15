@@ -33,5 +33,11 @@ internal static class FixtureFilterSql
             whereClauses.Add("f.StartDate <= @DateTo");
             parameters.Add("DateTo", filters.DateTo.Value);
         }
+
+        if (filters.Statuses is { Count: > 0 })
+        {
+            whereClauses.Add("f.Status IN @Statuses");
+            parameters.Add("Statuses", filters.Statuses.Select(status => status.ToString()).ToArray());
+        }
     }
 }

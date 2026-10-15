@@ -1,7 +1,5 @@
-using Sporeo.BuildingBlocks.Application.Pagination;
 using Sporeo.Fixtures.Application.Fixtures.Queries.Common;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetFixtureDetails;
-using Sporeo.Fixtures.Application.Fixtures.Queries.GetFixtures;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetNearbyFixtures;
 using Sporeo.Fixtures.Domain.Fixtures.ValueObjects;
 
@@ -13,22 +11,14 @@ namespace Sporeo.Fixtures.Application.Fixtures.Data;
 public interface IFixtureReadStore
 {
     /// <summary>
-    /// Queries a paged fixture list.
+    /// Queries the <paramref name="maxResults"/> soonest fixtures within the radius, ordered by distance.
     /// </summary>
-    Task<PagedResult<FixtureListItemReadModel>> GetFixturesAsync(
-        FixtureFilters filters,
-        PaginationParams pagination,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Queries nearby fixtures ordered by distance.
-    /// </summary>
-    Task<PagedResult<NearbyFixtureListItemReadModel>> GetNearbyFixturesAsync(
+    Task<IReadOnlyList<NearbyFixtureListItemReadModel>> GetNearbyFixturesAsync(
         double latitude,
         double longitude,
         double radiusInMeters,
         FixtureFilters filters,
-        PaginationParams pagination,
+        int maxResults,
         CancellationToken cancellationToken = default);
 
     /// <summary>

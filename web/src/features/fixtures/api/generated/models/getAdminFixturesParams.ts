@@ -42,7 +42,7 @@ DateFrom?: string;
  */
 DateTo?: string;
 /**
- * When non-empty, only fixtures in one of the specified statuses are returned (Scheduled, Postponed, Cancelled, Finished). Accepts repeated parameters and comma-separated lists.
+ * When non-empty, only fixtures in one of the specified statuses are returned (Scheduled, Live, Postponed, Cancelled, Finished, Unknown). Accepts repeated parameters and comma-separated lists.
  */
 Statuses?: string[];
 /**

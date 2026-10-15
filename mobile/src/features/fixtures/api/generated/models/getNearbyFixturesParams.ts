@@ -23,16 +23,6 @@ Longitude: number | string;
  */
 RadiusInMeters: number | string;
 /**
- * 1-based page index. Defaults to 1.
- * @pattern ^-?(?:0|[1-9]\d*)$
- */
-PageNumber?: number | string;
-/**
- * Number of fixtures returned per page. Defaults to 10.
- * @pattern ^-?(?:0|[1-9]\d*)$
- */
-PageSize?: number | string;
-/**
  * When set, only fixtures for the specified sport are returned.
  */
 SportId?: string;
@@ -48,4 +38,8 @@ DateFrom?: string;
  * When set, only fixtures that start on or before this instant are returned.
  */
 DateTo?: string;
+/**
+ * When non-empty, only fixtures in one of the specified statuses are returned (Scheduled, Live, Postponed, Cancelled, Finished, Unknown). Accepts repeated parameters and comma-separated lists.
+ */
+Statuses?: string[];
 };
