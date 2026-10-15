@@ -1,4 +1,4 @@
-namespace Sporeo.Location.Core.Messaging.Events;
+namespace Sporeo.Location.Messaging.Contracts.Events;
 
 /// <summary>
 /// Published when the Location service could not resolve the location of a venue and retrying would not help.

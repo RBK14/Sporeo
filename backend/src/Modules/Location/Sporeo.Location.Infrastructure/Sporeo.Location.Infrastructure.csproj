@@ -26,6 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Sporeo.Location.Messaging.Contracts\Sporeo.Location.Messaging.Contracts.csproj" />
     <ProjectReference Include="..\Sporeo.Location.Core\Sporeo.Location.Core.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Sporeo.BuildingBlocks.Infrastructure\Sporeo.BuildingBlocks.Infrastructure.csproj" />
   </ItemGroup>

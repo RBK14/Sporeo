@@ -17,6 +17,7 @@
   </Folder>
   <Folder Name="/src/Modules/Location/">
     <Project Path="src/Modules/Location/Sporeo.Location.Api/Sporeo.Location.Api.csproj" />
+    <Project Path="src/Modules/Location/Sporeo.Location.Messaging.Contracts/Sporeo.Location.Messaging.Contracts.csproj" />
     <Project Path="src/Modules/Location/Sporeo.Location.Core/Sporeo.Location.Core.csproj" />
     <Project Path="src/Modules/Location/Sporeo.Location.Infrastructure/Sporeo.Location.Infrastructure.csproj" />
   </Folder>

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The public contract of the Location service on the message broker: the commands it accepts, the events it
+    publishes and the names of its queues. Other services (Fixtures) reference only this project, never
+    Sporeo.Location.Core, so keep it free of any dependency on Location internals or BuildingBlocks.
+    HTTP request and response models of a future Location API belong in Sporeo.Location.Contracts, following
+    Sporeo.Fixtures.Contracts, not here.
+
+    Future: if the services are split further (separate repositories, release cycles or teams), replace this shared
+    reference with message types owned by each service. Match them on the broker through an explicit [MessageUrn]
+    (and [EntityName] for published events) or a raw JSON endpoint instead of the namespace and type name, remember
+    that Fault<T> is typed by the command as well, and guard compatibility with contract tests that serialize the
+    sender's type and deserialize it into the receiver's type.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+</Project>

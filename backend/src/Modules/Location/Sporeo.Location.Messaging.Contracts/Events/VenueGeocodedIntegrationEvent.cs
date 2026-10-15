@@ -1,4 +1,4 @@
-namespace Sporeo.Location.Core.Messaging.Events;
+namespace Sporeo.Location.Messaging.Contracts.Events;
 
 /// <summary>
 /// Published when the Location service has resolved the location of a venue.

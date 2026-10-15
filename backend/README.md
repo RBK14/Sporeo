@@ -6,7 +6,7 @@ Modular .NET 10 backend for Sporeo fixtures: catalog administration, fixture que
 
 - `src/BuildingBlocks` — shared domain/application/infrastructure primitives (Result, MediatR behaviors, outbox)
 - `src/Modules/Fixtures` — Fixtures bounded context (Api, Application, Domain, Contracts, Infrastructure, Worker)
-- `src/Modules/Location` — Location service: geocoding through Nominatim with Redis caching (Api, Core, Infrastructure). The Fixtures Worker sends it `GeocodeVenueIntegrationCommand` over RabbitMQ (MassTransit) and receives the outcome as an integration event; the Location inbox and outbox live in the `Location` database.
+- `src/Modules/Location` — Location service: geocoding through Nominatim with Redis caching (Api, Core, Infrastructure, Messaging.Contracts). The Fixtures Worker sends it `GeocodeVenueIntegrationCommand` over RabbitMQ (MassTransit) and receives the outcome as an integration event. Those messages live in `Sporeo.Location.Messaging.Contracts`, the only Location project other services may reference; the Location inbox and outbox live in the `Location` database.
 - `src/Platform` — Aspire AppHost and ServiceDefaults
 - `tests` — unit and integration tests mirroring the source layout
 

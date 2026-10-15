@@ -4,7 +4,7 @@ using Sporeo.BuildingBlocks.Application.Messaging.DomainEvents;
 using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
 using Sporeo.Fixtures.Application.Venues.Data;
 using Sporeo.Fixtures.Domain.Venues.Events;
-using Sporeo.Location.Core.Messaging.Commands;
+using Sporeo.Location.Messaging.Contracts.Commands;
 
 namespace Sporeo.Fixtures.Application.Venues.EventHandlers;
 
