@@ -5,7 +5,8 @@ import { type GetNearbyFixturesParams } from '../api/generated/models'
 import { type FixtureFilters, fromDateKey } from './fixtureFilters'
 
 // Finished and cancelled fixtures are never shown – only what can still be attended.
-const LISTED_STATUSES = ['Scheduled', 'Live', 'Postponed']
+// An unrecognized provider status (Unknown) does not hide a fixture that may still take place.
+const LISTED_STATUSES = ['Scheduled', 'Live', 'Postponed', 'Unknown']
 
 // ~11 m – keeps the query key stable while the GPS fix jitters.
 const roundCoordinate = (value: number) => Math.round(value * 10_000) / 10_000
