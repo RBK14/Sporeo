@@ -3,6 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Polly;
 using Polly.Timeout;
+using Sporeo.BuildingBlocks.Infrastructure.Health;
+using Sporeo.BuildingBlocks.Infrastructure.Http;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Infrastructure.Integration.Configuration;
 using Sporeo.Fixtures.Infrastructure.Integration.Health;
@@ -73,25 +75,9 @@ public static class DependencyInjection
                 "ExternalProviders:TheSportsDb requires an HTTPS BaseUrl and ApiKey.")
             .ValidateOnStart();
 
-        services.AddSingleton(sp =>
-        {
-            var options = sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value;
-
-            return new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
-            {
-                TokenLimit = options.RequestsPerMinute,
-                TokensPerPeriod = options.RequestsPerMinute,
-                ReplenishmentPeriod = TimeSpan.FromMinutes(1),
-                QueueLimit = 1000,
-                QueueProcessingOrder = QueueProcessingOrder.OldestFirst
-            });
-        });
-
-        services.AddTransient<TheSportsDbRateLimiter>();
-        services.AddTransient<TheSportsDbApiKeyHandler>();
         services.AddSingleton<TheSportsDbFixtureMapper>();
 
-        services.AddHttpClient<TheSportsDbApi>((sp, client) =>
+        var theSportsDbClient = services.AddHttpClient<TheSportsDbApi>((sp, client) =>
             {
                 var options = sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value;
                 var baseUrl = options.BaseUrl.TrimEnd('/') + "/";
@@ -102,16 +88,18 @@ public static class DependencyInjection
                 client.Timeout = Timeout.InfiniteTimeSpan;
                 client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             })
-            .AddHttpMessageHandler<TheSportsDbRateLimiter>()
-            .AddHttpMessageHandler<TheSportsDbApiKeyHandler>()
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             {
                 PooledConnectionLifetime = TimeSpan.FromMinutes(5),
                 ConnectTimeout = TimeSpan.FromSeconds(5),
                 MaxConnectionsPerServer = 4,
                 AutomaticDecompression = DecompressionMethods.All
-            })
-            .AddStandardResilienceHandler(options =>
+            });
+
+        // Handlers run in registration order. Resilience comes first, so each retry attempt below it
+        // also takes a token and RequestsPerMinute counts every request actually sent to TheSportsDB.
+        // The key is added last, right before sending.
+        theSportsDbClient.AddStandardResilienceHandler(options =>
             {
                 options.RateLimiter.DefaultRateLimiterOptions = new ConcurrencyLimiterOptions
                 {
@@ -138,8 +126,27 @@ public static class DependencyInjection
                 options.AttemptTimeout.Timeout = AttemptTimeout;
             });
 
+        theSportsDbClient
+            .AddRateLimiting(sp =>
+            {
+                var options = sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value;
+
+                return new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
+                {
+                    TokenLimit = options.RequestsPerMinute,
+                    TokensPerPeriod = options.RequestsPerMinute,
+                    ReplenishmentPeriod = TimeSpan.FromMinutes(1),
+                    QueueLimit = 1000,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+                });
+            })
+            .AddApiKey<TheSportsDbOptions>(
+                options => options.ApiKey,
+                ApiKeyPlacement.PathPlaceholder(),
+                "TheSportsDB");
+
         // Typed HttpClient is TheSportsDbApi; the facade resolves through it so BaseAddress
-        // and TheSportsDbApiKeyHandler are applied.
+        // and the API key handler are applied.
         services.AddTransient<TheSportsDbClient>();
         services.AddTransient<IExternalProviderClient>(sp => sp.GetRequiredService<TheSportsDbClient>());
         services.AddTransient<IExternalProviderCatalogClient>(sp => sp.GetRequiredService<TheSportsDbClient>());

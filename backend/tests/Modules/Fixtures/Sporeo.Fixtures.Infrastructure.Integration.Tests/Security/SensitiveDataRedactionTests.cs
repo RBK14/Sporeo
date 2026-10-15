@@ -1,6 +1,5 @@
 using FluentAssertions;
-using Sporeo.Fixtures.Infrastructure.Integration.Configuration;
-using Sporeo.Fixtures.Infrastructure.Integration.Providers.TheSportsDb;
+using Sporeo.BuildingBlocks.Infrastructure.Http;
 using Sporeo.ServiceDefaults.Telemetry;
 
 namespace Sporeo.Fixtures.Infrastructure.Integration.Tests.Security;
@@ -29,12 +28,7 @@ public sealed class SensitiveDataRedactionTests
             return new HttpResponseMessage(System.Net.HttpStatusCode.OK);
         });
 
-        var handler = new TheSportsDbApiKeyHandler(
-            Microsoft.Extensions.Options.Options.Create(new TheSportsDbOptions
-            {
-                BaseUrl = "https://www.thesportsdb.com/api/v1/json",
-                ApiKey = "super-secret-key"
-            }))
+        var handler = new ApiKeyHandler(() => "super-secret-key", ApiKeyPlacement.PathPlaceholder(), "TheSportsDB")
         {
             InnerHandler = inner
         };
