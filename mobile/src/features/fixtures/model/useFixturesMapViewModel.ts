@@ -84,28 +84,33 @@ export function useFixturesMapViewModel(devicePosition: Coordinates) {
       cameraRef.current?.easeTo({ center, duration: 300 })
     }
 
-    const features =
-      (await mapRef.current?.queryRenderedFeatures(point, { layers: [CLUSTER_LAYER_ID, POINT_LAYER_ID] })) ?? []
-    const cluster = features.find((feature) => (feature.properties as FixtureProperties | null)?.cluster)
-    const clusterProps = cluster?.properties as FixtureProperties | undefined
+    try {
+      const features =
+        (await mapRef.current?.queryRenderedFeatures(point, { layers: [CLUSTER_LAYER_ID, POINT_LAYER_ID] })) ?? []
+      const cluster = features.find((feature) => (feature.properties as FixtureProperties | null)?.cluster)
+      const clusterProps = cluster?.properties as FixtureProperties | undefined
 
-    if (clusterProps?.cluster_id !== undefined && clusterProps.point_count !== undefined) {
-      const leaves = (await sourceRef.current?.getClusterLeaves(clusterProps.cluster_id, clusterProps.point_count, 0)) ?? []
+      if (clusterProps?.cluster_id !== undefined && clusterProps.point_count !== undefined) {
+        const leaves =
+          (await sourceRef.current?.getClusterLeaves(clusterProps.cluster_id, clusterProps.point_count, 0)) ?? []
+        animateLayout()
+        setSelectedIds(leaves.map((leaf) => String((leaf.properties as FixtureProperties | null)?.id)))
+        focus(cluster)
+        return
+      }
+
+      // Several fixtures at one venue overlap exactly – select all of them.
+      const ids = features
+        .map((feature) => (feature.properties as FixtureProperties | null)?.id)
+        .filter((id): id is string => typeof id === 'string')
       animateLayout()
-      setSelectedIds(leaves.map((leaf) => String((leaf.properties as FixtureProperties | null)?.id)))
-      focus(cluster)
-      return
-    }
+      setSelectedIds([...new Set(ids)])
 
-    // Several fixtures at one venue overlap exactly – select all of them.
-    const ids = features
-      .map((feature) => (feature.properties as FixtureProperties | null)?.id)
-      .filter((id): id is string => typeof id === 'string')
-    animateLayout()
-    setSelectedIds([...new Set(ids)])
-
-    if (ids.length > 0) {
-      focus(features[0])
+      if (ids.length > 0) {
+        focus(features[0])
+      }
+    } catch {
+      // The tapped cluster was rebuilt by new data in the meantime – keep the current selection, the next tap works.
     }
   }, [])
 
