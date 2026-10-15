@@ -29,6 +29,8 @@ export function useMapStyle(): StyleSpecification | string | null {
     // Fetched once per session.
     staleTime: Infinity,
     gcTime: Infinity,
+    // No retries – a failed fetch falls back to the plain style URL at once instead of a blank map for seconds.
+    retry: false,
   })
 
   return useMemo(() => {
