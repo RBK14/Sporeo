@@ -186,8 +186,6 @@ export function useFixturesMapViewModel(devicePosition: Coordinates) {
     clearSelection,
     isAreaChanged,
     searchThisArea,
-    // Searching another area or just panned away – offer a way back.
-    canRecenter: areaOrigin !== null || mapCenter !== null,
     recenter,
   }
 }

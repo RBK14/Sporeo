@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Badge, IconButton, SegmentedButtons, Text } from 'react-native-paper'
+import { Badge, IconButton, Searchbar, SegmentedButtons, Text } from 'react-native-paper'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 
@@ -13,14 +13,20 @@ import { FixtureFiltersPanel } from './FixtureFiltersPanel'
 interface FixturesHeaderProps {
   view: FixturesView
   filtersState: FixtureFiltersState
+  // Shows the "my location" action inside the search bar.
+  onLocate?: () => void
 }
 
-// Shared header of the map and the list: title, the filters toggle and the view switch.
-export function FixturesHeader({ view, filtersState }: FixturesHeaderProps) {
+const CONTROL_HEIGHT = 44
+
+// Shared header of the map and the list: title with the view switch, the search bar and the filters toggle.
+export function FixturesHeader({ view, filtersState, onLocate }: FixturesHeaderProps) {
   const { t } = useTranslation()
   const theme = useAppTheme()
   const insets = useSafeAreaInsets()
   const [isFiltersOpen, setIsFiltersOpen] = useState(false)
+  // Mock for now – location suggestions are not implemented yet.
+  const [searchQuery, setSearchQuery] = useState('')
   const isFilterHighlighted = isFiltersOpen || filtersState.hasActiveFilters
 
   return (
@@ -36,12 +42,11 @@ export function FixturesHeader({ view, filtersState }: FixturesHeaderProps) {
         },
       ]}
     >
-      <Text variant="titleLarge" numberOfLines={1} style={styles.title} accessibilityRole="header">
-        {t('fixtures.title')}
-      </Text>
+      <View style={styles.row}>
+        <Text variant="titleLarge" numberOfLines={1} style={styles.title} accessibilityRole="header">
+          {t('fixtures.title')}
+        </Text>
 
-      {/* The view switch on the left, the filters toggle on the right. */}
-      <View style={styles.controlsRow}>
         <SegmentedButtons
           value={view}
           onValueChange={(next) => {
@@ -51,10 +56,29 @@ export function FixturesHeader({ view, filtersState }: FixturesHeaderProps) {
           }}
           density="small"
           buttons={[
-            { value: 'map', label: t('fixtures.view.map'), icon: 'map-outline' },
-            { value: 'list', label: t('fixtures.view.list'), icon: 'format-list-bulleted' },
+            { value: 'map', icon: 'map-outline', accessibilityLabel: t('fixtures.view.map'), style: styles.viewButton },
+            {
+              value: 'list',
+              icon: 'format-list-bulleted',
+              accessibilityLabel: t('fixtures.view.list'),
+              style: styles.viewButton,
+            },
           ]}
           style={styles.viewSwitch}
+        />
+      </View>
+
+      <View style={styles.row}>
+        <Searchbar
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder={t('fixtures.search.placeholder')}
+          traileringIcon={onLocate ? 'crosshairs-gps' : undefined}
+          traileringIconColor={theme.colors.primary}
+          onTraileringIconPress={onLocate}
+          traileringIconAccessibilityLabel={t('fixtures.map.myLocation')}
+          style={[styles.searchbar, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }]}
+          inputStyle={styles.searchInput}
         />
 
         <View>
@@ -85,18 +109,33 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   title: {
+    flex: 1,
     fontWeight: '800',
   },
-  controlsRow: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: 8,
   },
   viewSwitch: {
-    width: 220,
+    width: 112,
+  },
+  // Icon-only segments – drop Paper's 76dp minimum meant for labels.
+  viewButton: {
+    minWidth: 0,
+  },
+  searchbar: {
+    flex: 1,
+    height: CONTROL_HEIGHT,
+    borderWidth: 1,
+  },
+  // The Paper input defaults to a 56dp min height.
+  searchInput: {
+    minHeight: 0,
   },
   filtersButton: {
+    width: CONTROL_HEIGHT,
+    height: CONTROL_HEIGHT,
     margin: 0,
   },
   badge: {

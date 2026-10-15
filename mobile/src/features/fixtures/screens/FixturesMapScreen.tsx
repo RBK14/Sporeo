@@ -1,6 +1,5 @@
 import { StyleSheet, View } from 'react-native'
-import { Button, FAB, ProgressBar } from 'react-native-paper'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Button, ProgressBar } from 'react-native-paper'
 import { useTranslation } from 'react-i18next'
 
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -22,15 +21,12 @@ export function FixturesMapScreen() {
 function FixturesMapContent({ devicePosition }: { devicePosition: Coordinates }) {
   const { t } = useTranslation()
   const theme = useAppTheme()
-  const insets = useSafeAreaInsets()
   const vm = useFixturesMapViewModel(devicePosition)
   const hasSelection = vm.selectedFixtures.length > 0
-  // Without the panel the map reaches the gesture bar.
-  const recenterBottom = hasSelection ? 16 : insets.bottom + 24
 
   return (
     <View style={styles.screen}>
-      <FixturesHeader view="map" filtersState={vm.filtersState} />
+      <FixturesHeader view="map" filtersState={vm.filtersState} onLocate={vm.recenter} />
 
       <View style={styles.mapArea}>
         <View style={styles.map}>
@@ -57,17 +53,6 @@ function FixturesMapContent({ devicePosition }: { devicePosition: Coordinates })
             >
               {t('fixtures.map.searchArea')}
             </Button>
-          )}
-
-          {vm.canRecenter && (
-            <FAB
-              icon="crosshairs-gps"
-              size="small"
-              onPress={vm.recenter}
-              accessibilityLabel={t('fixtures.map.myLocation')}
-              style={[styles.recenter, { bottom: recenterBottom, backgroundColor: theme.colors.surface }]}
-              color={theme.colors.primary}
-            />
           )}
 
           {vm.isError && (
@@ -111,10 +96,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 12,
     alignSelf: 'center',
-  },
-  recenter: {
-    position: 'absolute',
-    right: 16,
   },
   errorOverlay: {
     ...StyleSheet.absoluteFill,

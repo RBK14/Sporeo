@@ -1,5 +1,5 @@
 export default {
-  title: 'Fixtures near you',
+  title: 'Fixtures nearby',
   // English only uses one/other – few/many exist because Polish needs them and every locale shares en's keys.
   count_one: '{{count}} fixture',
   count_few: '{{count}} fixtures',
@@ -8,6 +8,9 @@ export default {
   view: {
     map: 'Map',
     list: 'List',
+  },
+  search: {
+    placeholder: 'Search location',
   },
   filters: {
     open: 'Filters',

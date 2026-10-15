@@ -10,6 +10,9 @@ export default {
     map: 'Mapa',
     list: 'Lista',
   },
+  search: {
+    placeholder: 'Szukaj lokalizacji',
+  },
   filters: {
     open: 'Filtry',
     sport: 'Sport',
