@@ -11,6 +11,11 @@ public enum FixtureStatus
     Scheduled,
 
     /// <summary>
+    /// The fixture is in progress.
+    /// </summary>
+    Live,
+
+    /// <summary>
     /// The fixture has been postponed to a later date.
     /// </summary>
     Postponed,

@@ -126,6 +126,15 @@ internal sealed class TheSportsDbFixtureMapper(ILogger<TheSportsDbFixtureMapper>
             case "NS":
                 return FixtureStatus.Scheduled;
 
+            // Every in-play phase, breaks included – a break mapped to Scheduled would be rejected as Live → Scheduled.
+            case "1H":
+            case "HT":
+            case "2H":
+            case "ET":
+            case "BT":
+            case "P":
+                return FixtureStatus.Live;
+
             case "PST":
             case "POST":
                 return FixtureStatus.Postponed;

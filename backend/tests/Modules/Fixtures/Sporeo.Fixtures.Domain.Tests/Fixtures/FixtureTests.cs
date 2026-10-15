@@ -275,6 +275,11 @@ public class FixtureTests
     [InlineData(FixtureStatus.Scheduled, FixtureStatus.Finished)]
     [InlineData(FixtureStatus.Postponed, FixtureStatus.Scheduled)]
     [InlineData(FixtureStatus.Postponed, FixtureStatus.Finished)]
+    [InlineData(FixtureStatus.Scheduled, FixtureStatus.Live)]
+    [InlineData(FixtureStatus.Postponed, FixtureStatus.Live)]
+    [InlineData(FixtureStatus.Live, FixtureStatus.Postponed)]
+    [InlineData(FixtureStatus.Live, FixtureStatus.Cancelled)]
+    [InlineData(FixtureStatus.Live, FixtureStatus.Finished)]
     public void ChangeStatus_WithAllowedTransition_ShouldSucceed(FixtureStatus from, FixtureStatus to)
     {
         var fixture = CreateManualFixture();
@@ -290,6 +295,9 @@ public class FixtureTests
     [InlineData(FixtureStatus.Cancelled, FixtureStatus.Scheduled)]
     [InlineData(FixtureStatus.Finished, FixtureStatus.Scheduled)]
     [InlineData(FixtureStatus.Finished, FixtureStatus.Postponed)]
+    [InlineData(FixtureStatus.Live, FixtureStatus.Scheduled)]
+    [InlineData(FixtureStatus.Cancelled, FixtureStatus.Live)]
+    [InlineData(FixtureStatus.Finished, FixtureStatus.Live)]
     public void ChangeStatus_WithDisallowedTransition_ShouldFail(FixtureStatus from, FixtureStatus to)
     {
         var fixture = CreateManualFixture();

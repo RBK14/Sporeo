@@ -11,7 +11,7 @@ namespace Sporeo.Fixtures.Contracts.Fixtures.Requests;
 /// <param name="VenueId">When set, only fixtures at the specified venue are returned.</param>
 /// <param name="DateFrom">When set, only fixtures that start on or after this instant are returned.</param>
 /// <param name="DateTo">When set, only fixtures that start on or before this instant are returned.</param>
-/// <param name="Statuses">When non-empty, only fixtures in one of the specified statuses are returned (Scheduled, Postponed, Cancelled, Finished). Accepts repeated parameters and comma-separated lists.</param>
+/// <param name="Statuses">When non-empty, only fixtures in one of the specified statuses are returned (Scheduled, Live, Postponed, Cancelled, Finished). Accepts repeated parameters and comma-separated lists.</param>
 /// <param name="ProviderKey">When set, only fixtures of the provider with this key are returned (exact match; see <c>GET /api/v1/admin/providers</c>).</param>
 /// <param name="ProviderId">When set, only the fixture with the specified provider identifier is returned. Requires <paramref name="ProviderKey"/>.</param>
 /// <param name="IsManuallyEdited">When set, only fixtures with the matching manual-edit flag are returned.</param>
