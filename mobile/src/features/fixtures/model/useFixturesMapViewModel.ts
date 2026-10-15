@@ -77,6 +77,18 @@ export function useFixturesMapViewModel(devicePosition: Coordinates) {
     return fixtures.filter((fixture) => ids.has(fixture.id))
   }, [fixtures, selectedIds])
 
+  // Forget selected fixtures that left the results – otherwise they would pop back up
+  // when the filters change back. Adjusted while rendering, when the results change.
+  const [selectionResults, setSelectionResults] = useState(fixtures)
+  if (selectionResults !== fixtures) {
+    setSelectionResults(fixtures)
+    const present = new Set(fixtures.map((fixture) => fixture.id))
+
+    if (!selectedIds.every((id) => present.has(id))) {
+      setSelectedIds(selectedIds.filter((id) => present.has(id)))
+    }
+  }
+
   const pressMap = useCallback(async (point: PixelPoint, lngLat: LngLat) => {
     // The panel under the map shrinks it – centre on the selection so it stays in view.
     const focus = (feature: GeoJSON.Feature | undefined) => {
