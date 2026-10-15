@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import { FlatList, LayoutAnimation, Pressable, StyleSheet, View } from 'react-native'
 import { IconButton, Text } from 'react-native-paper'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 
 import { useAppTheme } from '@/shared/theme'
@@ -24,7 +23,6 @@ interface FixtureSelectionPanelProps {
 export function FixtureSelectionPanel({ fixtures, onClose }: FixtureSelectionPanelProps) {
   const { t } = useTranslation()
   const theme = useAppTheme()
-  const insets = useSafeAreaInsets()
   const [isExpanded, setIsExpanded] = useState(false)
   // Measured from the first card, so the window fits whatever the card renders.
   const [cardHeight, setCardHeight] = useState<number | null>(null)
@@ -53,7 +51,6 @@ export function FixtureSelectionPanel({ fixtures, onClose }: FixtureSelectionPan
           borderTopLeftRadius: theme.custom.radius.card,
           borderTopRightRadius: theme.custom.radius.card,
           shadowColor: theme.colors.shadow,
-          paddingBottom: insets.bottom + 12,
         },
       ]}
     >
@@ -100,6 +97,8 @@ const styles = StyleSheet.create({
   panel: {
     // Overlaps the map edge slightly so the rounded corners sit on the map.
     marginTop: -16,
+    // The tab bar below owns the bottom safe area.
+    paddingBottom: 12,
     elevation: 8,
     shadowOpacity: 0.12,
     shadowRadius: 12,

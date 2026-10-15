@@ -1,7 +1,24 @@
 export default {
   appName: 'Sporeo',
-  screens: {
-    fixtures: 'Events',
+  tabs: {
+    home: 'Home',
+    nearby: 'Nearby',
+    favorites: 'Favorites',
+  },
+  header: {
+    notifications: 'Notifications',
+    profile: 'Profile',
+  },
+  comingSoon: {
+    badge: 'In the works',
+    title: 'Coming soon',
+    favoritesTitle: 'Favorites',
+    favorites: "Soon you'll be able to save the games you care about and find them here in one tap.",
+    profileTitle: 'Profile',
+    profile: 'Your profile, preferences and settings will live here.',
+    notificationsTitle: 'Notifications',
+    notifications: 'Reminders about upcoming games and schedule changes are on their way.',
+    backToEvents: 'Back to events',
   },
   states: {
     loading: 'Loading…',
@@ -12,6 +29,7 @@ export default {
   },
   actions: {
     done: 'Done',
+    back: 'Back',
   },
   location: {
     title: 'Location access needed',

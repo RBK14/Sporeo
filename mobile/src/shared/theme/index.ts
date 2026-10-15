@@ -106,6 +106,10 @@ const sharedCustom = {
     chip: 8,
     pill: 999,
   },
+  size: {
+    // Height of the logo, title row and account buttons in the app header.
+    headerControl: 44,
+  },
 }
 
 type CustomTokens = typeof sharedCustom & { map: MapPalette }

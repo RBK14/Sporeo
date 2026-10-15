@@ -2,8 +2,25 @@ import { type Translation } from '../en'
 
 export default {
   appName: 'Sporeo',
-  screens: {
-    fixtures: 'Wydarzenia',
+  tabs: {
+    home: 'Start',
+    nearby: 'W pobliżu',
+    favorites: 'Ulubione',
+  },
+  header: {
+    notifications: 'Powiadomienia',
+    profile: 'Profil',
+  },
+  comingSoon: {
+    badge: 'W przygotowaniu',
+    title: 'Już wkrótce',
+    favoritesTitle: 'Ulubione',
+    favorites: 'Wkrótce zapiszesz tu ważne dla Ciebie mecze i znajdziesz je jednym dotknięciem.',
+    profileTitle: 'Profil',
+    profile: 'Tu znajdziesz swój profil, preferencje i ustawienia.',
+    notificationsTitle: 'Powiadomienia',
+    notifications: 'Przypomnienia o nadchodzących meczach i zmianach w terminarzu są w drodze.',
+    backToEvents: 'Wróć do wydarzeń',
   },
   states: {
     loading: 'Ładowanie…',
@@ -14,11 +31,13 @@ export default {
   },
   actions: {
     done: 'Gotowe',
+    back: 'Wstecz',
   },
   location: {
     title: 'Potrzebny dostęp do lokalizacji',
     body: 'Sporeo pokazuje wydarzenia w Twojej okolicy. Zezwól na dostęp do lokalizacji, aby zobaczyć mapę i listę wydarzeń.',
-    blockedBody: 'Dostęp do lokalizacji jest wyłączony dla Sporeo. Włącz go w ustawieniach systemu, aby zobaczyć wydarzenia w pobliżu.',
+    blockedBody:
+      'Dostęp do lokalizacji jest wyłączony dla Sporeo. Włącz go w ustawieniach systemu, aby zobaczyć wydarzenia w pobliżu.',
     grant: 'Zezwól na lokalizację',
     openSettings: 'Otwórz ustawienia',
     locating: 'Ustalanie lokalizacji…',

@@ -15,7 +15,7 @@ import {
 
 export type FixturesView = 'map' | 'list'
 
-const VIEW_PATHS = { map: '/map', list: '/' } as const
+const VIEW_PATHS = { map: '/nearby', list: '/nearby/list' } as const
 
 // Drops unset keys – router params cannot carry undefined values.
 const definedParams = (params: FixtureSearchParams): Record<string, string> =>
