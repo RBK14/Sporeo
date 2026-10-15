@@ -5,6 +5,7 @@ export default {
     Postponed: 'Postponed',
     Cancelled: 'Cancelled',
     Finished: 'Finished',
+    Unknown: 'Unknown',
   },
   syncState: {
     Synced: 'Synced',

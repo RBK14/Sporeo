@@ -38,7 +38,8 @@ export const canChangeFixtureStatus = (fixture: FixtureActionState): boolean => 
 
 // Statuses an administrator can set (InvalidManualFixtureStatusTransitionRule): scheduled and postponed fixtures can
 // move between each other, go live or become cancelled or finished; a live one can be postponed, cancelled or finished
-// (never scheduled again); a cancelled one can be restored to scheduled or postponed.
+// (never scheduled again); a cancelled one can be restored to scheduled or postponed; an unknown one (an unrecognized
+// provider status) can be set to any status. Unknown itself is never a manual choice.
 // The current status comes first, so it is the default choice.
 export const getManualStatusTargets = (status: string): FixtureStatus[] => {
   switch (status) {
@@ -50,6 +51,8 @@ export const getManualStatusTargets = (status: string): FixtureStatus[] => {
       return ['Live', 'Postponed', 'Cancelled', 'Finished']
     case 'Cancelled':
       return ['Cancelled', 'Scheduled', 'Postponed']
+    case 'Unknown':
+      return ['Unknown', 'Scheduled', 'Live', 'Postponed', 'Cancelled', 'Finished']
     default:
       return []
   }

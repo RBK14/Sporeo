@@ -1,7 +1,7 @@
 // Fixture lifecycle statuses, synchronization states and venue geocoding statuses as documented by the Fixtures
 // API (OpenAPI).
 // The generated DTOs type them as plain strings, so values outside these lists must still be handled.
-export const FIXTURE_STATUSES = ['Scheduled', 'Live', 'Postponed', 'Cancelled', 'Finished'] as const
+export const FIXTURE_STATUSES = ['Scheduled', 'Live', 'Postponed', 'Cancelled', 'Finished', 'Unknown'] as const
 
 export type FixtureStatus = (typeof FIXTURE_STATUSES)[number]
 

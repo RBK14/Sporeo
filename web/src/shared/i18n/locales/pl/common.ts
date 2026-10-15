@@ -7,6 +7,7 @@ const common: Translation['common'] = {
     Postponed: 'Przełożone',
     Cancelled: 'Odwołane',
     Finished: 'Zakończone',
+    Unknown: 'Nieznany',
   },
   syncState: {
     Synced: 'Zsynchronizowane',
