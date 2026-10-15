@@ -26,22 +26,29 @@ public static class ReceiveEndpointRetryExtensions
         ArgumentNullException.ThrowIfNull(endpoint);
         ArgumentNullException.ThrowIfNull(options);
 
+        // A zero limit skips the level: MassTransit's exponential policy fails on an empty list of intervals.
         // Redelivery must be registered first, so it wraps the in-memory retries and only runs once they are exhausted.
-        endpoint.UseDelayedRedelivery(retry => retry.Exponential(
-            options.RedeliveryLimit,
-            options.RedeliveryMinInterval,
-            options.RedeliveryMaxInterval,
-            options.RedeliveryIntervalDelta));
-
-        endpoint.UseMessageRetry(retry =>
+        if (options.RedeliveryLimit > 0)
         {
-            retry.Exponential(
-                options.ImmediateRetryLimit,
-                options.ImmediateMinInterval,
-                options.ImmediateMaxInterval,
-                options.ImmediateIntervalDelta);
+            endpoint.UseDelayedRedelivery(retry => retry.Exponential(
+                options.RedeliveryLimit,
+                options.RedeliveryMinInterval,
+                options.RedeliveryMaxInterval,
+                options.RedeliveryIntervalDelta));
+        }
 
-            configureImmediateRetry?.Invoke(retry);
-        });
+        if (options.ImmediateRetryLimit > 0)
+        {
+            endpoint.UseMessageRetry(retry =>
+            {
+                retry.Exponential(
+                    options.ImmediateRetryLimit,
+                    options.ImmediateMinInterval,
+                    options.ImmediateMaxInterval,
+                    options.ImmediateIntervalDelta);
+
+                configureImmediateRetry?.Invoke(retry);
+            });
+        }
     }
 }
