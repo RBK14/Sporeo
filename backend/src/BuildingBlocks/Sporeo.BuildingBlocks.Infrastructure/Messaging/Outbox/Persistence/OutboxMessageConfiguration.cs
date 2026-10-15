@@ -12,7 +12,7 @@ public sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outbox
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<OutboxMessage> builder)
     {
-        builder.ToTable("outbox-messages");
+        builder.ToTable("OutboxMessages");
 
         builder.HasKey(x => x.Id);
 

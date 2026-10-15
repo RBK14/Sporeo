@@ -64,7 +64,7 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
                     b.HasIndex("Status", "NextAttempt", "OccurredOn")
                         .HasDatabaseName("IX_OutboxMessages_Pending");
 
-                    b.ToTable("outbox-messages", (string)null);
+                    b.ToTable("OutboxMessages", (string)null);
                 });
 
             modelBuilder.Entity("Sporeo.Fixtures.Domain.Fixtures.Fixture", b =>
@@ -130,19 +130,19 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
                     b.HasIndex("SportId");
 
                     b.HasIndex("StartDate")
-                        .HasDatabaseName("IX_fixtures_StartDate");
+                        .HasDatabaseName("IX_Fixtures_StartDate");
 
                     b.HasIndex("VenueId");
 
                     b.HasIndex("ExternalProviderKey", "ExternalProviderId")
                         .IsUnique()
-                        .HasDatabaseName("IX_fixtures_ExternalProvider")
+                        .HasDatabaseName("IX_Fixtures_ExternalProvider")
                         .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0");
 
-                    b.HasIndex(new[] { "ExternalProviderKey", "ExternalProviderId" }, "IX_fixtures_ExternalProvider_Deleted")
+                    b.HasIndex(new[] { "ExternalProviderKey", "ExternalProviderId" }, "IX_Fixtures_ExternalProvider_Deleted")
                         .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 1");
 
-                    b.ToTable("fixtures", (string)null);
+                    b.ToTable("Fixtures", (string)null);
                 });
 
             modelBuilder.Entity("Sporeo.Fixtures.Domain.Leagues.League", b =>
@@ -192,17 +192,17 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("SportId")
-                        .HasDatabaseName("IX_leagues_SportId");
+                        .HasDatabaseName("IX_Leagues_SportId");
 
                     b.HasIndex("ExternalProviderKey", "ExternalProviderId")
                         .IsUnique()
-                        .HasDatabaseName("IX_leagues_ExternalProvider")
+                        .HasDatabaseName("IX_Leagues_ExternalProvider")
                         .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0");
 
-                    b.HasIndex(new[] { "SportId" }, "IX_leagues_ActiveMonitored_SportId")
+                    b.HasIndex(new[] { "SportId" }, "IX_Leagues_ActiveMonitored_SportId")
                         .HasFilter("[IsMonitored] = 1 AND [IsDeleted] = 0");
 
-                    b.ToTable("leagues", (string)null);
+                    b.ToTable("Leagues", (string)null);
                 });
 
             modelBuilder.Entity("Sporeo.Fixtures.Domain.Seasons.Season", b =>
@@ -237,12 +237,12 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("LeagueId")
                         .IsUnique()
-                        .HasDatabaseName("IX_seasons_LeagueId_UniqueCurrentSeason")
+                        .HasDatabaseName("IX_Seasons_LeagueId_UniqueCurrentSeason")
                         .HasFilter("[IsCurrent] = 1 AND [IsDeleted] = 0");
 
-                    b.HasIndex(new[] { "LeagueId" }, "IX_seasons_LeagueId");
+                    b.HasIndex(new[] { "LeagueId" }, "IX_Seasons_LeagueId");
 
-                    b.ToTable("seasons", (string)null);
+                    b.ToTable("Seasons", (string)null);
                 });
 
             modelBuilder.Entity("Sporeo.Fixtures.Domain.Sports.Sport", b =>
@@ -280,10 +280,10 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ExternalProviderKey", "ExternalProviderId")
                         .IsUnique()
-                        .HasDatabaseName("IX_sports_ExternalProvider")
+                        .HasDatabaseName("IX_Sports_ExternalProvider")
                         .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0");
 
-                    b.ToTable("sports", (string)null);
+                    b.ToTable("Sports", (string)null);
                 });
 
             modelBuilder.Entity("Sporeo.Fixtures.Domain.Venues.Venue", b =>
@@ -339,13 +339,13 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ExternalProviderKey", "ExternalProviderId")
                         .IsUnique()
-                        .HasDatabaseName("IX_venues_ExternalProvider")
+                        .HasDatabaseName("IX_Venues_ExternalProvider")
                         .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0");
 
-                    b.HasIndex(new[] { "ExternalProviderKey", "ExternalProviderId" }, "IX_venues_ExternalProvider_Deleted")
+                    b.HasIndex(new[] { "ExternalProviderKey", "ExternalProviderId" }, "IX_Venues_ExternalProvider_Deleted")
                         .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 1");
 
-                    b.ToTable("venues", (string)null);
+                    b.ToTable("Venues", (string)null);
                 });
 
             modelBuilder.Entity("Sporeo.Fixtures.Domain.Fixtures.Fixture", b =>
@@ -415,7 +415,7 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
 
                             b1.HasKey("VenueId");
 
-                            b1.ToTable("venues");
+                            b1.ToTable("Venues");
 
                             b1.WithOwner()
                                 .HasForeignKey("VenueId");
@@ -436,7 +436,7 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
 
                             b1.HasKey("VenueId");
 
-                            b1.ToTable("venues");
+                            b1.ToTable("Venues");
 
                             b1.WithOwner()
                                 .HasForeignKey("VenueId");

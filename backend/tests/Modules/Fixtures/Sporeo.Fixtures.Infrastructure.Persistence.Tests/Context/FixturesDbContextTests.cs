@@ -85,7 +85,7 @@ public sealed class FixturesDbContextTests : IDisposable
     {
         var venueIndexes = _dbContext.Model.FindEntityType(typeof(Venue))!.GetIndexes();
         venueIndexes.Should().Contain(index =>
-            index.GetDatabaseName() == "IX_venues_ExternalProvider"
+            index.GetDatabaseName() == "IX_Venues_ExternalProvider"
             && index.IsUnique
             && index.GetFilter()!.Contains("IsDeleted", StringComparison.Ordinal));
     }

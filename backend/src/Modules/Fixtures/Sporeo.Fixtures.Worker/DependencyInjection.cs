@@ -1,16 +1,28 @@
+using MassTransit;
 using Microsoft.Extensions.Options;
 using Quartz;
+using Sporeo.BuildingBlocks.Infrastructure;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus.Configuration;
 using Sporeo.Fixtures.Worker.Configuration;
 using Sporeo.Fixtures.Worker.Jobs.Fixtures;
 using Sporeo.Fixtures.Worker.Jobs.Outbox;
+using Sporeo.Fixtures.Worker.Messaging.EventBus.Venues;
+using Sporeo.Location.Core.Messaging;
+using Sporeo.Location.Core.Messaging.Commands;
 
 namespace Sporeo.Fixtures.Worker;
 
 /// <summary>
-/// Registers Worker configuration and Quartz scheduling services.
+/// Registers Worker configuration, the event bus and Quartz scheduling services.
 /// </summary>
 public static class DependencyInjection
 {
+    /// <summary>
+    /// The prefix of the Fixtures queues named after consumers.
+    /// </summary>
+    public const string EventBusEndpointPrefix = "fixtures";
+
     private const string SyncJobsGroup = "SyncJobs";
     private const string OutboxGroup = "Outbox";
 
@@ -28,6 +40,28 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(WorkerOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the event bus: the geocoding command sent to the Location service and the consumers
+    /// of its outcome.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">The application configuration containing the <c>rabbitmq</c> connection string.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    public static IServiceCollection AddWorkerEventBus(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<EventBusCommandRouteOptions>(
+            routes => routes.Map<GeocodeVenueIntegrationCommand>(LocationQueues.GeocodeVenue));
+
+        services.AddBuildingBlocksEventBus(configuration, EventBusEndpointPrefix, bus =>
+        {
+            bus.AddConsumer<VenueGeocodedConsumer, EventBusConsumerDefinition<VenueGeocodedConsumer>>();
+            bus.AddConsumer<VenueGeocodingFailedConsumer, EventBusConsumerDefinition<VenueGeocodingFailedConsumer>>();
+            bus.AddConsumer<GeocodeVenueFaultConsumer, EventBusConsumerDefinition<GeocodeVenueFaultConsumer>>();
+        });
 
         return services;
     }

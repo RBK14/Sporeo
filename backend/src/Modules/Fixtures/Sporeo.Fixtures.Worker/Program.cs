@@ -1,4 +1,4 @@
-using Sporeo.BuildingBlocks.Infrastructure.Messaging;
+using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.Fixtures.Application;
 using Sporeo.Fixtures.Infrastructure.Integration;
 using Sporeo.Fixtures.Infrastructure.Persistence;
@@ -19,11 +19,12 @@ else
 {    
     builder.Services
         .AddWorkerConfiguration(builder.Configuration)
-        .AddApplication()
+        .AddApplication(includeDomainEventHandlers: true)
         .AddPersistence(builder.Configuration)
-        .AddCaching(builder.Configuration)
-        .AddBuildingBlocksMessaging()
+        .AddBuildingBlocksCaching(builder.Configuration, "fixtures-cache_")
+        .AddBuildingBlocksOutbox()
         .AddIntegration(builder.Configuration)
+        .AddWorkerEventBus(builder.Configuration)
         .AddWorkerServices(builder.Configuration);
 }
 

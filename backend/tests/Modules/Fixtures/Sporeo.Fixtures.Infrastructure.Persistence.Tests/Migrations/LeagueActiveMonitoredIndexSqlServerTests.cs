@@ -24,13 +24,13 @@ public sealed class LeagueActiveMonitoredIndexSqlServerTests
             FROM sys.indexes AS i
             INNER JOIN sys.tables AS t ON i.object_id = t.object_id
             INNER JOIN sys.index_columns AS ic ON i.object_id = ic.object_id AND i.index_id = ic.index_id
-            WHERE t.name = N'leagues'
-              AND i.name = N'IX_leagues_ActiveMonitored_SportId'
+            WHERE t.name = N'Leagues'
+              AND i.name = N'IX_Leagues_ActiveMonitored_SportId'
             """;
 
         await using var reader = await newIndexCommand.ExecuteReaderAsync();
         reader.Read().Should().BeTrue();
-        reader.GetString(0).Should().Be("IX_leagues_ActiveMonitored_SportId");
+        reader.GetString(0).Should().Be("IX_Leagues_ActiveMonitored_SportId");
         reader.GetString(1).Should().Be("SportId");
         reader.Read().Should().BeFalse();
         await reader.DisposeAsync();
@@ -40,7 +40,7 @@ public sealed class LeagueActiveMonitoredIndexSqlServerTests
             SELECT i.name
             FROM sys.indexes AS i
             INNER JOIN sys.tables AS t ON i.object_id = t.object_id
-            WHERE t.name = N'leagues' AND i.name = N'IX_Leagues_ActiveMonitored'
+            WHERE t.name = N'Leagues' AND i.name = N'IX_Leagues_ActiveMonitored'
             """;
 
         var oldIndexName = await oldIndexCommand.ExecuteScalarAsync();
@@ -51,10 +51,10 @@ public sealed class LeagueActiveMonitoredIndexSqlServerTests
             SELECT i.name
             FROM sys.indexes AS i
             INNER JOIN sys.tables AS t ON i.object_id = t.object_id
-            WHERE t.name = N'leagues' AND i.name = N'IX_leagues_SportId'
+            WHERE t.name = N'Leagues' AND i.name = N'IX_Leagues_SportId'
             """;
 
         var fkIndexName = (string?)await fkIndexCommand.ExecuteScalarAsync();
-        fkIndexName.Should().Be("IX_leagues_SportId");
+        fkIndexName.Should().Be("IX_Leagues_SportId");
     }
 }

@@ -36,11 +36,11 @@ internal sealed class DashboardAdminReadStore(ISqlConnectionFactory sqlConnectio
             SELECT
                 fx.Fixtures,
                 fx.UpcomingFixtures,
-                (SELECT COUNT(*) FROM sports s WHERE s.IsDeleted = 0) AS Sports,
+                (SELECT COUNT(*) FROM Sports s WHERE s.IsDeleted = 0) AS Sports,
                 lg.Leagues,
-                (SELECT COUNT(*) FROM seasons sea WHERE sea.IsDeleted = 0) AS Seasons,
+                (SELECT COUNT(*) FROM Seasons sea WHERE sea.IsDeleted = 0) AS Seasons,
                 lg.MonitoredLeagues,
-                (SELECT COUNT(*) FROM venues v
+                (SELECT COUNT(*) FROM Venues v
                     WHERE v.IsDeleted = 0
                       AND (v.Latitude IS NULL OR v.GeocodingStatus <> @ResolvedGeocodingStatus)) AS VenuesNeedingReview,
                 fx.ManuallyLockedFixtures,
@@ -53,13 +53,13 @@ internal sealed class DashboardAdminReadStore(ISqlConnectionFactory sqlConnectio
                         THEN 1 ELSE 0 END), 0) AS ManuallyLockedFixtures,
                     COALESCE(SUM(CASE WHEN f.Status IN @PostponedOrCancelledStatuses
                         THEN 1 ELSE 0 END), 0) AS PostponedOrCancelledFixtures
-                 FROM fixtures f
+                 FROM Fixtures f
                  WHERE f.IsDeleted = 0) fx
             CROSS JOIN
                 (SELECT
                     COUNT(*) AS Leagues,
                     COALESCE(SUM(CASE WHEN l.IsMonitored = 1 THEN 1 ELSE 0 END), 0) AS MonitoredLeagues
-                 FROM leagues l
+                 FROM Leagues l
                  WHERE l.IsDeleted = 0) lg;
 
             SELECT TOP (@RecentFixturesLimit)
@@ -72,9 +72,9 @@ internal sealed class DashboardAdminReadStore(ISqlConnectionFactory sqlConnectio
                 f.ExternalProviderName,
                 f.IsManuallyEdited,
                 COALESCE(f.ModifiedOn, f.CreatedOn) AS LastChangedOn
-            FROM fixtures f
-            INNER JOIN sports s ON f.SportId = s.Id
-            LEFT JOIN leagues l ON f.LeagueId = l.Id
+            FROM Fixtures f
+            INNER JOIN Sports s ON f.SportId = s.Id
+            LEFT JOIN Leagues l ON f.LeagueId = l.Id
             WHERE f.IsDeleted = 0
             ORDER BY LastChangedOn DESC, f.Id ASC;
 
@@ -83,8 +83,8 @@ internal sealed class DashboardAdminReadStore(ISqlConnectionFactory sqlConnectio
                 s.Name AS SportName,
                 COUNT(f.Id) AS Fixtures,
                 COALESCE(SUM(CASE WHEN {UpcomingCondition} THEN 1 ELSE 0 END), 0) AS UpcomingFixtures
-            FROM sports s
-            LEFT JOIN fixtures f ON f.SportId = s.Id AND f.IsDeleted = 0
+            FROM Sports s
+            LEFT JOIN Fixtures f ON f.SportId = s.Id AND f.IsDeleted = 0
             WHERE s.IsDeleted = 0
             GROUP BY s.Id, s.Name
             ORDER BY s.Name ASC, s.Id ASC;

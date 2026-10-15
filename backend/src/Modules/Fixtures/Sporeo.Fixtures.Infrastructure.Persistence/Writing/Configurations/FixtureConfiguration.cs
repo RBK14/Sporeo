@@ -23,7 +23,7 @@ internal class FixtureConfiguration : IEntityTypeConfiguration<Fixture>
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<Fixture> builder)
     {
-        builder.ToTable("fixtures");
+        builder.ToTable("Fixtures");
 
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id)
@@ -84,7 +84,7 @@ internal class FixtureConfiguration : IEntityTypeConfiguration<Fixture>
             .IsRequired();
 
         builder.HasIndex(x => x.StartDate)
-            .HasDatabaseName("IX_fixtures_StartDate");
+            .HasDatabaseName("IX_Fixtures_StartDate");
 
         builder.Property(x => x.Status)
             .HasConversion<string>()
@@ -105,10 +105,10 @@ internal class FixtureConfiguration : IEntityTypeConfiguration<Fixture>
         builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId })
             .IsUnique()
             .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0")
-            .HasDatabaseName("IX_fixtures_ExternalProvider");
+            .HasDatabaseName("IX_Fixtures_ExternalProvider");
 
         // Lets synchronization find soft-deleted rows by provider id; the unique index above only covers active rows.
-        builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId }, "IX_fixtures_ExternalProvider_Deleted")
+        builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId }, "IX_Fixtures_ExternalProvider_Deleted")
             .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 1");
 
         builder.Property(x => x.IsManuallyEdited)

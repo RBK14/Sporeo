@@ -52,11 +52,11 @@ internal sealed class SportReadStore(ISqlConnectionFactory sqlConnectionFactory)
             SELECT
                 s.Id,
                 s.Name
-            FROM sports s
+            FROM Sports s
             WHERE s.IsDeleted = 0
               AND EXISTS (
                   SELECT 1
-                  FROM leagues l
+                  FROM Leagues l
                   WHERE l.SportId = s.Id
                     AND l.IsMonitored = 1
                     AND l.IsDeleted = 0)

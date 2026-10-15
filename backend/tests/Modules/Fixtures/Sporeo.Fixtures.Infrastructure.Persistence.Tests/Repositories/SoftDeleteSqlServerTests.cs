@@ -402,7 +402,7 @@ public sealed class SoftDeleteSqlServerTests
         command.CommandText = """
             SELECT i.name, i.filter_definition
             FROM sys.indexes AS i
-            WHERE i.name IN (N'IX_fixtures_ExternalProvider_Deleted', N'IX_venues_ExternalProvider_Deleted')
+            WHERE i.name IN (N'IX_Fixtures_ExternalProvider_Deleted', N'IX_Venues_ExternalProvider_Deleted')
             ORDER BY i.name
             """;
 
@@ -414,8 +414,8 @@ public sealed class SoftDeleteSqlServerTests
         }
 
         indexes.Select(index => index.Name).Should().Equal(
-            "IX_fixtures_ExternalProvider_Deleted",
-            "IX_venues_ExternalProvider_Deleted");
+            "IX_Fixtures_ExternalProvider_Deleted",
+            "IX_Venues_ExternalProvider_Deleted");
         indexes.Should().OnlyContain(index => index.Filter.Contains("[IsDeleted]=(1)"));
     }
 

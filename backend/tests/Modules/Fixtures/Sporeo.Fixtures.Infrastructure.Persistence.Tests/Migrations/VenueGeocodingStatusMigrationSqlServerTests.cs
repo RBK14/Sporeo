@@ -47,7 +47,7 @@ public sealed class VenueGeocodingStatusMigrationSqlServerTests
         {
             await connection.OpenAsync();
             await using var select = connection.CreateCommand();
-            select.CommandText = "SELECT Id, GeocodingStatus FROM venues";
+            select.CommandText = "SELECT Id, GeocodingStatus FROM Venues";
 
             var statuses = new Dictionary<Guid, string>();
             await using var reader = await select.ExecuteReaderAsync();

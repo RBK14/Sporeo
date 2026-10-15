@@ -11,9 +11,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Modules\Fixtures\Sporeo.Fixtures.Api\Sporeo.Fixtures.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Fixtures\Sporeo.Fixtures.Worker\Sporeo.Fixtures.Worker.csproj" />
+    <ProjectReference Include="..\..\Modules\Location\Sporeo.Location.Api\Sporeo.Location.Api.csproj" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.RabbitMQ" />
     <PackageReference Include="Aspire.Hosting.Redis" />
     <PackageReference Include="Aspire.Hosting.SqlServer" />
   </ItemGroup>

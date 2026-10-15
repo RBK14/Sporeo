@@ -17,7 +17,7 @@ internal class LeagueConfiguration : IEntityTypeConfiguration<League>
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<League> builder)
     {
-        builder.ToTable("leagues");
+        builder.ToTable("Leagues");
 
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id)
@@ -58,16 +58,16 @@ internal class LeagueConfiguration : IEntityTypeConfiguration<League>
         builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId })
             .IsUnique()
             .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0")
-            .HasDatabaseName("IX_leagues_ExternalProvider");
+            .HasDatabaseName("IX_Leagues_ExternalProvider");
 
         builder.Property(x => x.IsMonitored)
             .IsRequired();
 
         // Conventional FK index retained explicitly so the filtered index below does not replace it.
         builder.HasIndex(x => x.SportId)
-            .HasDatabaseName("IX_leagues_SportId");
+            .HasDatabaseName("IX_Leagues_SportId");
 
-        builder.HasIndex(x => x.SportId, "IX_leagues_ActiveMonitored_SportId")
+        builder.HasIndex(x => x.SportId, "IX_Leagues_ActiveMonitored_SportId")
             .HasFilter("[IsMonitored] = 1 AND [IsDeleted] = 0");
 
         builder.Property(x => x.IsManuallyEdited)

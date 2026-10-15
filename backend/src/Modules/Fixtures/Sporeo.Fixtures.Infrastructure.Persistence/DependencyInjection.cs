@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
 using Sporeo.BuildingBlocks.Application.Abstractions.Data;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Abstractions;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Configuration;
@@ -24,7 +23,6 @@ using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 using Sporeo.Fixtures.Domain.Venues.Events;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
-using Sporeo.Fixtures.Infrastructure.Persistence.Caching;
 using Sporeo.Fixtures.Infrastructure.Persistence.Reading;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Exceptions;
@@ -104,32 +102,6 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddScoped<ICatalogLock, SqlServerCatalogLock>();
         services.AddRepositories();
-
-        return services;
-    }
-
-    /// <summary>
-    /// Adds Redis-backed distributed caching for the Fixtures module.
-    /// </summary>
-    /// <param name="services">The service collection to configure.</param>
-    /// <param name="configuration">The application configuration containing the <c>redis</c> connection string.</param>
-    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
-    /// <exception cref="InvalidOperationException">Thrown when the <c>redis</c> connection string is missing or blank.</exception>
-    public static IServiceCollection AddCaching(this IServiceCollection services, IConfiguration configuration)
-    {
-        var connectionString = configuration.GetConnectionString("redis");
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException("Connection string 'redis' was not found.");
-        }
-
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = connectionString;
-            options.InstanceName = "fixtures-cache_";
-        });
-
-        services.AddSingleton<ICacheService, RedisCacheService>();
 
         return services;
     }
