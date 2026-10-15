@@ -7,7 +7,6 @@ using Sporeo.BuildingBlocks.Infrastructure.Health;
 using Sporeo.BuildingBlocks.Infrastructure.Http;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Infrastructure.Integration.Configuration;
-using Sporeo.Fixtures.Infrastructure.Integration.Health;
 using Sporeo.Fixtures.Infrastructure.Integration.Providers;
 using Sporeo.Fixtures.Infrastructure.Integration.Providers.TheSportsDb;
 using System.Net;
@@ -44,13 +43,14 @@ public static class DependencyInjection
     /// </summary>
     public static IServiceCollection AddExternalProviderHealthChecks(this IServiceCollection services)
     {
-        services.AddHttpClient(TheSportsDbHealthCheck.HttpClientName, client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(5);
-        });
-
         services.AddHealthChecks()
-            .AddCheck<TheSportsDbHealthCheck>("thesportsdb", tags: ["ready"]);
+            .AddHttpEndpoint(
+                "thesportsdb",
+                "TheSportsDB",
+                sp => new Uri(
+                    sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value.BaseUrl.TrimEnd('/') + "/",
+                    UriKind.Absolute),
+                tags: ["ready"]);
 
         return services;
     }

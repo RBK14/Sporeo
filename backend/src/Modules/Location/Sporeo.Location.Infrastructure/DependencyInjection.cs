@@ -7,7 +7,8 @@ using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.Location.Core.Geocoding.Abstractions;
 using Sporeo.Location.Infrastructure.Configuration;
-using Sporeo.Location.Infrastructure.Health;
+using Sporeo.BuildingBlocks.Infrastructure.Health;
+using Sporeo.BuildingBlocks.Infrastructure.Http;
 using Sporeo.Location.Infrastructure.Messaging.EventBus;
 using Sporeo.Location.Infrastructure.Persistence;
 using Sporeo.Location.Infrastructure.Providers.Nominatim;
@@ -121,19 +122,20 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers the readiness health check for the upstream Nominatim endpoint.
+    /// Registers the readiness health check for the upstream Nominatim status endpoint.
+    /// It sends the same identifying User-Agent as the geocoding client, as the Nominatim usage policy requires.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     public static IServiceCollection AddGeocodingHealthChecks(this IServiceCollection services)
     {
-        services.AddHttpClient(NominatimHealthCheck.HttpClientName, client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(5);
-        });
-
         services.AddHealthChecks()
-            .AddCheck<NominatimHealthCheck>("nominatim", tags: ["ready"]);
+            .AddHttpEndpoint(
+                "nominatim",
+                "Nominatim",
+                sp => new Uri(GetNominatimOptions(sp).BaseUrl.TrimEnd('/') + "/status.php", UriKind.Absolute),
+                (sp, client) => client.DefaultRequestHeaders.UserAgent.ParseAdd(GetNominatimOptions(sp).UserAgent),
+                tags: ["ready"]);
 
         return services;
     }
@@ -147,6 +149,9 @@ public static class DependencyInjection
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     public static IServiceCollection AddGeocoding(
         this IServiceCollection services,
+    private static NominatimOptions GetNominatimOptions(IServiceProvider serviceProvider) =>
+        serviceProvider.GetRequiredService<IOptions<NominatimOptions>>().Value;
+
         IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
