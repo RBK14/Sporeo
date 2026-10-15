@@ -84,21 +84,27 @@ public static class DependencyInjection
     {
         services.AddLocationDatabase(configuration);
 
-        services.AddBuildingBlocksEventBus(configuration, "location", bus =>
-        {
-            bus.AddEntityFrameworkOutbox<LocationDbContext>(outbox =>
-            {
-                outbox.UseSqlServer();
-
-                // Must outlast the sender's retries: the Fixtures outbox may send the same command again
-                // tens of minutes later, and the inbox recognizes it only while its state is kept.
-                outbox.DuplicateDetectionWindow = InboxDuplicateDetectionWindow;
-            });
-
-            bus.AddConsumer<GeocodeVenueConsumer, GeocodeVenueConsumerDefinition>();
-        });
+        services.AddBuildingBlocksEventBus(configuration, "location", ConfigureLocationBus);
 
         return services;
+    }
+
+    /// <summary>
+    /// Registers the Entity Framework inbox and outbox and the geocoding consumer on the bus.
+    /// </summary>
+    /// <param name="bus">The bus registration to configure.</param>
+    internal static void ConfigureLocationBus(IBusRegistrationConfigurator bus)
+    {
+        bus.AddEntityFrameworkOutbox<LocationDbContext>(outbox =>
+        {
+            outbox.UseSqlServer();
+
+            // Must outlast the sender's retries: the Fixtures outbox may send the same command again
+            // tens of minutes later, and the inbox recognizes it only while its state is kept.
+            outbox.DuplicateDetectionWindow = InboxDuplicateDetectionWindow;
+        });
+
+        bus.AddConsumer<GeocodeVenueConsumer, GeocodeVenueConsumerDefinition>();
     }
 
     /// <summary>
