@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
@@ -16,6 +17,65 @@ internal sealed class TheSportsDbFixtureMapper(ILogger<TheSportsDbFixtureMapper>
     private static readonly ExternalProviderKey ProviderKey = KnownExternalProviders.TheSportsDb.Key;
     private const string DropReasonMissingId = "missing_id";
     private const string DropReasonInvalidDate = "invalid_date";
+
+    // Status codes of every sport listed on https://www.thesportsdb.com/docs_api_data, plus the full-text values
+    // some endpoints return instead (e.g. "Match Finished"). Interrupted and suspended events may resume later,
+    // so they count as postponed.
+    private static readonly FrozenDictionary<string, FixtureStatus> StatusByCode = new Dictionary<string, FixtureStatus>
+    {
+        ["NS"] = FixtureStatus.Scheduled,
+        ["TBD"] = FixtureStatus.Scheduled,
+        ["Not Started"] = FixtureStatus.Scheduled,
+
+        ["1H"] = FixtureStatus.Live,
+        ["HT"] = FixtureStatus.Live,
+        ["2H"] = FixtureStatus.Live,
+        ["ET"] = FixtureStatus.Live,
+        ["BT"] = FixtureStatus.Live,
+        ["P"] = FixtureStatus.Live,
+        ["PT"] = FixtureStatus.Live,
+        ["OT"] = FixtureStatus.Live,
+        ["Q1"] = FixtureStatus.Live,
+        ["Q2"] = FixtureStatus.Live,
+        ["Q3"] = FixtureStatus.Live,
+        ["Q4"] = FixtureStatus.Live,
+        ["P1"] = FixtureStatus.Live,
+        ["P2"] = FixtureStatus.Live,
+        ["P3"] = FixtureStatus.Live,
+        ["IN1"] = FixtureStatus.Live,
+        ["IN2"] = FixtureStatus.Live,
+        ["IN3"] = FixtureStatus.Live,
+        ["IN4"] = FixtureStatus.Live,
+        ["IN5"] = FixtureStatus.Live,
+        ["IN6"] = FixtureStatus.Live,
+        ["IN7"] = FixtureStatus.Live,
+        ["IN8"] = FixtureStatus.Live,
+        ["IN9"] = FixtureStatus.Live,
+        ["S1"] = FixtureStatus.Live,
+        ["S2"] = FixtureStatus.Live,
+        ["S3"] = FixtureStatus.Live,
+        ["S4"] = FixtureStatus.Live,
+        ["S5"] = FixtureStatus.Live,
+
+        ["FT"] = FixtureStatus.Finished,
+        ["AET"] = FixtureStatus.Finished,
+        ["PEN"] = FixtureStatus.Finished,
+        ["AOT"] = FixtureStatus.Finished,
+        ["AP"] = FixtureStatus.Finished,
+        ["AW"] = FixtureStatus.Finished,
+        ["AWD"] = FixtureStatus.Finished,
+        ["WO"] = FixtureStatus.Finished,
+        ["Match Finished"] = FixtureStatus.Finished,
+
+        ["PST"] = FixtureStatus.Postponed,
+        ["POST"] = FixtureStatus.Postponed,
+        ["SUSP"] = FixtureStatus.Postponed,
+        ["INT"] = FixtureStatus.Postponed,
+        ["INTR"] = FixtureStatus.Postponed,
+
+        ["CANC"] = FixtureStatus.Cancelled,
+        ["ABD"] = FixtureStatus.Cancelled,
+    }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     public MapResult MapToDto(TheSportsDbEvent apiEvent, string relativePath)
     {
@@ -116,46 +176,24 @@ internal sealed class TheSportsDbFixtureMapper(ILogger<TheSportsDbFixtureMapper>
 
     private FixtureStatus MapFixtureStatus(string? apiStatus, string eventId, string relativePath)
     {
-        switch (apiStatus)
-        {
-            case "FT":
-            case "AET":
-            case "PEN":
-                return FixtureStatus.Finished;
+        // Far-future events often come without a status yet.
+        if (string.IsNullOrWhiteSpace(apiStatus))
+            return FixtureStatus.Scheduled;
 
-            case "NS":
-                return FixtureStatus.Scheduled;
+        if (StatusByCode.TryGetValue(apiStatus.Trim(), out var status))
+            return status;
 
-            // Every in-play phase, breaks included – a break mapped to Scheduled would be rejected as Live → Scheduled.
-            case "1H":
-            case "HT":
-            case "2H":
-            case "ET":
-            case "BT":
-            case "P":
-                return FixtureStatus.Live;
+        FixturesIntegrationMetrics.UnknownStatuses.Add(
+            1,
+            new KeyValuePair<string, object?>("provider", ProviderKey.Value));
 
-            case "PST":
-            case "POST":
-                return FixtureStatus.Postponed;
+        logger.LogWarning(
+            "Unknown TheSportsDb status '{ApiStatus}' for event {EventId} on {Path}; mapped to Unknown.",
+            apiStatus,
+            eventId,
+            relativePath);
 
-            case "CANC":
-            case "ABD":
-                return FixtureStatus.Cancelled;
-
-            default:
-                FixturesIntegrationMetrics.UnknownStatuses.Add(
-                    1,
-                    new KeyValuePair<string, object?>("provider", ProviderKey.Value));
-
-                logger.LogWarning(
-                    "Unknown TheSportsDb status '{ApiStatus}' for event {EventId} on {Path}; defaulting to Scheduled.",
-                    apiStatus ?? "(null)",
-                    eventId,
-                    relativePath);
-
-                return FixtureStatus.Scheduled;
-        }
+        return FixtureStatus.Unknown;
     }
 
     internal readonly record struct MapResult(ExternalProviderFixtureDto? Dto, string? DropReason)
