@@ -5,11 +5,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
+using Sporeo.BuildingBlocks.Application.Messaging.DomainEvents;
 using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
 using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Abstractions;
 using Sporeo.Fixtures.Application;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
+using Sporeo.Fixtures.Domain.Venues.Events;
 using Sporeo.Fixtures.Infrastructure.Integration;
 using Sporeo.Fixtures.Infrastructure.Persistence;
 using Sporeo.Fixtures.Worker;
@@ -30,6 +32,8 @@ public sealed class WorkerDependencyInjectionTests
         services.GetRequiredService<ISender>().Should().NotBeNull();
         services.GetRequiredService<ICacheService>().Should().NotBeNull();
         services.GetRequiredService<IEventBus>().Should().NotBeNull();
+        // The Worker runs the outbox processor, so it must be able to dispatch domain events to their handlers.
+        services.GetServices<INotificationHandler<DomainEventNotification<VenueCreatedDomainEvent>>>().Should().ContainSingle();
         services.GetRequiredService<IExternalProviderGateway>().Should().NotBeNull();
         services.GetRequiredService<IExternalProviderIdResolver>().Should().NotBeNull();
         services.GetRequiredService<IOutboxProcessor>().Should().NotBeNull();
@@ -79,7 +83,7 @@ public sealed class WorkerDependencyInjectionTests
         }));
 
         builder.Services.AddWorkerConfiguration(builder.Configuration);
-        builder.Services.AddApplication();
+        builder.Services.AddApplication(includeDomainEventHandlers: true);
         builder.Services.AddPersistence(builder.Configuration);
         builder.Services.AddBuildingBlocksCaching(builder.Configuration, "fixtures-cache_");
         builder.Services.AddBuildingBlocksOutbox();
