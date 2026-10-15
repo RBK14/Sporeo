@@ -97,7 +97,8 @@ const pad = (value: number) => String(value).padStart(2, '0')
 export const toDateKey = (date: Date): string =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 
-export const todayKey = (): string => toDateKey(new Date("2026-10-10T00:00:00Z")) // Use a fixed date for testing; replace with new Date() in production.
+// TODO: fixed date for testing – replace with new Date() once testing is done.
+export const todayKey = (): string => toDateKey(new Date("2026-10-10T00:00:00Z"))
 
 // Local midnight of a yyyy-mm-dd key, or null for an impossible date.
 export function fromDateKey(key: string): Date | null {
