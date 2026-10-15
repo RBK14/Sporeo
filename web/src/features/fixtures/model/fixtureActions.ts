@@ -37,14 +37,17 @@ export const canEditFixture = (fixture: FixtureActionState): boolean => !isClose
 export const canChangeFixtureStatus = (fixture: FixtureActionState): boolean => !isClosed(fixture)
 
 // Statuses an administrator can set (InvalidManualFixtureStatusTransitionRule): scheduled and postponed fixtures can
-// move between each other or become cancelled or finished; a cancelled one can be restored to scheduled or postponed.
+// move between each other, go live or become cancelled or finished; a live one can be postponed, cancelled or finished
+// (never scheduled again); a cancelled one can be restored to scheduled or postponed.
 // The current status comes first, so it is the default choice.
 export const getManualStatusTargets = (status: string): FixtureStatus[] => {
   switch (status) {
     case 'Scheduled':
-      return ['Scheduled', 'Postponed', 'Cancelled', 'Finished']
+      return ['Scheduled', 'Live', 'Postponed', 'Cancelled', 'Finished']
     case 'Postponed':
-      return ['Postponed', 'Scheduled', 'Cancelled', 'Finished']
+      return ['Postponed', 'Scheduled', 'Live', 'Cancelled', 'Finished']
+    case 'Live':
+      return ['Live', 'Postponed', 'Cancelled', 'Finished']
     case 'Cancelled':
       return ['Cancelled', 'Scheduled', 'Postponed']
     default:

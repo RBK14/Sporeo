@@ -7,6 +7,7 @@ import { StatusChip, type StatusChipColor } from './StatusChip'
 // A finished fixture needs no attention, so it stays neutral.
 const colorByStatus: Record<FixtureStatus, StatusChipColor> = {
   Scheduled: 'info',
+  Live: 'success',
   Finished: 'neutral',
   Postponed: 'warning',
   Cancelled: 'error',
