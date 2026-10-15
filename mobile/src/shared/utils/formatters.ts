@@ -1,31 +1,24 @@
 import { getIntlLocale } from '@/shared/i18n'
 
 // Intl formatters are costly to create – keep one per locale and options set.
-const formatters = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat>()
+const formatters = new Map<string, unknown>()
 
-const getDateTimeFormatter = (locale: string, key: string, options: Intl.DateTimeFormatOptions) => {
-  const cacheKey = `date:${key}:${locale}`
-  let formatter = formatters.get(cacheKey) as Intl.DateTimeFormat | undefined
+const memoFormatter = <T>(cacheKey: string, create: () => T): T => {
+  let formatter = formatters.get(cacheKey) as T | undefined
 
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat(locale, options)
+    formatter = create()
     formatters.set(cacheKey, formatter)
   }
 
   return formatter
 }
 
-const getNumberFormatter = (locale: string, key: string, options: Intl.NumberFormatOptions) => {
-  const cacheKey = `number:${key}:${locale}`
-  let formatter = formatters.get(cacheKey) as Intl.NumberFormat | undefined
+const getDateTimeFormatter = (locale: string, key: string, options: Intl.DateTimeFormatOptions) =>
+  memoFormatter(`date:${key}:${locale}`, () => new Intl.DateTimeFormat(locale, options))
 
-  if (!formatter) {
-    formatter = new Intl.NumberFormat(locale, options)
-    formatters.set(cacheKey, formatter)
-  }
-
-  return formatter
-}
+const getNumberFormatter = (locale: string, key: string, options: Intl.NumberFormatOptions) =>
+  memoFormatter(`number:${key}:${locale}`, () => new Intl.NumberFormat(locale, options))
 
 const parseDate = (iso: string): Date | null => {
   const date = new Date(iso)
