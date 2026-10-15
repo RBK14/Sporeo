@@ -19,7 +19,7 @@ else
 {    
     builder.Services
         .AddWorkerConfiguration(builder.Configuration)
-        .AddApplication()
+        .AddApplication(includeDomainEventHandlers: true)
         .AddPersistence(builder.Configuration)
         .AddBuildingBlocksCaching(builder.Configuration, "fixtures-cache_")
         .AddBuildingBlocksOutbox()

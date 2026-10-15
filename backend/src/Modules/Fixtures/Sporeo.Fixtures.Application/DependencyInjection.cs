@@ -1,6 +1,8 @@
 using FluentValidation;
+using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Sporeo.BuildingBlocks.Application.Behaviors;
+using Sporeo.BuildingBlocks.Application.Messaging.DomainEvents;
 using Sporeo.Fixtures.Application.Common.Deletion;
 using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 using Sporeo.Fixtures.Application.Fixtures.Common;
@@ -18,12 +20,19 @@ public static class DependencyInjection
     /// Adds MediatR handlers from this assembly and the shared BuildingBlocks pipeline behaviors.
     /// </summary>
     /// <param name="services">The service collection to configure.</param>
+    /// <param name="includeDomainEventHandlers">
+    /// Whether to register the handlers of domain events. They are invoked only by the outbox processor,
+    /// so only the host that runs it registers them.
+    /// </param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
-    public static IServiceCollection AddApplication(this IServiceCollection services)
+    public static IServiceCollection AddApplication(
+        this IServiceCollection services,
+        bool includeDomainEventHandlers = false)
     {
         services.AddMediatR(configuration =>
         {
             configuration.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly);
+            configuration.TypeEvaluator = type => includeDomainEventHandlers || !IsDomainEventHandler(type);
             configuration.AddOpenBehavior(typeof(LoggingBehavior<,>));
             configuration.AddOpenBehavior(typeof(ValidationBehavior<,>));
             configuration.AddOpenBehavior(typeof(PerformanceBehavior<,>));
@@ -46,4 +55,11 @@ public static class DependencyInjection
 
         return services;
     }
+
+    private static bool IsDomainEventHandler(Type type) =>
+        type.GetInterfaces().Any(contract =>
+            contract.IsGenericType
+            && contract.GetGenericTypeDefinition() == typeof(INotificationHandler<>)
+            && contract.GenericTypeArguments[0].IsGenericType
+            && contract.GenericTypeArguments[0].GetGenericTypeDefinition() == typeof(DomainEventNotification<>));
 }

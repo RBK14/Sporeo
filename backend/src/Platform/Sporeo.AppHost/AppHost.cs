@@ -43,7 +43,6 @@ builder.AddProject<Projects.Sporeo_Location_Api>("location-api")
 builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api")
     .WithReference(fixturesDb)
     .WithReference(redis)
-    .WithReference(rabbitMq)
     .WithEnvironment("ExternalProviders__TheSportsDb__ApiKey", theSportsDbApiKey)
     .WithUrlForEndpoint("http", url =>
     {
@@ -51,7 +50,6 @@ builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api")
         url.Url = "/scalar/v1";
     })
     .WaitFor(redis)
-    .WaitFor(rabbitMq)
     .WaitForCompletion(migrationTask);
 
 builder.AddProject<Projects.Sporeo_Fixtures_Worker>("fixtures-worker")

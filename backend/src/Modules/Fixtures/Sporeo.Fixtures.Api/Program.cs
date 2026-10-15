@@ -14,8 +14,6 @@ builder.Services
     .AddApplication()
     .AddPersistence(builder.Configuration)
     .AddIntegration(builder.Configuration)
-    // The API sends no messages itself, but the venue domain event handlers it registers depend on IEventBus.
-    .AddBuildingBlocksEventBus(builder.Configuration, "fixtures-api")
     .AddBuildingBlocksCaching(builder.Configuration, "fixtures-cache_")
     .AddPresentation(builder.Configuration);
 
