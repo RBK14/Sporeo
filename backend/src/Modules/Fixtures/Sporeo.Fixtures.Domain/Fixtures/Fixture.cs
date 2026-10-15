@@ -305,9 +305,9 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
     }
 
     /// <summary>
-    /// Releases a venue that is being deleted. Fixtures that have not taken place yet (postponed ones and scheduled
-    /// ones starting after <paramref name="now"/>) lose the venue; played, finished and cancelled fixtures keep it
-    /// for historical accuracy.
+    /// Releases a venue that is being deleted. Fixtures that have not taken place yet (postponed ones, and scheduled
+    /// or unknown ones starting after <paramref name="now"/>) lose the venue; played, finished and cancelled fixtures
+    /// keep it for historical accuracy.
     /// </summary>
     /// <param name="venueId">The venue being deleted.</param>
     /// <param name="now">The current point in time.</param>
@@ -318,7 +318,7 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
             return Result.Success();
 
         var hasNotTakenPlace = Status == FixtureStatus.Postponed
-            || (Status == FixtureStatus.Scheduled && StartDate > now);
+            || (Status is FixtureStatus.Scheduled or FixtureStatus.Unknown && StartDate > now);
         if (!hasNotTakenPlace)
             return Result.Success();
 

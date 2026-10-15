@@ -10,7 +10,7 @@ namespace Sporeo.Fixtures.Contracts.Fixtures.Requests;
 /// <param name="LeagueId">When set, only fixtures for the specified league are returned.</param>
 /// <param name="DateFrom">When set, only fixtures that start on or after this instant are returned.</param>
 /// <param name="DateTo">When set, only fixtures that start on or before this instant are returned.</param>
-/// <param name="Statuses">When non-empty, only fixtures in one of the specified statuses are returned (Scheduled, Live, Postponed, Cancelled, Finished). Accepts repeated parameters and comma-separated lists.</param>
+/// <param name="Statuses">When non-empty, only fixtures in one of the specified statuses are returned (Scheduled, Live, Postponed, Cancelled, Finished, Unknown). Accepts repeated parameters and comma-separated lists.</param>
 public sealed record GetNearbyFixturesRequest(
     double Latitude,
     double Longitude,

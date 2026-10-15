@@ -93,6 +93,24 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WithLiveFixtureAndUnknownStatus_ShouldUpdateItToUnknown()
+    {
+        var existing = CreateExistingFixture("1");
+        existing.ChangeStatus(FixtureStatus.Live).IsSuccess.Should().BeTrue();
+        var context = new TestContext();
+        context.WithExistingFixtures(existing);
+
+        var incoming = CreateExternalFixture("1") with { Status = FixtureStatus.Unknown };
+
+        var result = await context.CreateHandler().Handle(CreateChunkCommand([incoming]), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Updated.Should().Be(1);
+        result.Value.Failed.Should().Be(0);
+        existing.Status.Should().Be(FixtureStatus.Unknown);
+    }
+
+    [Fact]
     public async Task Handle_WithManuallyEditedFixture_ShouldSkip()
     {
         var existing = CreateExistingFixture("1");

@@ -28,5 +28,10 @@ public enum FixtureStatus
     /// <summary>
     /// The fixture has concluded and is immutable.
     /// </summary>
-    Finished
+    Finished,
+
+    /// <summary>
+    /// The provider reported a status that could not be recognized; an administrator should set the real one.
+    /// </summary>
+    Unknown
 }
