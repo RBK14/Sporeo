@@ -2,16 +2,16 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
 using Sporeo.BuildingBlocks.Domain.Results;
-using Sporeo.Fixtures.Application.Venues.Abstractions;
-using Sporeo.Fixtures.Domain.Venues.ValueObjects;
-using Sporeo.Fixtures.Infrastructure.Integration.Configuration;
-using Errors = Sporeo.Fixtures.Application.Common.Errors;
+using Sporeo.Location.Core.Geocoding.Abstractions;
+using Sporeo.Location.Core.Model;
+using Sporeo.Location.Infrastructure.Configuration;
+using Errors = Sporeo.Location.Core.Common.Errors;
 using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
 
-namespace Sporeo.Fixtures.Infrastructure.Integration.Providers.Nominatim;
+namespace Sporeo.Location.Infrastructure.Providers.Nominatim;
 
 /// <summary>
 /// Nominatim-backed geocoding service with Redis caching and process-wide rate limiting.
@@ -106,12 +106,12 @@ internal sealed class NominatimGeocodingService(
             if (coordinatesResult.IsFailure)
                 return Result.Failure<GeocodedLocation>(coordinatesResult.Error);
 
-            Address? domainAddress = null;
+            GeocodingAddress? domainAddress = null;
             if (location.Address is not null &&
                 !string.IsNullOrWhiteSpace(location.Address.Country))
             {
                 var resolvedCity = location.Address.City ?? location.Address.Town ?? location.Address.Village;
-                var addressResult = Address.Create(
+                var addressResult = GeocodingAddress.Create(
                     location.Address.Road,
                     string.IsNullOrWhiteSpace(resolvedCity) ? null : resolvedCity,
                     location.Address.Country);
@@ -144,7 +144,7 @@ internal sealed class NominatimGeocodingService(
 
     /// <summary>
     /// Primitive cache payload for Redis JSON serialization.
-    /// Domain value objects (<see cref="Coordinates"/>, <see cref="Address"/>) are not System.Text.Json-friendly.
+    /// Model records (<see cref="Coordinates"/>, <see cref="GeocodingAddress"/>) are not System.Text.Json-friendly.
     /// </summary>
     internal sealed record GeocodingCacheEntry(
         bool IsFound,
@@ -176,10 +176,10 @@ internal sealed class NominatimGeocodingService(
         if (coordinatesResult.IsFailure)
             return null;
 
-        Address? address = null;
+        GeocodingAddress? address = null;
         if (!string.IsNullOrWhiteSpace(cached.Country))
         {
-            var addressResult = Address.Create(cached.Street, cached.City, cached.Country);
+            var addressResult = GeocodingAddress.Create(cached.Street, cached.City, cached.Country);
             if (addressResult.IsSuccess)
                 address = addressResult.Value;
         }

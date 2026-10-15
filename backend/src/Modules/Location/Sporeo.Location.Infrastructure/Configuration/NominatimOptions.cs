@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Sporeo.Fixtures.Infrastructure.Integration.Configuration;
+namespace Sporeo.Location.Infrastructure.Configuration;
 
 /// <summary>
 /// Configuration options for the Nominatim geocoding client.
@@ -10,7 +10,7 @@ public sealed class NominatimOptions
     /// <summary>
     /// Configuration section name.
     /// </summary>
-    public const string SectionName = "ExternalProviders:Nominatim";
+    public const string SectionName = "Geocoding:Nominatim";
 
     /// <summary>
     /// Gets the geocoding endpoint base URL. Prefer a self-hosted or commercial instance for production batch enrichment.
@@ -22,7 +22,7 @@ public sealed class NominatimOptions
     /// Gets the identifying User-Agent required by Nominatim usage policy.
     /// </summary>
     [Required, MinLength(8)]
-    public string UserAgent { get; init; } = "Sporeo/1.0 (fixtures-worker; contact@sporeo.app)";
+    public string UserAgent { get; init; } = "Sporeo/1.0 (location-api; contact@sporeo.app)";
 
     /// <summary>
     /// Gets the minimum interval between geocoding requests for the process-wide limiter.

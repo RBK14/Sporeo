@@ -1,6 +1,7 @@
 using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.Location.Core.Model;
 
-namespace Sporeo.Fixtures.Application.Venues.Abstractions;
+namespace Sporeo.Location.Core.Geocoding.Abstractions;
 
 /// <summary>
 /// Port for resolving geographic coordinates and addresses for venues.

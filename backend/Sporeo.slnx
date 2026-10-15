@@ -15,6 +15,11 @@
     <Project Path="src/Modules/Fixtures/Sporeo.Fixtures.Infrastructure.Persistence/Sporeo.Fixtures.Infrastructure.Persistence.csproj" />
     <Project Path="src/Modules/Fixtures/Sporeo.Fixtures.Worker/Sporeo.Fixtures.Worker.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Location/">
+    <Project Path="src/Modules/Location/Sporeo.Location.Api/Sporeo.Location.Api.csproj" />
+    <Project Path="src/Modules/Location/Sporeo.Location.Core/Sporeo.Location.Core.csproj" />
+    <Project Path="src/Modules/Location/Sporeo.Location.Infrastructure/Sporeo.Location.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/Platform/">
     <Project Path="src/Platform/Sporeo.AppHost/Sporeo.AppHost.csproj" />
     <Project Path="src/Platform/Sporeo.ServiceDefaults/Sporeo.ServiceDefaults.csproj" />

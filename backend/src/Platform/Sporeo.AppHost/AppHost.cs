@@ -18,6 +18,10 @@ var migrationTask = builder.AddProject<Projects.Sporeo_Fixtures_Worker>("migrati
     .WaitFor(fixturesDb)
     .WaitFor(quartzDb);
 
+builder.AddProject<Projects.Sporeo_Location_Api>("location-api")
+    .WithReference(redis)
+    .WaitFor(redis);
+
 builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api")
     .WithReference(fixturesDb)
     .WithReference(redis)

@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Options;
-using Sporeo.Fixtures.Infrastructure.Integration.Configuration;
+using Sporeo.Location.Infrastructure.Configuration;
 
-namespace Sporeo.Fixtures.Infrastructure.Integration.Providers.Nominatim;
+namespace Sporeo.Location.Infrastructure.Providers.Nominatim;
 
 /// <summary>
 /// Process-wide rate limiter for geocoding requests.

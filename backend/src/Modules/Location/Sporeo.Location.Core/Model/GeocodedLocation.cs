@@ -1,6 +1,4 @@
-using Sporeo.Fixtures.Domain.Venues.ValueObjects;
-
-namespace Sporeo.Fixtures.Application.Venues.Abstractions;
+namespace Sporeo.Location.Core.Model;
 
 /// <summary>
 /// Geocoding result containing coordinates and an optional normalized address.
@@ -9,4 +7,4 @@ namespace Sporeo.Fixtures.Application.Venues.Abstractions;
 /// <param name="Address">Optional postal address returned by the geocoder.</param>
 public sealed record GeocodedLocation(
     Coordinates Coordinates,
-    Address? Address);
+    GeocodingAddress? Address);

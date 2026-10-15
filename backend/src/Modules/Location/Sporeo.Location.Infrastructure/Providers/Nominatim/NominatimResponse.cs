@@ -1,6 +1,6 @@
 ﻿using System.Text.Json.Serialization;
 
-namespace Sporeo.Fixtures.Infrastructure.Integration.Providers.Nominatim;
+namespace Sporeo.Location.Infrastructure.Providers.Nominatim;
 
 internal sealed record NominatimResponse(
     [property: JsonPropertyName("lat")] string? Latitude,

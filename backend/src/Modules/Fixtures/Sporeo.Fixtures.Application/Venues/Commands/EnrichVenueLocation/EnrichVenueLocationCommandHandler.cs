@@ -3,12 +3,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
 using Sporeo.BuildingBlocks.Domain.Results;
-using Sporeo.Fixtures.Application.Venues.Abstractions;
 using Sporeo.Fixtures.Application.Venues.Commands.ApplyVenueGeocodingResult;
 using Sporeo.Fixtures.Application.Venues.Data;
 using Sporeo.Fixtures.Domain.Venues.Enums;
+using Sporeo.Location.Core.Geocoding.Abstractions;
 using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
-using Errors = Sporeo.Fixtures.Application.Common.Errors;
+using LocationErrors = Sporeo.Location.Core.Common.Errors;
 
 namespace Sporeo.Fixtures.Application.Venues.Commands.EnrichVenueLocation;
 
@@ -52,7 +52,7 @@ internal sealed class EnrichVenueLocationCommandHandler(
             locationResult.Error);
 
         // Returning success commits the recorded failure so administrators can review the venue.
-        var status = locationResult.Error.Code == Errors.Geocoding.NotFound.Code
+        var status = locationResult.Error.Code == LocationErrors.Geocoding.NotFound.Code
             ? GeocodingStatus.NotFound
             : GeocodingStatus.Failed;
 

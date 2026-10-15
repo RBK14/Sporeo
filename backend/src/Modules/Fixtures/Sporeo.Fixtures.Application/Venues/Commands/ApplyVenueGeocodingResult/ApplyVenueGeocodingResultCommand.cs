@@ -1,7 +1,7 @@
 using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
-using Sporeo.Fixtures.Application.Venues.Abstractions;
 using Sporeo.Fixtures.Domain.Venues.Enums;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
+using Sporeo.Location.Core.Model;
 
 namespace Sporeo.Fixtures.Application.Venues.Commands.ApplyVenueGeocodingResult;
 
