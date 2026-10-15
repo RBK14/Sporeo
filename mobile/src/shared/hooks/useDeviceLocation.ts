@@ -24,7 +24,8 @@ const getDevicePosition = async (): Promise<Coordinates> => {
     (await Location.getLastKnownPositionAsync({ maxAge: LAST_KNOWN_MAX_AGE_MS })) ??
     (await withTimeout(
       // Balanced uses network location only – no fix without Wi-Fi/cell positioning (e.g. emulators); High adds GPS.
-      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+      // Rejects when location services are off – fall through to the old fix instead of failing.
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }).catch(() => null),
       CURRENT_POSITION_TIMEOUT_MS,
     )) ??
     // An old fix still beats no results at all.
