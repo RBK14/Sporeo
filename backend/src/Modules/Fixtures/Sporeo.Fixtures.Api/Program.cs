@@ -1,4 +1,4 @@
-using Sporeo.BuildingBlocks.Infrastructure.Caching;
+using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.Fixtures.Api;
 using Sporeo.Fixtures.Api.Exceptions;
 using Sporeo.Fixtures.Api.Extensions;

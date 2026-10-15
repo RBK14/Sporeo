@@ -1,4 +1,4 @@
-using Sporeo.BuildingBlocks.Infrastructure.Caching;
+using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.Location.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
