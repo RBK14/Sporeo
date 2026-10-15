@@ -2,6 +2,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 var sqlPassword = builder.AddParameter("sql-password", secret: true);
 var theSportsDbApiKey = builder.AddParameter("thesportsdb-apikey", secret: true);
+var googleGeocodingApiKey = builder.AddParameter("google-geocoding-apikey", secret: true);
 
 var redis = builder.AddRedis("redis");
 
@@ -36,6 +37,7 @@ builder.AddProject<Projects.Sporeo_Location_Api>("location-api")
     .WithReference(locationDb)
     .WithReference(redis)
     .WithReference(rabbitMq)
+    .WithEnvironment("Geocoding__Google__ApiKey", googleGeocodingApiKey)
     .WaitFor(redis)
     .WaitFor(rabbitMq)
     .WaitForCompletion(locationMigrationTask);

@@ -1,12 +1,23 @@
+using System.Net;
+using System.Net.Http.Headers;
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
+using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.BuildingBlocks.Infrastructure;
+using Sporeo.BuildingBlocks.Infrastructure.Health;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus.Configuration;
 using Sporeo.Location.Core.Geocoding.Abstractions;
+using Sporeo.Location.Core.Model;
+using Sporeo.Location.Infrastructure.Configuration;
 using Sporeo.Location.Infrastructure.Persistence;
+using Sporeo.Location.Infrastructure.Providers;
+using Sporeo.Location.Infrastructure.Providers.Google;
+using Sporeo.Location.Infrastructure.Providers.Nominatim;
+using Sporeo.Location.Infrastructure.Tests.Geocoding;
 
 namespace Sporeo.Location.Infrastructure.Tests.Composition;
 
@@ -25,7 +36,7 @@ public sealed class LocationDependencyInjectionTests
         await using var scope = provider.CreateAsyncScope();
         var services = scope.ServiceProvider;
 
-        services.GetRequiredService<IGeocodingService>().Should().NotBeNull();
+        services.GetRequiredService<IGeocodingService>().Should().BeOfType<FallbackGeocodingDecorator>();
         services.GetRequiredService<LocationDbContext>().Should().NotBeNull();
         services.GetRequiredService<IEventBus>().Should().NotBeNull();
         services.GetRequiredService<IOptions<EventBusRetryOptions>>().Value.RedeliveryLimit.Should().BePositive();
@@ -45,6 +56,168 @@ public sealed class LocationDependencyInjectionTests
         act.Should().Throw<OptionsValidationException>();
     }
 
+    [Fact]
+    public async Task GoogleGeocodingOptions_WithoutApiKey_ShouldFailValidation()
+    {
+        await using var provider = CreateServices(values => values.Remove("Geocoding:Google:ApiKey"))
+            .BuildServiceProvider();
+
+        var act = () => _ = provider.GetRequiredService<IOptions<GoogleGeocodingOptions>>().Value;
+
+        act.Should().Throw<OptionsValidationException>();
+    }
+
+    [Fact]
+    public async Task GoogleClient_ShouldAddApiKeyAsQueryParameterBeforeSending()
+    {
+        var handler = RecordingHandler.Json(GoogleGeocodingServiceTests.FoundResponse);
+        var services = CreateServices();
+        services.AddHttpClient<GoogleGeocodingService>().ConfigurePrimaryHttpMessageHandler(() => handler);
+        await using var provider = services.BuildServiceProvider();
+
+        var result = await provider.GetRequiredService<GoogleGeocodingService>()
+            .GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland");
+
+        result.IsSuccess.Should().BeTrue();
+        handler.RequestUris.Should().ContainSingle()
+            .Which.Query.Should().EndWith("&key=google-test-key");
+    }
+
+    [Fact]
+    public async Task NominatimClient_WhenRateLimitedOnce_ShouldWaitRetryAfterAndRetry()
+    {
+        var responses = new Queue<HttpResponseMessage>([
+            CreateTooManyRequests(),
+            new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""[{"lat":"52.2297","lon":"21.0122"}]""")
+            }
+        ]);
+        var handler = new RecordingHandler(_ => responses.Dequeue());
+
+        var result = await GeocodeWithNominatimAsync(handler);
+
+        result.IsSuccess.Should().BeTrue();
+        handler.CallCount.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task NominatimClient_WhenStillRateLimitedAfterRetries_ShouldReturnRateLimited()
+    {
+        var handler = new RecordingHandler(_ => CreateTooManyRequests());
+
+        var result = await GeocodeWithNominatimAsync(handler);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Geocoding.RateLimited");
+        handler.CallCount.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task NominatimClient_WithServerError_ShouldNotRetry()
+    {
+        var handler = RecordingHandler.Status(HttpStatusCode.InternalServerError);
+
+        var result = await GeocodeWithNominatimAsync(handler);
+
+        result.Error.Code.Should().Be("Geocoding.HttpError");
+        handler.CallCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task NominatimClient_WithParallelCalls_ShouldSendOneRequestAtATimeAtLeastOneSecondApart()
+    {
+        var handler = new ConcurrencyTrackingHandler(TimeSpan.FromMilliseconds(200));
+        var services = CreateServices();
+        services.AddHttpClient<NominatimGeocodingService>().ConfigurePrimaryHttpMessageHandler(() => handler);
+        await using var provider = services.BuildServiceProvider();
+
+        var results = await Task.WhenAll(
+            provider.GetRequiredService<NominatimGeocodingService>()
+                .GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland"),
+            provider.GetRequiredService<NominatimGeocodingService>()
+                .GetVenueLocationAsync("Stadion Miejski", null, "Wroclaw", "Poland"));
+
+        results.Should().OnlyContain(result => result.IsSuccess);
+        handler.MaxConcurrency.Should().Be(1);
+        handler.StartTimes.Should().HaveCount(2);
+        (handler.StartTimes[1] - handler.StartTimes[0]).Should().BeGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(990));
+    }
+
+    [Fact]
+    public async Task NominatimHealthCheck_ShouldQueryStatusEndpointWithConfiguredUserAgent()
+    {
+        string? userAgent = null;
+        var handler = new RecordingHandler(request =>
+        {
+            userAgent = request.Headers.UserAgent.ToString();
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        });
+        var services = CreateServices();
+        services.AddHttpClient(HttpEndpointHealthCheck.HttpClientName("nominatim"))
+            .ConfigurePrimaryHttpMessageHandler(() => handler);
+        await using var provider = services.BuildServiceProvider();
+
+        var report = await provider.GetRequiredService<HealthCheckService>()
+            .CheckHealthAsync(registration => registration.Name == "nominatim");
+
+        var entry = report.Entries.Should().ContainKey("nominatim").WhoseValue;
+        entry.Status.Should().Be(HealthStatus.Healthy);
+        entry.Tags.Should().Contain("ready");
+        handler.RequestUris.Should().ContainSingle()
+            .Which.Should().Be(new Uri("https://nominatim.openstreetmap.org/status.php"));
+        userAgent.Should().Be("Sporeo/1.0 (location-tests; contact@sporeo.app)");
+    }
+
+    private static async Task<Result<GeocodedLocation>> GeocodeWithNominatimAsync(HttpMessageHandler handler)
+    {
+        var services = CreateServices(values => values["Geocoding:Nominatim:RateLimitRetryCount"] = "1");
+        services.AddHttpClient<NominatimGeocodingService>().ConfigurePrimaryHttpMessageHandler(() => handler);
+        await using var provider = services.BuildServiceProvider();
+
+        return await provider.GetRequiredService<NominatimGeocodingService>()
+            .GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland");
+    }
+
+    private sealed class ConcurrencyTrackingHandler(TimeSpan responseDelay) : HttpMessageHandler
+    {
+        private int _inFlight;
+
+        public int MaxConcurrency { get; private set; }
+
+        public List<TimeSpan> StartTimes { get; } = [];
+
+        private readonly long _createdAt = TimeProvider.System.GetTimestamp();
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            var inFlight = Interlocked.Increment(ref _inFlight);
+            lock (StartTimes)
+            {
+                StartTimes.Add(TimeProvider.System.GetElapsedTime(_createdAt));
+                MaxConcurrency = Math.Max(MaxConcurrency, inFlight);
+            }
+
+            await Task.Delay(responseDelay, cancellationToken);
+            Interlocked.Decrement(ref _inFlight);
+
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""[{"lat":"52.2297","lon":"21.0122"}]""")
+            };
+        }
+    }
+
+    private static HttpResponseMessage CreateTooManyRequests()
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+        response.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromSeconds(1));
+
+        return response;
+    }
+
     private static IServiceCollection CreateServices(Action<Dictionary<string, string?>>? configure = null)
     {
         var values = new Dictionary<string, string?>
@@ -53,7 +226,8 @@ public sealed class LocationDependencyInjectionTests
             ["ConnectionStrings:redis"] = "localhost:6379",
             ["ConnectionStrings:rabbitmq"] = "amqp://guest:guest@localhost:5672",
             ["Geocoding:Nominatim:BaseUrl"] = "https://nominatim.openstreetmap.org",
-            ["Geocoding:Nominatim:UserAgent"] = "Sporeo/1.0 (location-tests; contact@sporeo.app)"
+            ["Geocoding:Nominatim:UserAgent"] = "Sporeo/1.0 (location-tests; contact@sporeo.app)",
+            ["Geocoding:Google:ApiKey"] = "google-test-key"
         };
 
         configure?.Invoke(values);

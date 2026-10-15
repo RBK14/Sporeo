@@ -1,41 +1,31 @@
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Location.Core.Geocoding.Abstractions;
 using Sporeo.Location.Core.Model;
-using Sporeo.Location.Infrastructure.Configuration;
 using Errors = Sporeo.Location.Core.Common.Errors;
 using System.Globalization;
 using System.Net;
-using System.Text;
 using System.Text.Json;
 
 namespace Sporeo.Location.Infrastructure.Providers.Nominatim;
 
 /// <summary>
-/// Nominatim-backed geocoding service with Redis caching and process-wide rate limiting.
+/// Nominatim-backed geocoding provider.
+/// Results are cached by <see cref="FallbackGeocodingDecorator"/>, so this provider always queries Nominatim.
+/// The HTTP client's pipeline enforces the Nominatim usage policy (one request at a time, at least one second apart)
+/// and waits out a <c>429 Too Many Requests</c> with retries before <c>Geocoding.RateLimited</c> is returned.
 /// </summary>
 internal sealed class NominatimGeocodingService(
     HttpClient httpClient,
-    ICacheService cacheService,
-    IGeocodingRateLimiter rateLimiter,
-    IOptions<NominatimOptions> options,
     ILogger<NominatimGeocodingService> logger) : IGeocodingService
 {
-    private const string CacheKeyPrefix = "geocoding:";
-
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
     };
 
-    private static readonly string[] WordsToRemove =
-    [
-        "The",
-    ];
-
     /// <inheritdoc />
+    /// <remarks><paramref name="ignoreCachedMiss"/> has no effect here: the cache is owned by the decorator.</remarks>
     public async Task<Result<GeocodedLocation>> GetVenueLocationAsync(
         string venueName,
         string? street,
@@ -44,33 +34,13 @@ internal sealed class NominatimGeocodingService(
         bool ignoreCachedMiss = false,
         CancellationToken cancellationToken = default)
     {
-        var sanitizedVenueName = SanitizeVenueName(venueName);
-        var normalizedAddress = NormalizeAddress(sanitizedVenueName, street, city, country);
-
-        var cacheKey = $"{CacheKeyPrefix}{normalizedAddress}";
-
-        var cached = await cacheService.GetAsync<GeocodingCacheEntry>(cacheKey, cancellationToken);
-
-        // A retry asks the provider again; its outcome replaces the cached miss below.
-        if (cached is not null && !(ignoreCachedMiss && !cached.IsFound))
-        {
-            if (!cached.IsFound)
-                return Result.Failure<GeocodedLocation>(Errors.Geocoding.NotFound);
-
-            var cachedLocation = TryMapCachedLocation(cached);
-            if (cachedLocation is null)
-                return Result.Failure<GeocodedLocation>(Errors.Geocoding.ParseError);
-
-            return Result.Success(cachedLocation);
-        }
+        var normalizedAddress = GeocodingAddressNormalizer.Normalize(venueName, street, city, country);
 
         var requestUri =
             $"search?q={Uri.EscapeDataString(normalizedAddress)}&format=json&limit=1&addressdetails=1";
 
         try
         {
-            await using var lease = await rateLimiter.AcquireAsync(cancellationToken);
-
             using var response = await httpClient.GetAsync(
                 requestUri,
                 HttpCompletionOption.ResponseHeadersRead,
@@ -87,14 +57,7 @@ internal sealed class NominatimGeocodingService(
             var location = results?.FirstOrDefault();
 
             if (location is null)
-            {
-                await cacheService.SetAsync(
-                    cacheKey,
-                    GeocodingCacheEntry.Miss(),
-                    options.Value.MissCacheTtl,
-                    cancellationToken);
                 return Result.Failure<GeocodedLocation>(Errors.Geocoding.NotFound);
-            }
 
             if (!double.TryParse(location.Latitude, CultureInfo.InvariantCulture, out var latitude) ||
                 !double.TryParse(location.Longitude, CultureInfo.InvariantCulture, out var longitude))
@@ -120,15 +83,7 @@ internal sealed class NominatimGeocodingService(
                     domainAddress = addressResult.Value;
             }
 
-            var geocoded = new GeocodedLocation(coordinatesResult.Value, domainAddress);
-
-            await cacheService.SetAsync(
-                cacheKey,
-                GeocodingCacheEntry.Found(geocoded),
-                options.Value.FoundCacheTtl,
-                cancellationToken);
-
-            return Result.Success(geocoded);
+            return Result.Success(new GeocodedLocation(coordinatesResult.Value, domainAddress));
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -136,116 +91,9 @@ internal sealed class NominatimGeocodingService(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError(ex, "Unexpected geocoding failure for venue {VenueName}.", venueName);
+            logger.LogError(ex, "Unexpected Nominatim geocoding failure for venue {VenueName}.", venueName);
             return Result.Failure<GeocodedLocation>(
                 new Error("Geocoding.Exception", "An unexpected error occurred while processing the geocoding request."));
         }
-    }
-
-    /// <summary>
-    /// Primitive cache payload for Redis JSON serialization.
-    /// Model records (<see cref="Coordinates"/>, <see cref="GeocodingAddress"/>) are not System.Text.Json-friendly.
-    /// </summary>
-    internal sealed record GeocodingCacheEntry(
-        bool IsFound,
-        double? Latitude,
-        double? Longitude,
-        string? Street,
-        string? City,
-        string? Country)
-    {
-        public static GeocodingCacheEntry Miss() =>
-            new(false, null, null, null, null, null);
-
-        public static GeocodingCacheEntry Found(GeocodedLocation location) =>
-            new(
-                true,
-                location.Coordinates.Latitude,
-                location.Coordinates.Longitude,
-                location.Address?.Street,
-                location.Address?.City,
-                location.Address?.Country);
-    }
-
-    private static GeocodedLocation? TryMapCachedLocation(GeocodingCacheEntry cached)
-    {
-        if (cached.Latitude is null || cached.Longitude is null)
-            return null;
-
-        var coordinatesResult = Coordinates.Create(cached.Latitude.Value, cached.Longitude.Value);
-        if (coordinatesResult.IsFailure)
-            return null;
-
-        GeocodingAddress? address = null;
-        if (!string.IsNullOrWhiteSpace(cached.Country))
-        {
-            var addressResult = GeocodingAddress.Create(cached.Street, cached.City, cached.Country);
-            if (addressResult.IsSuccess)
-                address = addressResult.Value;
-        }
-
-        return new GeocodedLocation(coordinatesResult.Value, address);
-    }
-
-    private static string SanitizeVenueName(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-            return name;
-
-        var sanitized = name.Trim();
-
-        foreach (var word in WordsToRemove)
-        {
-            var prefix = word + " ";
-            if (sanitized.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            {
-                sanitized = sanitized.Substring(prefix.Length).TrimStart();
-            }
-
-            var suffix = " " + word;
-            if (sanitized.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
-            {
-                sanitized = sanitized.Substring(0, sanitized.Length - suffix.Length).TrimEnd();
-            }
-        }
-
-        return sanitized;
-    }
-
-    private static string NormalizeAddress(
-        string venueName,
-        string? street,
-        string? city,
-        string? country)
-    {
-        var parts = new[] { venueName, street, city, country }
-            .Where(part => !string.IsNullOrWhiteSpace(part))
-            .Select(part => CollapseWhitespace(part!).ToLowerInvariant());
-
-        return string.Join(", ", parts);
-    }
-
-    private static string CollapseWhitespace(string value)
-    {
-        var builder = new StringBuilder(value.Length);
-        var previousWasWhitespace = false;
-
-        foreach (var character in value.Trim())
-        {
-            if (char.IsWhiteSpace(character))
-            {
-                if (previousWasWhitespace)
-                    continue;
-
-                builder.Append(' ');
-                previousWasWhitespace = true;
-                continue;
-            }
-
-            builder.Append(character);
-            previousWasWhitespace = false;
-        }
-
-        return builder.ToString();
     }
 }
