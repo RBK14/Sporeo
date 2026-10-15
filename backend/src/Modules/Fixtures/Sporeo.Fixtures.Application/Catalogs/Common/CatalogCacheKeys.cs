@@ -3,7 +3,7 @@
 namespace Sporeo.Fixtures.Application.Catalogs.Common;
 
 /// <summary>
-/// Redis cache keys for the admin sports and leagues catalog, scoped per external provider.
+/// Redis cache keys for the Fixtures service sports and leagues catalog, scoped per external provider.
 /// </summary>
 internal static class CatalogCacheKeys
 {
@@ -11,11 +11,11 @@ internal static class CatalogCacheKeys
     /// Builds the cache key for the sports catalog of the specified provider.
     /// </summary>
     public static string SportsKey(ExternalProviderKey providerKey) =>
-        $"admin:catalog:{providerKey.Value}:sports";
+        $"fixtures:catalog:{providerKey.Value}:sports";
 
     /// <summary>
     /// Builds the cache key for the leagues catalog of the specified provider.
     /// </summary>
     public static string LeaguesKey(ExternalProviderKey providerKey) =>
-        $"admin:catalog:{providerKey.Value}:leagues";
+        $"fixtures:catalog:{providerKey.Value}:leagues";
 }
