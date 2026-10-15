@@ -1,5 +1,4 @@
 import { FlatList, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 
 import { EmptyState } from '@/shared/components/EmptyState'
@@ -10,6 +9,7 @@ import { type Coordinates } from '@/shared/hooks/useDeviceLocation'
 
 import { FixtureCard } from '../components/FixtureCard'
 import { FixturesHeader } from '../components/FixturesHeader'
+import { FixturesViewToggle } from '../components/FixturesViewToggle'
 import { toNearbyFixturesParams } from '../model/toNearbyFixturesParams'
 import { useFixtureFilters } from '../model/useFixtureFilters'
 import { useNearbyFixtures } from '../model/useNearbyFixtures'
@@ -23,7 +23,6 @@ export function FixturesListScreen() {
 // No ViewModel: the screen only reads the filters and one query.
 function FixturesListContent({ devicePosition }: { devicePosition: Coordinates }) {
   const { t } = useTranslation()
-  const insets = useSafeAreaInsets()
   const filtersState = useFixtureFilters()
   const origin = filtersState.origin ?? devicePosition
   const { data, isPending, isRefetching, isPlaceholderData, refetch } = useNearbyFixtures(
@@ -45,11 +44,7 @@ function FixturesListContent({ devicePosition }: { devicePosition: Coordinates }
         data={data.fixtures}
         keyExtractor={(fixture) => fixture.id}
         renderItem={({ item }) => <FixtureCard fixture={item} />}
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: insets.bottom + 16 },
-          data.fixtures.length === 0 && styles.emptyContent,
-        ]}
+        contentContainerStyle={[styles.content, data.fixtures.length === 0 && styles.emptyContent]}
         ListEmptyComponent={
           <EmptyState
             title={t('fixtures.empty.title')}
@@ -66,8 +61,9 @@ function FixturesListContent({ devicePosition }: { devicePosition: Coordinates }
 
   return (
     <View style={styles.screen}>
-      <FixturesHeader view="list" filtersState={filtersState} />
+      <FixturesHeader filtersState={filtersState} />
       {renderContent()}
+      <FixturesViewToggle view="list" onSwitch={filtersState.switchView} />
     </View>
   )
 }
@@ -80,6 +76,8 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 16,
     paddingTop: 16,
+    // Room for the floating view toggle over the last card.
+    paddingBottom: 80,
   },
   emptyContent: {
     flexGrow: 1,

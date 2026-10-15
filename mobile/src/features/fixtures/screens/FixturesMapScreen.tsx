@@ -10,6 +10,7 @@ import { useAppTheme } from '@/shared/theme'
 import { FixtureSelectionPanel } from '../components/FixtureSelectionPanel'
 import { FixturesHeader } from '../components/FixturesHeader'
 import { FixturesMap } from '../components/FixturesMap'
+import { FixturesViewToggle } from '../components/FixturesViewToggle'
 import { useFixturesMapViewModel } from '../model/useFixturesMapViewModel'
 
 export function FixturesMapScreen() {
@@ -26,7 +27,7 @@ function FixturesMapContent({ devicePosition }: { devicePosition: Coordinates })
 
   return (
     <View style={styles.screen}>
-      <FixturesHeader view="map" filtersState={vm.filtersState} onLocate={vm.recenter} />
+      <FixturesHeader filtersState={vm.filtersState} onLocate={vm.recenter} />
 
       <View style={styles.mapArea}>
         <View style={styles.map}>
@@ -60,6 +61,9 @@ function FixturesMapContent({ devicePosition }: { devicePosition: Coordinates })
               <ErrorState onRetry={vm.refetch} />
             </View>
           )}
+
+          {/* The selection panel takes the bottom of the screen and has its own close action. */}
+          {!hasSelection && <FixturesViewToggle view="map" onSwitch={vm.filtersState.switchView} />}
         </View>
 
         {hasSelection && (

@@ -1,17 +1,16 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Badge, IconButton, Searchbar, SegmentedButtons, Text } from 'react-native-paper'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Badge, IconButton, Searchbar } from 'react-native-paper'
 import { useTranslation } from 'react-i18next'
 
+import { ScreenHeader } from '@/shared/components/ScreenHeader'
 import { useAppTheme } from '@/shared/theme'
 
-import { type FixturesView, type FixtureFiltersState } from '../model/useFixtureFilters'
+import { type FixtureFiltersState } from '../model/useFixtureFilters'
 
 import { FixtureFiltersPanel } from './FixtureFiltersPanel'
 
 interface FixturesHeaderProps {
-  view: FixturesView
   filtersState: FixtureFiltersState
   // Shows the "my location" action inside the search bar.
   onLocate?: () => void
@@ -19,55 +18,17 @@ interface FixturesHeaderProps {
 
 const CONTROL_HEIGHT = 44
 
-// Shared header of the map and the list: title with the view switch, the search bar and the filters toggle.
-export function FixturesHeader({ view, filtersState, onLocate }: FixturesHeaderProps) {
+// Shared header of the map and the list: the app header with the search bar and the filters toggle.
+export function FixturesHeader({ filtersState, onLocate }: FixturesHeaderProps) {
   const { t } = useTranslation()
   const theme = useAppTheme()
-  const insets = useSafeAreaInsets()
   const [isFiltersOpen, setIsFiltersOpen] = useState(false)
   // Mock for now – location suggestions are not implemented yet.
   const [searchQuery, setSearchQuery] = useState('')
   const isFilterHighlighted = isFiltersOpen || filtersState.hasActiveFilters
 
   return (
-    <View
-      style={[
-        styles.header,
-        {
-          paddingTop: insets.top + 8,
-          paddingLeft: insets.left + 16,
-          paddingRight: insets.right + 16,
-          backgroundColor: theme.colors.background,
-          borderBottomColor: theme.colors.outlineVariant,
-        },
-      ]}
-    >
-      <View style={styles.row}>
-        <Text variant="titleLarge" numberOfLines={1} style={styles.title} accessibilityRole="header">
-          {t('fixtures.title')}
-        </Text>
-
-        <SegmentedButtons
-          value={view}
-          onValueChange={(next) => {
-            if (next !== view) {
-              filtersState.switchView(next)
-            }
-          }}
-          density="small"
-          buttons={[
-            { value: 'map', icon: 'map-outline', accessibilityLabel: t('fixtures.view.map'), style: styles.viewButton },
-            {
-              value: 'list',
-              icon: 'format-list-bulleted',
-              accessibilityLabel: t('fixtures.view.list'),
-              style: styles.viewButton,
-            },
-          ]}
-          style={styles.viewSwitch}
-        />
-      </View>
-
+    <ScreenHeader title={t('fixtures.title')}>
       <View style={styles.row}>
         <Searchbar
           value={searchQuery}
@@ -77,7 +38,10 @@ export function FixturesHeader({ view, filtersState, onLocate }: FixturesHeaderP
           traileringIconColor={theme.colors.primary}
           onTraileringIconPress={onLocate}
           traileringIconAccessibilityLabel={t('fixtures.map.myLocation')}
-          style={[styles.searchbar, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }]}
+          style={[
+            styles.searchbar,
+            { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant },
+          ]}
           inputStyle={styles.searchInput}
         />
 
@@ -98,31 +62,15 @@ export function FixturesHeader({ view, filtersState, onLocate }: FixturesHeaderP
       </View>
 
       {isFiltersOpen && <FixtureFiltersPanel filtersState={filtersState} />}
-    </View>
+    </ScreenHeader>
   )
 }
 
 const styles = StyleSheet.create({
-  header: {
-    gap: 10,
-    paddingBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  title: {
-    flex: 1,
-    fontWeight: '800',
-  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-  },
-  viewSwitch: {
-    width: 112,
-  },
-  // Icon-only segments – drop Paper's 76dp minimum meant for labels.
-  viewButton: {
-    minWidth: 0,
   },
   searchbar: {
     flex: 1,
