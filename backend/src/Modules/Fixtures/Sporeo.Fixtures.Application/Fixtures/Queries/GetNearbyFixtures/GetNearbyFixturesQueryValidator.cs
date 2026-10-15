@@ -5,7 +5,7 @@ using Sporeo.Fixtures.Domain.Common;
 namespace Sporeo.Fixtures.Application.Fixtures.Queries.GetNearbyFixtures;
 
 /// <summary>
-/// Validates <see cref="GetNearbyFixturesQuery"/> location, paging, and filter parameters.
+/// Validates <see cref="GetNearbyFixturesQuery"/> location and filter parameters.
 /// </summary>
 internal sealed class GetNearbyFixturesQueryValidator : AbstractValidator<GetNearbyFixturesQuery>
 {
@@ -29,17 +29,11 @@ internal sealed class GetNearbyFixturesQueryValidator : AbstractValidator<GetNea
             .WithErrorCode("NearbyFixtures.RadiusTooLarge")
             .WithMessage("Radius must not exceed 100000 meters.");
 
-        RuleFor(query => query.Pagination)
-            .NotNull()
-            .WithErrorCode("Pagination.Required")
-            .WithMessage("Pagination is required.");
-
         RuleFor(query => query.Filters)
             .NotNull()
             .WithErrorCode("FixtureFilters.Required")
             .WithMessage("Filters are required.");
 
-        PagedQueryValidationRules.ApplyPaginationRules(this, query => query.Pagination);
         PagedQueryValidationRules.ApplyFixtureFilterRules(this, query => query.Filters);
     }
 }

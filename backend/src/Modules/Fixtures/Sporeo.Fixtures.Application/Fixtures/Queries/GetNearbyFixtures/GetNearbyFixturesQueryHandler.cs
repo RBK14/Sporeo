@@ -1,14 +1,13 @@
 using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
-using Sporeo.BuildingBlocks.Application.Pagination;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Fixtures.Data;
 
 namespace Sporeo.Fixtures.Application.Fixtures.Queries.GetNearbyFixtures;
 
 internal sealed class GetNearbyFixturesQueryHandler(IFixtureReadStore readStore)
-    : IQueryHandler<GetNearbyFixturesQuery, PagedResult<NearbyFixtureListItemReadModel>>
+    : IQueryHandler<GetNearbyFixturesQuery, IReadOnlyList<NearbyFixtureListItemReadModel>>
 {
-    public async Task<Result<PagedResult<NearbyFixtureListItemReadModel>>> Handle(
+    public async Task<Result<IReadOnlyList<NearbyFixtureListItemReadModel>>> Handle(
         GetNearbyFixturesQuery request,
         CancellationToken cancellationToken)
     {
@@ -17,7 +16,7 @@ internal sealed class GetNearbyFixturesQueryHandler(IFixtureReadStore readStore)
             request.Longitude,
             request.RadiusInMeters,
             request.Filters,
-            request.Pagination,
+            GetNearbyFixturesQuery.MaxResults,
             cancellationToken);
 
         return Result.Success(result);

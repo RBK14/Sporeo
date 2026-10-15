@@ -1,15 +1,16 @@
 using FluentAssertions;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Sporeo.BuildingBlocks.Application.Pagination;
 using Sporeo.BuildingBlocks.Domain.Time;
+using Sporeo.Fixtures.Application.Fixtures.Data;
 using Sporeo.Fixtures.Application.Fixtures.Queries.Common;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetFixtureDetails;
-using Sporeo.Fixtures.Application.Fixtures.Queries.GetFixtures;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetNearbyFixtures;
 using Sporeo.Fixtures.Application.Venues.Queries.GetVenueDetails;
 using Sporeo.Fixtures.Domain.Common;
 using Sporeo.Fixtures.Domain.Fixtures;
+using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Domain.Fixtures.ValueObjects;
 using Sporeo.Fixtures.Domain.Leagues;
 using Sporeo.Fixtures.Domain.Seasons;
@@ -25,91 +26,6 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 public sealed class FixtureQueriesSqlServerTests
 {
     private const string DatabaseName = "SporeoFixturesQueryTests";
-
-    [Fact]
-    public async Task GetFixtures_ShouldFilterPaginateAndHideSoftDeletedRelations()
-    {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(DatabaseName);
-        var seed = await SeedAsync(provider);
-        var sender = provider.GetRequiredService<ISender>();
-
-        var all = await sender.Send(new GetFixturesQuery(
-            new PaginationParams(1, 10),
-            new FixtureFilters()));
-
-        all.IsSuccess.Should().BeTrue();
-        all.Value.TotalCount.Should().Be(6);
-        all.Value.Items.Select(item => item.Id).Should().Equal(
-            seed.FixtureWarsawLeague.Id,
-            seed.FixtureSoftDeletedLeague.Id,
-            seed.FixtureNoLocation.Id,
-            seed.FixtureWarsawNoLeague.Id,
-            seed.FixtureKrakow.Id,
-            seed.FixtureWithoutVenue.Id);
-        all.Value.Items.Should().NotContain(item => item.Id == seed.FixtureDeleted.Id);
-        all.Value.Items.Should().NotContain(item => item.Id == seed.FixtureDeletedSport.Id);
-        all.Value.Items.Should().Contain(item =>
-            item.Id == seed.FixtureSoftDeletedLeague.Id
-            && item.LeagueName == null);
-
-        var bySport = await sender.Send(new GetFixturesQuery(
-            new PaginationParams(1, 10),
-            new FixtureFilters(SportId: seed.SportFootball.Id)));
-
-        bySport.IsSuccess.Should().BeTrue();
-        bySport.Value.TotalCount.Should().Be(5);
-        bySport.Value.Items.Select(item => item.Id).Should().Equal(
-            seed.FixtureWarsawLeague.Id,
-            seed.FixtureSoftDeletedLeague.Id,
-            seed.FixtureNoLocation.Id,
-            seed.FixtureWarsawNoLeague.Id,
-            seed.FixtureWithoutVenue.Id);
-
-        var byLeague = await sender.Send(new GetFixturesQuery(
-            new PaginationParams(1, 10),
-            new FixtureFilters(LeagueId: seed.FixtureWarsawLeague.LeagueId)));
-
-        byLeague.IsSuccess.Should().BeTrue();
-        byLeague.Value.Items.Should().ContainSingle()
-            .Which.Id.Should().Be(seed.FixtureWarsawLeague.Id);
-
-        var byDate = await sender.Send(new GetFixturesQuery(
-            new PaginationParams(1, 10),
-            new FixtureFilters(
-                DateFrom: seed.FixtureWarsawNoLeague.StartDate,
-                DateTo: seed.FixtureWarsawNoLeague.StartDate)));
-
-        byDate.IsSuccess.Should().BeTrue();
-        byDate.Value.Items.Should().ContainSingle()
-            .Which.Id.Should().Be(seed.FixtureWarsawNoLeague.Id);
-
-        var page = await sender.Send(new GetFixturesQuery(
-            new PaginationParams(2, 2),
-            new FixtureFilters()));
-
-        page.IsSuccess.Should().BeTrue();
-        page.Value.Items.Should().HaveCount(2);
-        page.Value.TotalCount.Should().Be(6);
-        page.Value.HasNextPage.Should().BeTrue();
-        page.Value.Items.Select(item => item.Id).Should().Equal(
-            seed.FixtureNoLocation.Id,
-            seed.FixtureWarsawNoLeague.Id);
-
-        var lastPage = await sender.Send(new GetFixturesQuery(
-            new PaginationParams(3, 2),
-            new FixtureFilters()));
-
-        lastPage.IsSuccess.Should().BeTrue();
-        lastPage.Value.Items.Should().HaveCount(2);
-        lastPage.Value.HasNextPage.Should().BeFalse();
-
-        var deletedSportFixtures = await sender.Send(new GetFixturesQuery(
-            new PaginationParams(1, 10),
-            new FixtureFilters(SportId: seed.SportDeleted.Id)));
-
-        deletedSportFixtures.IsSuccess.Should().BeTrue();
-        deletedSportFixtures.Value.TotalCount.Should().Be(0);
-    }
 
     [Fact]
     public async Task GetFixtureDetails_ShouldMapNullableRelationsAndNotFound()
@@ -199,20 +115,19 @@ public sealed class FixtureQueriesSqlServerTests
             Latitude: 52.2297,
             Longitude: 21.0122,
             RadiusInMeters: 1_000,
-            Pagination: new PaginationParams(1, 10),
             Filters: new FixtureFilters()));
 
         nearbyWarsaw.IsSuccess.Should().BeTrue();
-        nearbyWarsaw.Value.TotalCount.Should().Be(3);
-        nearbyWarsaw.Value.Items.Select(item => item.Id).Should().BeEquivalentTo(
+        nearbyWarsaw.Value.Should().HaveCount(3);
+        nearbyWarsaw.Value.Select(item => item.Id).Should().BeEquivalentTo(
         [
             seed.FixtureWarsawLeague.Id,
             seed.FixtureSoftDeletedLeague.Id,
             seed.FixtureWarsawNoLeague.Id
         ]);
-        nearbyWarsaw.Value.Items.Should().OnlyContain(item => item.DistanceInMeters >= 0);
-        nearbyWarsaw.Value.Items.Should().BeInAscendingOrder(item => item.DistanceInMeters);
-        nearbyWarsaw.Value.Items.Should().AllSatisfy(item =>
+        nearbyWarsaw.Value.Should().OnlyContain(item => item.DistanceInMeters >= 0);
+        nearbyWarsaw.Value.Should().BeInAscendingOrder(item => item.DistanceInMeters);
+        nearbyWarsaw.Value.Should().AllSatisfy(item =>
         {
             item.Latitude.Should().BeApproximately(52.2297, 1e-6);
             item.Longitude.Should().BeApproximately(21.0122, 1e-6);
@@ -224,21 +139,20 @@ public sealed class FixtureQueriesSqlServerTests
             Latitude: 52.2297,
             Longitude: 21.0122,
             RadiusInMeters: 50_000,
-            Pagination: new PaginationParams(1, 10),
             Filters: new FixtureFilters()));
 
         wider.IsSuccess.Should().BeTrue();
-        wider.Value.Items.Select(item => item.Id).Should().BeEquivalentTo(
+        wider.Value.Select(item => item.Id).Should().BeEquivalentTo(
         [
             seed.FixtureWarsawLeague.Id,
             seed.FixtureSoftDeletedLeague.Id,
             seed.FixtureWarsawNoLeague.Id,
             seed.FixtureKrakow.Id
         ]);
-        wider.Value.Items.Should().NotContain(item => item.Id == seed.FixtureWithoutVenue.Id);
-        wider.Value.Items.Should().NotContain(item => item.Id == seed.FixtureNoLocation.Id);
-        wider.Value.Items.Should().NotContain(item => item.Id == seed.FixtureDeleted.Id);
-        var krakow = wider.Value.Items.Single(item => item.Id == seed.FixtureKrakow.Id);
+        wider.Value.Should().NotContain(item => item.Id == seed.FixtureWithoutVenue.Id);
+        wider.Value.Should().NotContain(item => item.Id == seed.FixtureNoLocation.Id);
+        wider.Value.Should().NotContain(item => item.Id == seed.FixtureDeleted.Id);
+        var krakow = wider.Value.Single(item => item.Id == seed.FixtureKrakow.Id);
         krakow.Latitude.Should().BeApproximately(51.8700, 1e-6);
         krakow.Longitude.Should().BeApproximately(21.0122, 1e-6);
         krakow.VenueName.Should().Be("Tauron Arena");
@@ -248,12 +162,84 @@ public sealed class FixtureQueriesSqlServerTests
             Latitude: 52.2297,
             Longitude: 21.0122,
             RadiusInMeters: 50_000,
-            Pagination: new PaginationParams(1, 10),
             Filters: new FixtureFilters(SportId: seed.SportBasketball.Id)));
 
         basketballOnly.IsSuccess.Should().BeTrue();
-        basketballOnly.Value.Items.Should().ContainSingle()
+        basketballOnly.Value.Should().ContainSingle()
             .Which.Id.Should().Be(seed.FixtureKrakow.Id);
+    }
+
+    [Fact]
+    public async Task GetNearbyFixtures_ShouldFilterByStatus()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_NearbyStatus");
+        var seed = await SeedAsync(provider);
+        var sender = provider.GetRequiredService<ISender>();
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            var krakow = await db.Fixtures.SingleAsync(fixture => fixture.Id == seed.FixtureKrakow.Id);
+            krakow.ChangeStatus(FixtureStatus.Finished).IsSuccess.Should().BeTrue();
+            await db.SaveChangesAsync();
+        }
+
+        var upcoming = await sender.Send(new GetNearbyFixturesQuery(
+            Latitude: 52.2297,
+            Longitude: 21.0122,
+            RadiusInMeters: 50_000,
+            Filters: new FixtureFilters(Statuses: [FixtureStatus.Scheduled, FixtureStatus.Live, FixtureStatus.Postponed])));
+
+        upcoming.IsSuccess.Should().BeTrue();
+        upcoming.Value.Select(item => item.Id).Should().BeEquivalentTo(
+        [
+            seed.FixtureWarsawLeague.Id,
+            seed.FixtureSoftDeletedLeague.Id,
+            seed.FixtureWarsawNoLeague.Id
+        ]);
+
+        var finished = await sender.Send(new GetNearbyFixturesQuery(
+            Latitude: 52.2297,
+            Longitude: 21.0122,
+            RadiusInMeters: 50_000,
+            Filters: new FixtureFilters(Statuses: [FixtureStatus.Finished])));
+
+        finished.IsSuccess.Should().BeTrue();
+        finished.Value.Should().ContainSingle()
+            .Which.Id.Should().Be(seed.FixtureKrakow.Id);
+    }
+
+    [Fact]
+    public async Task GetNearbyFixtures_ShouldKeepSoonestFixturesAndOrderThemByDistance()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_NearbyLimit");
+        var seed = await SeedAsync(provider);
+        var readStore = provider.GetRequiredService<IFixtureReadStore>();
+
+        // Searching around Krakow: its own fixture is the closest one but starts last.
+        var all = await readStore.GetNearbyFixturesAsync(
+            latitude: 51.8700,
+            longitude: 21.0122,
+            radiusInMeters: 50_000,
+            filters: new FixtureFilters(),
+            maxResults: 10);
+
+        all.Select(item => item.Id).Should().Equal(
+            seed.FixtureKrakow.Id,
+            seed.FixtureWarsawLeague.Id,
+            seed.FixtureSoftDeletedLeague.Id,
+            seed.FixtureWarsawNoLeague.Id);
+
+        var limited = await readStore.GetNearbyFixturesAsync(
+            latitude: 51.8700,
+            longitude: 21.0122,
+            radiusInMeters: 50_000,
+            filters: new FixtureFilters(),
+            maxResults: 2);
+
+        limited.Select(item => item.Id).Should().Equal(
+            seed.FixtureWarsawLeague.Id,
+            seed.FixtureSoftDeletedLeague.Id);
     }
 
     private static async Task<SeedData> SeedAsync(ServiceProvider provider)

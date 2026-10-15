@@ -1,10 +1,8 @@
 using Dapper;
 using Sporeo.BuildingBlocks.Application.Abstractions.Data;
-using Sporeo.BuildingBlocks.Application.Pagination;
 using Sporeo.Fixtures.Application.Fixtures.Data;
 using Sporeo.Fixtures.Application.Fixtures.Queries.Common;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetFixtureDetails;
-using Sporeo.Fixtures.Application.Fixtures.Queries.GetFixtures;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetNearbyFixtures;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Domain.Fixtures.ValueObjects;
@@ -16,61 +14,12 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Reading.ReadStores;
 
 internal sealed class FixtureReadStore(ISqlConnectionFactory sqlConnectionFactory) : IFixtureReadStore
 {
-    public async Task<PagedResult<FixtureListItemReadModel>> GetFixturesAsync(
-        FixtureFilters filters,
-        PaginationParams pagination,
-        CancellationToken cancellationToken = default)
-    {
-        using var connection = sqlConnectionFactory.CreateConnection();
-
-        var parameters = new DynamicParameters();
-        parameters.Add("Offset", pagination.Offset);
-        parameters.Add("PageSize", pagination.PageSize);
-
-        var whereClauses = new List<string>
-        {
-            "f.IsDeleted = 0",
-            "s.IsDeleted = 0"
-        };
-
-        FixtureFilterSql.Append(whereClauses, parameters, filters);
-        var whereSql = string.Join(" AND ", whereClauses);
-
-        var sql = $"""
-            SELECT COUNT(*)
-            FROM fixtures f
-            INNER JOIN sports s ON f.SportId = s.Id
-            LEFT JOIN leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
-            WHERE {whereSql};
-
-            SELECT
-                f.Id,
-                f.Name,
-                f.StartDate,
-                s.Name AS SportName,
-                l.Name AS LeagueName
-            FROM fixtures f
-            INNER JOIN sports s ON f.SportId = s.Id
-            LEFT JOIN leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
-            WHERE {whereSql}
-            ORDER BY f.StartDate ASC, f.Id ASC
-            OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
-            """;
-
-        using var multi = await connection.QueryMultipleAsync(
-            new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
-
-        var totalCount = await multi.ReadFirstAsync<int>();
-        var items = await multi.ReadAsync<FixtureListItemReadModel>();
-        return new PagedResult<FixtureListItemReadModel>(items, totalCount, pagination);
-    }
-
-    public async Task<PagedResult<NearbyFixtureListItemReadModel>> GetNearbyFixturesAsync(
+    public async Task<IReadOnlyList<NearbyFixtureListItemReadModel>> GetNearbyFixturesAsync(
         double latitude,
         double longitude,
         double radiusInMeters,
         FixtureFilters filters,
-        PaginationParams pagination,
+        int maxResults,
         CancellationToken cancellationToken = default)
     {
         using var connection = sqlConnectionFactory.CreateConnection();
@@ -79,8 +28,7 @@ internal sealed class FixtureReadStore(ISqlConnectionFactory sqlConnectionFactor
         parameters.Add("Latitude", latitude);
         parameters.Add("Longitude", longitude);
         parameters.Add("RadiusInMeters", radiusInMeters);
-        parameters.Add("Offset", pagination.Offset);
-        parameters.Add("PageSize", pagination.PageSize);
+        parameters.Add("MaxResults", maxResults);
 
         var whereClauses = new List<string>
         {
@@ -93,42 +41,38 @@ internal sealed class FixtureReadStore(ISqlConnectionFactory sqlConnectionFactor
         FixtureFilterSql.Append(whereClauses, parameters, filters);
         var whereSql = string.Join(" AND ", whereClauses);
 
+        // The limit keeps the soonest fixtures (by start date); the result is then ordered by distance.
         var sql = $"""
             DECLARE @Origin geography = geography::Point(@Latitude, @Longitude, 4326);
 
-            SELECT COUNT(*)
-            FROM fixtures f
-            INNER JOIN venues v ON f.VenueId = v.Id
-            INNER JOIN sports s ON f.SportId = s.Id
-            LEFT JOIN leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
-            WHERE {whereSql};
-
-            SELECT
-                f.Id,
-                f.Name,
-                f.StartDate,
-                s.Name AS SportName,
-                l.Name AS LeagueName,
-                v.Location.STDistance(@Origin) AS DistanceInMeters,
-                CAST(v.Latitude AS float) AS Latitude,
-                CAST(v.Longitude AS float) AS Longitude,
-                v.Name AS VenueName,
-                v.City AS VenueCity
-            FROM fixtures f
-            INNER JOIN venues v ON f.VenueId = v.Id
-            INNER JOIN sports s ON f.SportId = s.Id
-            LEFT JOIN leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
-            WHERE {whereSql}
-            ORDER BY v.Location.STDistance(@Origin) ASC, f.StartDate ASC, f.Id ASC
-            OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
+            WITH soonest AS (
+                SELECT TOP (@MaxResults)
+                    f.Id,
+                    f.Name,
+                    f.StartDate,
+                    s.Name AS SportName,
+                    l.Name AS LeagueName,
+                    v.Location.STDistance(@Origin) AS DistanceInMeters,
+                    CAST(v.Latitude AS float) AS Latitude,
+                    CAST(v.Longitude AS float) AS Longitude,
+                    v.Name AS VenueName,
+                    v.City AS VenueCity
+                FROM fixtures f
+                INNER JOIN venues v ON f.VenueId = v.Id
+                INNER JOIN sports s ON f.SportId = s.Id
+                LEFT JOIN leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
+                WHERE {whereSql}
+                ORDER BY f.StartDate ASC, f.Id ASC
+            )
+            SELECT Id, Name, StartDate, SportName, LeagueName, DistanceInMeters, Latitude, Longitude, VenueName, VenueCity
+            FROM soonest
+            ORDER BY DistanceInMeters ASC, StartDate ASC, Id ASC;
             """;
 
-        using var multi = await connection.QueryMultipleAsync(
+        var items = await connection.QueryAsync<NearbyFixtureListItemReadModel>(
             new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
 
-        var totalCount = await multi.ReadFirstAsync<int>();
-        var items = await multi.ReadAsync<NearbyFixtureListItemReadModel>();
-        return new PagedResult<NearbyFixtureListItemReadModel>(items, totalCount, pagination);
+        return items.AsList();
     }
 
     public async Task<FixtureDetailsReadModel?> GetFixtureDetailsAsync(

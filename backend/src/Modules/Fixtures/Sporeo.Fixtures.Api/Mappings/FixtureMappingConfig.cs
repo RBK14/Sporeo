@@ -9,7 +9,6 @@ using Sporeo.Fixtures.Application.Fixtures.Queries.Common;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtureDetails;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtures;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetFixtureDetails;
-using Sporeo.Fixtures.Application.Fixtures.Queries.GetFixtures;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetNearbyFixtures;
 using Sporeo.Fixtures.Contracts.Fixtures.Requests;
 using Sporeo.Fixtures.Contracts.Fixtures.Responses;
@@ -46,9 +45,6 @@ internal sealed class FixtureMappingConfig : IRegister
                 src.Name,
                 src.StartDate!.Value,
                 src.VenueId.HasValue ? VenueId.FromValue(src.VenueId.Value) : null));
-
-        config.NewConfig<FixtureListItemReadModel, FixtureListItemResponse>()
-            .MapToConstructor(true);
 
         config.NewConfig<NearbyFixtureListItemReadModel, NearbyFixtureListItemResponse>()
             .MapToConstructor(true);

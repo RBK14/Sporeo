@@ -1,11 +1,9 @@
 using FluentAssertions;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
-using Sporeo.BuildingBlocks.Application.Pagination;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application;
 using Sporeo.Fixtures.Application.Fixtures.Queries.Common;
-using Sporeo.Fixtures.Application.Fixtures.Queries.GetFixtures;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetNearbyFixtures;
 using Sporeo.Fixtures.Domain.Common;
 using Sporeo.Fixtures.Infrastructure.Persistence;
@@ -16,28 +14,16 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 public sealed class FixtureQueryValidationTests
 {
     [Fact]
-    public async Task GetFixtures_WithInvalidPagination_ShouldReturnValidationFailure()
+    public async Task GetNearbyFixtures_WithInvalidDateRange_ShouldReturnValidationFailure()
     {
         await using var provider = await CreateProviderAsync();
         var sender = provider.GetRequiredService<ISender>();
 
-        var result = await sender.Send(new GetFixturesQuery(
-            new PaginationParams(0, 0),
-            new FixtureFilters()));
-
-        result.IsFailure.Should().BeTrue();
-        result.Error.Should().BeOfType<ValidationError>();
-    }
-
-    [Fact]
-    public async Task GetFixtures_WithInvalidDateRange_ShouldReturnValidationFailure()
-    {
-        await using var provider = await CreateProviderAsync();
-        var sender = provider.GetRequiredService<ISender>();
-
-        var result = await sender.Send(new GetFixturesQuery(
-            new PaginationParams(1, 10),
-            new FixtureFilters(
+        var result = await sender.Send(new GetNearbyFixturesQuery(
+            Latitude: 52.2297,
+            Longitude: 21.0122,
+            RadiusInMeters: 1000,
+            Filters: new FixtureFilters(
                 DateFrom: new DateTimeOffset(2026, 2, 2, 0, 0, 0, TimeSpan.Zero),
                 DateTo: new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero))));
 
@@ -55,7 +41,6 @@ public sealed class FixtureQueryValidationTests
             Latitude: 91,
             Longitude: 200,
             RadiusInMeters: 1000,
-            Pagination: new PaginationParams(1, 10),
             Filters: new FixtureFilters()));
 
         result.IsFailure.Should().BeTrue();
@@ -74,7 +59,6 @@ public sealed class FixtureQueryValidationTests
             Latitude: 52.2297,
             Longitude: 21.0122,
             RadiusInMeters: 0,
-            Pagination: new PaginationParams(1, 10),
             Filters: new FixtureFilters()));
 
         result.IsFailure.Should().BeTrue();
