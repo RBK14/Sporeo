@@ -13,6 +13,10 @@ namespace Sporeo.Fixtures.Application.Venues.Commands.ApplyVenueGeocodingResult;
 /// <remarks>
 /// Idempotent, so it can be sent again for a message delivered more than once: a venue that already has
 /// coordinates keeps them and is never marked as failed.
+/// The outcome is not correlated with the request that caused it, an accepted risk: with redeliveries it can arrive
+/// up to about an hour later and is applied to the current venue. A venue without coordinates whose address was
+/// changed by a synchronization in the meantime receives the coordinates of its previous address, and a late fault
+/// can briefly mark a venue as failed while a retry requested by an administrator is still running.
 /// </remarks>
 /// <param name="VenueId">The geocoded venue.</param>
 /// <param name="Location">The resolved location, when geocoding succeeded.</param>
