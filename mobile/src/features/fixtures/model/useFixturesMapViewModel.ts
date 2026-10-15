@@ -13,6 +13,7 @@ import { type Coordinates } from '@/shared/hooks/useDeviceLocation'
 import { distanceKm, zoomForRadius } from '@/shared/utils/geo'
 
 import { type NearbyFixture } from './nearbyFixture'
+import { sportIcon } from './sportIcon'
 import { toNearbyFixturesParams } from './toNearbyFixturesParams'
 import { useFixtureFilters } from './useFixtureFilters'
 import { useNearbyFixtures } from './useNearbyFixtures'
@@ -35,6 +36,8 @@ const animateLayout = () => LayoutAnimation.configureNext(LayoutAnimation.Preset
 
 interface FixtureProperties {
   id?: string
+  // Name of the pre-rendered sport marker image.
+  icon?: string
   cluster?: boolean
   cluster_id?: number
   point_count?: number
@@ -66,7 +69,7 @@ export function useFixturesMapViewModel(devicePosition: Coordinates) {
         type: 'Feature',
         id: fixture.id,
         geometry: { type: 'Point', coordinates: [fixture.longitude, fixture.latitude] },
-        properties: { id: fixture.id },
+        properties: { id: fixture.id, icon: sportIcon(fixture.sportName) },
       })),
     }),
     [fixtures],

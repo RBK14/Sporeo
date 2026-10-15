@@ -3,6 +3,7 @@ import {
   type CameraRef,
   GeoJSONSource,
   type GeoJSONSourceRef,
+  Images,
   type InitialViewState,
   Layer,
   type LngLat,
@@ -19,6 +20,7 @@ import { useMapStyle } from '@/shared/map/useMapStyle'
 import { useAppTheme } from '@/shared/theme'
 
 import { CLUSTER_LAYER_ID, FIXTURE_SOURCE_ID, POINT_LAYER_ID } from '../model/useFixturesMapViewModel'
+import { useSportMarkerImages } from '../model/useSportMarkerImages'
 
 // The OpenFreeMap glyph set has no bold face.
 const LABEL_FONT = ['Noto Sans Regular']
@@ -47,6 +49,7 @@ export function FixturesMap({
 }: FixturesMapProps) {
   const theme = useAppTheme()
   const mapStyle = useMapStyle()
+  const markerImages = useSportMarkerImages()
   const markerBorder = theme.colors.surface
 
   if (!mapStyle) {
@@ -66,7 +69,9 @@ export function FixturesMap({
       touchPitch={false}
     >
       <Camera ref={cameraRef} initialViewState={initialViewState} minZoom={4} maxZoom={18} />
-      <NativeUserLocation />
+      {/* Explicit, as Android otherwise keeps the compass render mode with its heading arrow. */}
+      <NativeUserLocation mode="default" />
+      {markerImages && <Images images={markerImages} />}
 
       <GeoJSONSource ref={sourceRef} id={FIXTURE_SOURCE_ID} data={featureCollection} cluster clusterRadius={48}>
         <Layer
@@ -74,9 +79,9 @@ export function FixturesMap({
           type="circle"
           filter={['has', 'point_count']}
           paint={{
-            'circle-color': theme.colors.onSurface,
+            'circle-color': theme.colors.primary,
             // Grows with the number of fixtures in the cluster.
-            'circle-radius': ['step', ['get', 'point_count'], 18, 10, 22, 50, 28],
+            'circle-radius': ['step', ['get', 'point_count'], 22, 10, 26, 50, 32],
             'circle-stroke-width': 3,
             'circle-stroke-color': markerBorder,
           }}
@@ -88,10 +93,10 @@ export function FixturesMap({
           layout={{
             'text-field': ['get', 'point_count_abbreviated'],
             'text-font': LABEL_FONT,
-            'text-size': 14,
+            'text-size': 16,
             'text-allow-overlap': true,
           }}
-          paint={{ 'text-color': theme.colors.surface }}
+          paint={{ 'text-color': theme.colors.onPrimary }}
         />
         <Layer
           id={POINT_LAYER_ID}
@@ -104,11 +109,25 @@ export function FixturesMap({
               theme.custom.brand.dark,
               theme.colors.primary,
             ],
-            'circle-radius': ['case', ['in', ['get', 'id'], ['literal', selectedIds]], 12, 9],
+            'circle-radius': ['case', ['in', ['get', 'id'], ['literal', selectedIds]], 19, 16],
             'circle-stroke-width': 3,
             'circle-stroke-color': markerBorder,
           }}
         />
+        {markerImages && (
+          <Layer
+            id={`${POINT_LAYER_ID}-icon`}
+            type="symbol"
+            filter={['!', ['has', 'point_count']]}
+            layout={{
+              'icon-image': ['get', 'icon'],
+              // The glyphs are rendered at device resolution but drawn as 1x – scaled to ~18dp.
+              'icon-size': 0.55,
+              'icon-allow-overlap': true,
+              'icon-ignore-placement': true,
+            }}
+          />
+        )}
       </GeoJSONSource>
     </Map>
   )
