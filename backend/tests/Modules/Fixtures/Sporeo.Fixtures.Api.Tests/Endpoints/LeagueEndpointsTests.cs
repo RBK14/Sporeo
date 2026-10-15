@@ -1,8 +1,10 @@
 using System.Net;
 using System.Text.Json;
 using FluentAssertions;
+using MassTransit;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 
 namespace Sporeo.Fixtures.Api.Tests.Endpoints;
 
@@ -19,12 +21,11 @@ public sealed class LeagueEndpointsTests : IClassFixture<WebApplicationFactory<P
             builder.UseSetting("ExternalProviders:TheSportsDb:BaseUrl", "https://www.thesportsdb.com/api/v1/json/");
             builder.UseSetting("ExternalProviders:TheSportsDb:ApiKey", "test-api-key");
             builder.UseSetting("ExternalProviders:TheSportsDb:RequestsPerMinute", "30");
-            builder.UseSetting("Geocoding:Nominatim:BaseUrl", "https://nominatim.openstreetmap.org");
-            builder.UseSetting("Geocoding:Nominatim:UserAgent", "Sporeo/1.0 (fixtures-api; contact@sporeo.app)");
-            builder.UseSetting("Geocoding:Nominatim:MinRequestInterval", "00:00:01");
-            builder.UseSetting("Geocoding:Nominatim:FoundCacheTtl", "90.00:00:00");
-            builder.UseSetting("Geocoding:Nominatim:MissCacheTtl", "30.00:00:00");
+            builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
             builder.UseSetting("ApiDocumentation:Enabled", "false");
+
+            // Replaces the RabbitMQ transport with an in-memory one, so the tests need no broker.
+            builder.ConfigureTestServices(services => services.AddMassTransitTestHarness());
         });
     }
 
