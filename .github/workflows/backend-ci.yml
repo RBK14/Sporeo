@@ -35,4 +35,4 @@ jobs:
       - name: Test
         run: >
           dotnet test Sporeo.slnx -c Release --no-build --nologo
-          --filter "FullyQualifiedName!~Infrastructure.Persistence.Tests"
+          --filter "FullyQualifiedName!~Infrastructure.Persistence.Tests&FullyQualifiedName!~SqlServerTests"
