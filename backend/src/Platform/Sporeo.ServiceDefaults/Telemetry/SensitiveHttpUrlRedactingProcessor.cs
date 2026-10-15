@@ -36,8 +36,15 @@ internal sealed partial class SensitiveHttpUrlRedactingProcessor : BaseProcessor
 /// </summary>
 public static partial class SensitiveUrlRedactor
 {
+    private const string Redacted = "REDACTED";
+
     /// <summary>
-    /// Redacts TheSportsDB API key path segments and Nominatim query parameters.
+    /// Replaces sensitive URL parts with <c>REDACTED</c>:
+    /// <list type="bullet">
+    /// <item>API keys sent as a path segment (TheSportsDB <c>/api/v1/json/{key}/</c>);</item>
+    /// <item>sensitive query parameters: <c>key</c> (Google API key), <c>q</c> (Nominatim address)
+    /// and <c>address</c> (Google address).</item>
+    /// </list>
     /// </summary>
     /// <param name="value">The raw URL or path fragment.</param>
     /// <returns>A redacted value safe for logs and telemetry.</returns>
@@ -46,14 +53,15 @@ public static partial class SensitiveUrlRedactor
         if (string.IsNullOrWhiteSpace(value))
             return value;
 
-        var redacted = TheSportsDbApiKeyRegex().Replace(value, "$1***$3");
-        redacted = NominatimQueryRegex().Replace(redacted, "$1q=REDACTED");
+        var redacted = ApiKeyPathSegmentRegex().Replace(value, $"$1{Redacted}$3");
+        redacted = SensitiveQueryParameterRegex().Replace(redacted, $"$1$2={Redacted}");
         return redacted;
     }
 
     [GeneratedRegex(@"(https?://[^/\s]+/api/v1/json/)([^/\s]+)(/)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex TheSportsDbApiKeyRegex();
+    private static partial Regex ApiKeyPathSegmentRegex();
 
-    [GeneratedRegex(@"([?&])q=[^&]*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex NominatimQueryRegex();
+    // Add a parameter name to the alternation to redact it as well.
+    [GeneratedRegex(@"([?&])(key|q|address)=[^&]*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex SensitiveQueryParameterRegex();
 }
