@@ -1,7 +1,7 @@
 namespace Sporeo.Fixtures.Application.Venues.Data;
 
 /// <summary>
-/// The venue data sent to the geocoding service, read without tracking the venue.
+/// The venue data sent to the Location service for geocoding, read without tracking the venue.
 /// </summary>
 /// <param name="Name">The display name of the venue.</param>
 /// <param name="Street">The street of the venue address, if known.</param>

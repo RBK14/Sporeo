@@ -4,7 +4,6 @@ using Sporeo.Fixtures.Application.Common.Locking;
 using Sporeo.Fixtures.Application.Venues.Data;
 using Sporeo.Fixtures.Domain.Common;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
-using GeocodedLocation = Sporeo.Location.Core.Model.GeocodedLocation;
 
 namespace Sporeo.Fixtures.Application.Venues.Commands.ApplyVenueGeocodingResult;
 
@@ -26,9 +25,7 @@ internal sealed class ApplyVenueGeocodingResultCommandHandler(
 
         if (request.Location is not null)
         {
-            var coordinatesResult = Coordinates.Create(
-                request.Location.Coordinates.Latitude,
-                request.Location.Coordinates.Longitude);
+            var coordinatesResult = Coordinates.Create(request.Location.Latitude, request.Location.Longitude);
             if (coordinatesResult.IsFailure)
                 return coordinatesResult;
 
@@ -46,12 +43,12 @@ internal sealed class ApplyVenueGeocodingResultCommandHandler(
     }
 
     // The Location service validates its address with the same rules, so this only converts the type.
-    private static Result<Address?> ToVenueAddress(GeocodedLocation location)
+    private static Result<Address?> ToVenueAddress(GeocodedVenueLocation location)
     {
-        if (location.Address is null)
+        if (string.IsNullOrWhiteSpace(location.Country))
             return Result.Success<Address?>(null);
 
-        var addressResult = Address.Create(location.Address.Street, location.Address.City, location.Address.Country);
+        var addressResult = Address.Create(location.Street, location.City, location.Country);
 
         return addressResult.IsSuccess
             ? Result.Success<Address?>(addressResult.Value)

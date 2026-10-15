@@ -6,7 +6,6 @@ using Sporeo.Fixtures.Api.OpenApi;
 using Sporeo.Fixtures.Application;
 using Sporeo.Fixtures.Infrastructure.Integration;
 using Sporeo.Fixtures.Infrastructure.Persistence;
-using Sporeo.Location.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,7 +14,8 @@ builder.Services
     .AddApplication()
     .AddPersistence(builder.Configuration)
     .AddIntegration(builder.Configuration)
-    .AddLocationInfrastructure(builder.Configuration)
+    // The API sends no messages itself, but the venue domain event handlers it registers depend on IEventBus.
+    .AddBuildingBlocksEventBus(builder.Configuration, "fixtures-api")
     .AddBuildingBlocksCaching(builder.Configuration, "fixtures-cache_")
     .AddPresentation(builder.Configuration);
 

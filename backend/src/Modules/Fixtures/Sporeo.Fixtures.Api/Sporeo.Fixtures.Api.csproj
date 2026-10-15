@@ -15,8 +15,6 @@
     <ProjectReference Include="..\Sporeo.Fixtures.Contracts\Sporeo.Fixtures.Contracts.csproj" />
     <ProjectReference Include="..\Sporeo.Fixtures.Infrastructure.Integration\Sporeo.Fixtures.Infrastructure.Integration.csproj" />
     <ProjectReference Include="..\Sporeo.Fixtures.Infrastructure.Persistence\Sporeo.Fixtures.Infrastructure.Persistence.csproj" />
-    <!-- Temporary: geocoding is called in-process until a message broker is introduced. -->
-    <ProjectReference Include="..\..\Location\Sporeo.Location.Infrastructure\Sporeo.Location.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\Platform\Sporeo.ServiceDefaults\Sporeo.ServiceDefaults.csproj" />
   </ItemGroup>
 

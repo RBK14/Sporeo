@@ -4,7 +4,6 @@ using Sporeo.Fixtures.Infrastructure.Integration;
 using Sporeo.Fixtures.Infrastructure.Persistence;
 using Sporeo.Fixtures.Worker;
 using Sporeo.Fixtures.Worker.Infrastructure;
-using Sporeo.Location.Infrastructure;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -25,7 +24,7 @@ else
         .AddBuildingBlocksCaching(builder.Configuration, "fixtures-cache_")
         .AddBuildingBlocksOutbox()
         .AddIntegration(builder.Configuration)
-        .AddLocationInfrastructure(builder.Configuration)
+        .AddWorkerEventBus(builder.Configuration)
         .AddWorkerServices(builder.Configuration);
 }
 

@@ -1,10 +1,15 @@
+using MassTransit;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.Location.Core.Geocoding.Abstractions;
 using Sporeo.Location.Infrastructure.Configuration;
 using Sporeo.Location.Infrastructure.Health;
+using Sporeo.Location.Infrastructure.Messaging.EventBus;
+using Sporeo.Location.Infrastructure.Persistence;
 using Sporeo.Location.Infrastructure.Providers.Nominatim;
 using System.Net;
 using System.Net.Http.Headers;
@@ -12,10 +17,13 @@ using System.Net.Http.Headers;
 namespace Sporeo.Location.Infrastructure;
 
 /// <summary>
-/// Registers Location infrastructure services: the Nominatim geocoding client and its health check.
+/// Registers Location infrastructure services: the Nominatim geocoding client, its health check,
+/// the Location database and the event bus.
 /// </summary>
 public static class DependencyInjection
 {
+    private static readonly TimeSpan InboxDuplicateDetectionWindow = TimeSpan.FromDays(1);
+
     private static readonly string[] PlaceholderUserAgents =
     [
         "contact@example.com",
@@ -37,6 +45,73 @@ public static class DependencyInjection
         services.AddGeocodingHealthChecks();
 
         return services;
+    }
+
+    /// <summary>
+    /// Adds the Location database, which holds the MassTransit inbox and outbox.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">The application configuration containing the <c>location-db</c> connection string.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when the <c>location-db</c> connection string is missing or blank.</exception>
+    public static IServiceCollection AddLocationDatabase(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("location-db");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException("Connection string 'location-db' was not found.");
+        }
+
+        services.AddDbContext<LocationDbContext>(options => options.ConfigureLocationSqlServer(connectionString));
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds the event bus with the geocoding consumer behind the Entity Framework inbox and outbox.
+    /// Requires <see cref="AddGeocoding"/> so the consumer can resolve <see cref="IGeocodingService"/>.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">
+    /// The application configuration containing the <c>location-db</c> and <c>rabbitmq</c> connection strings.
+    /// </param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    public static IServiceCollection AddLocationEventBus(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.AddLocationDatabase(configuration);
+
+        services.AddBuildingBlocksEventBus(configuration, "location", bus =>
+        {
+            bus.AddEntityFrameworkOutbox<LocationDbContext>(outbox =>
+            {
+                outbox.UseSqlServer();
+
+                // Must outlast the sender's retries: the Fixtures outbox may send the same command again
+                // tens of minutes later, and the inbox recognizes it only while its state is kept.
+                outbox.DuplicateDetectionWindow = InboxDuplicateDetectionWindow;
+            });
+
+            bus.AddConsumer<GeocodeVenueConsumer, GeocodeVenueConsumerDefinition>();
+        });
+
+        return services;
+    }
+
+    /// <summary>
+    /// Applies pending EF Core migrations for the Location database.
+    /// </summary>
+    /// <param name="serviceProvider">The root service provider.</param>
+    /// <returns>A task that completes when migrations have been applied.</returns>
+    public static async Task InitializeLocationDatabaseAsync(this IServiceProvider serviceProvider)
+    {
+        await using var scope = serviceProvider.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<LocationDbContext>();
+
+        await dbContext.Database.MigrateAsync();
     }
 
     /// <summary>

@@ -1,17 +1,24 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Application.Messaging.DomainEvents;
-using Sporeo.Fixtures.Application.Common;
-using Sporeo.Fixtures.Application.Venues.Commands.EnrichVenueLocation;
+using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
+using Sporeo.Fixtures.Application.Venues.Data;
 using Sporeo.Fixtures.Domain.Venues.Events;
+using Sporeo.Location.Core.Messaging.Commands;
 
 namespace Sporeo.Fixtures.Application.Venues.EventHandlers;
 
 /// <summary>
-/// Handles an administrator's request to geocode a venue again by running the enrichment process.
+/// Handles an administrator's request to geocode a venue again by asking the Location service to geocode it.
 /// </summary>
+/// <remarks>
+/// The command carries the domain event identifier as its message identifier, so a command sent again by an outbox
+/// retry is recognized as a duplicate by the Location service, while every new request from an administrator is not.
+/// A failure to send propagates, so the outbox retries.
+/// </remarks>
 internal sealed class VenueGeocodingRequestedDomainEventHandler(
-    ISender sender,
+    IVenueRepository venueRepository,
+    IEventBus eventBus,
     ILogger<VenueGeocodingRequestedDomainEventHandler> logger)
     : INotificationHandler<DomainEventNotification<VenueGeocodingRequestedDomainEvent>>
 {
@@ -19,20 +26,28 @@ internal sealed class VenueGeocodingRequestedDomainEventHandler(
         DomainEventNotification<VenueGeocodingRequestedDomainEvent> notification,
         CancellationToken cancellationToken)
     {
-        // A retry must reach the provider even when an earlier lookup of the same address was cached as not found.
-        var command = new EnrichVenueLocationCommand(notification.DomainEvent.VenueId, IgnoreCachedMiss: true);
+        var domainEvent = notification.DomainEvent;
 
-        var result = await sender.Send(command, cancellationToken);
-        if (result.IsFailure)
+        var input = await venueRepository.GetGeocodingInputAsync(domainEvent.VenueId, cancellationToken);
+        if (input is null)
         {
-            // A busy venue is transient: throwing lets the outbox retry instead of discarding the geocoding result.
-            if (result.Error == Errors.Locking.ResourceBusy)
-                throw new InvalidOperationException($"Venue geocoding retry deferred: {result.Error.Code}");
-
-            logger.LogWarning(
-                "Could not retry geocoding for venue {VenueId}. Reason: {Error}",
-                notification.DomainEvent.VenueId,
-                result.Error);
+            logger.LogWarning("Venue {VenueId} no longer exists; the geocoding retry is dropped.", domainEvent.VenueId);
+            return;
         }
+
+        // Coordinates stored since the retry was requested make it unnecessary.
+        if (input.HasCoordinates)
+            return;
+
+        // A retry must reach the provider even when an earlier lookup of the same address was cached as not found.
+        var command = new GeocodeVenueIntegrationCommand(
+            domainEvent.VenueId.Value,
+            input.Name,
+            input.Street,
+            input.City,
+            input.Country,
+            IgnoreCachedMiss: true);
+
+        await eventBus.SendAsync(command, domainEvent.EventId, cancellationToken);
     }
 }
