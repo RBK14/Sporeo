@@ -1,10 +1,10 @@
 using FluentAssertions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
-using Sporeo.Fixtures.Infrastructure.Integration.Configuration;
-using Sporeo.Fixtures.Infrastructure.Integration.Providers.Nominatim;
+using Sporeo.Location.Infrastructure.Configuration;
+using Sporeo.Location.Infrastructure.Providers.Nominatim;
 
-namespace Sporeo.Fixtures.Infrastructure.Integration.Tests.Geocoding;
+namespace Sporeo.Location.Infrastructure.Tests.Geocoding;
 
 public sealed class GeocodingRateLimiterTests
 {

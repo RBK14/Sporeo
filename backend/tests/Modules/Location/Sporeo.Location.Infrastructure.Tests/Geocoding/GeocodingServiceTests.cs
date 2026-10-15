@@ -5,12 +5,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
-using Sporeo.Fixtures.Application.Venues.Abstractions;
-using Sporeo.Fixtures.Domain.Venues.ValueObjects;
-using Sporeo.Fixtures.Infrastructure.Integration.Configuration;
-using Sporeo.Fixtures.Infrastructure.Integration.Providers.Nominatim;
+using Sporeo.Location.Core.Geocoding.Abstractions;
+using Sporeo.Location.Core.Model;
+using Sporeo.Location.Infrastructure.Configuration;
+using Sporeo.Location.Infrastructure.Providers.Nominatim;
 
-namespace Sporeo.Fixtures.Infrastructure.Integration.Tests.Geocoding;
+namespace Sporeo.Location.Infrastructure.Tests.Geocoding;
 
 public sealed class GeocodingServiceTests
 {
@@ -18,7 +18,7 @@ public sealed class GeocodingServiceTests
     public async Task GetVenueLocationAsync_WhenCacheHit_ShouldSkipHttpAndRateLimiter()
     {
         var coordinates = Coordinates.Create(52.2, 21.0).Value;
-        var cached = new GeocodedLocation(coordinates, Address.Create(null, "Warsaw", "Poland").Value);
+        var cached = new GeocodedLocation(coordinates, GeocodingAddress.Create(null, "Warsaw", "Poland").Value);
         var cache = Substitute.For<ICacheService>();
         cache.GetAsync<NominatimGeocodingService.GeocodingCacheEntry>(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(NominatimGeocodingService.GeocodingCacheEntry.Found(cached));

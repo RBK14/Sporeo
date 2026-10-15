@@ -5,14 +5,17 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Common.Locking;
-using Sporeo.Fixtures.Application.Venues.Abstractions;
 using Sporeo.Fixtures.Application.Venues.Commands.ApplyVenueGeocodingResult;
 using Sporeo.Fixtures.Application.Venues.Data;
 using Sporeo.Fixtures.Application.Venues.Commands.EnrichVenueLocation;
 using Sporeo.Fixtures.Domain.Venues;
 using Sporeo.Fixtures.Domain.Venues.Enums;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
-using Errors = Sporeo.Fixtures.Application.Common.Errors;
+using Sporeo.Location.Core.Geocoding.Abstractions;
+using Sporeo.Location.Core.Model;
+using Coordinates = Sporeo.Fixtures.Domain.Venues.ValueObjects.Coordinates;
+using Errors = Sporeo.Location.Core.Common.Errors;
+using GeoCoordinates = Sporeo.Location.Core.Model.Coordinates;
 
 namespace Sporeo.Fixtures.Application.Tests.Venues.Commands;
 
@@ -64,7 +67,7 @@ public sealed class EnrichVenueLocationCommandHandlerTests
     public async Task Handle_ShouldStoreResultThroughSenderOfItsOwnScope()
     {
         var venue = CreateVenueWithoutCoordinates();
-        var handler = CreateHandler(venue, Result.Success(new GeocodedLocation(Coordinates.Create(52.2, 21.0).Value, null)));
+        var handler = CreateHandler(venue, Result.Success(new GeocodedLocation(GeoCoordinates.Create(52.2, 21.0).Value, null)));
 
         await handler.Handle(new EnrichVenueLocationCommand(venue.Id), CancellationToken.None);
 
@@ -106,7 +109,7 @@ public sealed class EnrichVenueLocationCommandHandlerTests
     {
         var venue = CreateVenueWithoutCoordinates();
         var coordinates = Coordinates.Create(52.2, 21.0).Value;
-        var handler = CreateHandler(venue, Result.Success(new GeocodedLocation(coordinates, null)));
+        var handler = CreateHandler(venue, Result.Success(new GeocodedLocation(GeoCoordinates.Create(coordinates.Latitude, coordinates.Longitude).Value, null)));
 
         var result = await handler.Handle(new EnrichVenueLocationCommand(venue.Id), CancellationToken.None);
 
@@ -121,7 +124,7 @@ public sealed class EnrichVenueLocationCommandHandlerTests
     {
         var venue = CreateVenueWithoutCoordinates();
         var coordinates = Coordinates.Create(52.2, 21.0).Value;
-        var handler = CreateHandler(venue, Result.Success(new GeocodedLocation(coordinates, null)));
+        var handler = CreateHandler(venue, Result.Success(new GeocodedLocation(GeoCoordinates.Create(coordinates.Latitude, coordinates.Longitude).Value, null)));
 
         await handler.Handle(new EnrichVenueLocationCommand(venue.Id), CancellationToken.None);
 
@@ -147,7 +150,7 @@ public sealed class EnrichVenueLocationCommandHandlerTests
     {
         var venue = CreateVenueWithoutCoordinates();
         var manualCoordinates = Coordinates.Create(50.0, 19.9).Value;
-        var geocodedCoordinates = Coordinates.Create(52.2, 21.0).Value;
+        var geocodedCoordinates = GeoCoordinates.Create(52.2, 21.0).Value;
         var handler = CreateHandler(venue, Result.Success(new GeocodedLocation(geocodedCoordinates, null)));
 
         // An administrator stores coordinates while the geocoding call is running.
@@ -173,8 +176,8 @@ public sealed class EnrichVenueLocationCommandHandlerTests
         var address = Address.Create("Main St 1", "Warsaw", "Poland").Value;
         var venue = Venue.CreateManually("National Stadium", address).Value;
         var coordinates = Coordinates.Create(52.2, 21.0).Value;
-        var geocodedAddress = Address.Create("Other St 2", "Warsaw", "Poland").Value;
-        var handler = CreateHandler(venue, Result.Success(new GeocodedLocation(coordinates, geocodedAddress)));
+        var geocodedAddress = GeocodingAddress.Create("Other St 2", "Warsaw", "Poland").Value;
+        var handler = CreateHandler(venue, Result.Success(new GeocodedLocation(GeoCoordinates.Create(coordinates.Latitude, coordinates.Longitude).Value, geocodedAddress)));
 
         var result = await handler.Handle(new EnrichVenueLocationCommand(venue.Id), CancellationToken.None);
 

@@ -5,16 +5,18 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
+using Sporeo.BuildingBlocks.Infrastructure.Caching;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Abstractions;
 using Sporeo.Fixtures.Application;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
-using Sporeo.Fixtures.Application.Venues.Abstractions;
 using Sporeo.Fixtures.Infrastructure.Integration;
-using Sporeo.Fixtures.Infrastructure.Integration.Providers.Nominatim;
 using Sporeo.Fixtures.Infrastructure.Persistence;
 using Sporeo.Fixtures.Worker;
 using Sporeo.Fixtures.Worker.Configuration;
+using Sporeo.Location.Core.Geocoding.Abstractions;
+using Sporeo.Location.Infrastructure;
+using Sporeo.Location.Infrastructure.Providers.Nominatim;
 
 namespace Sporeo.Fixtures.Worker.Tests.Composition;
 
@@ -63,11 +65,11 @@ public sealed class WorkerDependencyInjectionTests
             ["Worker:LongTermSyncCron"] = "0 0 3 * * ?",
             ["ExternalProviders:TheSportsDb:BaseUrl"] = "https://www.thesportsdb.com/api/v1/json",
             ["ExternalProviders:TheSportsDb:ApiKey"] = "test-api-key",
-            ["ExternalProviders:Nominatim:BaseUrl"] = "https://nominatim.openstreetmap.org",
-            ["ExternalProviders:Nominatim:UserAgent"] = "Sporeo/1.0 (fixtures-worker; contact@sporeo.app)",
-            ["ExternalProviders:Nominatim:MinRequestInterval"] = "00:00:01",
-            ["ExternalProviders:Nominatim:FoundCacheTtl"] = "90.00:00:00",
-            ["ExternalProviders:Nominatim:MissCacheTtl"] = "30.00:00:00"
+            ["Geocoding:Nominatim:BaseUrl"] = "https://nominatim.openstreetmap.org",
+            ["Geocoding:Nominatim:UserAgent"] = "Sporeo/1.0 (fixtures-worker; contact@sporeo.app)",
+            ["Geocoding:Nominatim:MinRequestInterval"] = "00:00:01",
+            ["Geocoding:Nominatim:FoundCacheTtl"] = "90.00:00:00",
+            ["Geocoding:Nominatim:MissCacheTtl"] = "30.00:00:00"
         };
 
         configure?.Invoke(values);
@@ -87,7 +89,7 @@ public sealed class WorkerDependencyInjectionTests
         builder.Services.AddWorkerConfiguration(builder.Configuration);
         builder.Services.AddApplication();
         builder.Services.AddPersistence(builder.Configuration);
-        builder.Services.AddCaching(builder.Configuration);
+        builder.Services.AddBuildingBlocksCaching(builder.Configuration, "fixtures-cache_");
         builder.Services.AddBuildingBlocksMessaging();
         builder.Services.AddExternalFixtures(builder.Configuration);
         builder.Services.AddGeocoding(builder.Configuration);

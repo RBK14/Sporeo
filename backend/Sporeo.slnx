@@ -38,4 +38,8 @@
     <Project Path="tests/Modules/Fixtures/Sporeo.Fixtures.Infrastructure.Persistence.Tests/Sporeo.Fixtures.Infrastructure.Persistence.Tests.csproj" />
     <Project Path="tests/Modules/Fixtures/Sporeo.Fixtures.Worker.Tests/Sporeo.Fixtures.Worker.Tests.csproj" />
   </Folder>
+  <Folder Name="/tests/Modules/Location/">
+    <Project Path="tests/Modules/Location/Sporeo.Location.Core.Tests/Sporeo.Location.Core.Tests.csproj" />
+    <Project Path="tests/Modules/Location/Sporeo.Location.Infrastructure.Tests/Sporeo.Location.Infrastructure.Tests.csproj" />
+  </Folder>
 </Solution>
