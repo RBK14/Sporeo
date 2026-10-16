@@ -168,6 +168,13 @@ public static class Errors
         public static readonly Error RateLimited = new("Search.RateLimited", "Location search rate limit was exceeded.");
 
         /// <summary>
+        /// Returned when a single client sends more location search requests than its per-client limit allows.
+        /// </summary>
+        public static readonly Error TooManyRequests = new(
+            "Search.TooManyRequests",
+            "Too many location search requests; try again later.");
+
+        /// <summary>
         /// Returned when the provider cannot be contacted, times out or responds with a server error.
         /// </summary>
         public static readonly Error ProviderUnavailable = new(

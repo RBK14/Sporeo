@@ -1,6 +1,7 @@
 using Mapster;
 using MapsterMapper;
 using Sporeo.Location.Api.Extensions;
+using Sporeo.Location.Api.RateLimiting;
 using System.Reflection;
 
 namespace Sporeo.Location.Api;
@@ -9,11 +10,14 @@ public static class DependencyInjection
 {
     private const string AllowAllCorsPolicy = "AllowAll";
 
-    public static IServiceCollection AddPresentation(this IServiceCollection services)
+    public static IServiceCollection AddPresentation(
+        this IServiceCollection services,
+        IConfiguration configuration)
     {
         services.AddEndpoints(Assembly.GetExecutingAssembly());
         services.AddMappings();
         services.AddOpenApi();
+        services.AddSearchRateLimiting(configuration);
         services.AddCorsPolicies();
 
         return services;

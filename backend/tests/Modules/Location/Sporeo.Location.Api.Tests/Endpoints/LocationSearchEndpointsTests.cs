@@ -18,13 +18,23 @@ public sealed class LocationSearchEndpointsTests : IClassFixture<WebApplicationF
 {
     private const string SessionToken = "6f1c2c1e-6c0a-4d8e-9b8a-1f2e3d4c5b6a";
 
+    private readonly WebApplicationFactory<Program> _baseFactory;
     private readonly WebApplicationFactory<Program> _factory;
     private readonly FakeSearchService _searchService = new();
 
     public LocationSearchEndpointsTests(WebApplicationFactory<Program> factory)
     {
-        _factory = factory.WithWebHostBuilder(builder =>
+        _baseFactory = factory;
+
+        // High limits keep the tests independent of each other; the limits themselves are tested separately.
+        _factory = CreateFactory(autocompleteLimit: 1000, detailsLimit: 1000);
+    }
+
+    private WebApplicationFactory<Program> CreateFactory(int autocompleteLimit, int detailsLimit) =>
+        _baseFactory.WithWebHostBuilder(builder =>
         {
+            builder.UseSetting("Search:RateLimiting:Autocomplete:PermitLimit", autocompleteLimit.ToString());
+            builder.UseSetting("Search:RateLimiting:Details:PermitLimit", detailsLimit.ToString());
             builder.UseSetting("ConnectionStrings:location-db", "Server=127.0.0.1,1433;Database=Location;User ID=sa;Password=placeholder;TrustServerCertificate=true");
             builder.UseSetting("ConnectionStrings:redis", "localhost:6379");
             builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
@@ -39,6 +49,38 @@ public sealed class LocationSearchEndpointsTests : IClassFixture<WebApplicationF
                 services.AddSingleton<ISearchService>(_searchService);
             });
         });
+
+    [Fact]
+    public async Task Autocomplete_WhenClientExceedsItsLimit_ShouldReturnTooManyRequestsWithRetryAfter()
+    {
+        using var factory = CreateFactory(autocompleteLimit: 2, detailsLimit: 1000);
+        var client = factory.CreateClient();
+        var url = $"/api/v1/locations/autocomplete?input=Krak&sessionToken={SessionToken}";
+
+        (await client.GetAsync(url)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync(url)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var response = await client.GetAsync(url);
+
+        response.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        response.Headers.RetryAfter.Should().NotBeNull();
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        body.RootElement.GetProperty("code").GetString().Should().Be("Search.TooManyRequests");
+    }
+
+    [Fact]
+    public async Task Details_WhenAutocompleteLimitIsExhausted_ShouldStillBeAllowed()
+    {
+        _searchService.DetailsResult = new PlaceDetails("place-1", null, Coordinates.Create(50.0647, 19.945).Value);
+        using var factory = CreateFactory(autocompleteLimit: 1, detailsLimit: 1000);
+        var client = factory.CreateClient();
+
+        await client.GetAsync($"/api/v1/locations/autocomplete?input=Krak&sessionToken={SessionToken}");
+        (await client.GetAsync($"/api/v1/locations/autocomplete?input=Krak&sessionToken={SessionToken}"))
+            .StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+
+        var response = await client.GetAsync($"/api/v1/locations/place-1?sessionToken={SessionToken}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]

@@ -23,7 +23,7 @@ else
         .AddBuildingBlocksCaching(builder.Configuration, "location-cache_")
         .AddInfrastructure(builder.Configuration)
         .AddEventBus(builder.Configuration)
-        .AddPresentation();
+        .AddPresentation(builder.Configuration);
 
     builder.Services.AddProblemDetails();
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -51,6 +51,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapDefaultEndpoints();
+app.UseRateLimiter();
+
 app.MapEndpoints();
 
 app.Run();
