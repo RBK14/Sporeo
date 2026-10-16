@@ -7,11 +7,12 @@ import { useTranslation } from 'react-i18next'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
+import { MapsUnavailableSnackbar } from '@/shared/components/MapsUnavailableSnackbar'
 import { ScreenHeader } from '@/shared/components/ScreenHeader'
+import { useDirections } from '@/shared/hooks/useDirections'
 import { useDistanceFromDevice } from '@/shared/hooks/useDistanceFromDevice'
 import { useAppTheme } from '@/shared/theme'
-import { formatDistance } from '@/shared/utils/formatters'
-import { openDirections } from '@/shared/utils/maps'
+import { formatDistance, joinAddress } from '@/shared/utils/formatters'
 import { goBack } from '@/shared/utils/navigation'
 
 import { VenueImage } from '../components/VenueImage'
@@ -72,63 +73,68 @@ function VenueDetailsContent({ venue, isRefreshing, onRefresh }: VenueDetailsCon
   const distanceKm = useDistanceFromDevice(venue.coordinates)
   const locality = formatLocality(venue)
   const blockStyle = { borderRadius: theme.custom.radius.card }
+  const directions = useDirections()
 
   const navigate = () =>
-    void openDirections({
+    directions.open({
       label: venue.name,
       coordinates: venue.coordinates,
-      address: [venue.street, locality].filter(Boolean).join(', '),
+      address: joinAddress(venue.street, locality),
     })
 
   return (
-    <ScrollView
-      contentContainerStyle={[
-        styles.content,
-        { paddingLeft: insets.left + 16, paddingRight: insets.right + 16, paddingBottom: insets.bottom + 24 },
-      ]}
-      refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />}
-    >
-      <VenueImage style={[styles.image, blockStyle]} />
-
-      {venue.coordinates && <VenueMap coordinates={venue.coordinates} onPress={navigate} />}
-
-      <View
-        style={[
-          styles.card,
-          blockStyle,
-          { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant },
+    <>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingLeft: insets.left + 16, paddingRight: insets.right + 16, paddingBottom: insets.bottom + 24 },
         ]}
+        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />}
       >
-        <View style={styles.address}>
-          <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
-            {t('venues.address')}
-          </Text>
-          <Text variant="bodyMedium" style={styles.street}>
-            {venue.street ?? venue.name}
-          </Text>
-          {locality ? (
-            <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-              {locality}
+        <VenueImage style={[styles.image, blockStyle]} />
+
+        {venue.coordinates && <VenueMap coordinates={venue.coordinates} onPress={navigate} />}
+
+        <View
+          style={[
+            styles.card,
+            blockStyle,
+            { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant },
+          ]}
+        >
+          <View style={styles.address}>
+            <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
+              {t('venues.address')}
             </Text>
-          ) : null}
+            <Text variant="bodyMedium" style={styles.street}>
+              {venue.street ?? venue.name}
+            </Text>
+            {locality ? (
+              <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                {locality}
+              </Text>
+            ) : null}
+          </View>
+
+          {distanceKm !== null && (
+            <View style={styles.distance}>
+              <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                {t('venues.distance')}
+              </Text>
+              <Text variant="titleLarge" style={[styles.distanceValue, { color: theme.colors.primary }]}>
+                {formatDistance(distanceKm)}
+              </Text>
+            </View>
+          )}
         </View>
 
-        {distanceKm !== null && (
-          <View style={styles.distance}>
-            <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
-              {t('venues.distance')}
-            </Text>
-            <Text variant="titleLarge" style={[styles.distanceValue, { color: theme.colors.primary }]}>
-              {formatDistance(distanceKm)}
-            </Text>
-          </View>
-        )}
-      </View>
+        <Button mode="contained" icon="navigation-variant-outline" onPress={navigate}>
+          {t('common.actions.navigate')}
+        </Button>
+      </ScrollView>
 
-      <Button mode="contained" icon="navigation-variant-outline" onPress={navigate}>
-        {t('common.actions.navigate')}
-      </Button>
-    </ScrollView>
+      <MapsUnavailableSnackbar visible={directions.isUnavailable} onDismiss={directions.dismiss} />
+    </>
   )
 }
 

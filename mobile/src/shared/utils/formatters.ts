@@ -27,11 +27,19 @@ const parseDate = (iso: string): Date | null => {
 
 export const formatDateTime = (iso: string): string => {
   const date = parseDate(iso)
-  return date ? getDateTimeFormatter(getIntlLocale(), 'dateTime', { dateStyle: 'medium', timeStyle: 'short' }).format(date) : '—'
+  return date
+    ? getDateTimeFormatter(getIntlLocale(), 'dateTime', { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+    : '—'
 }
 
 export const formatDate = (date: Date): string =>
   getDateTimeFormatter(getIntlLocale(), 'date', { dateStyle: 'medium' }).format(date)
+
+// formatDate for an API date string – an unparsable value shows a dash instead of throwing.
+export const formatIsoDate = (iso: string): string => {
+  const date = parseDate(iso)
+  return date ? formatDate(date) : '—'
+}
 
 export const formatTime = (iso: string): string => {
   const date = parseDate(iso)

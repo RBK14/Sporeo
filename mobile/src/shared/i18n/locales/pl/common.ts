@@ -29,6 +29,9 @@ export default {
     errorMessage: 'Nie udało się wczytać danych. Spróbuj ponownie później.',
     retry: 'Spróbuj ponownie',
   },
+  errors: {
+    mapsUnavailable: 'Nie udało się otworzyć aplikacji map.',
+  },
   actions: {
     done: 'Gotowe',
     back: 'Wstecz',

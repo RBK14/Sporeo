@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
-import { Button, Text } from 'react-native-paper'
+import { Button, IconButton, Text } from 'react-native-paper'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 
@@ -9,11 +9,12 @@ import { DetailRow } from '@/shared/components/DetailRow'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
+import { MapsUnavailableSnackbar } from '@/shared/components/MapsUnavailableSnackbar'
 import { ScreenHeader } from '@/shared/components/ScreenHeader'
+import { useDirections } from '@/shared/hooks/useDirections'
 import { useDistanceFromDevice } from '@/shared/hooks/useDistanceFromDevice'
 import { useAppTheme } from '@/shared/theme'
-import { formatDate, formatDistance, formatTime } from '@/shared/utils/formatters'
-import { openDirections } from '@/shared/utils/maps'
+import { formatDistance, formatIsoDate, formatTime, joinAddress } from '@/shared/utils/formatters'
 import { goBack } from '@/shared/utils/navigation'
 
 import { FixtureHero } from '../components/FixtureHero'
@@ -70,6 +71,7 @@ function FixtureDetailsContent({ fixture, isRefreshing, onRefresh }: FixtureDeta
   const insets = useSafeAreaInsets()
   const { venue } = fixture
   const distanceKm = useDistanceFromDevice(venue?.coordinates ?? null)
+  const directions = useDirections()
   const gutter = { paddingLeft: insets.left + 16, paddingRight: insets.right + 16 }
 
   const competition: { label: string; value: string }[] = [
@@ -80,10 +82,10 @@ function FixtureDetailsContent({ fixture, isRefreshing, onRefresh }: FixtureDeta
 
   const navigate = () => {
     if (venue) {
-      void openDirections({
+      directions.open({
         label: venue.name,
         coordinates: venue.coordinates,
-        address: [venue.street, venue.city, venue.country].filter(Boolean).join(', '),
+        address: joinAddress(venue.street, venue.city, venue.country),
       })
     }
   }
@@ -94,7 +96,7 @@ function FixtureDetailsContent({ fixture, isRefreshing, onRefresh }: FixtureDeta
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />}
       >
-        <FixtureHero sportName={fixture.sportName} onBack={goBack} />
+        <FixtureHero sportName={fixture.sportName} />
 
         <View style={[styles.content, gutter]}>
           <View style={styles.tags}>
@@ -111,7 +113,7 @@ function FixtureDetailsContent({ fixture, isRefreshing, onRefresh }: FixtureDeta
             <DetailRow
               icon="calendar-month-outline"
               label={t('fixtures.details.date')}
-              value={formatDate(new Date(fixture.startDate))}
+              value={formatIsoDate(fixture.startDate)}
             />
             <DetailRow
               icon="clock-outline"
@@ -160,6 +162,17 @@ function FixtureDetailsContent({ fixture, isRefreshing, onRefresh }: FixtureDeta
         </View>
       </ScrollView>
 
+      {/* Outside the scroll view, so it stays reachable however far the details are scrolled. */}
+      <IconButton
+        icon="arrow-left"
+        mode="contained"
+        onPress={goBack}
+        accessibilityLabel={t('common.actions.back')}
+        containerColor={theme.colors.surface}
+        iconColor={theme.colors.onSurface}
+        style={[styles.back, { top: insets.top + 8, left: insets.left + 8 }]}
+      />
+
       <View
         style={[
           styles.bottomBar,
@@ -175,6 +188,8 @@ function FixtureDetailsContent({ fixture, isRefreshing, onRefresh }: FixtureDeta
           {t('common.actions.navigate')}
         </Button>
       </View>
+
+      <MapsUnavailableSnackbar visible={directions.isUnavailable} onDismiss={directions.dismiss} />
     </View>
   )
 }
@@ -199,6 +214,11 @@ const styles = StyleSheet.create({
   },
   scroll: {
     paddingBottom: 24,
+  },
+  back: {
+    position: 'absolute',
+    margin: 0,
+    opacity: 0.92,
   },
   content: {
     paddingTop: 16,
