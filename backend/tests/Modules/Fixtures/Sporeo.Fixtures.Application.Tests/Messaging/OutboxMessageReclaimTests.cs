@@ -25,6 +25,21 @@ public sealed class OutboxMessageReclaimTests
     }
 
     [Fact]
+    public void Defer_ShouldReturnTheMessageToPendingWithoutSpendingARetry()
+    {
+        var message = new OutboxMessage(Guid.NewGuid(), "type", "{}", SystemTimeProvider.Now);
+        var nextAttempt = SystemTimeProvider.Now.AddMinutes(1);
+
+        message.MarkAsProcessing(SystemTimeProvider.Now.AddMinutes(5));
+        message.Defer(nextAttempt, "Deferred: provider unavailable.");
+
+        message.Status.Should().Be(OutboxMessageStatus.Pending);
+        message.RetryCount.Should().Be(0);
+        message.NextAttempt.Should().Be(nextAttempt);
+        message.Error.Should().Be("Deferred: provider unavailable.");
+    }
+
+    [Fact]
     public void MarkAsReclaimed_Repeatedly_ShouldAccumulateRetryCountTowardDeadLetterBudget()
     {
         var message = new OutboxMessage(Guid.NewGuid(), "type", "{}", SystemTimeProvider.Now);

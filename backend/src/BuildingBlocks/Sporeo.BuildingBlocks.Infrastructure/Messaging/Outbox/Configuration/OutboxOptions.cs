@@ -35,4 +35,16 @@ public sealed class OutboxOptions
     /// Gets the claim lease as a <see cref="TimeSpan"/>.
     /// </summary>
     public TimeSpan ClaimLease => TimeSpan.FromSeconds(ClaimLeaseSeconds);
+
+    /// <summary>
+    /// Delay in seconds applied to the rest of a batch stopped because a dependency is unavailable,
+    /// unless the handler supplies its own. Defaults to 1 minute.
+    /// </summary>
+    [Range(1, 3600)]
+    public int DependencyUnavailableDeferralSeconds { get; set; } = 60;
+
+    /// <summary>
+    /// Gets the dependency unavailable deferral as a <see cref="TimeSpan"/>.
+    /// </summary>
+    public TimeSpan DependencyUnavailableDeferral => TimeSpan.FromSeconds(DependencyUnavailableDeferralSeconds);
 }
