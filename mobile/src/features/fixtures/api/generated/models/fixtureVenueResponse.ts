@@ -7,9 +7,11 @@
  */
 
 /**
- * Venue summary included in fixture details without exposing the venue domain identity.
+ * Venue summary included in fixture details.
  */
 export interface FixtureVenueResponse {
+  /** The venue identifier. */
+  id: string;
   /** The venue display name. */
   name: string;
   /**

@@ -9,6 +9,7 @@ using Sporeo.Fixtures.Domain.Fixtures.ValueObjects;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Reading.ReadStores;
 
@@ -45,29 +46,28 @@ internal sealed class FixtureReadStore(ISqlConnectionFactory sqlConnectionFactor
         var sql = $"""
             DECLARE @Origin geography = geography::Point(@Latitude, @Longitude, 4326);
 
-            SELECT COUNT(*)
-            FROM Fixtures f
-            INNER JOIN Venues v ON f.VenueId = v.Id
-            INNER JOIN Sports s ON f.SportId = s.Id
-            LEFT JOIN Leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
-            WHERE {whereSql};
-
-            SELECT
-                f.Id,
-                f.Name,
-                f.StartDate,
-                s.Name AS SportName,
-                l.Name AS LeagueName,
-                v.Location.STDistance(@Origin) AS DistanceInMeters,
-                CAST(v.Latitude AS float) AS Latitude,
-                CAST(v.Longitude AS float) AS Longitude
-            FROM Fixtures f
-            INNER JOIN Venues v ON f.VenueId = v.Id
-            INNER JOIN Sports s ON f.SportId = s.Id
-            LEFT JOIN Leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
-            WHERE {whereSql}
-            ORDER BY v.Location.STDistance(@Origin) ASC, f.StartDate ASC, f.Id ASC
-            OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
+            WITH Soonest AS (
+                SELECT TOP (@MaxResults)
+                    f.Id,
+                    f.Name,
+                    f.StartDate,
+                    s.Name AS SportName,
+                    l.Name AS LeagueName,
+                    v.Location.STDistance(@Origin) AS DistanceInMeters,
+                    CAST(v.Latitude AS float) AS Latitude,
+                    CAST(v.Longitude AS float) AS Longitude,
+                    v.Name AS VenueName,
+                    v.City AS VenueCity
+                FROM Fixtures f
+                INNER JOIN Venues v ON f.VenueId = v.Id
+                INNER JOIN Sports s ON f.SportId = s.Id
+                LEFT JOIN Leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
+                WHERE {whereSql}
+                ORDER BY f.StartDate ASC, f.Id ASC
+            )
+            SELECT Id, Name, StartDate, SportName, LeagueName, DistanceInMeters, Latitude, Longitude, VenueName, VenueCity
+            FROM Soonest
+            ORDER BY DistanceInMeters ASC, StartDate ASC, Id ASC;
             """;
 
         var items = await connection.QueryAsync<NearbyFixtureListItemReadModel>(
@@ -141,6 +141,7 @@ internal sealed class FixtureReadStore(ISqlConnectionFactory sqlConnectionFactor
         FixtureVenueReadModel? venue = row.VenueRowId is null
             ? null
             : new FixtureVenueReadModel(
+                VenueId.FromValue(row.VenueRowId.Value),
                 row.VenueName!,
                 row.VenueStreet,
                 row.VenueCity,

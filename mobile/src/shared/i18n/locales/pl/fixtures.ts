@@ -37,6 +37,27 @@ export default {
   card: {
     imagePlaceholder: 'Brak zdjęcia wydarzenia',
   },
+  details: {
+    title: 'Wydarzenie',
+    date: 'Data',
+    startTime: 'Godzina rozpoczęcia',
+    location: 'Miejsce',
+    openVenue: 'Otwiera szczegóły obiektu',
+    competition: 'Rozgrywki',
+    league: 'Liga',
+    season: 'Sezon',
+    sport: 'Sport',
+    notFoundTitle: 'Nie znaleziono wydarzenia',
+    notFoundBody: 'To wydarzenie już nie istnieje albo link jest nieprawidłowy.',
+  },
+  status: {
+    scheduled: 'Zaplanowane',
+    live: 'Na żywo',
+    postponed: 'Przełożone',
+    cancelled: 'Odwołane',
+    finished: 'Zakończone',
+    unknown: 'Nieznany',
+  },
   empty: {
     title: 'Brak wydarzeń',
     body: 'Spróbuj zwiększyć promień lub zmienić filtry.',

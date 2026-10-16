@@ -27,9 +27,13 @@ export default {
     errorMessage: 'The data could not be loaded. Please try again later.',
     retry: 'Try again',
   },
+  errors: {
+    mapsUnavailable: "Couldn't open a maps app.",
+  },
   actions: {
     done: 'Done',
     back: 'Back',
+    navigate: 'Navigate',
   },
   location: {
     title: 'Location access needed',
