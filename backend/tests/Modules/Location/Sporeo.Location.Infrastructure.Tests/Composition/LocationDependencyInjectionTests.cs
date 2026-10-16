@@ -12,12 +12,15 @@ using Sporeo.BuildingBlocks.Infrastructure.Health;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus.Configuration;
 using Sporeo.Location.Core.Geocoding.Abstractions;
 using Sporeo.Location.Core.Model;
+using Sporeo.Location.Core.Search.Abstractions;
 using Sporeo.Location.Infrastructure.Configuration;
 using Sporeo.Location.Infrastructure.Persistence;
 using Sporeo.Location.Infrastructure.Providers;
 using Sporeo.Location.Infrastructure.Providers.Google;
 using Sporeo.Location.Infrastructure.Providers.Nominatim;
+using Sporeo.Location.Infrastructure.Providers.GooglePlaces;
 using Sporeo.Location.Infrastructure.Tests.Geocoding;
+using Sporeo.Location.Infrastructure.Tests.Search;
 
 namespace Sporeo.Location.Infrastructure.Tests.Composition;
 
@@ -37,6 +40,7 @@ public sealed class LocationDependencyInjectionTests
         var services = scope.ServiceProvider;
 
         services.GetRequiredService<IGeocodingService>().Should().BeOfType<FallbackGeocodingDecorator>();
+        services.GetRequiredService<ISearchService>().Should().BeOfType<GooglePlacesSearchService>();
         services.GetRequiredService<LocationDbContext>().Should().NotBeNull();
         services.GetRequiredService<IEventBus>().Should().NotBeNull();
         services.GetRequiredService<IOptions<EventBusRetryOptions>>().Value.RedeliveryLimit.Should().BePositive();
@@ -81,6 +85,42 @@ public sealed class LocationDependencyInjectionTests
         result.IsSuccess.Should().BeTrue();
         handler.RequestUris.Should().ContainSingle()
             .Which.Query.Should().EndWith("&key=google-test-key");
+    }
+
+    [Fact]
+    public async Task GooglePlacesOptions_WithoutApiKey_ShouldFailValidation()
+    {
+        await using var provider = CreateServices(values => values.Remove("Search:Google:ApiKey"))
+            .BuildServiceProvider();
+
+        var act = () => _ = provider.GetRequiredService<IOptions<GooglePlacesOptions>>().Value;
+
+        act.Should().Throw<OptionsValidationException>();
+    }
+
+    [Fact]
+    public async Task PlacesClient_ShouldAddApiKeyHeaderBeforeSending()
+    {
+        string? apiKey = null;
+        var handler = new RecordingHandler(request =>
+        {
+            apiKey = request.Headers.GetValues("X-Goog-Api-Key").Single();
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(GooglePlacesSearchServiceTests.PlaceResponse)
+            };
+        });
+        var services = CreateServices();
+        services.AddHttpClient<ISearchService, GooglePlacesSearchService>().ConfigurePrimaryHttpMessageHandler(() => handler);
+        await using var provider = services.BuildServiceProvider();
+
+        var result = await provider.GetRequiredService<ISearchService>()
+            .GetPlaceDetailsAsync("ChIJ0RhONcBEFkcRv4pHdrW2a7Q", "token-1", null);
+
+        result.IsSuccess.Should().BeTrue();
+        apiKey.Should().Be("places-test-key");
+        handler.RequestUris.Should().ContainSingle()
+            .Which.Query.Should().NotContain("key=");
     }
 
     [Fact]
@@ -227,7 +267,8 @@ public sealed class LocationDependencyInjectionTests
             ["ConnectionStrings:rabbitmq"] = "amqp://guest:guest@localhost:5672",
             ["Geocoding:Nominatim:BaseUrl"] = "https://nominatim.openstreetmap.org",
             ["Geocoding:Nominatim:UserAgent"] = "Sporeo/1.0 (location-tests; contact@sporeo.app)",
-            ["Geocoding:Google:ApiKey"] = "google-test-key"
+            ["Geocoding:Google:ApiKey"] = "google-test-key",
+            ["Search:Google:ApiKey"] = "places-test-key"
         };
 
         configure?.Invoke(values);
@@ -240,8 +281,8 @@ public sealed class LocationDependencyInjectionTests
         services.AddLogging();
         services
             .AddBuildingBlocksCaching(configuration, "location-cache_")
-            .AddLocationInfrastructure(configuration)
-            .AddLocationEventBus(configuration);
+            .AddInfrastructure(configuration)
+            .AddEventBus(configuration);
 
         return services;
     }

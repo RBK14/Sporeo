@@ -1,4 +1,10 @@
+using Scalar.AspNetCore;
+using Sporeo.BuildingBlocks.Api.Cors;
+using Sporeo.BuildingBlocks.Api.Endpoints;
+using Sporeo.BuildingBlocks.Api.Exceptions;
 using Sporeo.BuildingBlocks.Infrastructure;
+using Sporeo.Location.Api;
+using Sporeo.Location.Core;
 using Sporeo.Location.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,16 +15,19 @@ var isMigrate = args.Contains("--migrate");
 
 if (isMigrate)
 {
-    builder.Services.AddLocationDatabase(builder.Configuration);
+    builder.Services.AddDatabase(builder.Configuration);
 }
 else
 {
     builder.Services
+        .AddCore()
         .AddBuildingBlocksCaching(builder.Configuration, "location-cache_")
-        .AddLocationInfrastructure(builder.Configuration)
-        .AddLocationEventBus(builder.Configuration);
+        .AddInfrastructure(builder.Configuration)
+        .AddEventBus(builder.Configuration)
+        .AddPresentation(builder.Configuration);
 
     builder.Services.AddProblemDetails();
+    builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 }
 
 var app = builder.Build();
@@ -27,7 +36,7 @@ if (isMigrate)
 {
     var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("DatabaseInitialization");
     logger.LogInformation("Starting Location database migrations.");
-    await app.Services.InitializeLocationDatabaseAsync();
+    await app.Services.InitializeDatabaseAsync();
     logger.LogInformation("Location database migrations completed.");
 
     return;
@@ -35,7 +44,17 @@ if (isMigrate)
 
 app.UseExceptionHandler();
 
+if (app.Environment.IsDevelopment())
+{
+    app.UseAllowAllCors();
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+}
+
+app.UseRateLimiter();
+
 app.MapDefaultEndpoints();
+app.MapEndpoints();
 
 app.Run();
 

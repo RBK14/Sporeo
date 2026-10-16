@@ -130,6 +130,7 @@ internal sealed class ShortTermSyncJob(
         }
     }
 
+    // Unavailable is left out on purpose: an open circuit fails instantly, so refiring at once would spin in a hot loop.
     private static bool IsRetriable(Error error) =>
         error.Code == Errors.ExternalProvider.Transient.Code
         || error.Code == Errors.ExternalProvider.RateLimited.Code;

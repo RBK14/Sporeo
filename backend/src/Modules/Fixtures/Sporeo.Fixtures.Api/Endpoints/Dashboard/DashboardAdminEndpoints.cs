@@ -1,5 +1,6 @@
 using MapsterMapper;
 using MediatR;
+using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Dashboard.Queries.GetAdminDashboard;
 using Sporeo.Fixtures.Contracts.Dashboard.Requests;

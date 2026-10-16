@@ -106,6 +106,16 @@ public sealed class OutboxMessage
     }
 
     /// <summary>
+    /// Returns a claimed message that was not attempted to the pending state without spending its retry budget.
+    /// </summary>
+    public void Defer(DateTimeOffset nextAttempt, string reason)
+    {
+        Status = OutboxMessageStatus.Pending;
+        Error = reason;
+        NextAttempt = nextAttempt;
+    }
+
+    /// <summary>
     /// Moves the message to the dead-letter state after exhausting retries.
     /// </summary>
     public void MarkAsDeadLetter(string error)

@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/" />
   <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/Sporeo.BuildingBlocks.Api/Sporeo.BuildingBlocks.Api.csproj" />
     <Project Path="src/BuildingBlocks/Sporeo.BuildingBlocks.Application/Sporeo.BuildingBlocks.Application.csproj" Id="9a22261f-8f56-4728-9634-b02b845641fe" />
     <Project Path="src/BuildingBlocks/Sporeo.BuildingBlocks.Domain/Sporeo.BuildingBlocks.Domain.csproj" />
     <Project Path="src/BuildingBlocks/Sporeo.BuildingBlocks.Infrastructure/Sporeo.BuildingBlocks.Infrastructure.csproj" Id="d34c2acd-7df4-4d96-a27a-eaebf8872b29" />
@@ -17,6 +18,7 @@
   </Folder>
   <Folder Name="/src/Modules/Location/">
     <Project Path="src/Modules/Location/Sporeo.Location.Api/Sporeo.Location.Api.csproj" />
+    <Project Path="src/Modules/Location/Sporeo.Location.Contracts/Sporeo.Location.Contracts.csproj" />
     <Project Path="src/Modules/Location/Sporeo.Location.Messaging.Contracts/Sporeo.Location.Messaging.Contracts.csproj" />
     <Project Path="src/Modules/Location/Sporeo.Location.Core/Sporeo.Location.Core.csproj" />
     <Project Path="src/Modules/Location/Sporeo.Location.Infrastructure/Sporeo.Location.Infrastructure.csproj" />
@@ -40,6 +42,7 @@
     <Project Path="tests/Modules/Fixtures/Sporeo.Fixtures.Worker.Tests/Sporeo.Fixtures.Worker.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Modules/Location/">
+    <Project Path="tests/Modules/Location/Sporeo.Location.Api.Tests/Sporeo.Location.Api.Tests.csproj" />
     <Project Path="tests/Modules/Location/Sporeo.Location.Core.Tests/Sporeo.Location.Core.Tests.csproj" />
     <Project Path="tests/Modules/Location/Sporeo.Location.Infrastructure.Tests/Sporeo.Location.Infrastructure.Tests.csproj" />
   </Folder>

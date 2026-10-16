@@ -13,19 +13,19 @@ var isMigrate = args.Contains("--migrate");
 
 if (isMigrate)
 {
-    builder.Services.AddFixturesDatabase(builder.Configuration);
+    builder.Services.AddDatabase(builder.Configuration);
 }
 else
 {    
     builder.Services
-        .AddWorkerConfiguration(builder.Configuration)
+        .AddConfiguration(builder.Configuration)
         .AddApplication(includeDomainEventHandlers: true)
         .AddPersistence(builder.Configuration)
         .AddBuildingBlocksCaching(builder.Configuration, "fixtures-cache_")
         .AddBuildingBlocksOutbox()
         .AddIntegration(builder.Configuration)
-        .AddWorkerEventBus(builder.Configuration)
-        .AddWorkerServices(builder.Configuration);
+        .AddEventBus(builder.Configuration)
+        .AddServices(builder.Configuration);
 }
 
 var host = builder.Build();

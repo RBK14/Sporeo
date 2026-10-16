@@ -28,6 +28,18 @@ public sealed class SensitiveDataRedactionTests
     }
 
     [Fact]
+    public void SensitiveUrlRedactor_RedactsLocationSearchInputAndSessionToken()
+    {
+        var autocompleteUrl = "https://localhost:7302/api/v1/locations/autocomplete?input=Krak&sessionToken=abc-123&languageCode=pl";
+        var placesUrl = "https://places.googleapis.com/v1/places/ChIJ0RhONcBEFkcRv4pHdrW2a7Q?sessionToken=abc-123&languageCode=pl";
+
+        SensitiveUrlRedactor.Redact(autocompleteUrl).Should().Be(
+            "https://localhost:7302/api/v1/locations/autocomplete?input=REDACTED&sessionToken=REDACTED&languageCode=pl");
+        SensitiveUrlRedactor.Redact(placesUrl).Should().Be(
+            "https://places.googleapis.com/v1/places/ChIJ0RhONcBEFkcRv4pHdrW2a7Q?sessionToken=REDACTED&languageCode=pl");
+    }
+
+    [Fact]
     public void SensitiveUrlRedactor_KeepsParametersWithSimilarNames()
     {
         var url = "https://api.example.test/resource?apikey=abc&qq=1&id=1";
