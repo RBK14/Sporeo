@@ -21,7 +21,7 @@ var fixturesDb = sqlServer.AddDatabase("fixtures-db", "Fixtures");
 var quartzDb = sqlServer.AddDatabase("quartz-db", "Quartz");
 var locationDb = sqlServer.AddDatabase("location-db", "Location");
 
-var migrationTask = builder.AddProject<Projects.Sporeo_Fixtures_Worker>("migration-task")
+var migrationTask = builder.AddProject<Projects.Sporeo_Fixtures_Worker>("fixtures-migration-task")
     .WithArgs("--migrate")
     .WithReference(fixturesDb)
     .WithReference(quartzDb)

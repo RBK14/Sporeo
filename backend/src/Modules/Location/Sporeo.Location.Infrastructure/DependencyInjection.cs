@@ -47,7 +47,7 @@ public static class DependencyInjection
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The application configuration.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
-    public static IServiceCollection AddLocationInfrastructure(
+    public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
         IConfiguration configuration)
     {
@@ -64,7 +64,7 @@ public static class DependencyInjection
     /// <param name="configuration">The application configuration containing the <c>location-db</c> connection string.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     /// <exception cref="InvalidOperationException">Thrown when the <c>location-db</c> connection string is missing or blank.</exception>
-    public static IServiceCollection AddLocationDatabase(
+    public static IServiceCollection AddDatabase(
         this IServiceCollection services,
         IConfiguration configuration)
     {
@@ -74,7 +74,7 @@ public static class DependencyInjection
             throw new InvalidOperationException("Connection string 'location-db' was not found.");
         }
 
-        services.AddDbContext<LocationDbContext>(options => options.ConfigureLocationSqlServer(connectionString));
+        services.AddDbContext<LocationDbContext>(options => options.ConfigureSqlServer(connectionString));
 
         return services;
     }
@@ -88,13 +88,13 @@ public static class DependencyInjection
     /// The application configuration containing the <c>location-db</c> and <c>rabbitmq</c> connection strings.
     /// </param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
-    public static IServiceCollection AddLocationEventBus(
+    public static IServiceCollection AddEventBus(
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddLocationDatabase(configuration);
+        services.AddDatabase(configuration);
 
-        services.AddBuildingBlocksEventBus(configuration, "location", ConfigureLocationBus);
+        services.AddBuildingBlocksEventBus(configuration, "location", ConfigureBus);
 
         return services;
     }
@@ -103,7 +103,7 @@ public static class DependencyInjection
     /// Registers the Entity Framework inbox and outbox and the geocoding consumer on the bus.
     /// </summary>
     /// <param name="bus">The bus registration to configure.</param>
-    internal static void ConfigureLocationBus(IBusRegistrationConfigurator bus)
+    internal static void ConfigureBus(IBusRegistrationConfigurator bus)
     {
         bus.AddEntityFrameworkOutbox<LocationDbContext>(outbox =>
         {
@@ -122,7 +122,7 @@ public static class DependencyInjection
     /// </summary>
     /// <param name="serviceProvider">The root service provider.</param>
     /// <returns>A task that completes when migrations have been applied.</returns>
-    public static async Task InitializeLocationDatabaseAsync(this IServiceProvider serviceProvider)
+    public static async Task InitializeDatabaseAsync(this IServiceProvider serviceProvider)
     {
         await using var scope = serviceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<LocationDbContext>();

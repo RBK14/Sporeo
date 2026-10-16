@@ -64,7 +64,7 @@ internal static class SqlServerTestDatabase
         services.AddPersistence(configuration);
 
         var provider = services.BuildServiceProvider();
-        await provider.InitializeFixturesDatabaseAsync();
+        await provider.InitializeDatabaseAsync();
         return provider;
     }
 }

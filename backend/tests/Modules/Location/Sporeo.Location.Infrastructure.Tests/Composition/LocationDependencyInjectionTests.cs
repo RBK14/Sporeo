@@ -240,8 +240,8 @@ public sealed class LocationDependencyInjectionTests
         services.AddLogging();
         services
             .AddBuildingBlocksCaching(configuration, "location-cache_")
-            .AddLocationInfrastructure(configuration)
-            .AddLocationEventBus(configuration);
+            .AddInfrastructure(configuration)
+            .AddEventBus(configuration);
 
         return services;
     }

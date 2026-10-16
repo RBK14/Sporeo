@@ -32,7 +32,7 @@ public static class DependencyInjection
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The application configuration.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
-    public static IServiceCollection AddWorkerConfiguration(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddConfiguration(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IValidateOptions<WorkerOptions>, WorkerOptionsValidator>();
 
@@ -51,7 +51,7 @@ public static class DependencyInjection
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The application configuration containing the <c>rabbitmq</c> connection string.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
-    public static IServiceCollection AddWorkerEventBus(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddEventBus(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<EventBusCommandRouteOptions>(
             routes => routes.Map<GeocodeVenueIntegrationCommand>(LocationQueues.GeocodeVenue));
@@ -73,7 +73,7 @@ public static class DependencyInjection
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The application configuration.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
-    public static IServiceCollection AddWorkerServices(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddServices(this IServiceCollection services, IConfiguration configuration)
     {
         var quartzConnectionString = configuration.GetConnectionString("quartz-db");
         if (string.IsNullOrWhiteSpace(quartzConnectionString))
