@@ -16,9 +16,11 @@ const selectNearbyFixtures = (items: NearbyFixtureListItemResponse[]): NearbyFix
 
 // Nearby fixtures shared by the map and the list (same params = same cache entry).
 // The server returns every fixture within the radius in one response (capped at the soonest 500).
-export const useNearbyFixtures = (params: GetNearbyFixturesParams) =>
+// `enabled: false` holds the request back, e.g. until the device position is known.
+export const useNearbyFixtures = (params: GetNearbyFixturesParams, { enabled = true }: { enabled?: boolean } = {}) =>
   useGetNearbyFixtures<NearbyFixtures>(params, {
     query: {
+      enabled,
       select: selectNearbyFixtures,
       // Keep the old results on screen while new filters load.
       placeholderData: keepPreviousData,

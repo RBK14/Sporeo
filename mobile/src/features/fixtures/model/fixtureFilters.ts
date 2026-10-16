@@ -4,7 +4,8 @@ import { type Coordinates } from '@/shared/hooks/useDeviceLocation'
 export const MIN_RADIUS_KM = 5
 export const MAX_RADIUS_KM = 100
 export const RADIUS_STEP_KM = 5
-export const DEFAULT_RADIUS_KM = 25
+// Wide enough by default for a full map and list.
+export const DEFAULT_RADIUS_KM = 50
 
 export interface FixtureFilters {
   sportId: string | null
@@ -98,6 +99,13 @@ export const toDateKey = (date: Date): string =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 
 export const todayKey = (): string => toDateKey(new Date())
+
+// The local calendar day `days` after today.
+export const addDaysKey = (days: number): string => {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  return toDateKey(date)
+}
 
 // Local midnight of a yyyy-mm-dd key, or null for an impossible date.
 export function fromDateKey(key: string): Date | null {

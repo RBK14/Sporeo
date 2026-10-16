@@ -1,5 +1,5 @@
 export default {
-  title: 'Fixtures nearby',
+  title: 'Nearby',
   // English only uses one/other – few/many exist because Polish needs them and every locale shares en's keys.
   count_one: '{{count}} fixture',
   count_few: '{{count}} fixtures',

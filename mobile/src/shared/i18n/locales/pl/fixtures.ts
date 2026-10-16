@@ -1,7 +1,7 @@
 import { type Translation } from '../en'
 
 export default {
-  title: 'Wydarzenia w pobliżu',
+  title: 'W pobliżu',
   count_one: '{{count}} wydarzenie',
   count_few: '{{count}} wydarzenia',
   count_many: '{{count}} wydarzeń',

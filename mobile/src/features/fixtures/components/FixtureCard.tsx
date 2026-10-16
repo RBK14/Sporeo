@@ -17,12 +17,11 @@ interface FixtureCardProps {
   onLayout?: (event: LayoutChangeEvent) => void
 }
 
-// Photo on the left; sport and league, name, venue and date on the right.
+// Photo on the left; sport and league, name, venue and date on the right, distance in the bottom-right corner.
 export const FixtureCard = memo(function FixtureCard({ fixture, style, onLayout }: FixtureCardProps) {
   const theme = useAppTheme()
   const details = [fixture.sportName, fixture.leagueName].filter(Boolean).join(' · ')
   const venue = [fixture.venueName, fixture.venueCity].filter(Boolean).join(', ')
-  const distance = formatDistance(fixture.distanceKm)
 
   return (
     <View
@@ -46,8 +45,15 @@ export const FixtureCard = memo(function FixtureCard({ fixture, style, onLayout 
         <Text variant="titleSmall" numberOfLines={2} style={styles.name}>
           {fixture.name}
         </Text>
-        <MetaRow icon="map-marker-outline" text={venue ? `${venue} · ${distance}` : distance} />
-        <MetaRow icon="calendar-blank-outline" text={formatEventDateTime(fixture.startDate)} />
+        <MetaRow icon="map-marker-outline" text={venue} />
+        <View style={styles.bottomRow}>
+          <View style={styles.date}>
+            <MetaRow icon="calendar-blank-outline" text={formatEventDateTime(fixture.startDate)} />
+          </View>
+          <Text variant="bodySmall" style={styles.distance}>
+            {formatDistance(fixture.distanceKm)}
+          </Text>
+        </View>
       </View>
     </View>
   )
@@ -84,6 +90,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   name: {
+    fontWeight: '700',
+  },
+  // The date takes the free space, the distance sits at the right edge.
+  bottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  date: {
+    flex: 1,
+    minWidth: 0,
+  },
+  distance: {
+    flexShrink: 0,
     fontWeight: '700',
   },
   meta: {
