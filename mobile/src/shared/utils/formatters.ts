@@ -66,3 +66,6 @@ export const formatDistance = (km: number): string => {
     maximumFractionDigits: km < 10 ? 1 : 0,
   }).format(km)
 }
+
+// Address parts joined with commas, skipping the unknown ones ("Main 1, Warsaw, Poland").
+export const joinAddress = (...parts: (string | null | undefined)[]): string => parts.filter(Boolean).join(', ')

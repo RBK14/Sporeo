@@ -1,6 +1,7 @@
 import { type Href } from 'expo-router'
 
 import { type Coordinates } from '@/shared/hooks/useDeviceLocation'
+import { toCoordinates } from '@/shared/utils/geo'
 
 import { type FixtureDetailsResponse } from '../api/generated/models'
 
@@ -34,9 +35,6 @@ const toFixtureStatus = (status: string): FixtureStatus => {
   const normalized = status.toLowerCase()
   return FIXTURE_STATUSES.find((known) => known === normalized) ?? 'unknown'
 }
-
-const toCoordinates = (latitude: number | string | null, longitude: number | string | null): Coordinates | null =>
-  latitude === null || longitude === null ? null : { latitude: Number(latitude), longitude: Number(longitude) }
 
 export const toFixtureDetails = (response: FixtureDetailsResponse): FixtureDetails => ({
   id: response.id,

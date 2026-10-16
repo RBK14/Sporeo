@@ -1,6 +1,8 @@
 import { type Href } from 'expo-router'
 
 import { type Coordinates } from '@/shared/hooks/useDeviceLocation'
+import { joinAddress } from '@/shared/utils/formatters'
+import { toCoordinates } from '@/shared/utils/geo'
 
 import { type VenueDetailsResponse } from '../api/generated/models'
 
@@ -20,15 +22,12 @@ export const toVenueDetails = (response: VenueDetailsResponse): VenueDetails => 
   street: response.street,
   city: response.city,
   country: response.country,
-  coordinates:
-    response.latitude === null || response.longitude === null
-      ? null
-      : { latitude: Number(response.latitude), longitude: Number(response.longitude) },
+  coordinates: toCoordinates(response.latitude, response.longitude),
 })
 
 // "City, Country" – whichever parts are known.
 export const formatLocality = ({ city, country }: Pick<VenueDetails, 'city' | 'country'>): string =>
-  [city, country].filter(Boolean).join(', ')
+  joinAddress(city, country)
 
 // Built as unknown: the generated typed routes do not reliably list the app routes.
 export const venueDetailsHref = (venueId: string): Href =>

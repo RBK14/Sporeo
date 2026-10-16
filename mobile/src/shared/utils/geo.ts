@@ -11,7 +11,8 @@ export function distanceKm(a: Coordinates, b: Coordinates): number {
   const dLat = toRadians(b.latitude - a.latitude)
   const dLng = toRadians(b.longitude - a.longitude)
   const h =
-    Math.sin(dLat / 2) ** 2 + Math.cos(toRadians(a.latitude)) * Math.cos(toRadians(b.latitude)) * Math.sin(dLng / 2) ** 2
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRadians(a.latitude)) * Math.cos(toRadians(b.latitude)) * Math.sin(dLng / 2) ** 2
 
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h))
 }
@@ -20,4 +21,14 @@ export function distanceKm(a: Coordinates, b: Coordinates): number {
 export function zoomForRadius(radiusKm: number, latitude: number, viewWidthPx: number): number {
   const metersPerPixel = (radiusKm * 2 * 1000) / viewWidthPx
   return Math.log2((METERS_PER_PIXEL_AT_ZOOM_0 * Math.cos(toRadians(latitude))) / metersPerPixel)
+}
+
+// API coordinates (decimal numbers or strings) – null when either is missing or not a finite number.
+export function toCoordinates(latitude: number | string | null, longitude: number | string | null): Coordinates | null {
+  if (latitude === null || longitude === null) {
+    return null
+  }
+
+  const coordinates = { latitude: Number(latitude), longitude: Number(longitude) }
+  return Number.isFinite(coordinates.latitude) && Number.isFinite(coordinates.longitude) ? coordinates : null
 }
