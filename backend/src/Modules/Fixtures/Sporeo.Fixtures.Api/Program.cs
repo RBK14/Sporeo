@@ -20,6 +20,10 @@ builder.Services
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
+// Minimal APIs throw on binding failures only in Development by default and otherwise answer an empty 400.
+// Throwing everywhere sends them through GlobalExceptionHandler, so every environment returns the ProblemDetails.
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
+
 var app = builder.Build();
 
 app.UseExceptionHandler();
