@@ -2,6 +2,7 @@ using MapsterMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Common.ReadModels;
 using Sporeo.Fixtures.Application.Fixtures.Commands.ChangeFixtureStatus;

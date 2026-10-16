@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    HTTP plumbing shared by the module APIs: endpoint discovery, problem details for Result errors,
+    the global exception handler and the development CORS policy. Each module keeps only its own
+    mapping of error codes to status codes.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Sporeo.BuildingBlocks.Domain\Sporeo.BuildingBlocks.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

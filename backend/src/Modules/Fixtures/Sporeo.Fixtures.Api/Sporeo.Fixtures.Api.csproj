@@ -11,6 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Sporeo.BuildingBlocks.Api\Sporeo.BuildingBlocks.Api.csproj" />
     <ProjectReference Include="..\Sporeo.Fixtures.Application\Sporeo.Fixtures.Application.csproj" />
     <ProjectReference Include="..\Sporeo.Fixtures.Contracts\Sporeo.Fixtures.Contracts.csproj" />
     <ProjectReference Include="..\Sporeo.Fixtures.Infrastructure.Integration\Sporeo.Fixtures.Infrastructure.Integration.csproj" />

@@ -76,14 +76,34 @@ public sealed class LeagueMonitoringEnabledDomainEventHandlerTests
     [Fact]
     public async Task Handle_WhenProviderFails_ShouldThrowSoTheOutboxRetries()
     {
-        GatewayReturns(Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(Errors.ExternalProvider.Transient));
+        GatewayReturns(Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(Errors.ExternalProvider.Permanent));
 
         var act = async () => await CreateHandler().Handle(CreateNotification(LeagueId.New()), CancellationToken.None);
 
-        await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage($"*{Errors.ExternalProvider.Transient.Code}*");
+        await act.Should().ThrowExactlyAsync<InvalidOperationException>()
+            .WithMessage($"*{Errors.ExternalProvider.Permanent.Code}*");
         await _sender.DidNotReceive().Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>());
     }
+
+    [Theory]
+    [MemberData(nameof(ProviderUnavailableErrors))]
+    public async Task Handle_WhenProviderIsUnavailable_ShouldThrowSoTheOutboxStopsTheBatch(Error error)
+    {
+        GatewayReturns(Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(error));
+
+        var act = async () => await CreateHandler().Handle(CreateNotification(LeagueId.New()), CancellationToken.None);
+
+        await act.Should().ThrowAsync<DependencyUnavailableException>()
+            .WithMessage($"*{error.Code}*");
+        await _sender.DidNotReceive().Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>());
+    }
+
+    public static TheoryData<Error> ProviderUnavailableErrors =>
+    [
+        Errors.ExternalProvider.Unavailable,
+        Errors.ExternalProvider.Transient,
+        Errors.ExternalProvider.RateLimited
+    ];
 
     [Fact]
     public async Task Handle_WhenSaveFails_ShouldThrowSoTheOutboxRetries()

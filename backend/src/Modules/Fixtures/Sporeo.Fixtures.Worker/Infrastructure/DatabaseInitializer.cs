@@ -23,7 +23,7 @@ public static partial class DatabaseInitializer
         try
         {
             logger.LogInformation("Starting Fixtures database migrations.");
-            await services.InitializeFixturesDatabaseAsync();
+            await services.InitializeDatabaseAsync();
             logger.LogInformation("Fixtures database migrations completed.");
 
             await InitializeQuartzDatabaseAsync(services, logger);

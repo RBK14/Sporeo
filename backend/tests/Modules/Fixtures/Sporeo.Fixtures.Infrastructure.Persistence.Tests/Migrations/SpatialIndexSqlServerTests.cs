@@ -40,7 +40,7 @@ public sealed class SpatialIndexSqlServerTests
         services.AddPersistence(configuration);
 
         await using var provider = services.BuildServiceProvider();
-        await provider.InitializeFixturesDatabaseAsync();
+        await provider.InitializeDatabaseAsync();
 
         await using var scope = provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();

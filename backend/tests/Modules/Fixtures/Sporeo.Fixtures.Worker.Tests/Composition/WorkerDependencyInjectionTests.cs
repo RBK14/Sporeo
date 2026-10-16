@@ -82,14 +82,14 @@ public sealed class WorkerDependencyInjectionTests
             ValidateOnBuild = true
         }));
 
-        builder.Services.AddWorkerConfiguration(builder.Configuration);
+        builder.Services.AddConfiguration(builder.Configuration);
         builder.Services.AddApplication(includeDomainEventHandlers: true);
         builder.Services.AddPersistence(builder.Configuration);
         builder.Services.AddBuildingBlocksCaching(builder.Configuration, "fixtures-cache_");
         builder.Services.AddBuildingBlocksOutbox();
         builder.Services.AddTheSportsDb(builder.Configuration);
-        builder.Services.AddWorkerEventBus(builder.Configuration);
-        builder.Services.AddWorkerServices(builder.Configuration);
+        builder.Services.AddEventBus(builder.Configuration);
+        builder.Services.AddServices(builder.Configuration);
 
         return builder.Build();
     }

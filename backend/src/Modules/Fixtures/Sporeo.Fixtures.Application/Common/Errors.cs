@@ -264,6 +264,14 @@ public static class Errors
             "Provider returned a transient failure.");
 
         /// <summary>
+        /// Returned when the request was not completed because the provider is considered unavailable:
+        /// the circuit is open, the request timed out or it was rejected by the client-side rate limiter.
+        /// </summary>
+        public static readonly Error Unavailable = new(
+            "ExternalFixtures.Unavailable",
+            "Provider is temporarily unavailable; requests are suspended.");
+
+        /// <summary>
         /// Returned when the provider reports a permanent failure.
         /// </summary>
         public static readonly Error Permanent = new(

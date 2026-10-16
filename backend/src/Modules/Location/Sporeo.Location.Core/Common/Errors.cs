@@ -86,4 +86,115 @@ public static class Errors
             "Geocoding.ProviderRejected",
             "The geocoding provider rejected the request; check its configuration.");
     }
+
+    /// <summary>
+    /// Errors related to location search: city and region suggestions and their details.
+    /// </summary>
+    public static class Search
+    {
+        /// <summary>
+        /// Maximum length of the text typed by the user.
+        /// </summary>
+        public const int MaxInputLength = 200;
+
+        /// <summary>
+        /// Maximum length of a session token, as required by the provider.
+        /// </summary>
+        public const int MaxSessionTokenLength = 36;
+
+        /// <summary>
+        /// Maximum length of a place identifier.
+        /// </summary>
+        public const int MaxPlaceIdLength = 256;
+
+        /// <summary>
+        /// Returned when the search text is missing or whitespace.
+        /// </summary>
+        public static readonly Error InputRequired = new("Search.InputRequired", "Search text is required.");
+
+        /// <summary>
+        /// Returned when the search text is longer than <see cref="MaxInputLength"/> characters.
+        /// </summary>
+        public static readonly Error InputTooLong = new(
+            "Search.InputTooLong",
+            $"Search text must not exceed {MaxInputLength} characters.");
+
+        /// <summary>
+        /// Returned when the search session token is missing or whitespace.
+        /// </summary>
+        public static readonly Error SessionTokenRequired = new("Search.SessionTokenRequired", "Session token is required.");
+
+        /// <summary>
+        /// Returned when the session token is too long or contains characters other than letters, digits, '-' and '_'.
+        /// </summary>
+        public static readonly Error InvalidSessionToken = new(
+            "Search.InvalidSessionToken",
+            $"Session token must be at most {MaxSessionTokenLength} letters, digits, '-' or '_'.");
+
+        /// <summary>
+        /// Returned when the place identifier is missing or whitespace.
+        /// </summary>
+        public static readonly Error PlaceIdRequired = new("Search.PlaceIdRequired", "Place id is required.");
+
+        /// <summary>
+        /// Returned when the place identifier is too long or contains characters other than letters, digits, '-' and '_'.
+        /// </summary>
+        public static readonly Error InvalidPlaceId = new(
+            "Search.InvalidPlaceId",
+            $"Place id must be at most {MaxPlaceIdLength} letters, digits, '-' or '_'.");
+
+        /// <summary>
+        /// Returned when the language code is not a language tag such as <c>pl</c> or <c>en-GB</c>.
+        /// </summary>
+        public static readonly Error InvalidLanguageCode = new(
+            "Search.InvalidLanguageCode",
+            "Language code must be a language tag such as 'pl' or 'en-GB'.");
+
+        /// <summary>
+        /// Returned when the provider does not know the requested place.
+        /// </summary>
+        public static readonly Error PlaceNotFound = new("Search.PlaceNotFound", "Place not found.");
+
+        /// <summary>
+        /// Returned when the provider refuses the request as malformed, for example a place id it does not recognize.
+        /// </summary>
+        public static readonly Error InvalidRequest = new(
+            "Search.InvalidRequest",
+            "The location search provider rejected the request as invalid.");
+
+        /// <summary>
+        /// Returned when the local or provider rate limit is exceeded.
+        /// </summary>
+        public static readonly Error RateLimited = new("Search.RateLimited", "Location search rate limit was exceeded.");
+
+        /// <summary>
+        /// Returned when a single client sends more location search requests than its per-client limit allows.
+        /// </summary>
+        public static readonly Error TooManyRequests = new(
+            "Search.TooManyRequests",
+            "Too many location search requests; try again later.");
+
+        /// <summary>
+        /// Returned when the provider cannot be contacted, times out or responds with a server error.
+        /// </summary>
+        public static readonly Error ProviderUnavailable = new(
+            "Search.ProviderUnavailable",
+            "The location search provider is temporarily unavailable.");
+
+        /// <summary>
+        /// Returned when the provider refuses the request because of its configuration,
+        /// for example an invalid API key, key restrictions or disabled billing.
+        /// Retrying does not help until the configuration is fixed.
+        /// </summary>
+        public static readonly Error ProviderRejected = new(
+            "Search.ProviderRejected",
+            "The location search provider rejected the request; check its configuration.");
+
+        /// <summary>
+        /// Returned when the provider payload cannot be parsed or lacks required fields.
+        /// </summary>
+        public static readonly Error ParseError = new(
+            "Search.ParseError",
+            "Failed to parse location search provider data.");
+    }
 }

@@ -11,12 +11,14 @@ using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.BuildingBlocks.Infrastructure.Health;
 using Sporeo.BuildingBlocks.Infrastructure.Http;
 using Sporeo.Location.Core.Geocoding.Abstractions;
+using Sporeo.Location.Core.Search.Abstractions;
 using Sporeo.Location.Infrastructure.Caching;
 using Sporeo.Location.Infrastructure.Configuration;
 using Sporeo.Location.Infrastructure.Messaging.EventBus;
 using Sporeo.Location.Infrastructure.Persistence;
 using Sporeo.Location.Infrastructure.Providers;
 using Sporeo.Location.Infrastructure.Providers.Google;
+using Sporeo.Location.Infrastructure.Providers.GooglePlaces;
 using Sporeo.Location.Infrastructure.Providers.Nominatim;
 using System.Net;
 using System.Net.Http.Headers;
@@ -26,6 +28,7 @@ namespace Sporeo.Location.Infrastructure;
 
 /// <summary>
 /// Registers Location infrastructure services: the geocoding providers with their fallback decorator, the health check,
+/// location search backed by Google Places,
 /// the Location database and the event bus.
 /// </summary>
 public static class DependencyInjection
@@ -33,6 +36,8 @@ public static class DependencyInjection
     private static readonly TimeSpan InboxDuplicateDetectionWindow = TimeSpan.FromDays(1);
     private static readonly TimeSpan GoogleTotalRequestTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan GoogleAttemptTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan PlacesTotalRequestTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan PlacesAttemptTimeout = TimeSpan.FromSeconds(2);
 
     private static readonly string[] PlaceholderUserAgents =
     [
@@ -41,18 +46,20 @@ public static class DependencyInjection
     ];
 
     /// <summary>
-    /// Adds geocoding with the Nominatim primary and Google fallback providers, and the readiness health check.
+    /// Adds geocoding with the Nominatim primary and Google fallback providers, the readiness health check
+    /// and location search backed by Google Places.
     /// Requires <c>AddBuildingBlocksCaching</c> so <see cref="IGeocodingService"/> can resolve <c>ICacheService</c>.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The application configuration.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
-    public static IServiceCollection AddLocationInfrastructure(
+    public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
         IConfiguration configuration)
     {
         services.AddGeocoding(configuration);
         services.AddGeocodingHealthChecks();
+        services.AddPlacesSearch(configuration);
 
         return services;
     }
@@ -64,7 +71,7 @@ public static class DependencyInjection
     /// <param name="configuration">The application configuration containing the <c>location-db</c> connection string.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     /// <exception cref="InvalidOperationException">Thrown when the <c>location-db</c> connection string is missing or blank.</exception>
-    public static IServiceCollection AddLocationDatabase(
+    public static IServiceCollection AddDatabase(
         this IServiceCollection services,
         IConfiguration configuration)
     {
@@ -74,7 +81,7 @@ public static class DependencyInjection
             throw new InvalidOperationException("Connection string 'location-db' was not found.");
         }
 
-        services.AddDbContext<LocationDbContext>(options => options.ConfigureLocationSqlServer(connectionString));
+        services.AddDbContext<LocationDbContext>(options => options.ConfigureSqlServer(connectionString));
 
         return services;
     }
@@ -88,13 +95,13 @@ public static class DependencyInjection
     /// The application configuration containing the <c>location-db</c> and <c>rabbitmq</c> connection strings.
     /// </param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
-    public static IServiceCollection AddLocationEventBus(
+    public static IServiceCollection AddEventBus(
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddLocationDatabase(configuration);
+        services.AddDatabase(configuration);
 
-        services.AddBuildingBlocksEventBus(configuration, "location", ConfigureLocationBus);
+        services.AddBuildingBlocksEventBus(configuration, "location", ConfigureBus);
 
         return services;
     }
@@ -103,7 +110,7 @@ public static class DependencyInjection
     /// Registers the Entity Framework inbox and outbox and the geocoding consumer on the bus.
     /// </summary>
     /// <param name="bus">The bus registration to configure.</param>
-    internal static void ConfigureLocationBus(IBusRegistrationConfigurator bus)
+    internal static void ConfigureBus(IBusRegistrationConfigurator bus)
     {
         bus.AddEntityFrameworkOutbox<LocationDbContext>(outbox =>
         {
@@ -122,7 +129,7 @@ public static class DependencyInjection
     /// </summary>
     /// <param name="serviceProvider">The root service provider.</param>
     /// <returns>A task that completes when migrations have been applied.</returns>
-    public static async Task InitializeLocationDatabaseAsync(this IServiceProvider serviceProvider)
+    public static async Task InitializeDatabaseAsync(this IServiceProvider serviceProvider)
     {
         await using var scope = serviceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<LocationDbContext>();
@@ -338,6 +345,86 @@ public static class DependencyInjection
                 options => options.ApiKey,
                 ApiKeyPlacement.QueryParameter("key"),
                 "Google Geocoding");
+    }
+
+    /// <summary>
+    /// Adds <see cref="ISearchService"/> backed by the Google Places API (New).
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">The application configuration.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    public static IServiceCollection AddPlacesSearch(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.AddOptions<GooglePlacesOptions>()
+            .Bind(configuration.GetSection(GooglePlacesOptions.SectionName))
+            .ValidateDataAnnotations()
+            .Validate(
+                options => Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out var uri) &&
+                           uri.Scheme == Uri.UriSchemeHttps &&
+                           !string.IsNullOrWhiteSpace(options.ApiKey),
+                "Search:Google requires an HTTPS BaseUrl and ApiKey.")
+            .ValidateOnStart();
+
+        var placesClient = services.AddHttpClient<ISearchService, GooglePlacesSearchService>((sp, client) =>
+            {
+                var options = sp.GetRequiredService<IOptions<GooglePlacesOptions>>().Value;
+                client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/", UriKind.Absolute);
+
+                // Polly owns both timeout scopes; HttpClient.Timeout must not compete with them.
+                client.Timeout = Timeout.InfiniteTimeSpan;
+                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+                ConnectTimeout = TimeSpan.FromSeconds(5),
+                AutomaticDecompression = DecompressionMethods.All
+            });
+
+        // A user is waiting for the suggestions, so a slow answer is worth less than a quick failure:
+        // short timeouts and a single quick retry.
+        placesClient.AddStandardResilienceHandler(options =>
+        {
+            options.TotalRequestTimeout.Timeout = PlacesTotalRequestTimeout;
+
+            // 429 is left out: retrying a rate limit right away only makes it worse.
+            options.Retry.ShouldHandle = CreateGoogleTransientPredicate();
+            options.Retry.MaxRetryAttempts = 1;
+            options.Retry.Delay = TimeSpan.FromMilliseconds(200);
+            options.Retry.BackoffType = DelayBackoffType.Constant;
+            options.Retry.UseJitter = true;
+
+            options.CircuitBreaker.ShouldHandle = CreateGoogleTransientPredicate();
+            options.CircuitBreaker.FailureRatio = 0.5;
+            options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
+            options.CircuitBreaker.MinimumThroughput = 10;
+            options.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(30);
+
+            options.AttemptTimeout.Timeout = PlacesAttemptTimeout;
+        });
+
+        placesClient
+            .AddRateLimiting(sp =>
+            {
+                var options = sp.GetRequiredService<IOptions<GooglePlacesOptions>>().Value;
+
+                return new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
+                {
+                    TokenLimit = options.RequestsPerSecond,
+                    TokensPerPeriod = options.RequestsPerSecond,
+                    ReplenishmentPeriod = TimeSpan.FromSeconds(1),
+                    QueueLimit = options.RateLimitQueueLimit,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+                });
+            })
+            .AddApiKey<GooglePlacesOptions>(
+                options => options.ApiKey,
+                ApiKeyPlacement.Header("X-Goog-Api-Key"),
+                "Google Places");
+
+        return services;
     }
 
     private static TimeSpan? GetRetryAfterDelay(

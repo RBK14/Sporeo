@@ -112,7 +112,7 @@ public sealed class GeocodeVenueEndpointSqlServerTests : IAsyncLifetime
         _provider = new ServiceCollection()
             .AddLogging()
             .AddSingleton(_geocoding)
-            .AddLocationDatabase(configuration)
+            .AddDatabase(configuration)
             .Configure<EventBusRetryOptions>(options =>
             {
                 options.ImmediateRetryLimit = ImmediateRetryLimit;
@@ -126,7 +126,7 @@ public sealed class GeocodeVenueEndpointSqlServerTests : IAsyncLifetime
             })
             .AddMassTransitTestHarness(bus =>
             {
-                DependencyInjection.ConfigureLocationBus(bus);
+                DependencyInjection.ConfigureBus(bus);
 
                 // The outbox delivers the outcome after the transaction commits, bypassing the harness publish observer,
                 // so the test observes it as a subscriber would.
@@ -142,7 +142,7 @@ public sealed class GeocodeVenueEndpointSqlServerTests : IAsyncLifetime
             })
             .BuildServiceProvider(validateScopes: true);
 
-        await _provider.InitializeLocationDatabaseAsync();
+        await _provider.InitializeDatabaseAsync();
 
         _harness = _provider.GetRequiredService<ITestHarness>();
         await _harness.Start();

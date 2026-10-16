@@ -21,7 +21,7 @@ public sealed class LocationDbContextFactory : IDesignTimeDbContextFactory<Locat
             ?? DesignTimeConnectionString;
 
         var optionsBuilder = new DbContextOptionsBuilder<LocationDbContext>();
-        optionsBuilder.ConfigureLocationSqlServer(connectionString);
+        optionsBuilder.ConfigureSqlServer(connectionString);
 
         return new LocationDbContext(optionsBuilder.Options);
     }

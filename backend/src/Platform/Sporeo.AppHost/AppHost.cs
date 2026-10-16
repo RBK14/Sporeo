@@ -3,6 +3,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 var sqlPassword = builder.AddParameter("sql-password", secret: true);
 var theSportsDbApiKey = builder.AddParameter("thesportsdb-apikey", secret: true);
 var googleGeocodingApiKey = builder.AddParameter("google-geocoding-apikey", secret: true);
+var googlePlacesApiKey = builder.AddParameter("google-places-apikey", secret: true);
 
 var redis = builder.AddRedis("redis");
 
@@ -21,7 +22,7 @@ var fixturesDb = sqlServer.AddDatabase("fixtures-db", "Fixtures");
 var quartzDb = sqlServer.AddDatabase("quartz-db", "Quartz");
 var locationDb = sqlServer.AddDatabase("location-db", "Location");
 
-var migrationTask = builder.AddProject<Projects.Sporeo_Fixtures_Worker>("migration-task")
+var migrationTask = builder.AddProject<Projects.Sporeo_Fixtures_Worker>("fixtures-migration-task")
     .WithArgs("--migrate")
     .WithReference(fixturesDb)
     .WithReference(quartzDb)
@@ -38,6 +39,12 @@ builder.AddProject<Projects.Sporeo_Location_Api>("location-api")
     .WithReference(redis)
     .WithReference(rabbitMq)
     .WithEnvironment("Geocoding__Google__ApiKey", googleGeocodingApiKey)
+    .WithEnvironment("Search__Google__ApiKey", googlePlacesApiKey)
+    .WithUrlForEndpoint("http", url =>
+    {
+        url.DisplayText = "API Reference";
+        url.Url = "/scalar/v1";
+    })
     .WaitFor(redis)
     .WaitFor(rabbitMq)
     .WaitForCompletion(locationMigrationTask);

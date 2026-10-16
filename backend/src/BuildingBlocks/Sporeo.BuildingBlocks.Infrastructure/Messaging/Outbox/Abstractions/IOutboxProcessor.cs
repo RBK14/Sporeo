@@ -17,4 +17,5 @@ public interface IOutboxProcessor
 /// <param name="Processed">Number of successfully processed messages.</param>
 /// <param name="DeadLettered">Number of messages moved to dead-letter.</param>
 /// <param name="Retried">Number of messages scheduled for retry.</param>
-public sealed record OutboxProcessingResult(int Processed, int DeadLettered, int Retried);
+/// <param name="Deferred">Number of messages put back without an attempt because a dependency was unavailable.</param>
+public sealed record OutboxProcessingResult(int Processed, int DeadLettered, int Retried, int Deferred);

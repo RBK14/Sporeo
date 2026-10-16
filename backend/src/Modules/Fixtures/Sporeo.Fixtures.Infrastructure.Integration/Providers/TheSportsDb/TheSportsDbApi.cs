@@ -1,6 +1,9 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
+using Polly.CircuitBreaker;
+using Polly.RateLimiting;
+using Polly.Timeout;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Errors = Sporeo.Fixtures.Application.Common.Errors;
 
@@ -66,6 +69,12 @@ internal sealed class TheSportsDbApi(
         {
             logger.LogError("Invalid JSON payload while fetching {Path}: {ExceptionType}.", requestUri, ex.GetType().Name);
             return Result.Failure<T>(Errors.ExternalProvider.InvalidPayload);
+        }
+        catch (Exception ex) when (ex is BrokenCircuitException or TimeoutRejectedException or RateLimiterRejectedException)
+        {
+            // Raised by the resilience pipeline, not by TheSportsDB: the request was cut short or never sent.
+            logger.LogWarning("TheSportsDb request to {Path} was not completed: {ExceptionType}.", requestUri, ex.GetType().Name);
+            return Result.Failure<T>(Errors.ExternalProvider.Unavailable);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

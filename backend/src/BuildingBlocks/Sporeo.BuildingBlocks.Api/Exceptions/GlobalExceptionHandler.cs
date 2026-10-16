@@ -1,14 +1,16 @@
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
-namespace Sporeo.Fixtures.Api.Exceptions;
+namespace Sporeo.BuildingBlocks.Api.Exceptions;
 
 /// <summary>
 /// Converts unhandled exceptions into RFC 7807 <see cref="ProblemDetails"/> responses.
 /// Requests the framework cannot bind (missing or unparsable parameters) keep their 4xx status code;
 /// every other exception becomes a 500.
 /// </summary>
-internal sealed class GlobalExceptionHandler(
+public sealed class GlobalExceptionHandler(
     IProblemDetailsService problemDetailsService,
     ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {

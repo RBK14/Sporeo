@@ -10,7 +10,7 @@ internal static class LocationSqlServerConfiguration
     /// <summary>
     /// Applies the Location SQL Server provider options (migrations history, retries).
     /// </summary>
-    public static void ConfigureLocationSqlServer(
+    public static void ConfigureSqlServer(
         this DbContextOptionsBuilder optionsBuilder,
         string connectionString)
     {

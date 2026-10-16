@@ -1,7 +1,8 @@
+using Sporeo.BuildingBlocks.Api.Cors;
+using Sporeo.BuildingBlocks.Api.Endpoints;
+using Sporeo.BuildingBlocks.Api.Exceptions;
 using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.Fixtures.Api;
-using Sporeo.Fixtures.Api.Exceptions;
-using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Api.OpenApi;
 using Sporeo.Fixtures.Application;
 using Sporeo.Fixtures.Infrastructure.Integration;

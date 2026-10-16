@@ -1,10 +1,12 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Application.Messaging.DomainEvents;
+using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 using Sporeo.Fixtures.Domain.Leagues.Events;
 using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
+using Errors = Sporeo.Fixtures.Application.Common.Errors;
 
 namespace Sporeo.Fixtures.Application.Leagues.EventHandlers;
 
@@ -43,7 +45,13 @@ internal sealed class LeagueMonitoringEnabledDomainEventHandler(
                 leagueId.Value,
                 fixturesResult.Error);
 
-            throw new InvalidOperationException($"Initial sync fetch failed: {fixturesResult.Error.Code}");
+            var message = $"Initial sync fetch failed: {fixturesResult.Error.Code}";
+
+            // These failures concern the whole provider, so the outbox stops the batch instead of failing every league.
+            if (IsProviderUnavailable(fixturesResult.Error))
+                throw new DependencyUnavailableException("External provider", message);
+
+            throw new InvalidOperationException(message);
         }
 
         if (fixturesResult.Value.Count == 0)
@@ -79,4 +87,9 @@ internal sealed class LeagueMonitoringEnabledDomainEventHandler(
                 $"Initial batch sync completed with failures: Failed={batchResult.Value.Failed}, Skipped={batchResult.Value.Skipped}");
         }
     }
+
+    private static bool IsProviderUnavailable(Error error) =>
+        error.Code == Errors.ExternalProvider.Unavailable.Code
+        || error.Code == Errors.ExternalProvider.Transient.Code
+        || error.Code == Errors.ExternalProvider.RateLimited.Code;
 }
