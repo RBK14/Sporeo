@@ -67,15 +67,17 @@ internal sealed class GoogleGeocodingService(
                         : MapResult(result);
                 case "ZERO_RESULTS":
                     return Result.Failure<GeocodedLocation>(Errors.Geocoding.NotFound);
-                case "OVER_QUERY_LIMIT" or "OVER_DAILY_LIMIT":
+                case "OVER_QUERY_LIMIT":
                     logger.LogWarning("Google Geocoding quota exceeded with status {Status}.", payload.Status);
                     return Result.Failure<GeocodedLocation>(Errors.Geocoding.RateLimited);
-                case "REQUEST_DENIED" or "INVALID_REQUEST":
+                // OVER_DAILY_LIMIT also means a missing or invalid key, disabled billing or an exhausted daily cap:
+                // none of them is fixed by retrying soon.
+                case "REQUEST_DENIED" or "INVALID_REQUEST" or "OVER_DAILY_LIMIT":
                     logger.LogError(
-                        "Google Geocoding rejected the request with status {Status}: {ErrorMessage}. Check the API key and its restrictions.",
+                        "Google Geocoding rejected the request with status {Status}: {ErrorMessage}. Check the API key, its restrictions and billing.",
                         payload.Status,
                         payload.ErrorMessage);
-                    return Result.Failure<GeocodedLocation>(Errors.Geocoding.HttpError);
+                    return Result.Failure<GeocodedLocation>(Errors.Geocoding.ProviderRejected);
                 default:
                     logger.LogWarning(
                         "Google Geocoding returned status {Status}: {ErrorMessage}.",

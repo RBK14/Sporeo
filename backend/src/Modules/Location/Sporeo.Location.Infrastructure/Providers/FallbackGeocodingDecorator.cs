@@ -17,6 +17,9 @@ namespace Sporeo.Location.Infrastructure.Providers;
 /// <item>Results of both providers share one cache, keyed by the normalized venue address.</item>
 /// <item>A rate-limited Nominatim request is not handed over to Google: it is returned as
 /// <c>Geocoding.RateLimited</c> so the message is redelivered once the limit resets.</item>
+/// <item>When Google rejects the request because of its configuration (<c>Geocoding.ProviderRejected</c>),
+/// the Nominatim outcome is returned instead: a venue Nominatim did not find stays not found rather than being
+/// retried against a fallback that cannot answer, and a transient Nominatim error is still retried.</item>
 /// <item>A miss is cached only when both providers report the venue as not found.</item>
 /// </list>
 /// </remarks>
@@ -66,6 +69,15 @@ internal sealed class FallbackGeocodingDecorator(
 
         if (fallbackResult.IsSuccess)
             return await CacheFoundAsync(cacheKey, fallbackResult, GeocodingProviders.Google, venueName, cancellationToken);
+
+        if (fallbackResult.Error.Code == Errors.Geocoding.ProviderRejected.Code)
+        {
+            logger.LogError(
+                "Google rejected the fallback request for venue {VenueName}; returning the Nominatim outcome {PrimaryErrorCode} instead.",
+                venueName,
+                primaryResult.Error.Code);
+            return primaryResult;
+        }
 
         logger.LogError(
             "Geocoding failed for venue {VenueName} with both providers: Nominatim {PrimaryErrorCode}, Google {FallbackErrorCode}.",

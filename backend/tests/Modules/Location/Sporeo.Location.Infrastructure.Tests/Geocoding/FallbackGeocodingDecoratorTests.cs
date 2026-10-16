@@ -19,6 +19,8 @@ public sealed class FallbackGeocodingDecoratorTests
     private const string NominatimFound =
         """[{"lat":"52.2297","lon":"21.0122","address":{"city":"Warsaw","country":"Poland"}}]""";
     private const string GoogleZeroResults = """{"status":"ZERO_RESULTS","results":[]}""";
+    private const string GoogleRequestDenied =
+        """{"status":"REQUEST_DENIED","error_message":"The provided API key is invalid.","results":[]}""";
 
     private readonly ICacheService _cacheService = Substitute.For<ICacheService>();
 
@@ -120,6 +122,25 @@ public sealed class FallbackGeocodingDecoratorTests
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("Geocoding.HttpError");
+        await _cacheService.DidNotReceiveWithAnyArgs().SetAsync<CacheEntry>(default!, default!, default, default);
+    }
+
+    [Theory]
+    [InlineData("[]", HttpStatusCode.OK, "Geocoding.NotFound")]
+    [InlineData("", HttpStatusCode.InternalServerError, "Geocoding.HttpError")]
+    public async Task GetVenueLocationAsync_WhenGoogleRejectsRequest_ShouldReturnNominatimOutcomeWithoutCaching(
+        string nominatimJson,
+        HttpStatusCode nominatimStatus,
+        string expectedErrorCode)
+    {
+        var google = RecordingHandler.Json(GoogleRequestDenied);
+        var sut = CreateSut(RecordingHandler.Json(nominatimJson, nominatimStatus), google);
+
+        var result = await GeocodeAsync(sut);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be(expectedErrorCode);
+        google.CallCount.Should().Be(1);
         await _cacheService.DidNotReceiveWithAnyArgs().SetAsync<CacheEntry>(default!, default!, default, default);
     }
 

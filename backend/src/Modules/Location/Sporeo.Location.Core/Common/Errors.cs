@@ -76,5 +76,14 @@ public static class Errors
         public static readonly Error ParseError = new(
             "Geocoding.ParseError",
             "Failed to parse geocoding API data.");
+
+        /// <summary>
+        /// Returned when the geocoding API refuses the request because of its configuration,
+        /// for example an invalid API key, disabled billing or an exhausted daily quota.
+        /// Retrying does not help until the configuration is fixed.
+        /// </summary>
+        public static readonly Error ProviderRejected = new(
+            "Geocoding.ProviderRejected",
+            "The geocoding provider rejected the request; check its configuration.");
     }
 }
