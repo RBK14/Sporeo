@@ -1,22 +1,15 @@
-import { isNotFoundError, retryUnlessNotFound } from '@/shared/api/errors'
+import { DETAILS_QUERY_OPTIONS, toDetailsState } from '@/shared/api/detailsQuery'
 
 import { useGetVenueDetails } from '../api/generated/venuesApi'
 
 import { toVenueDetails } from './venueDetails'
 
-// One venue for the details screen. A 404 (unknown or deleted venue) is not retried.
+// One venue for the details screen.
 export function useVenueDetails(venueId: string) {
   const query = useGetVenueDetails(venueId, {
-    query: { select: toVenueDetails, retry: retryUnlessNotFound },
+    query: { select: toVenueDetails, ...DETAILS_QUERY_OPTIONS },
   })
 
-  return {
-    venue: query.data,
-    isPending: query.isPending,
-    isNotFound: !query.data && isNotFoundError(query.error),
-    // A failed refresh keeps the loaded venue on screen.
-    isLoadError: query.isError && !query.data,
-    isRefetching: query.isRefetching,
-    refetch: () => void query.refetch(),
-  }
+  const { data, ...state } = toDetailsState(query)
+  return { venue: data, ...state }
 }
