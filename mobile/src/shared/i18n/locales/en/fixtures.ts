@@ -36,6 +36,27 @@ export default {
   card: {
     imagePlaceholder: 'No event photo',
   },
+  details: {
+    title: 'Fixture',
+    date: 'Date',
+    startTime: 'Start time',
+    location: 'Location',
+    openVenue: 'Opens the venue details',
+    competition: 'Competition',
+    league: 'League',
+    season: 'Season',
+    sport: 'Sport',
+    notFoundTitle: 'Fixture not found',
+    notFoundBody: 'This fixture no longer exists or the link is wrong.',
+  },
+  status: {
+    scheduled: 'Scheduled',
+    live: 'Live',
+    postponed: 'Postponed',
+    cancelled: 'Cancelled',
+    finished: 'Finished',
+    unknown: 'Unknown',
+  },
   empty: {
     title: 'No events found',
     body: 'Try a larger radius or different filters.',

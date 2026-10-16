@@ -1,10 +1,12 @@
+import { router } from 'expo-router'
 import { memo } from 'react'
-import { type LayoutChangeEvent, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
+import { type LayoutChangeEvent, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
 import { Icon, Text } from 'react-native-paper'
 
 import { useAppTheme } from '@/shared/theme'
 import { formatDistance, formatEventDateTime } from '@/shared/utils/formatters'
 
+import { fixtureDetailsHref } from '../model/fixtureDetails'
 import { type NearbyFixture } from '../model/nearbyFixture'
 
 import { FixtureImage } from './FixtureImage'
@@ -18,18 +20,22 @@ interface FixtureCardProps {
 }
 
 // Photo on the left; sport and league, name, venue and date on the right, distance in the bottom-right corner.
+// Tapping it opens the fixture details.
 export const FixtureCard = memo(function FixtureCard({ fixture, style, onLayout }: FixtureCardProps) {
   const theme = useAppTheme()
   const details = [fixture.sportName, fixture.leagueName].filter(Boolean).join(' · ')
   const venue = [fixture.venueName, fixture.venueCity].filter(Boolean).join(', ')
 
   return (
-    <View
+    <Pressable
       onLayout={onLayout}
-      style={[
+      onPress={() => router.push(fixtureDetailsHref(fixture.id))}
+      accessibilityRole="button"
+      android_ripple={{ color: theme.colors.surfaceVariant }}
+      style={({ pressed }) => [
         styles.card,
         {
-          backgroundColor: theme.colors.surface,
+          backgroundColor: pressed ? theme.colors.surfaceVariant : theme.colors.surface,
           borderColor: theme.colors.outlineVariant,
           borderRadius: theme.custom.radius.card,
         },
@@ -55,7 +61,7 @@ export const FixtureCard = memo(function FixtureCard({ fixture, style, onLayout 
           </Text>
         </View>
       </View>
-    </View>
+    </Pressable>
   )
 })
 
@@ -78,6 +84,8 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 12,
     borderWidth: StyleSheet.hairlineWidth,
+    // Keeps the Android ripple inside the rounded corners.
+    overflow: 'hidden',
   },
   image: {
     width: IMAGE_SIZE,
