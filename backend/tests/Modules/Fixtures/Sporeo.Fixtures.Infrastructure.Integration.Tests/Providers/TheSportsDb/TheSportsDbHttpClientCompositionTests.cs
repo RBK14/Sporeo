@@ -55,7 +55,7 @@ public sealed class TheSportsDbHttpClientCompositionTests
 
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddExternalFixtures(configuration);
+        services.AddTheSportsDb(configuration);
 
         return services;
     }

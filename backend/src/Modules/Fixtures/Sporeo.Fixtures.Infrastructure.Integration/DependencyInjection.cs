@@ -32,7 +32,7 @@ public static class DependencyInjection
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     public static IServiceCollection AddIntegration(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddExternalFixtures(configuration);
+        services.AddTheSportsDb(configuration);
         services.AddExternalProviderHealthChecks();
 
         return services;
@@ -61,7 +61,7 @@ public static class DependencyInjection
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The application configuration.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
-    public static IServiceCollection AddExternalFixtures(
+    public static IServiceCollection AddTheSportsDb(
         this IServiceCollection services,
         IConfiguration configuration)
     {
