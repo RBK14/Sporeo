@@ -5,6 +5,8 @@ namespace Sporeo.Fixtures.Api.Exceptions;
 
 /// <summary>
 /// Converts unhandled exceptions into RFC 7807 <see cref="ProblemDetails"/> responses.
+/// Requests the framework cannot bind (missing or unparsable parameters) keep their 4xx status code;
+/// every other exception becomes a 500.
 /// </summary>
 internal sealed class GlobalExceptionHandler(
     IProblemDetailsService problemDetailsService,
@@ -16,23 +18,55 @@ internal sealed class GlobalExceptionHandler(
         Exception exception,
         CancellationToken cancellationToken)
     {
+        if (exception is BadHttpRequestException badRequest)
+        {
+            // A client error, not a failure of the service – no stack trace at error level.
+            logger.LogWarning(
+                "Bad request for {Method} {Path}: {Reason}",
+                httpContext.Request.Method,
+                httpContext.Request.Path,
+                badRequest.Message);
+
+            return await WriteProblemAsync(
+                httpContext,
+                exception,
+                badRequest.StatusCode,
+                "The request is invalid.",
+                badRequest.Message);
+        }
+
         logger.LogError(
             exception,
             "Unhandled exception for {Method} {Path}",
             httpContext.Request.Method,
             httpContext.Request.Path);
 
+        return await WriteProblemAsync(
+            httpContext,
+            exception,
+            StatusCodes.Status500InternalServerError,
+            "An unexpected error occurred.",
+            "An unexpected error occurred while processing the request.");
+    }
+
+    private async ValueTask<bool> WriteProblemAsync(
+        HttpContext httpContext,
+        Exception exception,
+        int statusCode,
+        string title,
+        string detail)
+    {
         var problemDetails = new ProblemDetails
         {
-            Status = StatusCodes.Status500InternalServerError,
-            Title = "An unexpected error occurred.",
-            Detail = "An unexpected error occurred while processing the request.",
+            Status = statusCode,
+            Title = title,
+            Detail = detail,
             Instance = httpContext.Request.Path
         };
 
         problemDetails.Extensions["traceId"] = httpContext.TraceIdentifier;
 
-        httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        httpContext.Response.StatusCode = statusCode;
 
         return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
