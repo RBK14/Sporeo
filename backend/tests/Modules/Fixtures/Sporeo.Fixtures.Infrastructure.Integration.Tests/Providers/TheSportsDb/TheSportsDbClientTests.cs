@@ -2,6 +2,9 @@ using System.Net;
 using System.Text;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using Polly.CircuitBreaker;
+using Polly.RateLimiting;
+using Polly.Timeout;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Infrastructure.Integration.Providers.TheSportsDb;
 using Errors = Sporeo.Fixtures.Application.Common.Errors;
@@ -84,6 +87,31 @@ public sealed class TheSportsDbClientTests
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(Errors.ExternalProvider.Transient);
     }
+
+    [Theory]
+    [MemberData(nameof(ResiliencePipelineRejections))]
+    public async Task FetchLongTermFixturesAsync_WhenResiliencePipelineRejectsTheRequest_ShouldReturnUnavailableFailure(
+        Exception exception)
+    {
+        using var httpClient = new HttpClient(new ThrowingHandler(exception))
+        {
+            BaseAddress = new Uri("https://example.test/")
+        };
+        var sut = CreateSut(httpClient);
+
+        var result = await sut.FetchLongTermFixturesAsync("4328", "2025-2026", CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.ExternalProvider.Unavailable);
+    }
+
+    public static TheoryData<Exception> ResiliencePipelineRejections =>
+    [
+        new BrokenCircuitException(),
+        new IsolatedCircuitException(),
+        new TimeoutRejectedException(),
+        new RateLimiterRejectedException()
+    ];
 
     [Fact]
     public async Task FetchShortTermFixturesAsync_WhenCanceled_ShouldPropagateCancellation()
@@ -395,11 +423,11 @@ public sealed class TheSportsDbClientTests
         }
     }
 
-    private sealed class ThrowingHandler : HttpMessageHandler
+    private sealed class ThrowingHandler(Exception? exception = null) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken) =>
-            throw new HttpRequestException("network down");
+            throw exception ?? new HttpRequestException("network down");
     }
 }

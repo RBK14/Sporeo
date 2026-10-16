@@ -94,6 +94,7 @@ internal static class ResultExtensions
 
             var code when code == AppErrors.ExternalProvider.Transient.Code
                 || code == AppErrors.ExternalProvider.RateLimited.Code
+                || code == AppErrors.ExternalProvider.Unavailable.Code
                 || code == AppErrors.Locking.ResourceBusy.Code
                 => StatusCodes.Status503ServiceUnavailable,
 
