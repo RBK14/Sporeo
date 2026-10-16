@@ -63,9 +63,12 @@ internal sealed class GooglePlacesSearchService(
         };
         request.Headers.Add(FieldMaskHeader, AutocompleteFieldMask);
 
+        // The input is validated before it gets here, so a 400 means our own request or configuration is wrong,
+        // for example an unsupported region or language code, not that the client sent something invalid.
         return await SendAsync<GooglePlacesAutocompleteResponse, IReadOnlyList<PlaceSuggestion>>(
             request,
             "autocomplete",
+            Errors.Search.ProviderRejected,
             MapSuggestions,
             cancellationToken);
     }
@@ -84,9 +87,11 @@ internal sealed class GooglePlacesSearchService(
         using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
         request.Headers.Add(FieldMaskHeader, PlaceDetailsFieldMask);
 
+        // A 400 here usually means a place id Google does not accept, which the client sent.
         return await SendAsync<GooglePlaceResponse, PlaceDetails>(
             request,
             "place details",
+            Errors.Search.InvalidRequest,
             payload => MapPlaceDetails(payload, placeId),
             cancellationToken);
     }
@@ -97,6 +102,7 @@ internal sealed class GooglePlacesSearchService(
     private async Task<Result<TValue>> SendAsync<TPayload, TValue>(
         HttpRequestMessage request,
         string operation,
+        Error badRequestError,
         Func<TPayload, Result<TValue>> map,
         CancellationToken cancellationToken)
     {
@@ -108,7 +114,8 @@ internal sealed class GooglePlacesSearchService(
                 cancellationToken);
 
             if (!response.IsSuccessStatusCode)
-                return Result.Failure<TValue>(await MapFailureAsync(response, operation, cancellationToken));
+                return Result.Failure<TValue>(
+                    await MapFailureAsync(response, operation, badRequestError, cancellationToken));
 
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
             var payload = await JsonSerializer.DeserializeAsync<TPayload>(stream, JsonOptions, cancellationToken);
@@ -137,6 +144,7 @@ internal sealed class GooglePlacesSearchService(
     private async Task<Error> MapFailureAsync(
         HttpResponseMessage response,
         string operation,
+        Error badRequestError,
         CancellationToken cancellationToken)
     {
         switch (response.StatusCode)
@@ -148,12 +156,13 @@ internal sealed class GooglePlacesSearchService(
                 return Errors.Search.RateLimited;
             case HttpStatusCode.BadRequest:
                 var invalid = await ReadErrorAsync(response, cancellationToken);
-                logger.LogWarning(
+                logger.Log(
+                    badRequestError == Errors.Search.InvalidRequest ? LogLevel.Warning : LogLevel.Error,
                     "Google Places {Operation} rejected the request as invalid with status {Status}: {ErrorMessage}.",
                     operation,
                     invalid?.Status,
                     invalid?.Message);
-                return Errors.Search.InvalidRequest;
+                return badRequestError;
             case HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden:
                 var rejected = await ReadErrorAsync(response, cancellationToken);
                 logger.LogError(

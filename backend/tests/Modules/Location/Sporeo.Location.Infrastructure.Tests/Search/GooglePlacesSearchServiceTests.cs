@@ -172,6 +172,18 @@ public sealed class GooglePlacesSearchServiceTests
     }
 
     [Fact]
+    public async Task AutocompleteAsync_WithBadRequest_ShouldReturnProviderRejected()
+    {
+        var sut = CreateSut(CapturingHandler.Json(
+            """{ "error": { "code": 400, "message": "Invalid region code.", "status": "INVALID_ARGUMENT" } }""",
+            HttpStatusCode.BadRequest));
+
+        var result = await sut.AutocompleteAsync("Krak", "token-1", null);
+
+        result.Error.Code.Should().Be("Search.ProviderRejected");
+    }
+
+    [Fact]
     public async Task AutocompleteAsync_WhenConnectionFails_ShouldReturnProviderUnavailable()
     {
         var sut = CreateSut(new CapturingHandler(_ => throw new HttpRequestException("Connection refused")));
