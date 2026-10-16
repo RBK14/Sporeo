@@ -1,0 +1,168 @@
+using System.Net;
+using System.Text.Json;
+using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.Location.Core.Model;
+using Sporeo.Location.Core.Search.Abstractions;
+using Errors = Sporeo.Location.Core.Common.Errors;
+
+namespace Sporeo.Location.Api.Tests.Endpoints;
+
+public sealed class LocationSearchEndpointsTests : IClassFixture<WebApplicationFactory<Program>>
+{
+    private const string SessionToken = "6f1c2c1e-6c0a-4d8e-9b8a-1f2e3d4c5b6a";
+
+    private readonly WebApplicationFactory<Program> _factory;
+    private readonly FakeSearchService _searchService = new();
+
+    public LocationSearchEndpointsTests(WebApplicationFactory<Program> factory)
+    {
+        _factory = factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("ConnectionStrings:location-db", "Server=127.0.0.1,1433;Database=Location;User ID=sa;Password=placeholder;TrustServerCertificate=true");
+            builder.UseSetting("ConnectionStrings:redis", "localhost:6379");
+            builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
+            builder.UseSetting("Geocoding:Google:ApiKey", "google-test-key");
+            builder.UseSetting("Search:Google:ApiKey", "places-test-key");
+
+            builder.ConfigureTestServices(services =>
+            {
+                // The bus is not needed by the search endpoints and must not try to reach RabbitMQ.
+                services.RemoveAll<IHostedService>();
+                services.RemoveAll<ISearchService>();
+                services.AddSingleton<ISearchService>(_searchService);
+            });
+        });
+    }
+
+    [Fact]
+    public async Task Autocomplete_ShouldReturnSuggestions()
+    {
+        _searchService.AutocompleteResult = Result.Success<IReadOnlyList<PlaceSuggestion>>(
+            [new PlaceSuggestion("place-1", "Kraków, Polska", "Kraków", "Polska")]);
+        var client = _factory.CreateClient();
+
+        var response = await client.GetAsync($"/api/v1/locations/autocomplete?input=Krak&sessionToken={SessionToken}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var suggestion = body.RootElement.EnumerateArray().Should().ContainSingle().Subject;
+        suggestion.GetProperty("placeId").GetString().Should().Be("place-1");
+        suggestion.GetProperty("mainText").GetString().Should().Be("Kraków");
+        suggestion.GetProperty("secondaryText").GetString().Should().Be("Polska");
+        _searchService.LastSessionToken.Should().Be(SessionToken);
+    }
+
+    [Fact]
+    public async Task Autocomplete_WithoutSessionToken_ShouldReturnValidationProblem()
+    {
+        var client = _factory.CreateClient();
+
+        var response = await client.GetAsync("/api/v1/locations/autocomplete?input=Krak");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        body.RootElement.GetProperty("errors").TryGetProperty("sessionToken", out _).Should().BeTrue();
+        body.RootElement.GetProperty("codes").EnumerateArray()
+            .Select(code => code.GetString())
+            .Should().Contain("Search.SessionTokenRequired");
+    }
+
+    [Fact]
+    public async Task Autocomplete_WhenProviderIsUnavailable_ShouldReturnServiceUnavailable()
+    {
+        _searchService.AutocompleteResult = Result.Failure<IReadOnlyList<PlaceSuggestion>>(Errors.Search.ProviderUnavailable);
+        var client = _factory.CreateClient();
+
+        var response = await client.GetAsync($"/api/v1/locations/autocomplete?input=Krak&sessionToken={SessionToken}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        body.RootElement.GetProperty("code").GetString().Should().Be("Search.ProviderUnavailable");
+    }
+
+    [Fact]
+    public async Task Details_ShouldReturnCoordinates()
+    {
+        _searchService.DetailsResult = new PlaceDetails("place-1", "Kraków, Polska", Coordinates.Create(50.0647, 19.945).Value);
+        var client = _factory.CreateClient();
+
+        var response = await client.GetAsync($"/api/v1/locations/place-1?sessionToken={SessionToken}&languageCode=en");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        body.RootElement.GetProperty("placeId").GetString().Should().Be("place-1");
+        body.RootElement.GetProperty("formattedAddress").GetString().Should().Be("Kraków, Polska");
+        body.RootElement.GetProperty("latitude").GetDouble().Should().Be(50.0647);
+        body.RootElement.GetProperty("longitude").GetDouble().Should().Be(19.945);
+        _searchService.LastLanguageCode.Should().Be("en");
+    }
+
+    [Fact]
+    public async Task Details_WhenPlaceIsNotFound_ShouldReturnNotFound()
+    {
+        _searchService.DetailsResult = Result.Failure<PlaceDetails>(Errors.Search.PlaceNotFound);
+        var client = _factory.CreateClient();
+
+        var response = await client.GetAsync($"/api/v1/locations/place-1?sessionToken={SessionToken}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        body.RootElement.GetProperty("code").GetString().Should().Be("Search.PlaceNotFound");
+    }
+
+    [Fact]
+    public async Task Details_WithInvalidPlaceId_ShouldReturnValidationProblemWithoutCallingProvider()
+    {
+        var client = _factory.CreateClient();
+
+        var response = await client.GetAsync($"/api/v1/locations/place%3Fx%3D1?sessionToken={SessionToken}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        body.RootElement.GetProperty("codes").EnumerateArray()
+            .Select(code => code.GetString())
+            .Should().Contain("Search.InvalidPlaceId");
+        _searchService.LastSessionToken.Should().BeNull();
+    }
+
+    private sealed class FakeSearchService : ISearchService
+    {
+        public Result<IReadOnlyList<PlaceSuggestion>> AutocompleteResult { get; set; } =
+            Result.Success<IReadOnlyList<PlaceSuggestion>>([]);
+
+        public Result<PlaceDetails> DetailsResult { get; set; } = Result.Failure<PlaceDetails>(Errors.Search.PlaceNotFound);
+
+        public string? LastSessionToken { get; private set; }
+
+        public string? LastLanguageCode { get; private set; }
+
+        public Task<Result<IReadOnlyList<PlaceSuggestion>>> AutocompleteAsync(
+            string input,
+            string sessionToken,
+            string? languageCode,
+            CancellationToken cancellationToken = default)
+        {
+            LastSessionToken = sessionToken;
+            LastLanguageCode = languageCode;
+            return Task.FromResult(AutocompleteResult);
+        }
+
+        public Task<Result<PlaceDetails>> GetPlaceDetailsAsync(
+            string placeId,
+            string sessionToken,
+            string? languageCode,
+            CancellationToken cancellationToken = default)
+        {
+            LastSessionToken = sessionToken;
+            LastLanguageCode = languageCode;
+            return Task.FromResult(DetailsResult);
+        }
+    }
+}

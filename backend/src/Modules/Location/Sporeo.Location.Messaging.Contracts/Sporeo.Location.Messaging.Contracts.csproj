@@ -4,7 +4,7 @@
     The public contract of the Location service on the message broker: the commands it accepts, the events it
     publishes and the names of its queues. Other services (Fixtures) reference only this project, never
     Sporeo.Location.Core, so keep it free of any dependency on Location internals or BuildingBlocks.
-    HTTP request and response models of a future Location API belong in Sporeo.Location.Contracts, following
+    HTTP request and response models of the Location API belong in Sporeo.Location.Contracts, following
     Sporeo.Fixtures.Contracts, not here.
 
     Future: if the services are split further (separate repositories, release cycles or teams), replace this shared

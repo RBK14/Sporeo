@@ -40,6 +40,11 @@ builder.AddProject<Projects.Sporeo_Location_Api>("location-api")
     .WithReference(rabbitMq)
     .WithEnvironment("Geocoding__Google__ApiKey", googleGeocodingApiKey)
     .WithEnvironment("Search__Google__ApiKey", googlePlacesApiKey)
+    .WithUrlForEndpoint("http", url =>
+    {
+        url.DisplayText = "API Reference";
+        url.Url = "/scalar/v1";
+    })
     .WaitFor(redis)
     .WaitFor(rabbitMq)
     .WaitForCompletion(locationMigrationTask);

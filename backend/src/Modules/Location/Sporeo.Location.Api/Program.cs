@@ -1,4 +1,9 @@
+using Scalar.AspNetCore;
 using Sporeo.BuildingBlocks.Infrastructure;
+using Sporeo.Location.Api;
+using Sporeo.Location.Api.Exceptions;
+using Sporeo.Location.Api.Extensions;
+using Sporeo.Location.Core;
 using Sporeo.Location.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,11 +19,14 @@ if (isMigrate)
 else
 {
     builder.Services
+        .AddCore()
         .AddBuildingBlocksCaching(builder.Configuration, "location-cache_")
         .AddInfrastructure(builder.Configuration)
-        .AddEventBus(builder.Configuration);
+        .AddEventBus(builder.Configuration)
+        .AddPresentation();
 
     builder.Services.AddProblemDetails();
+    builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 }
 
 var app = builder.Build();
@@ -35,7 +43,15 @@ if (isMigrate)
 
 app.UseExceptionHandler();
 
+if (app.Environment.IsDevelopment())
+{
+    app.UseAllowAllCors();
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+}
+
 app.MapDefaultEndpoints();
+app.MapEndpoints();
 
 app.Run();
 
