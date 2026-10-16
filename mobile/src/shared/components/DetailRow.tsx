@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, View } from 'react-native'
 import { Icon, Text } from 'react-native-paper'
 
 import { useAppTheme } from '@/shared/theme'
@@ -51,7 +51,11 @@ export function DetailRow({ icon, label, value, onPress, accessibilityHint }: De
       accessibilityRole="button"
       accessibilityHint={accessibilityHint}
       android_ripple={{ color: theme.colors.surfaceVariant }}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.colors.surfaceVariant }]}
+      // Android shows the ripple – a pressed background there would hide it.
+      style={({ pressed }) => [
+        styles.row,
+        pressed && Platform.OS !== 'android' && { backgroundColor: theme.colors.surfaceVariant },
+      ]}
     >
       {content}
     </Pressable>

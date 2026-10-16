@@ -1,6 +1,14 @@
 import { router } from 'expo-router'
 import { memo } from 'react'
-import { type LayoutChangeEvent, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
+import {
+  type LayoutChangeEvent,
+  Platform,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from 'react-native'
 import { Icon, Text } from 'react-native-paper'
 
 import { useAppTheme } from '@/shared/theme'
@@ -35,7 +43,8 @@ export const FixtureCard = memo(function FixtureCard({ fixture, style, onLayout 
       style={({ pressed }) => [
         styles.card,
         {
-          backgroundColor: pressed ? theme.colors.surfaceVariant : theme.colors.surface,
+          // Android shows the ripple – a pressed background there would hide it.
+          backgroundColor: pressed && Platform.OS !== 'android' ? theme.colors.surfaceVariant : theme.colors.surface,
           borderColor: theme.colors.outlineVariant,
           borderRadius: theme.custom.radius.card,
         },
