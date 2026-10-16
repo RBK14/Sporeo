@@ -2,6 +2,7 @@ using MapsterMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Sporeo.BuildingBlocks.Application.Pagination;
+using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Catalogs.Commands.UpdateMonitoring;
 using Sporeo.Fixtures.Application.Catalogs.Queries.GetCatalog;

@@ -1,5 +1,6 @@
 using MapsterMapper;
 using MediatR;
+using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Common.ExternalProviders.GetExternalProviders;
 using Sporeo.Fixtures.Contracts.Common;

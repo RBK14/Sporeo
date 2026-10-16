@@ -1,8 +1,9 @@
 using Scalar.AspNetCore;
+using Sporeo.BuildingBlocks.Api.Cors;
+using Sporeo.BuildingBlocks.Api.Endpoints;
+using Sporeo.BuildingBlocks.Api.Exceptions;
 using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.Location.Api;
-using Sporeo.Location.Api.Exceptions;
-using Sporeo.Location.Api.Extensions;
 using Sporeo.Location.Core;
 using Sporeo.Location.Infrastructure;
 
@@ -50,9 +51,9 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
-app.MapDefaultEndpoints();
 app.UseRateLimiter();
 
+app.MapDefaultEndpoints();
 app.MapEndpoints();
 
 app.Run();

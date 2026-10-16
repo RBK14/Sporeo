@@ -1,6 +1,7 @@
 using Mapster;
 using MapsterMapper;
-using Sporeo.Location.Api.Extensions;
+using Sporeo.BuildingBlocks.Api.Cors;
+using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.Location.Api.RateLimiting;
 using System.Reflection;
 
@@ -8,8 +9,6 @@ namespace Sporeo.Location.Api;
 
 public static class DependencyInjection
 {
-    private const string AllowAllCorsPolicy = "AllowAll";
-
     public static IServiceCollection AddPresentation(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -17,26 +16,8 @@ public static class DependencyInjection
         services.AddEndpoints(Assembly.GetExecutingAssembly());
         services.AddMappings();
         services.AddOpenApi();
+        services.AddAllowAllCors();
         services.AddSearchRateLimiting(configuration);
-        services.AddCorsPolicies();
-
-        return services;
-    }
-
-    public static WebApplication UseAllowAllCors(this WebApplication app)
-    {
-        app.UseCors(AllowAllCorsPolicy);
-
-        return app;
-    }
-
-    private static IServiceCollection AddCorsPolicies(this IServiceCollection services)
-    {
-        // TODO: Temporary policy for testing - replace with an explicit origin allow-list before release.
-        services.AddCors(options => options.AddPolicy(AllowAllCorsPolicy, policy => policy
-            .AllowAnyOrigin()
-            .AllowAnyMethod()
-            .AllowAnyHeader()));
 
         return services;
     }

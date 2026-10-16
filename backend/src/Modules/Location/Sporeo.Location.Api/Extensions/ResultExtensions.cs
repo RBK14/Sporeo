@@ -1,4 +1,4 @@
-using System.Text.Json;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Errors = Sporeo.Location.Core.Common.Errors;
 
@@ -10,21 +10,7 @@ internal static class ResultExtensions
     {
         if (error is ValidationError validationError)
         {
-            var errors = validationError.Errors
-                .GroupBy(e => string.IsNullOrWhiteSpace(e.PropertyName) ? e.Code : ToCamelCasePath(e.PropertyName!))
-                .ToDictionary(
-                    g => g.Key,
-                    g => g.Select(e => e.Message).ToArray());
-
-            return Results.ValidationProblem(
-                errors,
-                extensions: new Dictionary<string, object?>
-                {
-                    ["codes"] = validationError.Errors
-                        .Select(e => e.Code)
-                        .Distinct()
-                        .ToArray()
-                });
+            return ProblemResults.ToValidationProblem(validationError);
         }
 
         var statusCode = error.Code switch
@@ -53,17 +39,6 @@ internal static class ResultExtensions
             _ => StatusCodes.Status500InternalServerError
         };
 
-        return Results.Problem(
-            detail: error.Message,
-            statusCode: statusCode,
-            extensions: new Dictionary<string, object?>
-            {
-                ["code"] = error.Code
-            });
+        return ProblemResults.ToProblem(error, statusCode);
     }
-
-    // Dictionary keys bypass the JSON naming policy, so property paths are camel-cased here
-    // to match the response body (e.g. "SessionToken" -> "sessionToken").
-    private static string ToCamelCasePath(string propertyName) =>
-        string.Join('.', propertyName.Split('.').Select(JsonNamingPolicy.CamelCase.ConvertName));
 }

@@ -1,8 +1,9 @@
 using MapsterMapper;
 using MediatR;
+using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.Location.Api.Extensions;
-using Sporeo.Location.Contracts.Search.Requests;
 using Sporeo.Location.Api.RateLimiting;
+using Sporeo.Location.Contracts.Search.Requests;
 using Sporeo.Location.Contracts.Search.Responses;
 using Sporeo.Location.Core.Search.Queries.AutocompleteLocations;
 using Sporeo.Location.Core.Search.Queries.GetLocationDetails;
@@ -21,11 +22,11 @@ public sealed class LocationSearchEndpoints : IEndpoint
             .WithSummary("Suggests cities and regions for the text typed by the user.")
             .WithDescription("Returns city and region suggestions within one search session. Send the same client generated " +
                 "session token with every suggestion request of a search and with the final details request.")
-            .Produces<IReadOnlyList<LocationSuggestionResponse>>(StatusCodes.Status200OK)
             .RequireRateLimiting(SearchRateLimiting.AutocompletePolicy)
+            .Produces<IReadOnlyList<LocationSuggestionResponse>>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status502BadGateway)
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status502BadGateway)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 
@@ -34,12 +35,12 @@ public sealed class LocationSearchEndpoints : IEndpoint
             .WithSummary("Gets the coordinates of a suggested city or region.")
             .WithDescription("Resolves the place id of a suggestion into its coordinates and ends the search session. " +
                 "Generate a new session token for the next search.")
-            .Produces<LocationDetailsResponse>(StatusCodes.Status200OK)
             .RequireRateLimiting(SearchRateLimiting.DetailsPolicy)
+            .Produces<LocationDetailsResponse>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status502BadGateway)
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status502BadGateway)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
     }

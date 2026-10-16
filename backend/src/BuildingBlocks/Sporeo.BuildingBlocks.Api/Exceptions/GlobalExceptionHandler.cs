@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
-namespace Sporeo.Fixtures.Api.Exceptions;
+namespace Sporeo.BuildingBlocks.Api.Exceptions;
 
 /// <summary>
 /// Converts unhandled exceptions into RFC 7807 <see cref="ProblemDetails"/> responses.
 /// </summary>
-internal sealed class GlobalExceptionHandler(
+public sealed class GlobalExceptionHandler(
     IProblemDetailsService problemDetailsService,
     ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
