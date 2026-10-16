@@ -1,7 +1,8 @@
 import common from './common'
 import fixtures from './fixtures'
+import home from './home'
 
-const en = { common, fixtures }
+const en = { common, fixtures, home }
 
 export default en
 

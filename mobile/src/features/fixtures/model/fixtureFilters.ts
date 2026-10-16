@@ -100,6 +100,13 @@ export const toDateKey = (date: Date): string =>
 
 export const todayKey = (): string => toDateKey(new Date())
 
+// The local calendar day `days` after today.
+export const addDaysKey = (days: number): string => {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  return toDateKey(date)
+}
+
 // Local midnight of a yyyy-mm-dd key, or null for an impossible date.
 export function fromDateKey(key: string): Date | null {
   const [year, month, day] = key.split('-').map(Number)
