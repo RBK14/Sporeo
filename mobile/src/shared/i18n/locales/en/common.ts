@@ -30,6 +30,7 @@ export default {
   actions: {
     done: 'Done',
     back: 'Back',
+    navigate: 'Navigate',
   },
   location: {
     title: 'Location access needed',

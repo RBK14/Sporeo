@@ -11,6 +11,8 @@ import { HeaderAccountActions } from './HeaderAccountActions'
 interface ScreenHeaderProps {
   // A string renders the standard title; any other node (e.g. the brand) is rendered as is.
   title: ReactNode
+  // Small line under a string title, e.g. the city of a venue.
+  subtitle?: string
   // Screens pushed over the tabs get a back arrow instead of the account actions.
   onBack?: () => void
   // Extra rows under the title, e.g. search and filters.
@@ -18,7 +20,7 @@ interface ScreenHeaderProps {
 }
 
 // Shared app header; owns the top safe-area inset.
-export function ScreenHeader({ title, onBack, children }: ScreenHeaderProps) {
+export function ScreenHeader({ title, subtitle, onBack, children }: ScreenHeaderProps) {
   const { t } = useTranslation()
   const theme = useAppTheme()
   const insets = useSafeAreaInsets()
@@ -52,6 +54,11 @@ export function ScreenHeader({ title, onBack, children }: ScreenHeaderProps) {
             </Text>
           ) : (
             title
+          )}
+          {subtitle && (
+            <Text variant="bodySmall" numberOfLines={1} style={{ color: theme.colors.onSurfaceVariant }}>
+              {subtitle}
+            </Text>
           )}
         </View>
         {!onBack && <HeaderAccountActions />}

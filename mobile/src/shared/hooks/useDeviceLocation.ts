@@ -40,7 +40,8 @@ const getDevicePosition = async (): Promise<Coordinates> => {
 
 // Foreground location permission plus the device position. The position lives in the query
 // cache, so every screen that asks for it shares one fix.
-export function useDeviceLocation() {
+// `askForPermission: false` only uses a permission granted before – for screens where the position is a nice-to-have.
+export function useDeviceLocation({ askForPermission = true }: { askForPermission?: boolean } = {}) {
   const [permission, requestPermission] = Location.useForegroundPermissions()
   const isGranted = permission?.granted === true
 
@@ -56,10 +57,10 @@ export function useDeviceLocation() {
 
   // The app is built around nearby events – ask straight away instead of showing the gate first.
   useEffect(() => {
-    if (isUndetermined) {
+    if (isUndetermined && askForPermission) {
       void requestPermission()
     }
-  }, [isUndetermined, requestPermission])
+  }, [isUndetermined, askForPermission, requestPermission])
 
   const status: LocationPermission = !permission || isUndetermined ? 'pending' : isGranted ? 'granted' : 'denied'
 

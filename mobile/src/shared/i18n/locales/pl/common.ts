@@ -32,6 +32,7 @@ export default {
   actions: {
     done: 'Gotowe',
     back: 'Wstecz',
+    navigate: 'Nawiguj',
   },
   location: {
     title: 'Potrzebny dostęp do lokalizacji',
