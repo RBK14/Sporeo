@@ -9,6 +9,7 @@ using Sporeo.Fixtures.Domain.Fixtures.ValueObjects;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
+using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Reading.ReadStores;
 
@@ -140,6 +141,7 @@ internal sealed class FixtureReadStore(ISqlConnectionFactory sqlConnectionFactor
         FixtureVenueReadModel? venue = row.VenueRowId is null
             ? null
             : new FixtureVenueReadModel(
+                VenueId.FromValue(row.VenueRowId.Value),
                 row.VenueName!,
                 row.VenueStreet,
                 row.VenueCity,

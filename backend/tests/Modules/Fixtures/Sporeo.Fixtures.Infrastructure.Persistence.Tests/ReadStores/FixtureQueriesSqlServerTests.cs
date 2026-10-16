@@ -37,7 +37,8 @@ public sealed class FixtureQueriesSqlServerTests
         var full = await sender.Send(new GetFixtureDetailsQuery(seed.FixtureWarsawLeague.Id));
         full.IsSuccess.Should().BeTrue();
         full.Value.Venue.Should().NotBeNull();
-        full.Value.Venue!.City.Should().Be("Warsaw");
+        full.Value.Venue!.Id.Should().Be(seed.VenueWarsaw.Id);
+        full.Value.Venue.City.Should().Be("Warsaw");
         full.Value.Venue.Latitude.Should().BeApproximately(52.2297, 0.0001);
         full.Value.Venue.Longitude.Should().BeApproximately(21.0122, 0.0001);
         full.Value.Sport.Name.Should().Be("Football");
