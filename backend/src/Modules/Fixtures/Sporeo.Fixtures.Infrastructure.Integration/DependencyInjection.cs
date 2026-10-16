@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using Polly;
 using Polly.Timeout;
@@ -96,50 +97,59 @@ public static class DependencyInjection
                 AutomaticDecompression = DecompressionMethods.All
             });
 
-        // Handlers run in registration order. Resilience comes first, so each retry attempt below it
-        // also takes a token and RequestsPerMinute counts every request actually sent to TheSportsDB.
-        // The key is added last, right before sending.
-        theSportsDbClient.AddStandardResilienceHandler(options =>
+        // One token bucket per client, keyed by the client name, shared by every handler instance.
+        services.AddKeyedSingleton<RateLimiter>(theSportsDbClient.Name, (sp, _) =>
+        {
+            var options = sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value;
+
+            return new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
             {
-                options.RateLimiter.DefaultRateLimiterOptions = new ConcurrencyLimiterOptions
+                TokenLimit = options.RequestsPerMinute,
+                TokensPerPeriod = options.RequestsPerMinute,
+                ReplenishmentPeriod = TimeSpan.FromMinutes(1),
+                QueueLimit = 1000,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+            });
+        });
+
+        // Strategies run outermost first. The token bucket sits below the retry, so every attempt, including
+        // a retry, takes a token and RequestsPerMinute counts every request actually sent to TheSportsDB.
+        // It sits above the attempt timeout, so waiting for a token (up to a minute once the bucket is empty)
+        // counts only toward the total timeout and never fails an attempt. An open circuit rejects a request
+        // before it takes a token. The key is added after the pipeline, right before sending.
+        var clientName = theSportsDbClient.Name;
+        theSportsDbClient.AddResilienceHandler("thesportsdb", (pipeline, context) =>
+        {
+            pipeline
+                .AddConcurrencyLimiter(new ConcurrencyLimiterOptions
                 {
                     PermitLimit = 4,
                     QueueLimit = 10,
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst
-                };
-
-                options.TotalRequestTimeout.Timeout = TotalRequestTimeout;
-
-                options.Retry.ShouldHandle = CreateTransientHttpPredicate();
-                options.Retry.MaxRetryAttempts = 3;
-                options.Retry.Delay = TimeSpan.FromSeconds(1);
-                options.Retry.BackoffType = DelayBackoffType.Exponential;
-                options.Retry.UseJitter = true;
-                options.Retry.ShouldRetryAfterHeader = true;
-
-                options.CircuitBreaker.ShouldHandle = CreateCircuitBreakerPredicate();
-                options.CircuitBreaker.FailureRatio = 0.5;
-                options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
-                options.CircuitBreaker.MinimumThroughput = 10;
-                options.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(30);
-
-                options.AttemptTimeout.Timeout = AttemptTimeout;
-            });
+                })
+                .AddTimeout(TotalRequestTimeout)
+                .AddRetry(new HttpRetryStrategyOptions
+                {
+                    ShouldHandle = CreateTransientHttpPredicate(),
+                    MaxRetryAttempts = 3,
+                    Delay = TimeSpan.FromSeconds(1),
+                    BackoffType = DelayBackoffType.Exponential,
+                    UseJitter = true,
+                    ShouldRetryAfterHeader = true
+                })
+                .AddCircuitBreaker(new HttpCircuitBreakerStrategyOptions
+                {
+                    ShouldHandle = CreateCircuitBreakerPredicate(),
+                    FailureRatio = 0.5,
+                    SamplingDuration = TimeSpan.FromSeconds(30),
+                    MinimumThroughput = 10,
+                    BreakDuration = TimeSpan.FromSeconds(30)
+                })
+                .AddRateLimiter(context.ServiceProvider.GetRequiredKeyedService<RateLimiter>(clientName))
+                .AddTimeout(AttemptTimeout);
+        });
 
         theSportsDbClient
-            .AddRateLimiting(sp =>
-            {
-                var options = sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value;
-
-                return new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
-                {
-                    TokenLimit = options.RequestsPerMinute,
-                    TokensPerPeriod = options.RequestsPerMinute,
-                    ReplenishmentPeriod = TimeSpan.FromMinutes(1),
-                    QueueLimit = 1000,
-                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst
-                });
-            })
             .AddApiKey<TheSportsDbOptions>(
                 options => options.ApiKey,
                 ApiKeyPlacement.PathPlaceholder(),
