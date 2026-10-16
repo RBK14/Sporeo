@@ -3,26 +3,36 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
+using Polly;
+using Polly.Timeout;
 using Sporeo.BuildingBlocks.Infrastructure;
+using Sporeo.BuildingBlocks.Infrastructure.Health;
+using Sporeo.BuildingBlocks.Infrastructure.Http;
 using Sporeo.Location.Core.Geocoding.Abstractions;
+using Sporeo.Location.Infrastructure.Caching;
 using Sporeo.Location.Infrastructure.Configuration;
-using Sporeo.Location.Infrastructure.Health;
 using Sporeo.Location.Infrastructure.Messaging.EventBus;
 using Sporeo.Location.Infrastructure.Persistence;
+using Sporeo.Location.Infrastructure.Providers;
+using Sporeo.Location.Infrastructure.Providers.Google;
 using Sporeo.Location.Infrastructure.Providers.Nominatim;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Threading.RateLimiting;
 
 namespace Sporeo.Location.Infrastructure;
 
 /// <summary>
-/// Registers Location infrastructure services: the Nominatim geocoding client, its health check,
+/// Registers Location infrastructure services: the geocoding providers with their fallback decorator, the health check,
 /// the Location database and the event bus.
 /// </summary>
 public static class DependencyInjection
 {
     private static readonly TimeSpan InboxDuplicateDetectionWindow = TimeSpan.FromDays(1);
+    private static readonly TimeSpan GoogleTotalRequestTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan GoogleAttemptTimeout = TimeSpan.FromSeconds(10);
 
     private static readonly string[] PlaceholderUserAgents =
     [
@@ -31,7 +41,7 @@ public static class DependencyInjection
     ];
 
     /// <summary>
-    /// Adds the Nominatim geocoding client, its rate limiter and its readiness health check.
+    /// Adds geocoding with the Nominatim primary and Google fallback providers, and the readiness health check.
     /// Requires <c>AddBuildingBlocksCaching</c> so <see cref="IGeocodingService"/> can resolve <c>ICacheService</c>.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -121,26 +131,31 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers the readiness health check for the upstream Nominatim endpoint.
+    /// Registers the readiness health check for the upstream Nominatim status endpoint.
+    /// It sends the same identifying User-Agent as the geocoding client, as the Nominatim usage policy requires.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     public static IServiceCollection AddGeocodingHealthChecks(this IServiceCollection services)
     {
-        services.AddHttpClient(NominatimHealthCheck.HttpClientName, client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(5);
-        });
-
         services.AddHealthChecks()
-            .AddCheck<NominatimHealthCheck>("nominatim", tags: ["ready"]);
+            .AddHttpEndpoint(
+                "nominatim",
+                "Nominatim",
+                sp => new Uri(GetNominatimOptions(sp).BaseUrl.TrimEnd('/') + "/status.php", UriKind.Absolute),
+                (sp, client) => client.DefaultRequestHeaders.UserAgent.ParseAdd(GetNominatimOptions(sp).UserAgent),
+                tags: ["ready"]);
 
         return services;
     }
 
+    private static NominatimOptions GetNominatimOptions(IServiceProvider serviceProvider) =>
+        serviceProvider.GetRequiredService<IOptions<NominatimOptions>>().Value;
+
     /// <summary>
-    /// Adds the Nominatim geocoding client and its rate limiter.
-    /// Requires <c>AddBuildingBlocksCaching</c> so <see cref="IGeocodingService"/> can resolve <c>ICacheService</c>.
+    /// Adds geocoding: Nominatim as the primary provider, Google as the fallback provider,
+    /// the shared result cache and <see cref="IGeocodingService"/> as the fallback decorator over both.
+    /// Requires <c>AddBuildingBlocksCaching</c> so the cache can resolve <c>ICacheService</c>.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The application configuration.</param>
@@ -151,6 +166,26 @@ public static class DependencyInjection
     {
         services.TryAddSingleton(TimeProvider.System);
 
+        services.AddOptions<GeocodingCacheOptions>()
+            .Bind(configuration.GetSection(GeocodingCacheOptions.SectionName))
+            .ValidateDataAnnotations()
+            .Validate(
+                options => options.FoundCacheTtl > TimeSpan.Zero && options.MissCacheTtl > TimeSpan.Zero,
+                "Geocoding:Cache TTLs must be greater than zero.")
+            .ValidateOnStart();
+
+        services.AddSingleton<GeocodingCache>();
+
+        services.AddNominatimGeocoding(configuration);
+        services.AddGoogleGeocoding(configuration);
+
+        services.AddTransient<IGeocodingService, FallbackGeocodingDecorator>();
+
+        return services;
+    }
+
+    private static void AddNominatimGeocoding(this IServiceCollection services, IConfiguration configuration)
+    {
         services.AddOptions<NominatimOptions>()
             .Bind(configuration.GetSection(NominatimOptions.SectionName))
             .ValidateDataAnnotations()
@@ -167,17 +202,20 @@ public static class DependencyInjection
                 options => options.MinRequestInterval >= TimeSpan.FromSeconds(1),
                 "Geocoding:Nominatim MinRequestInterval must be at least 1 second.")
             .Validate(
-                options => options.FoundCacheTtl > TimeSpan.Zero && options.MissCacheTtl > TimeSpan.Zero,
-                "Geocoding:Nominatim cache TTLs must be greater than zero.")
+                options => options.RateLimitMaxDelay >= options.MinRequestInterval,
+                "Geocoding:Nominatim RateLimitMaxDelay must not be shorter than MinRequestInterval.")
+            .Validate(
+                options => options.RequestTimeout > TimeSpan.Zero,
+                "Geocoding:Nominatim RequestTimeout must be greater than zero.")
             .ValidateOnStart();
 
-        services.AddSingleton<IGeocodingRateLimiter, NominatimRateLimiter>();
-
-        services.AddHttpClient<IGeocodingService, NominatimGeocodingService>((sp, client) =>
+        var nominatimClient = services.AddHttpClient<NominatimGeocodingService>((sp, client) =>
             {
                 var options = sp.GetRequiredService<IOptions<NominatimOptions>>().Value;
                 client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/", UriKind.Absolute);
-                client.Timeout = TimeSpan.FromSeconds(15);
+
+                // Polly owns the per-attempt timeout; HttpClient.Timeout must not cut the 429 retries short.
+                client.Timeout = Timeout.InfiniteTimeSpan;
                 client.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
                 client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             })
@@ -188,8 +226,142 @@ public static class DependencyInjection
                 MaxConnectionsPerServer = 1,
                 AutomaticDecompression = DecompressionMethods.All
             });
-        // No standard resilience retries: Nominatim cadence is owned by GeocodingRateLimiter.
 
-        return services;
+        // Handlers run in registration order. The resilience handler comes first, so every attempt below it,
+        // including a 429 retry, waits for its own permit: one request at a time, MinRequestInterval apart.
+        // No standard resilience retries: only 429 is retried, every other failure goes straight to the Google fallback.
+        nominatimClient.AddResilienceHandler("nominatim-rate-limit", (pipeline, context) =>
+            {
+                var options = context.ServiceProvider.GetRequiredService<IOptions<NominatimOptions>>().Value;
+                var timeProvider = context.ServiceProvider.GetRequiredService<TimeProvider>();
+
+                if (options.RateLimitRetryCount > 0)
+                {
+                    pipeline.AddRetry(new HttpRetryStrategyOptions
+                    {
+                        ShouldHandle = static args => ValueTask.FromResult(
+                            args.Outcome.Result?.StatusCode == HttpStatusCode.TooManyRequests),
+                        MaxRetryAttempts = options.RateLimitRetryCount,
+                        Delay = options.MinRequestInterval,
+                        MaxDelay = options.RateLimitMaxDelay,
+                        BackoffType = DelayBackoffType.Exponential,
+                        UseJitter = true,
+                        ShouldRetryAfterHeader = false,
+                        DelayGenerator = args => ValueTask.FromResult(
+                            GetRetryAfterDelay(args.Outcome.Result, options.RateLimitMaxDelay, timeProvider))
+                    });
+                }
+
+                pipeline.AddTimeout(options.RequestTimeout);
+            });
+
+        nominatimClient.AddRateLimiting(sp =>
+        {
+            var options = sp.GetRequiredService<IOptions<NominatimOptions>>().Value;
+
+            return new MinIntervalRateLimiter(
+                new MinIntervalRateLimiterOptions
+                {
+                    MinInterval = options.MinRequestInterval,
+                    QueueLimit = options.RateLimitQueueLimit
+                },
+                sp.GetRequiredService<TimeProvider>());
+        });
     }
+
+    private static void AddGoogleGeocoding(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<GoogleGeocodingOptions>()
+            .Bind(configuration.GetSection(GoogleGeocodingOptions.SectionName))
+            .ValidateDataAnnotations()
+            .Validate(
+                options => Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out var uri) &&
+                           uri.Scheme == Uri.UriSchemeHttps &&
+                           !string.IsNullOrWhiteSpace(options.ApiKey),
+                "Geocoding:Google requires an HTTPS BaseUrl and ApiKey.")
+            .ValidateOnStart();
+
+        var googleClient = services.AddHttpClient<GoogleGeocodingService>((sp, client) =>
+            {
+                var options = sp.GetRequiredService<IOptions<GoogleGeocodingOptions>>().Value;
+                client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/", UriKind.Absolute);
+
+                // Polly owns both timeout scopes; HttpClient.Timeout must not compete with them.
+                client.Timeout = Timeout.InfiniteTimeSpan;
+                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+                ConnectTimeout = TimeSpan.FromSeconds(5),
+                AutomaticDecompression = DecompressionMethods.All
+            });
+
+        // Handlers run in registration order. Resilience comes first, so each retry attempt
+        // also waits for a rate limiter permit, and the key is added last, right before sending.
+        googleClient.AddStandardResilienceHandler(options =>
+        {
+            options.TotalRequestTimeout.Timeout = GoogleTotalRequestTimeout;
+
+            // 429 is left out: a local or Google rate limit is returned as Geocoding.RateLimited
+            // and the message is redelivered later.
+            options.Retry.ShouldHandle = CreateGoogleTransientPredicate();
+            options.Retry.MaxRetryAttempts = 2;
+            options.Retry.Delay = TimeSpan.FromSeconds(1);
+            options.Retry.BackoffType = DelayBackoffType.Exponential;
+            options.Retry.UseJitter = true;
+
+            options.CircuitBreaker.ShouldHandle = CreateGoogleTransientPredicate();
+            options.CircuitBreaker.FailureRatio = 0.5;
+            options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
+            options.CircuitBreaker.MinimumThroughput = 10;
+            options.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(30);
+
+            options.AttemptTimeout.Timeout = GoogleAttemptTimeout;
+        });
+
+        googleClient
+            .AddRateLimiting(sp =>
+            {
+                var options = sp.GetRequiredService<IOptions<GoogleGeocodingOptions>>().Value;
+
+                return new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
+                {
+                    TokenLimit = options.RequestsPerSecond,
+                    TokensPerPeriod = options.RequestsPerSecond,
+                    ReplenishmentPeriod = TimeSpan.FromSeconds(1),
+                    QueueLimit = options.RateLimitQueueLimit,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+                });
+            })
+            .AddApiKey<GoogleGeocodingOptions>(
+                options => options.ApiKey,
+                ApiKeyPlacement.QueryParameter("key"),
+                "Google Geocoding");
+    }
+
+    private static TimeSpan? GetRetryAfterDelay(
+        HttpResponseMessage? response,
+        TimeSpan maxDelay,
+        TimeProvider timeProvider)
+    {
+        var retryAfter = response?.Headers.RetryAfter;
+        var delay = retryAfter?.Delta ?? retryAfter?.Date - timeProvider.GetUtcNow();
+
+        // Null falls back to the exponential backoff of the retry strategy.
+        if (delay is not { } value || value <= TimeSpan.Zero)
+            return null;
+
+        return value < maxDelay ? value : maxDelay;
+    }
+
+    private static PredicateBuilder<HttpResponseMessage> CreateGoogleTransientPredicate() =>
+        new PredicateBuilder<HttpResponseMessage>()
+            .Handle<HttpRequestException>()
+            .Handle<TimeoutRejectedException>()
+            .HandleResult(static response => response.StatusCode is
+                HttpStatusCode.InternalServerError or
+                HttpStatusCode.BadGateway or
+                HttpStatusCode.ServiceUnavailable or
+                HttpStatusCode.GatewayTimeout);
 }

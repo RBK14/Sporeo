@@ -87,7 +87,7 @@ public sealed class WorkerDependencyInjectionTests
         builder.Services.AddPersistence(builder.Configuration);
         builder.Services.AddBuildingBlocksCaching(builder.Configuration, "fixtures-cache_");
         builder.Services.AddBuildingBlocksOutbox();
-        builder.Services.AddExternalFixtures(builder.Configuration);
+        builder.Services.AddTheSportsDb(builder.Configuration);
         builder.Services.AddWorkerEventBus(builder.Configuration);
         builder.Services.AddWorkerServices(builder.Configuration);
 

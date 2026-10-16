@@ -1,4 +1,4 @@
-namespace Sporeo.Location.Core.Messaging.Commands;
+namespace Sporeo.Location.Messaging.Contracts.Commands;
 
 /// <summary>
 /// Asks the Location service to resolve the location of a venue. Sent to <see cref="LocationQueues.GeocodeVenue"/>.

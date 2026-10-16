@@ -1,11 +1,13 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using Polly;
 using Polly.Timeout;
+using Sporeo.BuildingBlocks.Infrastructure.Health;
+using Sporeo.BuildingBlocks.Infrastructure.Http;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Infrastructure.Integration.Configuration;
-using Sporeo.Fixtures.Infrastructure.Integration.Health;
 using Sporeo.Fixtures.Infrastructure.Integration.Providers;
 using Sporeo.Fixtures.Infrastructure.Integration.Providers.TheSportsDb;
 using System.Net;
@@ -31,7 +33,7 @@ public static class DependencyInjection
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     public static IServiceCollection AddIntegration(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddExternalFixtures(configuration);
+        services.AddTheSportsDb(configuration);
         services.AddExternalProviderHealthChecks();
 
         return services;
@@ -42,13 +44,14 @@ public static class DependencyInjection
     /// </summary>
     public static IServiceCollection AddExternalProviderHealthChecks(this IServiceCollection services)
     {
-        services.AddHttpClient(TheSportsDbHealthCheck.HttpClientName, client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(5);
-        });
-
         services.AddHealthChecks()
-            .AddCheck<TheSportsDbHealthCheck>("thesportsdb", tags: ["ready"]);
+            .AddHttpEndpoint(
+                "thesportsdb",
+                "TheSportsDB",
+                sp => new Uri(
+                    sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value.BaseUrl.TrimEnd('/') + "/",
+                    UriKind.Absolute),
+                tags: ["ready"]);
 
         return services;
     }
@@ -59,7 +62,7 @@ public static class DependencyInjection
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The application configuration.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
-    public static IServiceCollection AddExternalFixtures(
+    public static IServiceCollection AddTheSportsDb(
         this IServiceCollection services,
         IConfiguration configuration)
     {
@@ -73,7 +76,29 @@ public static class DependencyInjection
                 "ExternalProviders:TheSportsDb requires an HTTPS BaseUrl and ApiKey.")
             .ValidateOnStart();
 
-        services.AddSingleton(sp =>
+        services.AddSingleton<TheSportsDbFixtureMapper>();
+
+        var theSportsDbClient = services.AddHttpClient<TheSportsDbApi>((sp, client) =>
+            {
+                var options = sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value;
+                var baseUrl = options.BaseUrl.TrimEnd('/') + "/";
+
+                client.BaseAddress = new Uri($"{baseUrl}[API_KEY]/", UriKind.Absolute);
+
+                // Polly owns both timeout scopes; HttpClient.Timeout must not compete with them.
+                client.Timeout = Timeout.InfiniteTimeSpan;
+                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+                ConnectTimeout = TimeSpan.FromSeconds(5),
+                MaxConnectionsPerServer = 4,
+                AutomaticDecompression = DecompressionMethods.All
+            });
+
+        // One token bucket per client, keyed by the client name, shared by every handler instance.
+        services.AddKeyedSingleton<RateLimiter>(theSportsDbClient.Name, (sp, _) =>
         {
             var options = sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value;
 
@@ -87,59 +112,51 @@ public static class DependencyInjection
             });
         });
 
-        services.AddTransient<TheSportsDbRateLimiter>();
-        services.AddTransient<TheSportsDbApiKeyHandler>();
-        services.AddSingleton<TheSportsDbFixtureMapper>();
-
-        services.AddHttpClient<TheSportsDbApi>((sp, client) =>
-            {
-                var options = sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value;
-                var baseUrl = options.BaseUrl.TrimEnd('/') + "/";
-
-                client.BaseAddress = new Uri($"{baseUrl}[API_KEY]/", UriKind.Absolute);
-
-                // Polly owns both timeout scopes; HttpClient.Timeout must not compete with them.
-                client.Timeout = Timeout.InfiniteTimeSpan;
-                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-            })
-            .AddHttpMessageHandler<TheSportsDbRateLimiter>()
-            .AddHttpMessageHandler<TheSportsDbApiKeyHandler>()
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-            {
-                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-                ConnectTimeout = TimeSpan.FromSeconds(5),
-                MaxConnectionsPerServer = 4,
-                AutomaticDecompression = DecompressionMethods.All
-            })
-            .AddStandardResilienceHandler(options =>
-            {
-                options.RateLimiter.DefaultRateLimiterOptions = new ConcurrencyLimiterOptions
+        // Strategies run outermost first. The token bucket sits below the retry, so every attempt, including
+        // a retry, takes a token and RequestsPerMinute counts every request actually sent to TheSportsDB.
+        // It sits above the attempt timeout, so waiting for a token (up to a minute once the bucket is empty)
+        // counts only toward the total timeout and never fails an attempt. An open circuit rejects a request
+        // before it takes a token. The key is added after the pipeline, right before sending.
+        var clientName = theSportsDbClient.Name;
+        theSportsDbClient.AddResilienceHandler("thesportsdb", (pipeline, context) =>
+        {
+            pipeline
+                .AddConcurrencyLimiter(new ConcurrencyLimiterOptions
                 {
                     PermitLimit = 4,
                     QueueLimit = 10,
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst
-                };
+                })
+                .AddTimeout(TotalRequestTimeout)
+                .AddRetry(new HttpRetryStrategyOptions
+                {
+                    ShouldHandle = CreateTransientHttpPredicate(),
+                    MaxRetryAttempts = 3,
+                    Delay = TimeSpan.FromSeconds(1),
+                    BackoffType = DelayBackoffType.Exponential,
+                    UseJitter = true,
+                    ShouldRetryAfterHeader = true
+                })
+                .AddCircuitBreaker(new HttpCircuitBreakerStrategyOptions
+                {
+                    ShouldHandle = CreateCircuitBreakerPredicate(),
+                    FailureRatio = 0.5,
+                    SamplingDuration = TimeSpan.FromSeconds(30),
+                    MinimumThroughput = 10,
+                    BreakDuration = TimeSpan.FromSeconds(30)
+                })
+                .AddRateLimiter(context.ServiceProvider.GetRequiredKeyedService<RateLimiter>(clientName))
+                .AddTimeout(AttemptTimeout);
+        });
 
-                options.TotalRequestTimeout.Timeout = TotalRequestTimeout;
-
-                options.Retry.ShouldHandle = CreateTransientHttpPredicate();
-                options.Retry.MaxRetryAttempts = 3;
-                options.Retry.Delay = TimeSpan.FromSeconds(1);
-                options.Retry.BackoffType = DelayBackoffType.Exponential;
-                options.Retry.UseJitter = true;
-                options.Retry.ShouldRetryAfterHeader = true;
-
-                options.CircuitBreaker.ShouldHandle = CreateCircuitBreakerPredicate();
-                options.CircuitBreaker.FailureRatio = 0.5;
-                options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
-                options.CircuitBreaker.MinimumThroughput = 10;
-                options.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(30);
-
-                options.AttemptTimeout.Timeout = AttemptTimeout;
-            });
+        theSportsDbClient
+            .AddApiKey<TheSportsDbOptions>(
+                options => options.ApiKey,
+                ApiKeyPlacement.PathPlaceholder(),
+                "TheSportsDB");
 
         // Typed HttpClient is TheSportsDbApi; the facade resolves through it so BaseAddress
-        // and TheSportsDbApiKeyHandler are applied.
+        // and the API key handler are applied.
         services.AddTransient<TheSportsDbClient>();
         services.AddTransient<IExternalProviderClient>(sp => sp.GetRequiredService<TheSportsDbClient>());
         services.AddTransient<IExternalProviderCatalogClient>(sp => sp.GetRequiredService<TheSportsDbClient>());

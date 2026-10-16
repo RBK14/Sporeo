@@ -2,7 +2,7 @@ using MassTransit;
 using MediatR;
 using Sporeo.Fixtures.Application.Venues.Commands.ApplyVenueGeocodingResult;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
-using Sporeo.Location.Core.Messaging.Events;
+using Sporeo.Location.Messaging.Contracts.Events;
 
 namespace Sporeo.Fixtures.Worker.Messaging.EventBus.Venues;
 

@@ -32,14 +32,28 @@ public sealed class NominatimOptions
     public TimeSpan MinRequestInterval { get; init; } = TimeSpan.FromSeconds(1);
 
     /// <summary>
-    /// Gets how long successful geocoding results remain cached.
+    /// Gets how many requests may wait for their turn before further requests are rejected as rate limited.
     /// </summary>
-    [Required]
-    public TimeSpan FoundCacheTtl { get; init; } = TimeSpan.FromDays(90);
+    [Range(1, 10000)]
+    public int RateLimitQueueLimit { get; init; } = 1000;
 
     /// <summary>
-    /// Gets how long negative geocoding results (not found) remain cached.
+    /// Gets how many times a request answered with <c>429 Too Many Requests</c> is retried
+    /// before <c>Geocoding.RateLimited</c> is returned and the message is redelivered later.
+    /// Rate-limited requests are never handed over to the fallback provider.
+    /// </summary>
+    [Range(0, 10)]
+    public int RateLimitRetryCount { get; init; } = 3;
+
+    /// <summary>
+    /// Gets the longest wait before retrying a rate-limited request, including a wait requested by <c>Retry-After</c>.
     /// </summary>
     [Required]
-    public TimeSpan MissCacheTtl { get; init; } = TimeSpan.FromDays(30);
+    public TimeSpan RateLimitMaxDelay { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Gets the timeout of a single HTTP attempt.
+    /// </summary>
+    [Required]
+    public TimeSpan RequestTimeout { get; init; } = TimeSpan.FromSeconds(15);
 }

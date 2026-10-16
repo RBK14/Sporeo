@@ -8,8 +8,8 @@ using Sporeo.Fixtures.Worker.Configuration;
 using Sporeo.Fixtures.Worker.Jobs.Fixtures;
 using Sporeo.Fixtures.Worker.Jobs.Outbox;
 using Sporeo.Fixtures.Worker.Messaging.EventBus.Venues;
-using Sporeo.Location.Core.Messaging;
-using Sporeo.Location.Core.Messaging.Commands;
+using Sporeo.Location.Messaging.Contracts;
+using Sporeo.Location.Messaging.Contracts.Commands;
 
 namespace Sporeo.Fixtures.Worker;
 

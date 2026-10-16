@@ -1,6 +1,5 @@
 using FluentAssertions;
-using Sporeo.Fixtures.Infrastructure.Integration.Configuration;
-using Sporeo.Fixtures.Infrastructure.Integration.Providers.TheSportsDb;
+using Sporeo.BuildingBlocks.Infrastructure.Http;
 using Sporeo.ServiceDefaults.Telemetry;
 
 namespace Sporeo.Fixtures.Infrastructure.Integration.Tests.Security;
@@ -14,13 +13,30 @@ public sealed class SensitiveDataRedactionTests
         var nominatimUrl = "https://nominatim.openstreetmap.org/search?q=National%20Stadium%2C%20Warsaw&format=json";
 
         SensitiveUrlRedactor.Redact(sportsDbUrl).Should().Be(
-            "https://www.thesportsdb.com/api/v1/json/***/eventspastleague.php?id=4328");
+            "https://www.thesportsdb.com/api/v1/json/REDACTED/eventspastleague.php?id=4328");
         SensitiveUrlRedactor.Redact(nominatimUrl).Should().Be(
             "https://nominatim.openstreetmap.org/search?q=REDACTED&format=json");
     }
 
     [Fact]
-    public async Task TheSportsDbApiKeyHandler_ReplacesApiKeyPlaceholderInPath()
+    public void SensitiveUrlRedactor_RedactsGoogleApiKeyAndAddressQuery()
+    {
+        var googleUrl = "https://maps.googleapis.com/maps/api/geocode/json?address=national%20stadium%2C%20warsaw&key=super-secret-key";
+
+        SensitiveUrlRedactor.Redact(googleUrl).Should().Be(
+            "https://maps.googleapis.com/maps/api/geocode/json?address=REDACTED&key=REDACTED");
+    }
+
+    [Fact]
+    public void SensitiveUrlRedactor_KeepsParametersWithSimilarNames()
+    {
+        var url = "https://api.example.test/resource?apikey=abc&qq=1&id=1";
+
+        SensitiveUrlRedactor.Redact(url).Should().Be(url);
+    }
+
+    [Fact]
+    public async Task ApiKeyHandler_WithPathPlaceholder_ReplacesTheSportsDbApiKeyPlaceholderInPath()
     {
         HttpRequestMessage? captured = null;
         var inner = new CaptureHandler(request =>
@@ -29,12 +45,7 @@ public sealed class SensitiveDataRedactionTests
             return new HttpResponseMessage(System.Net.HttpStatusCode.OK);
         });
 
-        var handler = new TheSportsDbApiKeyHandler(
-            Microsoft.Extensions.Options.Options.Create(new TheSportsDbOptions
-            {
-                BaseUrl = "https://www.thesportsdb.com/api/v1/json",
-                ApiKey = "super-secret-key"
-            }))
+        var handler = new ApiKeyHandler(() => "super-secret-key", ApiKeyPlacement.PathPlaceholder(), "TheSportsDB")
         {
             InnerHandler = inner
         };

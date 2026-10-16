@@ -3,7 +3,7 @@ using MediatR;
 using Sporeo.Fixtures.Application.Venues.Commands.ApplyVenueGeocodingResult;
 using Sporeo.Fixtures.Domain.Venues.Enums;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
-using Sporeo.Location.Core.Messaging.Commands;
+using Sporeo.Location.Messaging.Contracts.Commands;
 
 namespace Sporeo.Fixtures.Worker.Messaging.EventBus.Venues;
 

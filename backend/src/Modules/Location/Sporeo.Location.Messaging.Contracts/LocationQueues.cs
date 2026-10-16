@@ -1,4 +1,4 @@
-namespace Sporeo.Location.Core.Messaging;
+namespace Sporeo.Location.Messaging.Contracts;
 
 /// <summary>
 /// Names of the broker queues owned by the Location service.

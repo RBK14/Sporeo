@@ -14,8 +14,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Sporeo.BuildingBlocks.Application\Sporeo.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\Sporeo.Fixtures.Domain\Sporeo.Fixtures.Domain.csproj" />
-    <!-- Only for the integration messages exchanged with the Location service (Sporeo.Location.Core.Messaging). -->
-    <ProjectReference Include="..\..\Location\Sporeo.Location.Core\Sporeo.Location.Core.csproj" />
+    <!-- The integration messages exchanged with the Location service; never reference Sporeo.Location.Core. -->
+    <ProjectReference Include="..\..\Location\Sporeo.Location.Messaging.Contracts\Sporeo.Location.Messaging.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

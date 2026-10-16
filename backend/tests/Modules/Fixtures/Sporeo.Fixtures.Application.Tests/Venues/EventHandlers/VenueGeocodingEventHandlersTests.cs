@@ -8,7 +8,7 @@ using Sporeo.Fixtures.Application.Venues.Data;
 using Sporeo.Fixtures.Application.Venues.EventHandlers;
 using Sporeo.Fixtures.Domain.Venues.Events;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
-using Sporeo.Location.Core.Messaging.Commands;
+using Sporeo.Location.Messaging.Contracts.Commands;
 
 namespace Sporeo.Fixtures.Application.Tests.Venues.EventHandlers;
 

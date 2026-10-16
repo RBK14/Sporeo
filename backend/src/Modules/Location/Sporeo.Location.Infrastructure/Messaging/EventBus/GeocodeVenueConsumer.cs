@@ -1,8 +1,8 @@
 using MassTransit;
 using Microsoft.Extensions.Logging;
 using Sporeo.Location.Core.Geocoding.Abstractions;
-using Sporeo.Location.Core.Messaging.Commands;
-using Sporeo.Location.Core.Messaging.Events;
+using Sporeo.Location.Messaging.Contracts.Commands;
+using Sporeo.Location.Messaging.Contracts.Events;
 using Errors = Sporeo.Location.Core.Common.Errors;
 
 namespace Sporeo.Location.Infrastructure.Messaging.EventBus;
