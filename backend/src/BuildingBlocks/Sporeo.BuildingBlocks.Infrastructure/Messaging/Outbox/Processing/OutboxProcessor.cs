@@ -45,9 +45,19 @@ public sealed class OutboxProcessor(
         var retried = 0;
         var deferred = 0;
 
-        for (var index = 0; index < messages.Count; index++)
+        // Event types whose dependency became unavailable during this batch, with the reason and the next attempt.
+        var deferredTypes = new Dictionary<string, (string Reason, DateTimeOffset NextAttempt)>(StringComparer.Ordinal);
+
+        foreach (var message in messages)
         {
-            var message = messages[index];
+            // Events of the same type would fail the same way, so they go back untouched, keeping their retry budget.
+            // Events of other types do not share the dependency and are processed as usual.
+            if (deferredTypes.TryGetValue(message.Type, out var deferral))
+            {
+                message.Defer(deferral.NextAttempt, deferral.Reason);
+                deferred++;
+                continue;
+            }
 
             try
             {
@@ -83,23 +93,16 @@ public sealed class OutboxProcessor(
                 }
 
                 // The failing event spends a retry like any other failure, so a long outage still dead-letters it.
-                // The rest of the batch would fail the same way, so it goes back untouched, keeping its retry budget.
                 if (TryGetBatchDeferral(ex, out var dependency, out var retryAfter))
                 {
-                    var remaining = messages.Skip(index + 1).ToList();
                     var nextAttempt = now.Add(retryAfter ?? options.Value.DependencyUnavailableDeferral);
-
-                    foreach (var pending in remaining)
-                        pending.Defer(nextAttempt, $"Deferred: {dependency} unavailable.");
-
-                    deferred = remaining.Count;
+                    deferredTypes[message.Type] = ($"Deferred: {dependency} unavailable.", nextAttempt);
 
                     logger.LogWarning(
-                        "{Dependency} is unavailable. Halting the batch and deferring {Count} outbox events until {NextAttempt}.",
+                        "{Dependency} is unavailable. Deferring the remaining {EventType} outbox events of the batch until {NextAttempt}.",
                         dependency,
-                        deferred,
+                        message.Type,
                         nextAttempt);
-                    break;
                 }
             }
         }

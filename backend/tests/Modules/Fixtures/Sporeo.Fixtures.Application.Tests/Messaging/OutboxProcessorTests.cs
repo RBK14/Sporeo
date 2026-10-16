@@ -17,6 +17,7 @@ namespace Sporeo.Fixtures.Application.Tests.Messaging;
 public sealed class OutboxProcessorTests
 {
     private const string TypeKey = "test-event";
+    private const string OtherTypeKey = "other-test-event";
 
     private readonly IOutboxStore _store = Substitute.For<IOutboxStore>();
     private readonly IOutboxMessageDispatcher _dispatcher = Substitute.For<IOutboxMessageDispatcher>();
@@ -41,6 +42,23 @@ public sealed class OutboxProcessorTests
         rest.Error.Should().Contain("Provider");
         await _dispatcher.Received(2).DispatchAsync(Arg.Any<IDomainEvent>(), Arg.Any<Type>(), Arg.Any<CancellationToken>());
         await _store.Received(1).CommitChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ProcessOutboxMessagesAsync_WhenADependencyIsUnavailable_ShouldStillProcessEventsOfOtherTypes()
+    {
+        var (failing, otherType, sameType) = (CreateMessage(), CreateMessage(OtherTypeKey), CreateMessage());
+        StoreReturns(failing, otherType, sameType);
+        DispatchThrowsFor(failing, new DependencyUnavailableException("Provider", "down"));
+
+        var result = await CreateProcessor().ProcessOutboxMessagesAsync();
+
+        result.Should().Be(new OutboxProcessingResult(Processed: 1, DeadLettered: 0, Retried: 1, Deferred: 1));
+        otherType.Status.Should().Be(OutboxMessageStatus.Processed);
+        sameType.Status.Should().Be(OutboxMessageStatus.Pending);
+        sameType.RetryCount.Should().Be(0);
+        sameType.NextAttempt.Should().BeCloseTo(SystemTimeProvider.Now.AddSeconds(60), TimeSpan.FromSeconds(10));
+        await _dispatcher.Received(2).DispatchAsync(Arg.Any<IDomainEvent>(), Arg.Any<Type>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -71,7 +89,7 @@ public sealed class OutboxProcessorTests
     private OutboxProcessor CreateProcessor()
     {
         var registry = Substitute.For<IDomainEventTypeRegistry>();
-        registry.TryResolve(TypeKey, out Arg.Any<Type>())
+        registry.TryResolve(Arg.Any<string>(), out Arg.Any<Type>())
             .Returns(call =>
             {
                 call[1] = typeof(TestEvent);
@@ -97,10 +115,10 @@ public sealed class OutboxProcessorTests
                 Arg.Any<CancellationToken>())
             .ThrowsAsync(exception);
 
-    private static OutboxMessage CreateMessage()
+    private static OutboxMessage CreateMessage(string typeKey = TypeKey)
     {
         var domainEvent = new TestEvent(Guid.NewGuid(), SystemTimeProvider.Now);
-        var message = new OutboxMessage(domainEvent.EventId, TypeKey, JsonSerializer.Serialize(domainEvent), domainEvent.OccurredOn);
+        var message = new OutboxMessage(domainEvent.EventId, typeKey, JsonSerializer.Serialize(domainEvent), domainEvent.OccurredOn);
         message.MarkAsProcessing(SystemTimeProvider.Now.AddMinutes(5));
 
         return message;
