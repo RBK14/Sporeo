@@ -4,7 +4,8 @@ import { type Coordinates } from '@/shared/hooks/useDeviceLocation'
 export const MIN_RADIUS_KM = 5
 export const MAX_RADIUS_KM = 100
 export const RADIUS_STEP_KM = 5
-export const DEFAULT_RADIUS_KM = 25
+// Wide enough by default for a full map and list.
+export const DEFAULT_RADIUS_KM = 50
 
 export interface FixtureFilters {
   sportId: string | null
