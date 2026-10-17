@@ -2,8 +2,9 @@
 
   <!--
     HTTP plumbing shared by the module APIs: endpoint discovery, problem details for Result errors,
-    the global exception handler and the development CORS policy. Each module keeps only its own
-    mapping of error codes to status codes.
+    the global exception handler, the development CORS policy and the OpenAPI document with its
+    Scalar reference. Each module keeps only its own mapping of error codes to status codes and
+    its ApiDocumentation settings.
   -->
 
   <PropertyGroup>
@@ -18,7 +19,16 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Scalar.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Sporeo.BuildingBlocks.Domain\Sporeo.BuildingBlocks.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sporeo.BuildingBlocks.Api.Tests" />
   </ItemGroup>
 
 </Project>

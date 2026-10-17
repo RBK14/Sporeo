@@ -9,10 +9,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
-using Sporeo.Fixtures.Api.OpenApi;
-using Sporeo.Fixtures.Api.OpenApi.Transformers;
+using Sporeo.BuildingBlocks.Api.OpenApi;
+using Sporeo.BuildingBlocks.Api.OpenApi.Transformers;
 
-namespace Sporeo.Fixtures.Api.Tests.OpenApi;
+namespace Sporeo.BuildingBlocks.Api.Tests.OpenApi;
 
 public class OpenApiDocumentationTests
 {
@@ -49,7 +49,7 @@ public class OpenApiDocumentationTests
     {
         var options = Options.Create(new ApiDocumentationOptions
         {
-            Title = "Fixtures Test API",
+            Title = "Custom Test API",
             Description = "Test description",
             ContactName = "Platform",
             ContactEmail = "contact@sporeo.app",
@@ -83,7 +83,7 @@ public class OpenApiDocumentationTests
             },
             CancellationToken.None);
 
-        document.Info.Title.Should().Be("Fixtures Test API");
+        document.Info.Title.Should().Be("Custom Test API");
         document.Info.Description.Should().Be("Test description");
         document.Info.Contact.Should().NotBeNull();
         document.Info.Contact!.Name.Should().Be("Platform");
@@ -121,7 +121,7 @@ public class OpenApiDocumentationTests
     {
         var configuration = BuildConfiguration(new Dictionary<string, string?>
         {
-            ["ApiDocumentation:Title"] = "Sporeo Fixtures API",
+            ["ApiDocumentation:Title"] = "Sporeo Test API",
             ["ApiDocumentation:Servers:0:Url"] = "not-a-url",
             ["ApiDocumentation:Security:SchemeName"] = "BearerAuth",
             ["ApiDocumentation:Security:BearerFormat"] = "JWT"
@@ -149,7 +149,7 @@ public class OpenApiDocumentationTests
         using var document = await JsonDocument.ParseAsync(stream);
         var root = document.RootElement;
 
-        root.GetProperty("info").GetProperty("title").GetString().Should().Be("Sporeo Fixtures API");
+        root.GetProperty("info").GetProperty("title").GetString().Should().Be("Sporeo Test API");
         root.GetProperty("components")
             .GetProperty("securitySchemes")
             .GetProperty("BearerAuth")
@@ -195,7 +195,7 @@ public class OpenApiDocumentationTests
 
         var values = new Dictionary<string, string?>
         {
-            ["ApiDocumentation:Title"] = "Sporeo Fixtures API",
+            ["ApiDocumentation:Title"] = "Sporeo Test API",
             ["ApiDocumentation:Description"] = "Smoke test documentation",
             ["ApiDocumentation:Security:SchemeName"] = "BearerAuth",
             ["ApiDocumentation:Security:BearerFormat"] = "JWT"
@@ -207,7 +207,8 @@ public class OpenApiDocumentationTests
         }
 
         builder.Configuration.AddInMemoryCollection(values);
-        builder.Services.AddOpenApiDocumentation(builder.Configuration);
+        builder.Services.AddOpenApiDocumentation(builder.Configuration)
+            .AddOpenApi(OpenApiDocumentationExtensions.DocumentName, options => options.AddDocumentationTransformers());
 
         var app = builder.Build();
         app.MapOpenApiDocumentation();
@@ -222,7 +223,7 @@ public class OpenApiDocumentationTests
     private static ApiDocumentationOptions CreateValidOptions() =>
         new()
         {
-            Title = "Sporeo Fixtures API",
+            Title = "Sporeo Test API",
             Security = new SecurityOptions
             {
                 SchemeName = "BearerAuth",

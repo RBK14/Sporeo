@@ -2,7 +2,7 @@
 using MapsterMapper;
 using Sporeo.BuildingBlocks.Api.Cors;
 using Sporeo.BuildingBlocks.Api.Endpoints;
-using Sporeo.Fixtures.Api.OpenApi;
+using Sporeo.BuildingBlocks.Api.OpenApi;
 using System.Reflection;
 
 namespace Sporeo.Fixtures.Api;
@@ -15,7 +15,8 @@ public static class DependencyInjection
     {
         services.AddEndpoints(Assembly.GetExecutingAssembly());
         services.AddMappings();
-        services.AddOpenApiDocumentation(configuration);
+        services.AddOpenApiDocumentation(configuration)
+            .AddOpenApi(OpenApiDocumentationExtensions.DocumentName, options => options.AddDocumentationTransformers());
         services.AddAllowAllCors();
 
         return services;

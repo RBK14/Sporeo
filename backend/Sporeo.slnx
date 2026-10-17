@@ -29,6 +29,7 @@
   </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/BuildingBlocks/">
+    <Project Path="tests/BuildingBlocks/Sporeo.BuildingBlocks.Api.Tests/Sporeo.BuildingBlocks.Api.Tests.csproj" />
     <Project Path="tests/BuildingBlocks/Sporeo.BuildingBlocks.Application.Tests/Sporeo.BuildingBlocks.Application.Tests.csproj" />
     <Project Path="tests/BuildingBlocks/Sporeo.BuildingBlocks.Domain.Tests/Sporeo.BuildingBlocks.Domain.Tests.csproj" />
   </Folder>
