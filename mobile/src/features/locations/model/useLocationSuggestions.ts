@@ -49,7 +49,7 @@ export function useLocationSuggestions({
     { query: { enabled: isEnabled, retry: false } },
   )
 
-  const { error } = suggestionsQuery
+  const { error, isPending, isFetching } = suggestionsQuery
 
   useEffect(() => {
     if (error && classifyLocationError(error) === 'tooManyRequests') {
@@ -57,12 +57,17 @@ export function useLocationSuggestions({
     }
   }, [error, block])
 
+  // The token is set by the effect above, a render after the debounce settles.
+  const isWaitingForToken = canSearch && isQueryLongEnough && sessionToken === null
+  // A refetch after an error (e.g. once a cooldown ends) keeps the old error until it answers.
+  const isRequestInFlight = isEnabled && (isPending || isFetching)
+
   return {
-    // What the user typed is not sent yet (debounce) or the request is in flight.
+    // What the user typed is not sent yet (debounce, no token) or the request is in flight.
     isLoading:
-      query.trim().length >= MIN_QUERY_LENGTH && (query.trim() !== input || (isEnabled && suggestionsQuery.isPending)),
+      query.trim().length >= MIN_QUERY_LENGTH && (query.trim() !== input || isWaitingForToken || isRequestInFlight),
     suggestions: isEnabled ? (suggestionsQuery.data ?? []) : [],
-    errorKind: isEnabled && error ? classifyLocationError(error) : null,
+    errorKind: isEnabled && error && !isFetching ? classifyLocationError(error) : null,
     isQueryLongEnough: query.trim().length >= MIN_QUERY_LENGTH,
   }
 }
