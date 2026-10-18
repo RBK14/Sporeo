@@ -11,7 +11,6 @@ import {
   type MapRef,
   NativeUserLocation,
   type PixelPoint,
-  type ViewStateChangeEvent,
 } from '@maplibre/maplibre-react-native'
 import { type RefObject } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -33,7 +32,6 @@ interface FixturesMapProps {
   sourceRef: RefObject<GeoJSONSourceRef | null>
   cameraRef: RefObject<CameraRef | null>
   onPress: (point: PixelPoint, lngLat: LngLat) => void
-  onRegionDidChange: (event: ViewStateChangeEvent) => void
 }
 
 // Fixtures on an OpenFreeMap map, clustered natively with the number of events per cluster.
@@ -45,7 +43,6 @@ export function FixturesMap({
   sourceRef,
   cameraRef,
   onPress,
-  onRegionDidChange,
 }: FixturesMapProps) {
   const theme = useAppTheme()
   const mapStyle = useMapStyle()
@@ -62,7 +59,6 @@ export function FixturesMap({
       style={styles.map}
       mapStyle={mapStyle}
       onPress={(event) => onPress(event.nativeEvent.point, event.nativeEvent.lngLat)}
-      onRegionDidChange={(event) => onRegionDidChange(event.nativeEvent)}
       compass={false}
       logo={false}
       attributionPosition={{ bottom: 8, left: 8 }}

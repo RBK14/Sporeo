@@ -32,9 +32,17 @@ export type FixtureSearchParams = {
   from?: string
   to?: string
   radiusKm?: string
-  // Set by "search this area"; without them the device position is the search origin.
+  // Set by a searched place; without them the device position is the search origin.
   lat?: string
   lng?: string
+  // Name of the searched place shown in the search bar.
+  place?: string
+}
+
+// The search origin with the name of the searched place, if it came from the location search.
+export interface SearchOrigin {
+  coordinates: Coordinates
+  label: string | null
 }
 
 const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
@@ -70,21 +78,24 @@ export const parseFixtureFilters = (params: FixtureSearchParams): FixtureFilters
   }
 }
 
-export const parseSearchOrigin = (params: FixtureSearchParams): Coordinates | null => {
+export const parseSearchOrigin = (params: FixtureSearchParams): SearchOrigin | null => {
   const latitude = asNumberInRange(params.lat, -90, 90)
   const longitude = asNumberInRange(params.lng, -180, 180)
-  return latitude === null || longitude === null ? null : { latitude, longitude }
+  return latitude === null || longitude === null
+    ? null
+    : { coordinates: { latitude, longitude }, label: asText(params.place) }
 }
 
 // Default values are left out so they do not clutter the route.
-export const toFixtureSearchParams = (filters: FixtureFilters, origin: Coordinates | null): FixtureSearchParams => ({
+export const toFixtureSearchParams = (filters: FixtureFilters, origin: SearchOrigin | null): FixtureSearchParams => ({
   sportId: filters.sportId ?? undefined,
   leagueId: filters.leagueId ?? undefined,
   from: filters.dateFrom === todayKey() ? undefined : filters.dateFrom,
   to: filters.dateTo ?? undefined,
   radiusKm: filters.radiusKm === DEFAULT_RADIUS_KM ? undefined : String(filters.radiusKm),
-  lat: origin ? origin.latitude.toFixed(5) : undefined,
-  lng: origin ? origin.longitude.toFixed(5) : undefined,
+  lat: origin ? origin.coordinates.latitude.toFixed(5) : undefined,
+  lng: origin ? origin.coordinates.longitude.toFixed(5) : undefined,
+  place: origin?.label ?? undefined,
 })
 
 export const hasActiveFilters = (filters: FixtureFilters): boolean =>

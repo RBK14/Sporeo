@@ -4,13 +4,13 @@ import {
   type LngLat,
   type MapRef,
   type PixelPoint,
-  type ViewStateChangeEvent,
 } from '@maplibre/maplibre-react-native'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LayoutAnimation, useWindowDimensions } from 'react-native'
 
+import { type SelectedPlace } from '@/features/locations/model/useLocationSearch'
 import { type Coordinates } from '@/shared/hooks/useDeviceLocation'
-import { distanceKm, zoomForRadius } from '@/shared/utils/geo'
+import { zoomForRadius } from '@/shared/utils/geo'
 
 import { type NearbyFixture } from './nearbyFixture'
 import { sportIcon } from './sportIcon'
@@ -21,9 +21,6 @@ import { useNearbyFixtures } from './useNearbyFixtures'
 export const FIXTURE_SOURCE_ID = 'fixtures'
 export const CLUSTER_LAYER_ID = 'fixture-clusters'
 export const POINT_LAYER_ID = 'fixture-points'
-
-// "Search this area" appears once the map centre moved this share of the radius away from the origin.
-const AREA_SHIFT_RATIO = 0.25
 
 const EMPTY_FIXTURES: NearbyFixture[] = []
 
@@ -131,18 +128,11 @@ export function useFixturesMapViewModel(devicePosition: Coordinates) {
     setSelectedIds([])
   }, [])
 
-  // --- Camera and "search this area" ---
-  const [mapCenter, setMapCenter] = useState<Coordinates | null>(null)
+  // --- Camera ---
   const zoom = zoomForRadius(filters.radiusKm, origin.latitude, width)
 
   // Read once by the camera on mount.
   const [initialViewState] = useState(() => ({ center: toLngLat(origin), zoom }))
-
-  const changeRegion = useCallback((event: ViewStateChangeEvent) => {
-    if (event.userInteraction) {
-      setMapCenter({ latitude: event.center[1], longitude: event.center[0] })
-    }
-  }, [])
 
   // Fit the search circle when the radius changes.
   const previousRadius = useRef(filters.radiusKm)
@@ -153,26 +143,25 @@ export function useFixturesMapViewModel(devicePosition: Coordinates) {
     }
   }, [filters.radiusKm, origin, zoom])
 
-  const isAreaChanged = mapCenter !== null && distanceKm(mapCenter, origin) > filters.radiusKm * AREA_SHIFT_RATIO
-
-  const searchThisArea = () => {
-    if (mapCenter) {
-      setOrigin(mapCenter)
-      setMapCenter(null)
-      clearSelection()
-    }
-  }
-
-  const recenter = () => {
-    setOrigin(null)
-    setMapCenter(null)
+  const flyTo = (center: Coordinates) =>
     cameraRef.current?.flyTo({
-      center: toLngLat(devicePosition),
-      zoom: zoomForRadius(filters.radiusKm, devicePosition.latitude, width),
+      center: toLngLat(center),
+      zoom: zoomForRadius(filters.radiusKm, center.latitude, width),
       // Back to north-up as well – the user may have rotated the map.
       bearing: 0,
       duration: 600,
     })
+
+  const recenter = () => {
+    setOrigin(null)
+    flyTo(devicePosition)
+  }
+
+  // A place picked in the location search becomes the search origin.
+  const goToPlace = ({ coordinates, label }: SelectedPlace) => {
+    setOrigin(coordinates, label)
+    clearSelection()
+    flyTo(coordinates)
   }
 
   return {
@@ -188,12 +177,10 @@ export function useFixturesMapViewModel(devicePosition: Coordinates) {
     cameraRef,
     initialViewState,
     pressMap,
-    changeRegion,
     selectedIds,
     selectedFixtures,
     clearSelection,
-    isAreaChanged,
-    searchThisArea,
     recenter,
+    goToPlace,
   }
 }

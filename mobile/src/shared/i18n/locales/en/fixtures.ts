@@ -11,6 +11,21 @@ export default {
   },
   search: {
     placeholder: 'Search location',
+    close: 'Close search',
+    recent: 'Recent',
+    removeRecent: 'Remove {{label}}',
+    recentEmpty: 'Type a city or region to search.',
+    tooShort: 'Type at least 3 characters.',
+    noResults: 'No matching locations.',
+    unavailable: 'Search is temporarily unavailable.',
+    tooManyRequests: 'Too many searches. Try again in a moment.',
+    offline: 'You are offline – only recent locations are available.',
+    staleOffline: 'Unavailable offline',
+    errors: {
+      placeNotFound: 'This place is no longer available. Search for it again.',
+      tooManyRequests: 'Too many searches. Try again in a moment.',
+      unavailable: 'Could not load this place. Try again.',
+    },
   },
   filters: {
     open: 'Filters',
@@ -26,7 +41,6 @@ export default {
     clear: 'Clear filters',
   },
   map: {
-    searchArea: 'Search this area',
     myLocation: 'Back to my location',
     close: 'Close',
     loadingMore: 'Loading more events…',

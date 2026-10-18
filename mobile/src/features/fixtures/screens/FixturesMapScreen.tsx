@@ -1,6 +1,5 @@
 import { StyleSheet, View } from 'react-native'
-import { Button, ProgressBar } from 'react-native-paper'
-import { useTranslation } from 'react-i18next'
+import { ProgressBar } from 'react-native-paper'
 
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LocationPermissionGate } from '@/shared/components/LocationPermissionGate'
@@ -20,14 +19,13 @@ export function FixturesMapScreen() {
 }
 
 function FixturesMapContent({ devicePosition }: { devicePosition: Coordinates }) {
-  const { t } = useTranslation()
   const theme = useAppTheme()
   const vm = useFixturesMapViewModel(devicePosition)
   const hasSelection = vm.selectedFixtures.length > 0
 
   return (
     <View style={styles.screen}>
-      <FixturesHeader filtersState={vm.filtersState} onLocate={vm.recenter} />
+      <FixturesHeader filtersState={vm.filtersState} onLocate={vm.recenter} onSelectPlace={vm.goToPlace} />
 
       <View style={styles.mapArea}>
         <View style={styles.map}>
@@ -39,22 +37,9 @@ function FixturesMapContent({ devicePosition }: { devicePosition: Coordinates })
             sourceRef={vm.sourceRef}
             cameraRef={vm.cameraRef}
             onPress={(point, lngLat) => void vm.pressMap(point, lngLat)}
-            onRegionDidChange={vm.changeRegion}
           />
 
           {(vm.isPending || vm.isFetching) && <ProgressBar indeterminate style={styles.progress} />}
-
-          {vm.isAreaChanged && (
-            <Button
-              mode="elevated"
-              icon="magnify"
-              onPress={vm.searchThisArea}
-              style={styles.searchArea}
-              buttonColor={theme.colors.surface}
-            >
-              {t('fixtures.map.searchArea')}
-            </Button>
-          )}
 
           {vm.isError && (
             <View style={[styles.errorOverlay, { backgroundColor: theme.colors.background }]}>
@@ -95,11 +80,6 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-  },
-  searchArea: {
-    position: 'absolute',
-    top: 12,
-    alignSelf: 'center',
   },
   errorOverlay: {
     ...StyleSheet.absoluteFill,
