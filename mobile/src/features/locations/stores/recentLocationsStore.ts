@@ -25,7 +25,8 @@ const recentLocationSchema = z.object({
 
 export type RecentLocation = z.infer<typeof recentLocationSchema>
 
-const persistedStateSchema = z.object({ entries: z.array(recentLocationSchema) })
+// Entries are checked one by one, so a single broken entry does not wipe the whole history.
+const persistedStateSchema = z.object({ entries: z.array(z.unknown()) })
 
 interface RecentLocationsState {
   // Newest first; the first entry is the last picked location.
@@ -65,7 +66,7 @@ const safeAsyncStorage: StateStorage = {
   },
 }
 
-// Corrupted or outdated data starts an empty history; long unused entries are dropped silently.
+// Corrupted or outdated data starts an empty history; invalid and long unused entries are dropped silently.
 const parsePersistedEntries = (persisted: unknown): RecentLocation[] => {
   const result = persistedStateSchema.safeParse(persisted)
 
@@ -75,6 +76,10 @@ const parsePersistedEntries = (persisted: unknown): RecentLocation[] => {
 
   const now = Date.now()
   return result.data.entries
+    .flatMap((candidate) => {
+      const entry = recentLocationSchema.safeParse(candidate)
+      return entry.success ? [entry.data] : []
+    })
     .filter((entry) => now - Date.parse(entry.lastUsedAt) < UNUSED_ENTRY_MAX_AGE_MS)
     .slice(0, MAX_ENTRIES)
 }
