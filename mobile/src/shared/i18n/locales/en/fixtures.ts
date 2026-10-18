@@ -12,6 +12,7 @@ export default {
   search: {
     placeholder: 'Search location',
     close: 'Close search',
+    clear: 'Clear text',
     recent: 'Recent',
     removeRecent: 'Remove {{label}}',
     recentEmpty: 'Type a city or region to search.',

@@ -51,8 +51,10 @@ export function FixturesHeader({ filtersState, onLocate, onSelectPlace }: Fixtur
           // Closed, the bar shows the searched place; open, it starts empty with the recent locations.
           value={search.isOpen ? search.query : (filtersState.originLabel ?? '')}
           onChangeText={search.changeQuery}
-          // Clearing the shown place goes back to searching around the device.
-          onClearIconPress={search.isOpen ? () => search.changeQuery('') : onLocate}
+          // Open, the clear icon only empties the text (Paper calls onChangeText). Closed, it clears
+          // the shown place and goes back to searching around the device.
+          onClearIconPress={search.isOpen ? undefined : onLocate}
+          clearAccessibilityLabel={search.isOpen ? t('fixtures.search.clear') : t('fixtures.map.myLocation')}
           onFocus={openSearch}
           placeholder={t('fixtures.search.placeholder')}
           icon={search.isOpen ? 'arrow-left' : 'magnify'}

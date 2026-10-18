@@ -13,6 +13,7 @@ export default {
   search: {
     placeholder: 'Szukaj lokalizacji',
     close: 'Zamknij wyszukiwanie',
+    clear: 'Wyczyść tekst',
     recent: 'Ostatnie',
     removeRecent: 'Usuń {{label}}',
     recentEmpty: 'Wpisz miasto lub region.',
