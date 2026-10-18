@@ -1,17 +1,16 @@
-import axios, { type AxiosError, type AxiosInstance, type AxiosRequestConfig, type CreateAxiosDefaults } from 'axios'
+import axios, { type AxiosError, type AxiosInstance, type AxiosRequestConfig } from 'axios'
 
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
 const REQUEST_TIMEOUT_MS = 15_000
 
-const createApi = (baseURL: string | undefined, defaults?: CreateAxiosDefaults): AxiosInstance =>
+const createApi = (baseURL: string | undefined): AxiosInstance =>
   axios.create({
     baseURL,
     timeout: REQUEST_TIMEOUT_MS,
     headers: { 'Content-Type': 'application/json' },
     // Arrays as repeated keys (Statuses=a&Statuses=b) – ASP.NET Core does not bind the default `Statuses[]=a`.
     paramsSerializer: { indexes: null },
-    ...defaults,
   })
 
 export const Api = createApi(process.env.EXPO_PUBLIC_FIXTURES_API_URL)
