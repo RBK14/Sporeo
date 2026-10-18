@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
-namespace Sporeo.Fixtures.Api.OpenApi.Transformers;
+namespace Sporeo.BuildingBlocks.Api.OpenApi.Transformers;
 
 internal sealed class AuthorizationOperationTransformer(
     IOptions<ApiDocumentationOptions> options) : IOpenApiOperationTransformer

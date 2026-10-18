@@ -12,6 +12,22 @@ export default {
   },
   search: {
     placeholder: 'Szukaj lokalizacji',
+    close: 'Zamknij wyszukiwanie',
+    clear: 'Wyczyść tekst',
+    recent: 'Ostatnie',
+    removeRecent: 'Usuń {{label}}',
+    recentEmpty: 'Wpisz miasto lub region.',
+    tooShort: 'Wpisz co najmniej 3 znaki.',
+    noResults: 'Brak pasujących lokalizacji.',
+    unavailable: 'Wyszukiwanie chwilowo niedostępne.',
+    tooManyRequests: 'Zbyt wiele wyszukiwań. Spróbuj za chwilę.',
+    offline: 'Brak połączenia – dostępne są tylko ostatnie lokalizacje.',
+    staleOffline: 'Niedostępne offline',
+    errors: {
+      placeNotFound: 'To miejsce jest już niedostępne. Wyszukaj je ponownie.',
+      tooManyRequests: 'Zbyt wiele wyszukiwań. Spróbuj za chwilę.',
+      unavailable: 'Nie udało się pobrać tego miejsca. Spróbuj ponownie.',
+    },
   },
   filters: {
     open: 'Filtry',
@@ -27,7 +43,6 @@ export default {
     clear: 'Wyczyść filtry',
   },
   map: {
-    searchArea: 'Szukaj w tym obszarze',
     myLocation: 'Wróć do mojej lokalizacji',
     close: 'Zamknij',
     loadingMore: 'Wczytywanie kolejnych wydarzeń…',

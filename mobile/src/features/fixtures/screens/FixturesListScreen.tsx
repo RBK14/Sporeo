@@ -61,7 +61,11 @@ function FixturesListContent({ devicePosition }: { devicePosition: Coordinates }
 
   return (
     <View style={styles.screen}>
-      <FixturesHeader filtersState={filtersState} />
+      <FixturesHeader
+        filtersState={filtersState}
+        onLocate={() => filtersState.setOrigin(null)}
+        onSelectPlace={({ coordinates, label }) => filtersState.setOrigin(coordinates, label)}
+      />
       {renderContent()}
       <FixturesViewToggle view="list" onSwitch={filtersState.switchView} />
     </View>

@@ -23,12 +23,19 @@ export function zoomForRadius(radiusKm: number, latitude: number, viewWidthPx: n
   return Math.log2((METERS_PER_PIXEL_AT_ZOOM_0 * Math.cos(toRadians(latitude))) / metersPerPixel)
 }
 
-// API coordinates (decimal numbers or strings) – null when either is missing or not a finite number.
+// API coordinates (decimal numbers or strings) – null when either is missing, not a finite number
+// or out of range.
 export function toCoordinates(latitude: number | string | null, longitude: number | string | null): Coordinates | null {
   if (latitude === null || longitude === null) {
     return null
   }
 
   const coordinates = { latitude: Number(latitude), longitude: Number(longitude) }
-  return Number.isFinite(coordinates.latitude) && Number.isFinite(coordinates.longitude) ? coordinates : null
+  const isValid =
+    Number.isFinite(coordinates.latitude) &&
+    Number.isFinite(coordinates.longitude) &&
+    Math.abs(coordinates.latitude) <= 90 &&
+    Math.abs(coordinates.longitude) <= 180
+
+  return isValid ? coordinates : null
 }

@@ -1,16 +1,22 @@
-import axios, { type AxiosError, type AxiosRequestConfig } from 'axios'
+import axios, { type AxiosError, type AxiosInstance, type AxiosRequestConfig } from 'axios'
 
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
 const REQUEST_TIMEOUT_MS = 15_000
 
-export const Api = axios.create({
-  baseURL: process.env.EXPO_PUBLIC_FIXTURES_API_URL,
-  timeout: REQUEST_TIMEOUT_MS,
-  headers: { 'Content-Type': 'application/json' },
-  // Arrays as repeated keys (Statuses=a&Statuses=b) – ASP.NET Core does not bind the default `Statuses[]=a`.
-  paramsSerializer: { indexes: null },
-})
+const createApi = (baseURL: string | undefined): AxiosInstance =>
+  axios.create({
+    baseURL,
+    timeout: REQUEST_TIMEOUT_MS,
+    headers: { 'Content-Type': 'application/json' },
+    // Arrays as repeated keys (Statuses=a&Statuses=b) – ASP.NET Core does not bind the default `Statuses[]=a`.
+    paramsSerializer: { indexes: null },
+  })
+
+export const Api = createApi(process.env.EXPO_PUBLIC_FIXTURES_API_URL)
+
+// Location API is a separate service with public endpoints only – no auth interceptors.
+export const LocationApi = createApi(process.env.EXPO_PUBLIC_LOCATION_API_URL)
 
 Api.interceptors.request.use((config) => {
   const { accessToken } = useAuthStore.getState()
@@ -32,16 +38,23 @@ Api.interceptors.response.use(undefined, async (error: AxiosError) => {
   return Promise.reject(error)
 })
 
-// Orval mutator – every generated request goes through Api instead of the default axios instance.
 // Caller options extend the generated headers and params instead of replacing them.
-export const apiInstance = <T>(config: AxiosRequestConfig, options?: AxiosRequestConfig): Promise<T> =>
-  Api<T>({
+const send = <T>(instance: AxiosInstance, config: AxiosRequestConfig, options?: AxiosRequestConfig): Promise<T> =>
+  instance<T>({
     ...config,
     ...options,
     headers: { ...config.headers, ...options?.headers },
     // Axios types params as `any`; Orval always passes plain objects.
     params: { ...(config.params as object | undefined), ...(options?.params as object | undefined) },
   }).then(({ data }) => data)
+
+// Orval mutators – every generated request goes through Api / LocationApi instead of the default axios instance.
+// Declared with explicit parameters: Orval reads the signature to generate the `options` argument.
+export const apiInstance = <T>(config: AxiosRequestConfig, options?: AxiosRequestConfig): Promise<T> =>
+  send<T>(Api, config, options)
+
+export const locationApiInstance = <T>(config: AxiosRequestConfig, options?: AxiosRequestConfig): Promise<T> =>
+  send<T>(LocationApi, config, options)
 
 export type ErrorType<Error> = AxiosError<Error>
 
