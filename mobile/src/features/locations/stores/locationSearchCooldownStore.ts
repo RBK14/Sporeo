@@ -13,5 +13,7 @@ export const useLocationSearchCooldownStore = create<LocationSearchCooldownState
   blockedUntil: null,
   block: (durationMs) =>
     set(({ blockedUntil }) => ({ blockedUntil: Math.max(blockedUntil ?? 0, Date.now() + durationMs) })),
-  release: () => set({ blockedUntil: null }),
+  // A timeout of an earlier, shorter cooldown must not lift a longer one set in the meantime.
+  release: () =>
+    set(({ blockedUntil }) => (blockedUntil !== null && blockedUntil <= Date.now() ? { blockedUntil: null } : {})),
 }))
