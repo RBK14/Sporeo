@@ -26,6 +26,10 @@ export function useLocationSearchSession() {
     lastActivityRef.current = Date.now()
   }, [])
 
+  // For the details request of a picked suggestion: null once the session has gone idle,
+  // as Google has dropped it by then.
+  const getActiveToken = (): string | null => (isIdle() ? null : tokenRef.current)
+
   // After the details request (whatever its result) or when the search is abandoned.
   const endSession = useCallback(() => {
     tokenRef.current = null
@@ -43,5 +47,5 @@ export function useLocationSearchSession() {
     return () => subscription.remove()
   }, [endSession])
 
-  return { token, tokenRef, ensureToken, endSession }
+  return { token, getActiveToken, ensureToken, endSession }
 }

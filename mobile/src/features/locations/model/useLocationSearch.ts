@@ -5,9 +5,10 @@ import { BackHandler, Keyboard } from 'react-native'
 import { useTranslation } from 'react-i18next'
 
 import { type Coordinates } from '@/shared/hooks/useDeviceLocation'
+import { toCoordinates } from '@/shared/utils/geo'
 
 import { getLocationDetails } from '../api/generated/locationsApi'
-import { type LocationDetailsResponse, type LocationSuggestionResponse } from '../api/generated/models'
+import { type LocationSuggestionResponse } from '../api/generated/models'
 import { useLocationSearchCooldownStore } from '../stores/locationSearchCooldownStore'
 import { hasFreshCoordinates, type RecentLocation, useRecentLocationsStore } from '../stores/recentLocationsStore'
 
@@ -49,11 +50,14 @@ const toSelectionError = (kind: LocationSearchErrorKind): LocationSelectionError
   }
 }
 
-// The API may serialize the coordinates as numeric strings.
-const toCoordinates = (details: LocationDetailsResponse): Coordinates => ({
-  latitude: Number(details.latitude),
-  longitude: Number(details.longitude),
-})
+interface ResolvePlaceOptions {
+  placeId: string
+  sessionToken: string
+  label: string
+  secondaryLabel?: string
+  // The history entry the result replaces – Google may return a new id for the place.
+  replacedPlaceId?: string
+}
 
 interface UseLocationSearchOptions {
   onSelect: (place: SelectedPlace) => void
@@ -151,6 +155,50 @@ export function useLocationSearch({ onSelect }: UseLocationSearchOptions) {
     return kind
   }
 
+  // Fetches the coordinates of a place, saves it to the history and finishes the search.
+  // Resolves to the error kind of a failed pick, or null.
+  const resolvePlace = async ({
+    placeId,
+    sessionToken,
+    label,
+    secondaryLabel,
+    replacedPlaceId,
+  }: ResolvePlaceOptions): Promise<LocationSearchErrorKind | null> => {
+    setIsResolving(true)
+    setSelectionError(null)
+
+    try {
+      const details = await getLocationDetails(placeId, { SessionToken: sessionToken, LanguageCode: languageCode })
+      // The API may serialize the coordinates as numeric strings.
+      const coordinates = toCoordinates(details.latitude, details.longitude)
+
+      if (!coordinates) {
+        setSelectionError('unavailable')
+        return 'unavailable'
+      }
+
+      const now = new Date().toISOString()
+      upsert(
+        {
+          placeId: details.placeId,
+          label,
+          secondaryLabel,
+          lat: coordinates.latitude,
+          lng: coordinates.longitude,
+          fetchedAt: now,
+          lastUsedAt: now,
+        },
+        replacedPlaceId,
+      )
+      finish({ coordinates, label })
+      return null
+    } catch (error) {
+      return failSelection(error)
+    } finally {
+      setIsResolving(false)
+    }
+  }
+
   // Ends the session whatever the result; on failure the dropdown stays open and
   // a retry runs in a new session (the list is refreshed with a new token).
   const selectSuggestion = async (suggestion: LocationSuggestionResponse) => {
@@ -158,33 +206,16 @@ export function useLocationSearch({ onSelect }: UseLocationSearchOptions) {
       return
     }
 
-    const sessionToken = session.tokenRef.current ?? Crypto.randomUUID()
-    setIsResolving(true)
-    setSelectionError(null)
-
     try {
-      const details = await getLocationDetails(suggestion.placeId, {
-        SessionToken: sessionToken,
-        LanguageCode: languageCode,
-      })
-      const coordinates = toCoordinates(details)
-      const now = new Date().toISOString()
-
-      upsert({
-        placeId: details.placeId,
+      await resolvePlace({
+        placeId: suggestion.placeId,
+        // An idle session has been dropped by Google – the pick is billed on its own then.
+        sessionToken: session.getActiveToken() ?? Crypto.randomUUID(),
         label: suggestion.mainText,
         secondaryLabel: suggestion.secondaryText ?? undefined,
-        lat: coordinates.latitude,
-        lng: coordinates.longitude,
-        fetchedAt: now,
-        lastUsedAt: now,
       })
-      finish({ coordinates, label: suggestion.mainText })
-    } catch (error) {
-      failSelection(error)
     } finally {
       endSession()
-      setIsResolving(false)
     }
   }
 
@@ -201,40 +232,18 @@ export function useLocationSearch({ onSelect }: UseLocationSearchOptions) {
       return
     }
 
-    setIsResolving(true)
-    setSelectionError(null)
+    const kind = await resolvePlace({
+      placeId: entry.placeId,
+      sessionToken: Crypto.randomUUID(),
+      label: entry.label,
+      secondaryLabel: entry.secondaryLabel,
+      replacedPlaceId: entry.placeId,
+    })
 
-    try {
-      const details = await getLocationDetails(entry.placeId, {
-        SessionToken: Crypto.randomUUID(),
-        LanguageCode: languageCode,
-      })
-      const coordinates = toCoordinates(details)
-      const now = new Date().toISOString()
-
-      // Google may return a new id for the place – the refresh updates it as well.
-      upsert(
-        {
-          ...entry,
-          placeId: details.placeId,
-          lat: coordinates.latitude,
-          lng: coordinates.longitude,
-          fetchedAt: now,
-          lastUsedAt: now,
-        },
-        entry.placeId,
-      )
-      finish({ coordinates, label: entry.label })
-    } catch (error) {
-      const kind = failSelection(error)
-
-      // The place is gone or changed its id – drop it and let the user search for it again.
-      if (kind === 'notFound' || kind === 'invalid') {
-        remove(entry.placeId)
-        setQuery(entry.label)
-      }
-    } finally {
-      setIsResolving(false)
+    // The place is gone or changed its id – drop it and let the user search for it again.
+    if (kind === 'notFound' || kind === 'invalid') {
+      remove(entry.placeId)
+      setQuery(entry.label)
     }
   }
 
