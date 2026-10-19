@@ -43,6 +43,7 @@ Secrets and connection strings belong in user secrets or environment variables (
 - `ConnectionStrings:quartz-db`
 - `ConnectionStrings:location-db`
 - `ConnectionStrings:identity-db`
+- `Identity:Tokens:Issuer` and, outside Development, `Identity:Tokens:Certificates:*` — see [Identity tokens](#identity-tokens).
 - `ConnectionStrings:redis`
 - `ConnectionStrings:rabbitmq`
 - `ExternalProviders:TheSportsDb:ApiKey`
@@ -53,6 +54,27 @@ Secrets and connection strings belong in user secrets or environment variables (
 The location search endpoints (`api/v1/locations/*`) are public, so each client IP is limited separately (`Search:RateLimiting`, by default 30 suggestion requests per 10 seconds and 10 details requests per minute) and gets `429` with `Retry-After` above the limit. Behind a reverse proxy, forwarded headers must be configured first, or all clients share one limit.
 
 Identity `--migrate` always seeds the `Admin` and `User` roles. The administrator account (`Identity:Seed`) is seeded only when the AppHost runs locally; an existing account is never changed, so its password and roles survive later migrations. The service refuses to start with `Identity:Seed:Enabled` outside Development: on other environments the first administrator is created with the service CLI. Failed sign-ins lock an account for 15 minutes after 5 attempts (`Identity:Accounts:Lockout`).
+
+### Identity tokens
+
+`POST /connect/token` (OpenIddict) signs in with the `password` grant and renews sessions with the `refresh_token` grant. It answers errors in the OAuth format (`error`, `error_description`) and is described by discovery (`/.well-known/openid-configuration`, keys at `/.well-known/jwks`), not by OpenAPI. The clients are public and keep no secret: `sporeo-web` and `sporeo-mobile`; `--migrate` creates or updates them.
+
+```bash
+# Sign in; offline_access asks for a refresh token.
+curl -X POST http://localhost:5056/connect/token \
+  -d grant_type=password -d client_id=sporeo-web -d scope=offline_access \
+  -d username=admin@sporeo.local -d "password=<identity-admin-password>"
+
+# Renew the session; the response carries a new refresh token, the old one is spent.
+curl -X POST http://localhost:5056/connect/token \
+  -d grant_type=refresh_token -d client_id=sporeo-web -d "refresh_token=<refresh_token>"
+```
+
+- The access token is a signed, unencrypted JWT with `sub`, `email`, `role` and `aud=sporeo-api`; resource services validate it with JwtBearer against the Identity issuer. The `Admin` role is issued only to `sporeo-web`, the client of the administration panel: tokens of `sporeo-mobile` carry `User` at most, also for administrators.
+- Lifetimes (`Identity:Tokens`): the access token lasts 10 minutes, the refresh token 14 days (1 day when it carries `Admin`). Each refresh issues a new refresh token with the full lifetime, so an active session does not expire. A spent refresh token used again after 30 seconds (`RefreshTokenReuseLeeway`, for concurrent refreshes) revokes the whole session. Every refresh checks that the account still exists, is not locked out and has not ended its sessions, and reads its roles again.
+- `Identity:Tokens:Issuer` is required and must be the public address of the service; the AppHost sets it from the `identity-api` endpoint.
+- Development uses the OpenIddict development certificates and allows plain HTTP. Other environments need a signing and an encryption certificate, shared by all instances, as base64 PFX files with their passwords (secrets): `Identity__Tokens__Certificates__Signing__Base64`, `..__Signing__Password`, `..__Encryption__Base64`, `..__Encryption__Password`. Behind a reverse proxy that terminates TLS, forwarded headers must be configured first, or OpenIddict rejects the requests as not secure.
+- `/connect/token` is limited per client IP (`Identity:RateLimiting:Token`, by default 10 requests per minute) and answers `429` with `Retry-After` above the limit.
 
 Consumers of integration messages retry failures in memory and then redeliver them through the broker with growing delays (`EventBus:Retry`); a message that still fails is moved to the `_error` queue of its endpoint. Delayed redeliveries require the `rabbitmq_delayed_message_exchange` plugin on the broker. The AppHost uses the `masstransit/rabbitmq` image, which ships it.
 

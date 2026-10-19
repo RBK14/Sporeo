@@ -52,7 +52,7 @@ if (builder.ExecutionContext.IsRunMode)
         .WithEnvironment("Identity__Seed__AdminPassword", identityAdminPassword);
 }
 
-builder.AddProject<Projects.Sporeo_Identity_Api>("identity-api")
+var identityApi = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-api")
     .WithReference(identityDb)
     .WithUrlForEndpoint("http", url =>
     {
@@ -60,6 +60,9 @@ builder.AddProject<Projects.Sporeo_Identity_Api>("identity-api")
         url.Url = "/scalar/v1";
     })
     .WaitForCompletion(identityMigrationTask);
+
+// The issuer is set explicitly: every token must carry the same iss, whichever address a client used to sign in.
+identityApi.WithEnvironment("Identity__Tokens__Issuer", identityApi.GetEndpoint("http"));
 
 builder.AddProject<Projects.Sporeo_Location_Api>("location-api")
     .WithReference(locationDb)
