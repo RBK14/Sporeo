@@ -119,6 +119,30 @@ public sealed class ConnectTokenEndpointTests(IdentityTokenApiFactory factory)
     }
 
     [Fact]
+    public async Task TokenRequest_WithJsonBody_ShouldBeRejectedAsOAuthError()
+    {
+        using var response = await _client.PostAsync(
+            "/connect/token",
+            new StringContent("""{"grant_type":"password"}""", System.Text.Encoding.UTF8, "application/json"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("\"error\"");
+    }
+
+    [Fact]
+    public async Task Refresh_WithTokenFromAnotherClient_ShouldReturnInvalidGrant()
+    {
+        // A refresh token is bound to the client that received it. Otherwise a stolen mobile token of an administrator
+        // could be refreshed as sporeo-web and come back with the Admin role.
+        var signIn = await TokenRequests.PasswordAsync(_client, Admin, AdminPassword, SignInClients.Mobile);
+
+        var refreshed = await TokenRequests.RefreshAsync(_client, signIn.RefreshToken!, SignInClients.Web);
+
+        refreshed.Error.Should().Be("invalid_grant");
+        refreshed.AccessToken.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Refresh_ShouldIssueNewTokenPair()
     {
         var signIn = await TokenRequests.PasswordAsync(_client, Admin, AdminPassword);
