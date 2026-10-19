@@ -27,7 +27,8 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
     {
         // No leeway, so a reused refresh token revokes its session at once.
         ["Identity:Tokens:RefreshTokenReuseLeeway"] = "00:00:00",
-        ["Identity:RateLimiting:Token:PermitLimit"] = "10000"
+        ["Identity:RateLimiting:Password:PermitLimit"] = "10000",
+        ["Identity:RateLimiting:Refresh:PermitLimit"] = "10000"
     };
 
     public async Task InitializeAsync()
