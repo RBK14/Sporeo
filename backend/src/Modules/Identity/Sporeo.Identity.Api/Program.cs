@@ -14,13 +14,16 @@ var isMigrate = args.Contains("--migrate");
 
 if (isMigrate)
 {
-    builder.Services.AddDatabase(builder.Configuration);
+    builder.Services
+        .AddDatabase(builder.Configuration)
+        .AddAccounts(builder.Configuration);
 }
 else
 {
     builder.Services
         .AddCore()
         .AddDatabase(builder.Configuration)
+        .AddAccounts(builder.Configuration)
         .AddPresentation(builder.Configuration);
 
     builder.Services.AddProblemDetails();

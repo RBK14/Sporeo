@@ -1,5 +1,6 @@
 using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.Identity.Core.Common;
 
 namespace Sporeo.Identity.Api.Extensions;
 
@@ -16,6 +17,7 @@ internal static class ResultExtensions
         // An unmapped code is a programming error, so it surfaces as 500.
         var statusCode = error.Code switch
         {
+            var code when code == Errors.Account.EmailTaken.Code => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError
         };
 

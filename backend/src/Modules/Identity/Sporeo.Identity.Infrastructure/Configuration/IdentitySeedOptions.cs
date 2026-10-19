@@ -1,0 +1,31 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace Sporeo.Identity.Infrastructure.Configuration;
+
+/// <summary>
+/// The development administrator account created by <c>--migrate</c>.
+/// Allowed only in the Development environment; elsewhere the first administrator is created with the service CLI.
+/// </summary>
+public sealed class IdentitySeedOptions
+{
+    /// <summary>
+    /// Configuration section name.
+    /// </summary>
+    public const string SectionName = "Identity:Seed";
+
+    /// <summary>
+    /// Gets a value indicating whether the administrator account is seeded. Roles are seeded regardless.
+    /// </summary>
+    public bool Enabled { get; init; }
+
+    /// <summary>
+    /// Gets the e-mail address of the seeded administrator.
+    /// </summary>
+    [EmailAddress]
+    public string? AdminEmail { get; init; }
+
+    /// <summary>
+    /// Gets the password of the seeded administrator. A secret: pass it from user secrets or the AppHost parameter.
+    /// </summary>
+    public string? AdminPassword { get; init; }
+}
