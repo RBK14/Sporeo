@@ -60,7 +60,7 @@ public static class Errors
             "The account is not allowed to sign in yet.");
 
         /// <summary>
-        /// Returned on refresh when the account no longer exists, is locked out or has ended its sessions.
+        /// Returned on refresh when the account no longer exists or has ended its sessions.
         /// </summary>
         public static readonly Error SessionExpired = new(
             "SignIn.SessionExpired",

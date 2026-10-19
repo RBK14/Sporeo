@@ -65,9 +65,11 @@ internal sealed class AccountSignInService(UserManager<User> userManager) : IAcc
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        // The lockout is not checked here on purpose. Anyone who knows the e-mail address can trigger it with a few
+        // wrong passwords, so ending sessions on lockout would let them sign the owner out of every device.
+        // It only stops new sign-ins; sessions end when the security stamp changes.
         var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null ||
-            await userManager.IsLockedOutAsync(user) ||
             !string.Equals(await userManager.GetSecurityStampAsync(user), securityStamp, StringComparison.Ordinal))
         {
             return Result.Failure<SignedInAccount>(Errors.SignIn.SessionExpired);

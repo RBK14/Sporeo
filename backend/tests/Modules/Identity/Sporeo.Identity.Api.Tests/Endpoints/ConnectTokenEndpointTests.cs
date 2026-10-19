@@ -157,6 +157,22 @@ public sealed class ConnectTokenEndpointTests(IdentityTokenApiFactory factory)
     }
 
     [Fact]
+    public async Task Refresh_AfterLockoutFromFailedSignIns_ShouldKeepSession()
+    {
+        var (_, email) = await factory.CreateUserAsync();
+        var signIn = await TokenRequests.PasswordAsync(_client, email, UserPassword);
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            await TokenRequests.PasswordAsync(_client, email, "Wrong1234");
+        }
+
+        var refreshed = await TokenRequests.RefreshAsync(_client, signIn.RefreshToken!);
+
+        refreshed.StatusCode.Should().Be(HttpStatusCode.OK, refreshed.ErrorDescription);
+        refreshed.AccessToken.Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
     public async Task Refresh_AfterRoleChange_ShouldIssueCurrentRoles()
     {
         var (id, email) = await factory.CreateUserAsync();

@@ -33,7 +33,8 @@ public interface IAccountSignInService
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>
     /// The account with all its current roles, or <see cref="Common.Errors.SignIn.SessionExpired"/> when
-    /// the account no longer exists, is locked out or its security stamp has changed.
+    /// the account no longer exists or its security stamp has changed. A lockout after failed sign-ins does not
+    /// end the session: it only stops new sign-ins.
     /// </returns>
     Task<Result<SignedInAccount>> GetActiveAccountAsync(
         Guid userId,

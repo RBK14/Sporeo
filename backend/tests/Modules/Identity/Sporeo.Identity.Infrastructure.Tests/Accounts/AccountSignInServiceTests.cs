@@ -111,12 +111,15 @@ public sealed class AccountSignInServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task GetActiveAccountAsync_WhenLockedOut_ShouldReturnSessionExpired()
+    public async Task GetActiveAccountAsync_WhenLockedOut_ShouldStillReturnAccount()
     {
         var stamp = (await CheckPasswordAsync(Password)).Value.SecurityStamp;
         await WithUserAsync((manager, user) => manager.SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow.AddMinutes(5)));
 
-        (await GetActiveAccountAsync(_userId, stamp)).Error.Should().Be(Errors.SignIn.SessionExpired);
+        var result = await GetActiveAccountAsync(_userId, stamp);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Id.Should().Be(_userId);
     }
 
     [Fact]
