@@ -31,4 +31,52 @@ public static class Errors
             PropertyName = "Email"
         };
     }
+
+    /// <summary>
+    /// Errors related to signing in and renewing sessions.
+    /// </summary>
+    public static class SignIn
+    {
+        /// <summary>
+        /// Returned when the account does not exist or the password is wrong. Both cases share the message,
+        /// so it does not tell which e-mail addresses have an account.
+        /// </summary>
+        public static readonly Error InvalidCredentials = new(
+            "SignIn.InvalidCredentials",
+            "The e-mail address or password is incorrect.");
+
+        /// <summary>
+        /// Returned when too many failed attempts have locked the account out for a while.
+        /// </summary>
+        public static readonly Error LockedOut = new(
+            "SignIn.LockedOut",
+            "The account is temporarily locked after too many failed sign-in attempts. Try again later.");
+
+        /// <summary>
+        /// Returned when the account may not sign in yet, e.g. before its e-mail address is confirmed.
+        /// </summary>
+        public static readonly Error NotAllowed = new(
+            "SignIn.NotAllowed",
+            "The account is not allowed to sign in yet.");
+
+        /// <summary>
+        /// Returned on refresh when the account no longer exists, is locked out or has ended its sessions.
+        /// </summary>
+        public static readonly Error SessionExpired = new(
+            "SignIn.SessionExpired",
+            "The session has expired. Sign in again.");
+    }
+
+    /// <summary>
+    /// Errors related to request rate limits.
+    /// </summary>
+    public static class RateLimiting
+    {
+        /// <summary>
+        /// Returned when a client sends more requests than its limit allows.
+        /// </summary>
+        public static readonly Error TooManyRequests = new(
+            "RateLimiting.TooManyRequests",
+            "Too many requests; try again later.");
+    }
 }
