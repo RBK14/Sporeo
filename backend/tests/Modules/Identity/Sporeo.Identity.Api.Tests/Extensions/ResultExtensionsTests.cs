@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Api.Extensions;
+using Sporeo.Identity.Core.Common;
 
 namespace Sporeo.Identity.Api.Tests.Extensions;
 
@@ -11,6 +12,7 @@ public sealed class ResultExtensionsTests
 {
     public static TheoryData<string, int> IdentityErrors => new()
     {
+        { Errors.Account.EmailTaken.Code, StatusCodes.Status409Conflict },
         { "Unknown.Error", StatusCodes.Status500InternalServerError }
     };
 
