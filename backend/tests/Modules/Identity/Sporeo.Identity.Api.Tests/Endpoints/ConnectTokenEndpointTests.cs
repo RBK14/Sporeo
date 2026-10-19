@@ -86,6 +86,22 @@ public sealed class ConnectTokenEndpointTests(IdentityTokenApiFactory factory)
     }
 
     [Fact]
+    public async Task Password_ParallelFailures_ShouldAllCountTowardsLockout()
+    {
+        // Parallel attempts collide on the concurrency stamp of the account; each of them still has to be counted.
+        var (id, email) = await factory.CreateUserAsync();
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 5)
+            .Select(_ => TokenRequests.PasswordAsync(factory.CreateClient(), email, "Wrong1234")));
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+        var user = await userManager.FindByIdAsync(id.ToString());
+        responses.Should().OnlyContain(response => response.Error == "invalid_grant");
+        (await userManager.IsLockedOutAsync(user!)).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Password_WithoutClientId_ShouldBeRejected()
     {
         var response = await TokenRequests.PasswordAsync(_client, Admin, AdminPassword, clientId: null);
