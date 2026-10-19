@@ -21,6 +21,7 @@ var sqlServer = builder.AddSqlServer("sql-server", password: sqlPassword)
 var fixturesDb = sqlServer.AddDatabase("fixtures-db", "Fixtures");
 var quartzDb = sqlServer.AddDatabase("quartz-db", "Quartz");
 var locationDb = sqlServer.AddDatabase("location-db", "Location");
+var identityDb = sqlServer.AddDatabase("identity-db", "Identity");
 
 var migrationTask = builder.AddProject<Projects.Sporeo_Fixtures_Worker>("fixtures-migration-task")
     .WithArgs("--migrate")
@@ -33,6 +34,20 @@ var locationMigrationTask = builder.AddProject<Projects.Sporeo_Location_Api>("lo
     .WithArgs("--migrate")
     .WithReference(locationDb)
     .WaitFor(locationDb);
+
+var identityMigrationTask = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-migration-task")
+    .WithArgs("--migrate")
+    .WithReference(identityDb)
+    .WaitFor(identityDb);
+
+builder.AddProject<Projects.Sporeo_Identity_Api>("identity-api")
+    .WithReference(identityDb)
+    .WithUrlForEndpoint("http", url =>
+    {
+        url.DisplayText = "API Reference";
+        url.Url = "/scalar/v1";
+    })
+    .WaitForCompletion(identityMigrationTask);
 
 builder.AddProject<Projects.Sporeo_Location_Api>("location-api")
     .WithReference(locationDb)

@@ -7,6 +7,7 @@ Modular .NET 10 backend for Sporeo fixtures: catalog administration, fixture que
 - `src/BuildingBlocks` — shared domain/application/infrastructure primitives (Result, MediatR behaviors, outbox)
 - `src/Modules/Fixtures` — Fixtures bounded context (Api, Application, Domain, Contracts, Infrastructure, Worker)
 - `src/Modules/Location` — Location service: geocoding through Nominatim with a fallback to the Google Geocoding API when Nominatim cannot locate a venue, and one Redis cache shared by both providers (Api, Core, Infrastructure, Messaging.Contracts). The Fixtures Worker sends it `GeocodeVenueIntegrationCommand` over RabbitMQ (MassTransit) and receives the outcome as an integration event. Those messages live in `Sporeo.Location.Messaging.Contracts`, the only Location project other services may reference; the Location inbox and outbox live in the `Location` database.
+- `src/Modules/Identity` — Identity service: user accounts and the tokens other services trust (Api, Contracts, Core, Infrastructure, Messaging.Contracts). Its tables live in the `identity` schema of the `Identity` database, together with their own EF migrations history. `Sporeo.Identity.Messaging.Contracts` is the only Identity project other services may reference.
 - `src/Platform` — Aspire AppHost and ServiceDefaults
 - `tests` — unit and integration tests mirroring the source layout
 
@@ -32,7 +33,7 @@ cd backend/src/Platform/Sporeo.AppHost
 dotnet run
 ```
 
-The AppHost starts SQL Server, Redis, RabbitMQ, the one-shot Fixtures and Location migration tasks (`--migrate`), then the Location API and the Fixtures API and Worker.
+The AppHost starts SQL Server, Redis, RabbitMQ, the one-shot Fixtures, Location and Identity migration tasks (`--migrate`), then the Identity API, the Location API and the Fixtures API and Worker.
 
 ## Configuration
 
@@ -41,6 +42,7 @@ Secrets and connection strings belong in user secrets or environment variables (
 - `ConnectionStrings:fixtures-db`
 - `ConnectionStrings:quartz-db`
 - `ConnectionStrings:location-db`
+- `ConnectionStrings:identity-db`
 - `ConnectionStrings:redis`
 - `ConnectionStrings:rabbitmq`
 - `ExternalProviders:TheSportsDb:ApiKey`
@@ -58,4 +60,4 @@ Consumers of integration messages retry failures in memory and then redeliver th
 
 ## Docker
 
-See Dockerfiles under `src/Modules/Fixtures/Sporeo.Fixtures.Api`, `src/Modules/Fixtures/Sporeo.Fixtures.Worker` and `src/Modules/Location/Sporeo.Location.Api`.
+See Dockerfiles under `src/Modules/Fixtures/Sporeo.Fixtures.Api`, `src/Modules/Fixtures/Sporeo.Fixtures.Worker`, `src/Modules/Location/Sporeo.Location.Api` and `src/Modules/Identity/Sporeo.Identity.Api`.
