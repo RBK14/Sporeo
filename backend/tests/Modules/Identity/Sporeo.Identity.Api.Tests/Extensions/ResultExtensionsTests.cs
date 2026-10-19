@@ -1,0 +1,63 @@
+using System.Text.Json;
+using FluentAssertions;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.Identity.Api.Extensions;
+
+namespace Sporeo.Identity.Api.Tests.Extensions;
+
+public sealed class ResultExtensionsTests
+{
+    public static TheoryData<string, int> IdentityErrors => new()
+    {
+        { "Unknown.Error", StatusCodes.Status500InternalServerError }
+    };
+
+    [Theory]
+    [MemberData(nameof(IdentityErrors))]
+    public async Task ToProblemResult_WithIdentityError_ShouldMapToStatusCodeAndCode(string code, int expectedStatusCode)
+    {
+        var context = await ExecuteAsync(new Error(code, "message").ToProblemResult());
+
+        context.Response.StatusCode.Should().Be(expectedStatusCode);
+
+        context.Response.Body.Position = 0;
+        using var body = await JsonDocument.ParseAsync(context.Response.Body);
+        body.RootElement.GetProperty("code").GetString().Should().Be(code);
+    }
+
+    [Fact]
+    public async Task ToProblemResult_WithValidationError_ShouldReturnCamelCasedErrorsAndCodes()
+    {
+        var error = new ValidationError([
+            new Error("Account.InvalidEmail", "Email is invalid.") { PropertyName = "Email" }
+        ]);
+
+        var context = await ExecuteAsync(error.ToProblemResult());
+
+        context.Response.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+
+        context.Response.Body.Position = 0;
+        using var body = await JsonDocument.ParseAsync(context.Response.Body);
+        body.RootElement.GetProperty("errors").TryGetProperty("email", out _).Should().BeTrue();
+        body.RootElement.GetProperty("codes").EnumerateArray()
+            .Select(code => code.GetString())
+            .Should().Equal("Account.InvalidEmail");
+    }
+
+    private static async Task<DefaultHttpContext> ExecuteAsync(IResult result)
+    {
+        var services = new ServiceCollection()
+            .AddLogging()
+            .AddProblemDetails()
+            .BuildServiceProvider();
+
+        var context = new DefaultHttpContext { RequestServices = services };
+        context.Response.Body = new MemoryStream();
+
+        await result.ExecuteAsync(context);
+
+        return context;
+    }
+}

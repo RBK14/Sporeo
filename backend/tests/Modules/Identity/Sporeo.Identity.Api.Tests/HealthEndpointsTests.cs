@@ -1,0 +1,19 @@
+using System.Net;
+using FluentAssertions;
+
+namespace Sporeo.Identity.Api.Tests;
+
+public sealed class HealthEndpointsTests(IdentityApiFactory factory) : IClassFixture<IdentityApiFactory>
+{
+    [Theory]
+    [InlineData("/health")]
+    [InlineData("/alive")]
+    public async Task HealthEndpoint_ShouldReturnOk(string path)
+    {
+        var client = factory.CreateClient();
+
+        var response = await client.GetAsync(path);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+}
