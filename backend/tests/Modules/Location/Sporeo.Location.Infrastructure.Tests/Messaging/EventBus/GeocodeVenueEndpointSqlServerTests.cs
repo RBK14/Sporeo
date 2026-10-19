@@ -13,6 +13,7 @@ using Sporeo.Location.Messaging.Contracts.Events;
 using Sporeo.Location.Core.Model;
 using Sporeo.Location.Infrastructure.Tests.Infrastructure;
 using Errors = Sporeo.Location.Core.Common.Errors;
+using Sporeo.Testing.SqlServer;
 
 namespace Sporeo.Location.Infrastructure.Tests.Messaging.EventBus;
 
@@ -40,8 +41,8 @@ public sealed class GeocodeVenueEndpointSqlServerTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await LocationSqlServerTestDatabase.EnsureLocalDbAvailableAsync();
-        await LocationSqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await SqlServerTestDatabase.EnsureAvailableAsync();
+        await SqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
     }
 
     public async Task DisposeAsync()
@@ -105,7 +106,7 @@ public sealed class GeocodeVenueEndpointSqlServerTests : IAsyncLifetime
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:location-db"] = LocationSqlServerTestDatabase.CreateConnectionString(DatabaseName)
+                ["ConnectionStrings:location-db"] = SqlServerTestDatabase.CreateConnectionString(DatabaseName)
             })
             .Build();
 

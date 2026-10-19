@@ -3,6 +3,7 @@ using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.BuildingBlocks.Api.Exceptions;
 using Sporeo.BuildingBlocks.Api.OpenApi;
 using Sporeo.Identity.Api;
+using Sporeo.Identity.Api.RateLimiting;
 using Sporeo.Identity.Core;
 using Sporeo.Identity.Infrastructure;
 
@@ -16,7 +17,8 @@ if (isMigrate)
 {
     builder.Services
         .AddDatabase(builder.Configuration)
-        .AddAccounts(builder.Configuration);
+        .AddAccounts(builder.Configuration)
+        .AddTokenStore();
 }
 else
 {
@@ -24,6 +26,8 @@ else
         .AddCore()
         .AddDatabase(builder.Configuration)
         .AddAccounts(builder.Configuration)
+        .AddTokenStore()
+        .AddTokenServer(builder.Configuration, builder.Environment)
         .AddPresentation(builder.Configuration);
 
     builder.Services.AddProblemDetails();
@@ -52,6 +56,12 @@ if (app.Environment.IsDevelopment())
 {
     app.UseAllowAllCors();
 }
+
+// Before authentication, so the limit also counts token requests that OpenIddict rejects on its own.
+app.UseIdentityRateLimiter();
+
+// Runs the OpenIddict server: it validates /connect/token requests before the endpoint and serves discovery and JWKS.
+app.UseAuthentication();
 
 app.MapDefaultEndpoints();
 app.MapOpenApiDocumentation();

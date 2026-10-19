@@ -3,18 +3,23 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using OpenIddict.Server;
 using Sporeo.Identity.Core.Accounts.Abstractions;
+using Sporeo.Identity.Core.Sessions.Abstractions;
 using Sporeo.Identity.Infrastructure.Accounts;
 using Sporeo.Identity.Infrastructure.Configuration;
 using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Infrastructure.Persistence.Seeding;
+using Sporeo.Identity.Infrastructure.Tokens;
+using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Sporeo.Identity.Infrastructure;
 
 /// <summary>
 /// Registers Identity infrastructure services: the Identity database with its migrations and seed,
-/// and the ASP.NET Core Identity account store.
+/// the ASP.NET Core Identity account store and the OpenIddict token store and server.
 /// </summary>
 public static class DependencyInjection
 {
@@ -82,15 +87,95 @@ public static class DependencyInjection
             .AddEntityFrameworkStores<IdentityDbContext>();
 
         services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IAccountSignInService, AccountSignInService>();
         services.AddScoped<IdentityDatabaseSeeder>();
 
         return services;
     }
 
     /// <summary>
-    /// Applies pending EF Core migrations for the Identity database and seeds the roles and,
+    /// Adds the OpenIddict token store: clients, authorizations and tokens kept in <see cref="IdentityDbContext"/>,
+    /// together with the client seed. Needed by both the token server and <c>--migrate</c>.
+    /// Requires <see cref="AddDatabase"/>.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    public static IServiceCollection AddTokenStore(this IServiceCollection services)
+    {
+        services.AddOpenIddict()
+            .AddCore(options => options
+                .UseEntityFrameworkCore()
+                .UseDbContext<IdentityDbContext>()
+                .ReplaceDefaultEntities<Guid>());
+
+        services.AddScoped<TokenClientSeeder>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds the OpenIddict token server: <c>/connect/token</c> with the password and refresh token grants,
+    /// discovery and JWKS. Access tokens are signed JWTs without encryption, so other services can validate them
+    /// with JwtBearer; refresh tokens stay encrypted.
+    /// Requires <see cref="AddTokenStore"/>; the token endpoint itself is mapped by the API (passthrough).
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">The application configuration containing the <c>Identity:Tokens</c> section.</param>
+    /// <param name="environment">The host environment; Development uses the OpenIddict development certificates and plain HTTP.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    public static IServiceCollection AddTokenServer(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        IHostEnvironment environment)
+    {
+        services.AddOptions<IdentityTokenOptions>()
+            .Bind(configuration.GetSection(IdentityTokenOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<IdentityTokenOptions>, IdentityTokenOptionsValidator>());
+
+        services.AddOptions<TokenCertificateOptions>()
+            .Bind(configuration.GetSection(TokenCertificateOptions.SectionName))
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<TokenCertificateOptions>, TokenCertificateOptionsValidator>());
+
+        services.AddOpenIddict()
+            .AddServer(server =>
+            {
+                server.SetTokenEndpointUris("connect/token");
+                server.AllowPasswordFlow();
+                server.AllowRefreshTokenFlow();
+                server.RegisterScopes(Scopes.OfflineAccess);
+                server.DisableAccessTokenEncryption();
+
+                var aspNetCore = server.UseAspNetCore().EnableTokenEndpointPassthrough();
+
+                if (environment.IsDevelopment())
+                {
+                    server.AddDevelopmentSigningCertificate();
+                    server.AddDevelopmentEncryptionCertificate();
+
+                    // Aspire and the test server run on plain HTTP in Development.
+                    aspNetCore.DisableTransportSecurityRequirement();
+                }
+
+                // TODO: behind a reverse proxy that terminates TLS the request arrives over HTTP and OpenIddict rejects it.
+                // Add UseForwardedHeaders with the known proxies before deploying behind one.
+            });
+
+        // Issuer, lifetimes and the certificates outside Development come from the validated options.
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IConfigureOptions<OpenIddictServerOptions>, ConfigureTokenServerOptions>());
+
+        return services;
+    }
+
+    /// <summary>
+    /// Applies pending EF Core migrations for the Identity database and seeds the roles, the token clients and,
     /// in Development, the administrator account.
-    /// Requires <see cref="AddDatabase"/> and <see cref="AddAccounts"/>.
+    /// Requires <see cref="AddDatabase"/>, <see cref="AddAccounts"/> and <see cref="AddTokenStore"/>.
     /// </summary>
     /// <param name="serviceProvider">The root service provider.</param>
     /// <returns>A task that completes when migrations have been applied and the seed has run.</returns>
@@ -101,8 +186,8 @@ public static class DependencyInjection
 
         await dbContext.Database.MigrateAsync();
 
-        var seeder = scope.ServiceProvider.GetRequiredService<IdentityDatabaseSeeder>();
-        await seeder.SeedAsync();
+        await scope.ServiceProvider.GetRequiredService<IdentityDatabaseSeeder>().SeedAsync();
+        await scope.ServiceProvider.GetRequiredService<TokenClientSeeder>().SeedAsync();
     }
 
     private static void ConfigureIdentity(

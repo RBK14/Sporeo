@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Accounts.Model;
+using Sporeo.Identity.Core.Common;
 using Sporeo.Identity.Infrastructure.Persistence;
 
 namespace Sporeo.Identity.Infrastructure.Accounts;
@@ -43,9 +44,21 @@ internal sealed class AccountService(UserManager<User> userManager, IdentityDbCo
                 EmailConfirmed = account.EmailConfirmed
             };
 
-            var created = account.Password is null
-                ? await userManager.CreateAsync(user)
-                : await userManager.CreateAsync(user, account.Password);
+            IdentityResult created;
+            try
+            {
+                created = account.Password is null
+                    ? await userManager.CreateAsync(user)
+                    : await userManager.CreateAsync(user, account.Password);
+            }
+            catch (DbUpdateException exception) when (SqlServerErrors.IsUniqueKeyViolation(exception))
+            {
+                // The user validator checks the address before saving, so only a concurrent create of the same address
+                // gets here: both pass the check, and the unique index rejects the second. That is the same outcome.
+                // The rejected user stays tracked; clearing it keeps a later save in this scope from inserting it again.
+                dbContext.ChangeTracker.Clear();
+                return Result.Failure<Guid>(Errors.Account.EmailTaken);
+            }
 
             if (!created.Succeeded)
             {
