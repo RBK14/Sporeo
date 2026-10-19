@@ -1,0 +1,59 @@
+using Sporeo.BuildingBlocks.Api.Cors;
+using Sporeo.BuildingBlocks.Api.Endpoints;
+using Sporeo.BuildingBlocks.Api.Exceptions;
+using Sporeo.BuildingBlocks.Api.OpenApi;
+using Sporeo.Identity.Api;
+using Sporeo.Identity.Core;
+using Sporeo.Identity.Infrastructure;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.AddServiceDefaults();
+
+var isMigrate = args.Contains("--migrate");
+
+if (isMigrate)
+{
+    builder.Services.AddDatabase(builder.Configuration);
+}
+else
+{
+    builder.Services
+        .AddCore()
+        .AddDatabase(builder.Configuration)
+        .AddPresentation(builder.Configuration);
+
+    builder.Services.AddProblemDetails();
+    builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+    // Minimal APIs throw on binding failures only in Development by default and otherwise answer an empty 400.
+    // Throwing everywhere sends them through GlobalExceptionHandler, so every environment returns the ProblemDetails.
+    builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
+}
+
+var app = builder.Build();
+
+if (isMigrate)
+{
+    var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("DatabaseInitialization");
+    logger.LogInformation("Starting Identity database migrations.");
+    await app.Services.InitializeDatabaseAsync();
+    logger.LogInformation("Identity database migrations completed.");
+
+    return;
+}
+
+app.UseExceptionHandler();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseAllowAllCors();
+}
+
+app.MapDefaultEndpoints();
+app.MapOpenApiDocumentation();
+app.MapEndpoints();
+
+app.Run();
+
+public partial class Program;

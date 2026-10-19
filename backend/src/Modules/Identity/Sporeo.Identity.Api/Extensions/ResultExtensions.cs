@@ -1,0 +1,24 @@
+using Sporeo.BuildingBlocks.Api.Problems;
+using Sporeo.BuildingBlocks.Domain.Results;
+
+namespace Sporeo.Identity.Api.Extensions;
+
+internal static class ResultExtensions
+{
+    public static IResult ToProblemResult(this Error error)
+    {
+        if (error is ValidationError validationError)
+        {
+            return ProblemResults.ToValidationProblem(validationError);
+        }
+
+        // Each Identity error from Core.Common.Errors gets its own status code here as the use cases arrive.
+        // An unmapped code is a programming error, so it surfaces as 500.
+        var statusCode = error.Code switch
+        {
+            _ => StatusCodes.Status500InternalServerError
+        };
+
+        return ProblemResults.ToProblem(error, statusCode);
+    }
+}

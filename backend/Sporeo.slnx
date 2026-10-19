@@ -16,6 +16,13 @@
     <Project Path="src/Modules/Fixtures/Sporeo.Fixtures.Infrastructure.Persistence/Sporeo.Fixtures.Infrastructure.Persistence.csproj" />
     <Project Path="src/Modules/Fixtures/Sporeo.Fixtures.Worker/Sporeo.Fixtures.Worker.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Identity/">
+    <Project Path="src/Modules/Identity/Sporeo.Identity.Api/Sporeo.Identity.Api.csproj" />
+    <Project Path="src/Modules/Identity/Sporeo.Identity.Contracts/Sporeo.Identity.Contracts.csproj" />
+    <Project Path="src/Modules/Identity/Sporeo.Identity.Messaging.Contracts/Sporeo.Identity.Messaging.Contracts.csproj" />
+    <Project Path="src/Modules/Identity/Sporeo.Identity.Core/Sporeo.Identity.Core.csproj" />
+    <Project Path="src/Modules/Identity/Sporeo.Identity.Infrastructure/Sporeo.Identity.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Location/">
     <Project Path="src/Modules/Location/Sporeo.Location.Api/Sporeo.Location.Api.csproj" />
     <Project Path="src/Modules/Location/Sporeo.Location.Contracts/Sporeo.Location.Contracts.csproj" />

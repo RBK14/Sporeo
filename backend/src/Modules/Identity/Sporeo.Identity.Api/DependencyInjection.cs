@@ -1,0 +1,21 @@
+using Sporeo.BuildingBlocks.Api.Cors;
+using Sporeo.BuildingBlocks.Api.Endpoints;
+using Sporeo.BuildingBlocks.Api.OpenApi;
+using System.Reflection;
+
+namespace Sporeo.Identity.Api;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddPresentation(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.AddEndpoints(Assembly.GetExecutingAssembly());
+        services.AddOpenApiDocumentation(configuration)
+            .AddOpenApi(OpenApiDocumentationExtensions.DocumentName, options => options.AddDocumentationTransformers());
+        services.AddAllowAllCors();
+
+        return services;
+    }
+}
