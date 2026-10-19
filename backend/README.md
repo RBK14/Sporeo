@@ -15,7 +15,7 @@ Modular .NET 10 backend for Sporeo fixtures: catalog administration, fixture que
 
 - .NET 10 SDK
 - Docker (optional, for Aspire + SQL Server/Redis/RabbitMQ)
-- SQL Server LocalDB (only for the `*SqlServerTests` integration tests)
+- SQL Server for the integration tests: LocalDB on Windows, or any SQL Server (e.g. a container) elsewhere
 
 ## Local development
 
@@ -23,7 +23,15 @@ Modular .NET 10 backend for Sporeo fixtures: catalog administration, fixture que
 cd backend
 dotnet restore Sporeo.slnx
 dotnet build Sporeo.slnx
-dotnet test Sporeo.slnx --filter "FullyQualifiedName!~Infrastructure.Persistence.Tests&FullyQualifiedName!~SqlServerTests"
+dotnet test Sporeo.slnx
+```
+
+Integration tests create their own databases on a SQL Server (`tests/Shared/Sporeo.Testing.SqlServer`). They use LocalDB unless `SPOREO_TEST_SQLSERVER` holds the connection string of another server, without a database. That is how CI runs them, against a SQL Server container. To do the same locally, e.g. on Linux or macOS:
+
+```bash
+docker run -d --name sporeo-test-sql -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Sporeo_Test_Pass1!' -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+export SPOREO_TEST_SQLSERVER='Server=localhost,1433;User ID=sa;Password=Sporeo_Test_Pass1!;TrustServerCertificate=True'
+dotnet test Sporeo.slnx
 ```
 
 Run the full stack with Aspire:
