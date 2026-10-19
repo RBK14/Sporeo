@@ -23,6 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Sporeo.Testing.SqlServer\Sporeo.Testing.SqlServer.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Fixtures\Sporeo.Fixtures.Application\Sporeo.Fixtures.Application.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Fixtures\Sporeo.Fixtures.Infrastructure.Persistence\Sporeo.Fixtures.Infrastructure.Persistence.csproj" />
   </ItemGroup>

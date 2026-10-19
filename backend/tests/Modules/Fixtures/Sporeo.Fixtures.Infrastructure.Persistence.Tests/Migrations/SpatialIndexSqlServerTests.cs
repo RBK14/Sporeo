@@ -1,10 +1,8 @@
 using FluentAssertions;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NetTopologySuite.Geometries;
-using Sporeo.Fixtures.Application;
 using Sporeo.Fixtures.Domain.Venues;
 using Sporeo.Fixtures.Infrastructure.Persistence;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
@@ -16,31 +14,11 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 public sealed class SpatialIndexSqlServerTests
 {
     private const string DatabaseName = "SporeoFixturesSpatialTests";
-    private const string MasterConnectionString =
-        "Server=(localdb)\\mssqllocaldb;Database=master;Trusted_Connection=True;TrustServerCertificate=True;";
-    private const string ConnectionString =
-        "Server=(localdb)\\mssqllocaldb;Database=SporeoFixturesSpatialTests;Trusted_Connection=True;TrustServerCertificate=True;";
 
     [Fact]
     public async Task Migration_CreatesSpatialIndex_AndSupportsDistanceQuery()
     {
-        await EnsureLocalDbAvailableAsync();
-        await RecreateDatabaseAsync();
-
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["ConnectionStrings:fixtures-db"] = ConnectionString
-            })
-            .Build();
-
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddApplication();
-        services.AddPersistence(configuration);
-
-        await using var provider = services.BuildServiceProvider();
-        await provider.InitializeDatabaseAsync();
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(DatabaseName);
 
         await using var scope = provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
@@ -57,7 +35,7 @@ public sealed class SpatialIndexSqlServerTests
 
         nearby.Should().ContainSingle();
 
-        await using var verifyConnection = new SqlConnection(ConnectionString);
+        await using var verifyConnection = new SqlConnection(SqlServerTestDatabase.CreateConnectionString(DatabaseName));
         await verifyConnection.OpenAsync();
         await using var indexCommand = verifyConnection.CreateCommand();
         indexCommand.CommandText = """
@@ -90,34 +68,5 @@ public sealed class SpatialIndexSqlServerTests
         await planOff.ExecuteNonQueryAsync();
 
         planXml.Should().ContainEquivalentOf("IX_Venues_Location");
-    }
-
-    private static async Task EnsureLocalDbAvailableAsync()
-    {
-        try
-        {
-            await using var connection = new SqlConnection(MasterConnectionString);
-            await connection.OpenAsync();
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationException(
-                "SQL Server LocalDB is required for spatial index verification.", ex);
-        }
-    }
-
-    private static async Task RecreateDatabaseAsync()
-    {
-        await using var connection = new SqlConnection(MasterConnectionString);
-        await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = $"""
-            IF DB_ID(N'{DatabaseName}') IS NOT NULL
-            BEGIN
-                ALTER DATABASE [{DatabaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-                DROP DATABASE [{DatabaseName}];
-            END
-            """;
-        await command.ExecuteNonQueryAsync();
     }
 }

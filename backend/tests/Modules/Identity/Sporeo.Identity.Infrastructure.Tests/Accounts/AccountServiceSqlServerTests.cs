@@ -15,6 +15,7 @@ using Sporeo.Identity.Infrastructure.Accounts;
 using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Infrastructure.Persistence.Seeding;
 using Sporeo.Identity.Infrastructure.Tests.Persistence;
+using Sporeo.Testing.SqlServer;
 
 namespace Sporeo.Identity.Infrastructure.Tests.Accounts;
 
@@ -31,13 +32,13 @@ public sealed class AccountServiceSqlServerTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await IdentitySqlServerTestDatabase.EnsureLocalDbAvailableAsync();
-        await IdentitySqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await SqlServerTestDatabase.EnsureAvailableAsync();
+        await SqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:identity-db"] = IdentitySqlServerTestDatabase.CreateConnectionString(DatabaseName)
+                ["ConnectionStrings:identity-db"] = SqlServerTestDatabase.CreateConnectionString(DatabaseName)
             })
             .Build();
 

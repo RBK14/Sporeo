@@ -6,11 +6,13 @@ using Sporeo.Identity.Core.Accounts;
 using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Accounts.Model;
 using Sporeo.Identity.Infrastructure;
+using Sporeo.Testing.SqlServer;
 
 namespace Sporeo.Identity.Api.Tests.Infrastructure;
 
 /// <summary>
-/// Hosts the Identity API over a fresh LocalDB database, migrated and seeded like <c>--migrate</c> does,
+/// Hosts the Identity API over a fresh SQL Server test database (LocalDB, or the server from SPOREO_TEST_SQLSERVER),
+/// migrated and seeded like <c>--migrate</c> does,
 /// with the development administrator. OpenIddict revokes token chains with bulk updates, which the EF Core
 /// in-memory provider does not support, so the token flow needs SQL Server.
 /// </summary>
@@ -33,8 +35,8 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
 
     public async Task InitializeAsync()
     {
-        await IdentitySqlServerTestDatabase.EnsureLocalDbAvailableAsync();
-        await IdentitySqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await SqlServerTestDatabase.EnsureAvailableAsync();
+        await SqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
         await Services.InitializeDatabaseAsync();
     }
 
@@ -57,7 +59,7 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(Environments.Development);
-        builder.UseSetting("ConnectionStrings:identity-db", IdentitySqlServerTestDatabase.CreateConnectionString(DatabaseName));
+        builder.UseSetting("ConnectionStrings:identity-db", SqlServerTestDatabase.CreateConnectionString(DatabaseName));
         builder.UseSetting("Identity:Seed:Enabled", "true");
         builder.UseSetting("Identity:Seed:AdminEmail", AdminEmail);
         builder.UseSetting("Identity:Seed:AdminPassword", AdminPassword);

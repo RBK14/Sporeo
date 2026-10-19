@@ -11,7 +11,6 @@
   <ItemGroup>
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="FluentAssertions" />
-    <PackageReference Include="Microsoft.Data.SqlClient" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
     <PackageReference Include="Microsoft.Extensions.Configuration" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
@@ -22,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Sporeo.Testing.SqlServer\Sporeo.Testing.SqlServer.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Identity\Sporeo.Identity.Infrastructure\Sporeo.Identity.Infrastructure.csproj" />
   </ItemGroup>
 
