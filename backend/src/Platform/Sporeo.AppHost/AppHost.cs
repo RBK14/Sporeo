@@ -40,6 +40,18 @@ var identityMigrationTask = builder.AddProject<Projects.Sporeo_Identity_Api>("id
     .WithReference(identityDb)
     .WaitFor(identityDb);
 
+// The development administrator is seeded only when the AppHost runs locally. A published manifest never carries
+// the flag, and the Identity service refuses an enabled seed outside Development anyway.
+if (builder.ExecutionContext.IsRunMode)
+{
+    var identityAdminPassword = builder.AddParameter("identity-admin-password", secret: true);
+
+    identityMigrationTask
+        .WithEnvironment("Identity__Seed__Enabled", "true")
+        .WithEnvironment("Identity__Seed__AdminEmail", "admin@sporeo.local")
+        .WithEnvironment("Identity__Seed__AdminPassword", identityAdminPassword);
+}
+
 builder.AddProject<Projects.Sporeo_Identity_Api>("identity-api")
     .WithReference(identityDb)
     .WithUrlForEndpoint("http", url =>
