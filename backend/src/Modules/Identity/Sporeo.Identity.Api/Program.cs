@@ -16,7 +16,8 @@ if (isMigrate)
 {
     builder.Services
         .AddDatabase(builder.Configuration)
-        .AddAccounts(builder.Configuration);
+        .AddAccounts(builder.Configuration)
+        .AddTokenStore();
 }
 else
 {
@@ -24,6 +25,8 @@ else
         .AddCore()
         .AddDatabase(builder.Configuration)
         .AddAccounts(builder.Configuration)
+        .AddTokenStore()
+        .AddTokenServer(builder.Configuration, builder.Environment)
         .AddPresentation(builder.Configuration);
 
     builder.Services.AddProblemDetails();

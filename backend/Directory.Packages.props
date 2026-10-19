@@ -13,6 +13,7 @@
     <FluentValidationVersion>12.2.0</FluentValidationVersion>
     <MapsterVersion>10.0.13</MapsterVersion>
     <MassTransitVersion>8.5.11</MassTransitVersion>
+    <OpenIddictVersion>7.7.2</OpenIddictVersion>
     <OpenTelemetryVersion>1.20.0</OpenTelemetryVersion>
     <!-- TODO: Update Quartz to 4.5.1 -->
     <QuartzVersion>4.1.0</QuartzVersion>
@@ -61,6 +62,8 @@
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="$(DotNetExtensionsVersion)" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
     <PackageVersion Include="NSubstitute" Version="5.3.0" />
+    <PackageVersion Include="OpenIddict.AspNetCore" Version="$(OpenIddictVersion)" />
+    <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="$(OpenIddictVersion)" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="$(OpenTelemetryVersion)" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(OpenTelemetryVersion)" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="$(OpenTelemetryVersion)" />
@@ -70,6 +73,7 @@
     <PackageVersion Include="Quartz.Serialization.Json" Version="$(QuartzVersion)" />
     <PackageVersion Include="Scalar.AspNetCore" Version="2.18.0" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="$(DotNetVersion)" />
+    <PackageVersion Include="System.Security.Cryptography.Xml" Version="$(DotNetVersion)" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.0.2" />
   </ItemGroup>
