@@ -1,0 +1,49 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using NSubstitute;
+using Sporeo.Identity.Infrastructure.Persistence;
+
+namespace Sporeo.Identity.Infrastructure.Tests;
+
+/// <summary>
+/// Builds the account services over a fresh in-memory database.
+/// The in-memory provider ignores transactions, so rollback is not covered here.
+/// </summary>
+internal static class AccountsTestHost
+{
+    public const string AdminEmail = "admin@sporeo.local";
+    public const string AdminPassword = "Admin123!";
+
+    public static ServiceProvider Create(
+        IDictionary<string, string?>? settings = null,
+        string environmentName = "Development")
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(settings ?? new Dictionary<string, string?>())
+            .Build();
+
+        var environment = Substitute.For<IHostEnvironment>();
+        environment.EnvironmentName.Returns(environmentName);
+
+        var databaseName = Guid.NewGuid().ToString();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(environment);
+        services.AddDbContext<IdentityDbContext>(options => options
+            .UseInMemoryDatabase(databaseName)
+            .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
+        services.AddAccounts(configuration);
+
+        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+    }
+
+    public static Dictionary<string, string?> SeedEnabled(string? password = AdminPassword) => new()
+    {
+        ["Identity:Seed:Enabled"] = "true",
+        ["Identity:Seed:AdminEmail"] = AdminEmail,
+        ["Identity:Seed:AdminPassword"] = password
+    };
+}

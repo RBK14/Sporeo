@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The public contract of the Identity service on the message broker: the integration events it publishes about
+    user accounts. Other services reference only this project, never Sporeo.Identity.Core, so keep it free of any
+    dependency on Identity internals or BuildingBlocks. Its events may only change additively, because their
+    consumers live in other services.
+    HTTP request and response models of the Identity API belong in Sporeo.Identity.Contracts, not here.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+</Project>

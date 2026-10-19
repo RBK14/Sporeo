@@ -1,0 +1,19 @@
+using System.Text.Json;
+using FluentAssertions;
+
+namespace Sporeo.Identity.Api.Tests.OpenApi;
+
+public sealed class OpenApiDocumentTests(IdentityApiFactory factory) : IClassFixture<IdentityApiFactory>
+{
+    [Fact]
+    public async Task OpenApiDocument_ShouldDescribeIdentityApi()
+    {
+        var client = factory.CreateClient();
+
+        var response = await client.GetAsync("/openapi/v1.json");
+
+        response.EnsureSuccessStatusCode();
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        document.RootElement.GetProperty("info").GetProperty("title").GetString().Should().Be("Sporeo Identity API");
+    }
+}

@@ -16,6 +16,13 @@
     <Project Path="src/Modules/Fixtures/Sporeo.Fixtures.Infrastructure.Persistence/Sporeo.Fixtures.Infrastructure.Persistence.csproj" />
     <Project Path="src/Modules/Fixtures/Sporeo.Fixtures.Worker/Sporeo.Fixtures.Worker.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Identity/">
+    <Project Path="src/Modules/Identity/Sporeo.Identity.Api/Sporeo.Identity.Api.csproj" />
+    <Project Path="src/Modules/Identity/Sporeo.Identity.Contracts/Sporeo.Identity.Contracts.csproj" />
+    <Project Path="src/Modules/Identity/Sporeo.Identity.Messaging.Contracts/Sporeo.Identity.Messaging.Contracts.csproj" />
+    <Project Path="src/Modules/Identity/Sporeo.Identity.Core/Sporeo.Identity.Core.csproj" />
+    <Project Path="src/Modules/Identity/Sporeo.Identity.Infrastructure/Sporeo.Identity.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Location/">
     <Project Path="src/Modules/Location/Sporeo.Location.Api/Sporeo.Location.Api.csproj" />
     <Project Path="src/Modules/Location/Sporeo.Location.Contracts/Sporeo.Location.Contracts.csproj" />
@@ -41,6 +48,11 @@
     <Project Path="tests/Modules/Fixtures/Sporeo.Fixtures.Infrastructure.Integration.Tests/Sporeo.Fixtures.Infrastructure.Integration.Tests.csproj" />
     <Project Path="tests/Modules/Fixtures/Sporeo.Fixtures.Infrastructure.Persistence.Tests/Sporeo.Fixtures.Infrastructure.Persistence.Tests.csproj" />
     <Project Path="tests/Modules/Fixtures/Sporeo.Fixtures.Worker.Tests/Sporeo.Fixtures.Worker.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Modules/Identity/">
+    <Project Path="tests/Modules/Identity/Sporeo.Identity.Api.Tests/Sporeo.Identity.Api.Tests.csproj" />
+    <Project Path="tests/Modules/Identity/Sporeo.Identity.Core.Tests/Sporeo.Identity.Core.Tests.csproj" />
+    <Project Path="tests/Modules/Identity/Sporeo.Identity.Infrastructure.Tests/Sporeo.Identity.Infrastructure.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Modules/Location/">
     <Project Path="tests/Modules/Location/Sporeo.Location.Api.Tests/Sporeo.Location.Api.Tests.csproj" />
