@@ -1,0 +1,52 @@
+using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using OpenIddict.Abstractions;
+using Sporeo.Identity.Api.Tests.Infrastructure;
+using Sporeo.Identity.Core.Sessions;
+using Sporeo.Identity.Infrastructure.Persistence.Seeding;
+using static OpenIddict.Abstractions.OpenIddictConstants;
+
+namespace Sporeo.Identity.Api.Tests.Persistence;
+
+[Collection(IdentitySqlServerCollection.Name)]
+public sealed class TokenClientSeederTests(IdentityTokenApiFactory factory)
+{
+    [Theory]
+    [InlineData(SignInClients.Web)]
+    [InlineData(SignInClients.Mobile)]
+    public async Task Seed_ShouldRegisterPublicClientWithTokenPermissions(string clientId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var manager = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
+
+        var application = await manager.FindByClientIdAsync(clientId);
+
+        application.Should().NotBeNull();
+        (await manager.GetClientTypeAsync(application!)).Should().Be(ClientTypes.Public);
+        (await manager.GetPermissionsAsync(application!)).Should().BeEquivalentTo(
+        [
+            Permissions.Endpoints.Token,
+            Permissions.GrantTypes.Password,
+            Permissions.GrantTypes.RefreshToken
+        ]);
+    }
+
+    [Fact]
+    public async Task Seed_ShouldUpdateExistingClientInsteadOfDuplicatingIt()
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var manager = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
+        var application = await manager.FindByClientIdAsync(SignInClients.Mobile);
+        var descriptor = new OpenIddictApplicationDescriptor();
+        await manager.PopulateAsync(descriptor, application!);
+        descriptor.Permissions.Remove(Permissions.GrantTypes.RefreshToken);
+        await manager.UpdateAsync(application!, descriptor);
+
+        await scope.ServiceProvider.GetRequiredService<TokenClientSeeder>().SeedAsync();
+
+        var seeded = await manager.FindByClientIdAsync(SignInClients.Mobile);
+        (await manager.GetIdAsync(seeded!)).Should().Be(await manager.GetIdAsync(application!));
+        (await manager.HasPermissionAsync(seeded!, Permissions.GrantTypes.RefreshToken)).Should().BeTrue();
+        (await manager.CountAsync()).Should().Be(SignInClients.All.Count);
+    }
+}

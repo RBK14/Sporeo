@@ -15,5 +15,6 @@ public sealed class IdentityApiFactory : WebApplicationFactory<Program>
         builder.UseSetting(
             "ConnectionStrings:identity-db",
             "Server=127.0.0.1,1433;Database=Identity;User ID=sa;Password=placeholder;TrustServerCertificate=true");
+        builder.UseSetting("Identity:Tokens:Issuer", "http://localhost/");
     }
 }

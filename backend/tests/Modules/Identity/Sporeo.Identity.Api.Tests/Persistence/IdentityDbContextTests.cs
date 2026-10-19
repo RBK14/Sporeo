@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using OpenIddict.EntityFrameworkCore.Models;
 using Sporeo.Identity.Infrastructure.Accounts;
 using Sporeo.Identity.Infrastructure.Persistence;
 
@@ -34,7 +35,11 @@ public sealed class IdentityDbContextTests(IdentityApiFactory factory) : IClassF
     [Theory]
     [InlineData(typeof(User), "AspNetUsers")]
     [InlineData(typeof(IdentityRole<Guid>), "AspNetRoles")]
-    public void AccountEntities_ShouldMapToIdentitySchemaWithGuidKeys(Type entityType, string tableName)
+    [InlineData(typeof(OpenIddictEntityFrameworkCoreApplication<Guid>), "OpenIddictApplications")]
+    [InlineData(typeof(OpenIddictEntityFrameworkCoreAuthorization<Guid>), "OpenIddictAuthorizations")]
+    [InlineData(typeof(OpenIddictEntityFrameworkCoreScope<Guid>), "OpenIddictScopes")]
+    [InlineData(typeof(OpenIddictEntityFrameworkCoreToken<Guid>), "OpenIddictTokens")]
+    public void Entities_ShouldMapToIdentitySchemaWithGuidKeys(Type entityType, string tableName)
     {
         using var scope = factory.Services.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();

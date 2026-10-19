@@ -1,0 +1,212 @@
+using System.Net;
+using FluentAssertions;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
+using Sporeo.Identity.Api.Tests.Infrastructure;
+using Sporeo.Identity.Core.Accounts;
+using Sporeo.Identity.Core.Sessions;
+using Sporeo.Identity.Infrastructure.Accounts;
+
+namespace Sporeo.Identity.Api.Tests.Endpoints;
+
+[Collection(IdentitySqlServerCollection.Name)]
+public sealed class ConnectTokenEndpointTests(IdentityTokenApiFactory factory)
+{
+    private const string Admin = IdentityTokenApiFactory.AdminEmail;
+    private const string AdminPassword = IdentityTokenApiFactory.AdminPassword;
+    private const string UserPassword = IdentityTokenApiFactory.UserPassword;
+
+    private readonly HttpClient _client = factory.CreateClient();
+
+    [Fact]
+    public async Task Password_AdminFromWeb_ShouldIssueTokensWithAdminRole()
+    {
+        var response = await TokenRequests.PasswordAsync(_client, Admin, AdminPassword);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.RefreshToken.Should().NotBeNullOrEmpty();
+
+        var token = response.ReadAccessToken();
+        token.Issuer.Should().Be(IdentityTokenApiFactory.Issuer);
+        token.Audiences.Should().ContainSingle().Which.Should().Be("sporeo-api");
+        Guid.TryParse(token.Subject, out _).Should().BeTrue();
+        token.GetClaim("email").Value.Should().Be(Admin);
+        response.Roles().Should().BeEquivalentTo([Roles.Admin, Roles.User]);
+        token.Claims.Should().NotContain(claim => claim.Type.Contains("security_stamp"));
+    }
+
+    [Fact]
+    public async Task Password_AdminFromMobile_ShouldIssueTokensWithoutAdminRole()
+    {
+        var response = await TokenRequests.PasswordAsync(_client, Admin, AdminPassword, SignInClients.Mobile);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Roles().Should().BeEquivalentTo([Roles.User]);
+    }
+
+    [Fact]
+    public async Task Password_WithoutOfflineAccess_ShouldIssueNoRefreshToken()
+    {
+        var response = await TokenRequests.PasswordAsync(_client, Admin, AdminPassword, scope: null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.AccessToken.Should().NotBeNullOrEmpty();
+        response.RefreshToken.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(Admin, "Wrong1234")]
+    [InlineData("nobody@sporeo.local", UserPassword)]
+    public async Task Password_WithInvalidCredentials_ShouldReturnInvalidGrant(string username, string password)
+    {
+        var response = await TokenRequests.PasswordAsync(_client, username, password);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Error.Should().Be("invalid_grant");
+        response.AccessToken.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Password_AfterTooManyFailures_ShouldReportLockoutEvenWithCorrectPassword()
+    {
+        var (_, email) = await factory.CreateUserAsync();
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            await TokenRequests.PasswordAsync(_client, email, "Wrong1234");
+        }
+
+        var response = await TokenRequests.PasswordAsync(_client, email, UserPassword);
+
+        response.Error.Should().Be("invalid_grant");
+        response.ErrorDescription.Should().Contain("locked");
+    }
+
+    [Fact]
+    public async Task Password_WithoutClientId_ShouldBeRejected()
+    {
+        var response = await TokenRequests.PasswordAsync(_client, Admin, AdminPassword, clientId: null);
+
+        // OpenIddict accepts no anonymous clients, so it rejects the request before the endpoint runs.
+        response.Error.Should().Be("invalid_client", response.ErrorDescription);
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        response.AccessToken.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Password_FromUnknownClient_ShouldBeRejected()
+    {
+        var response = await TokenRequests.PasswordAsync(_client, Admin, AdminPassword, clientId: "unknown-client");
+
+        response.StatusCode.Should().NotBe(HttpStatusCode.OK);
+        response.Error.Should().Be("invalid_client");
+    }
+
+    [Fact]
+    public async Task ClientCredentialsGrant_ShouldBeUnsupported()
+    {
+        var response = await TokenRequests.SendAsync(_client, new Dictionary<string, string>
+        {
+            ["grant_type"] = "client_credentials",
+            ["client_id"] = SignInClients.Web
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Error.Should().Be("unsupported_grant_type");
+    }
+
+    [Fact]
+    public async Task Refresh_ShouldIssueNewTokenPair()
+    {
+        var signIn = await TokenRequests.PasswordAsync(_client, Admin, AdminPassword);
+
+        var refreshed = await TokenRequests.RefreshAsync(_client, signIn.RefreshToken!);
+
+        refreshed.StatusCode.Should().Be(HttpStatusCode.OK);
+        refreshed.AccessToken.Should().NotBeNullOrEmpty();
+        refreshed.RefreshToken.Should().NotBeNullOrEmpty().And.NotBe(signIn.RefreshToken);
+        refreshed.Roles().Should().BeEquivalentTo([Roles.Admin, Roles.User]);
+    }
+
+    [Fact]
+    public async Task Refresh_WithReusedToken_ShouldReturnInvalidGrantAndRevokeTheSession()
+    {
+        var signIn = await TokenRequests.PasswordAsync(_client, Admin, AdminPassword);
+        var refreshed = await TokenRequests.RefreshAsync(_client, signIn.RefreshToken!);
+
+        var reused = await TokenRequests.RefreshAsync(_client, signIn.RefreshToken!);
+        var afterReuse = await TokenRequests.RefreshAsync(_client, refreshed.RefreshToken!);
+
+        reused.Error.Should().Be("invalid_grant");
+        afterReuse.Error.Should().Be("invalid_grant");
+    }
+
+    [Fact]
+    public async Task Refresh_AfterSecurityStampChange_ShouldReturnInvalidGrant()
+    {
+        var (id, email) = await factory.CreateUserAsync();
+        var signIn = await TokenRequests.PasswordAsync(_client, email, UserPassword);
+
+        await WithUserAsync(id, (userManager, user) => userManager.UpdateSecurityStampAsync(user));
+        var refreshed = await TokenRequests.RefreshAsync(_client, signIn.RefreshToken!);
+
+        refreshed.Error.Should().Be("invalid_grant");
+    }
+
+    [Fact]
+    public async Task Refresh_AfterRoleChange_ShouldIssueCurrentRoles()
+    {
+        var (id, email) = await factory.CreateUserAsync();
+        var signIn = await TokenRequests.PasswordAsync(_client, email, UserPassword);
+        signIn.Roles().Should().BeEquivalentTo([Roles.User]);
+
+        await WithUserAsync(id, (userManager, user) => userManager.AddToRoleAsync(user, Roles.Admin));
+        var refreshed = await TokenRequests.RefreshAsync(_client, signIn.RefreshToken!);
+
+        refreshed.Roles().Should().BeEquivalentTo([Roles.Admin, Roles.User]);
+    }
+
+    [Fact]
+    public async Task Refresh_FromMobile_ShouldKeepAdminRoleOut()
+    {
+        var signIn = await TokenRequests.PasswordAsync(_client, Admin, AdminPassword, SignInClients.Mobile);
+
+        var refreshed = await TokenRequests.RefreshAsync(_client, signIn.RefreshToken!, SignInClients.Mobile);
+
+        refreshed.StatusCode.Should().Be(HttpStatusCode.OK);
+        refreshed.Roles().Should().BeEquivalentTo([Roles.User]);
+    }
+
+    [Fact]
+    public async Task AccessToken_ShouldValidateWithDiscoveryAndJwks()
+    {
+        var signIn = await TokenRequests.PasswordAsync(_client, Admin, AdminPassword);
+        var configurationManager = new ConfigurationManager<OpenIdConnectConfiguration>(
+            $"{IdentityTokenApiFactory.Issuer}.well-known/openid-configuration",
+            new OpenIdConnectConfigurationRetriever(),
+            new HttpDocumentRetriever(_client) { RequireHttps = false });
+
+        var configuration = await configurationManager.GetConfigurationAsync(CancellationToken.None);
+        var result = await new JsonWebTokenHandler().ValidateTokenAsync(signIn.AccessToken, new TokenValidationParameters
+        {
+            ValidIssuer = IdentityTokenApiFactory.Issuer,
+            ValidAudience = "sporeo-api",
+            IssuerSigningKeys = configuration.SigningKeys
+        });
+
+        configuration.Issuer.Should().Be(IdentityTokenApiFactory.Issuer);
+        configuration.TokenEndpoint.Should().Be($"{IdentityTokenApiFactory.Issuer}connect/token");
+        result.IsValid.Should().BeTrue(result.Exception?.Message);
+    }
+
+    private async Task WithUserAsync(Guid id, Func<UserManager<User>, User, Task<IdentityResult>> action)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+        var user = await userManager.FindByIdAsync(id.ToString());
+        (await action(userManager, user!)).Succeeded.Should().BeTrue();
+    }
+}
