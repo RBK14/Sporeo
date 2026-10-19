@@ -1,6 +1,7 @@
 using Sporeo.BuildingBlocks.Api.Cors;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.BuildingBlocks.Api.OpenApi;
+using Sporeo.Identity.Api.RateLimiting;
 using System.Reflection;
 
 namespace Sporeo.Identity.Api;
@@ -15,6 +16,7 @@ public static class DependencyInjection
         services.AddOpenApiDocumentation(configuration)
             .AddOpenApi(OpenApiDocumentationExtensions.DocumentName, options => options.AddDocumentationTransformers());
         services.AddAllowAllCors();
+        services.AddIdentityRateLimiting(configuration);
 
         return services;
     }

@@ -56,6 +56,12 @@ if (app.Environment.IsDevelopment())
     app.UseAllowAllCors();
 }
 
+// Before authentication, so the limit also counts token requests that OpenIddict rejects on its own.
+app.UseRateLimiter();
+
+// Runs the OpenIddict server: it validates /connect/token requests before the endpoint and serves discovery and JWKS.
+app.UseAuthentication();
+
 app.MapDefaultEndpoints();
 app.MapOpenApiDocumentation();
 app.MapEndpoints();
