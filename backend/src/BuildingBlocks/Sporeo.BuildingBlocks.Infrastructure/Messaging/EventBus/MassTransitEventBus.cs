@@ -1,7 +1,7 @@
 using MassTransit;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus.Configuration;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 
 namespace Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus;
 

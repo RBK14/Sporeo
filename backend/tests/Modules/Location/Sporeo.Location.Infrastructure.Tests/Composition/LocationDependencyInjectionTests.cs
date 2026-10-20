@@ -9,7 +9,7 @@ using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.BuildingBlocks.Infrastructure.Health;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus.Configuration;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 using Sporeo.Location.Core.Geocoding.Abstractions;
 using Sporeo.Location.Core.Model;
 using Sporeo.Location.Core.Search.Abstractions;

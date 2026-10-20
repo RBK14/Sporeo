@@ -5,7 +5,7 @@ using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
 using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
 using Sporeo.BuildingBlocks.Infrastructure.Caching;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus.Configuration;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Abstractions;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Processing;
 

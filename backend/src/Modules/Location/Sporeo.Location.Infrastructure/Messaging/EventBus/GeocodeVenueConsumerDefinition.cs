@@ -1,7 +1,7 @@
 using MassTransit;
 using Microsoft.Extensions.Options;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus.Configuration;
 using Sporeo.Location.Messaging.Contracts;
 using Sporeo.Location.Infrastructure.Persistence;
 using Errors = Sporeo.Location.Core.Common.Errors;
