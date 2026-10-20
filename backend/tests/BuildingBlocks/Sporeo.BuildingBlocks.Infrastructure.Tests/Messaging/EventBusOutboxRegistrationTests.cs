@@ -78,6 +78,24 @@ public sealed class EventBusOutboxRegistrationTests
         act.Should().NotThrow();
     }
 
+    [Fact]
+    public async Task OutboxOptions_WithRetryBudgetRaisedInCode_ShouldStillResolve()
+    {
+        // The retry budget is checked once, on the configuration, while the bus is registered. Retry options changed
+        // in code later must not make the startup validation disagree with it: at startup only the range counts.
+        var services = CreateServices(values => values["EventBus:Outbox:DuplicateDetectionWindow"] = "1.00:00:00");
+        services.Configure<EventBusRetryOptions>(options =>
+        {
+            options.RedeliveryLimit = 20;
+            options.RedeliveryMaxInterval = TimeSpan.FromDays(1);
+        });
+        await using var provider = services.BuildServiceProvider();
+
+        var act = () => provider.GetRequiredService<IOptions<EventBusOutboxOptions>>().Value;
+
+        act.Should().NotThrow().Which.DuplicateDetectionWindow.Should().Be(TimeSpan.FromDays(1));
+    }
+
     private static IServiceCollection CreateServices(
         Action<Dictionary<string, string?>>? configure = null,
         Action<IBusRegistrationConfigurator>? configureConsumers = null)

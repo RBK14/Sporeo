@@ -2,7 +2,6 @@ using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 
@@ -48,10 +47,10 @@ public static class BusRegistrationOutboxExtensions
         bus.AddOptions<EventBusOutboxOptions>()
             .Bind(outboxSection)
             .ValidateOnStart();
-        bus.TryAddEnumerable(
-            ServiceDescriptor.Singleton<IValidateOptions<EventBusOutboxOptions>, EventBusOutboxOptionsValidator>());
+        // The retry budget was checked above, on the same configuration; at startup only the range is checked again.
 
         bus.AddEventBusOutbox<TDbContext>(outboxOptions);
+            .ValidateDataAnnotations()
     }
 
     /// <summary>

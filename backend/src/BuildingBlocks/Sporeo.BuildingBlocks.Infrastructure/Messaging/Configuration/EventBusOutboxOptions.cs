@@ -10,9 +10,9 @@ namespace Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 /// state of that consumption. Duplicates come from the sender sending the message again, for example its outbox
 /// retrying after a lost confirmation, and from the broker redelivering a message whose acknowledgement was lost.
 /// The window must therefore outlast the retries of the sending service, which cannot be checked here.
-/// <see cref="EventBusOutboxOptionsValidator"/> only compares it with the retry budget of this service, as a heuristic:
-/// the services share the same retry defaults, so a window shorter than this budget is almost certainly too short
-/// for the senders as well.
+/// While the bus is registered, <see cref="EventBusOutboxOptionsValidator"/> only compares it with the retry budget of
+/// this service in the configuration, as a heuristic: the services share the same retry defaults, so a window shorter
+/// than this budget is almost certainly too short for the senders as well.
 /// </remarks>
 public sealed class EventBusOutboxOptions
 {

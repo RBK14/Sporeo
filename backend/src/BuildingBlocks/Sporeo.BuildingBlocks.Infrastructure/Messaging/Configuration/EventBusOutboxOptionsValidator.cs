@@ -10,17 +10,16 @@ namespace Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 /// <remarks>
 /// The retries of this service do not resend consumed messages themselves; the budget stands in for the retries of the
 /// senders, which share the same defaults and cannot be read here. See <see cref="EventBusOutboxOptions"/>.
+/// <para>
+/// It runs once, while the bus is registered, on the <c>EventBus:Outbox</c> and <c>EventBus:Retry</c> sections of the
+/// configuration: the outbox is configured before the container is built, so the retry options of <c>IOptions</c>,
+/// including changes made in code, are not available yet. At startup only the range of the window is validated again.
+/// </para>
 /// </remarks>
-/// <param name="retryOptions">The retry budget of the consumers of the same service.</param>
-internal sealed class EventBusOutboxOptionsValidator(IOptions<EventBusRetryOptions> retryOptions)
-    : IValidateOptions<EventBusOutboxOptions>
+internal static class EventBusOutboxOptionsValidator
 {
-    /// <inheritdoc />
-    public ValidateOptionsResult Validate(string? name, EventBusOutboxOptions options) =>
-        Validate(options, retryOptions.Value);
-
     /// <summary>
-    /// Validates the options outside the options pipeline, for registrations that need the values right away.
+    /// Validates the options read from the configuration.
     /// </summary>
     /// <param name="options">The outbox options.</param>
     /// <param name="retryOptions">The retry budget of the consumers of the same service.</param>
