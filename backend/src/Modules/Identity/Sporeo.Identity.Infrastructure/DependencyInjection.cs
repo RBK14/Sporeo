@@ -16,6 +16,8 @@ using Sporeo.Identity.Infrastructure.Accounts;
 using Sporeo.Identity.Infrastructure.Configuration;
 using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Infrastructure.Persistence.Seeding;
+using Sporeo.Identity.Infrastructure.Profiles;
+using Sporeo.Identity.Infrastructure.Profiles.Persistence;
 using Sporeo.Identity.Infrastructure.Sessions;
 using Sporeo.Identity.Infrastructure.Tokens;
 using static OpenIddict.Abstractions.OpenIddictConstants;
@@ -24,7 +26,8 @@ namespace Sporeo.Identity.Infrastructure;
 
 /// <summary>
 /// Registers Identity infrastructure services: the Identity database with its migrations and seed, the event bus
-/// with its outbox, the ASP.NET Core Identity account store and the OpenIddict token store and server.
+/// with its outbox, the ASP.NET Core Identity account store, the OpenIddict token store and server, and the user
+/// profiles (<see cref="ProfilesDependencyInjection"/>).
 /// </summary>
 public static class DependencyInjection
 {
@@ -60,7 +63,7 @@ public static class DependencyInjection
     /// in <see cref="IdentityDbContext"/> in the same transaction and delivered once it commits.
     /// Needed by every host that creates accounts, <c>--migrate</c> included: its host never starts, so it only
     /// records the events, and the API delivers them from the shared outbox once it runs.
-    /// Requires <see cref="AddDatabase"/>.
+    /// Requires <see cref="AddDatabase"/>, and <see cref="ProfilesDependencyInjection.AddProfiles"/> for the consumers.
     /// </summary>
     /// <remarks>
     /// Unlike in Fixtures, <c>IEventBus</c> here never talks to the broker: a publish only adds the message to the
@@ -75,15 +78,20 @@ public static class DependencyInjection
         services.AddBuildingBlocksEventBus(configuration, EventBusEndpointPrefix, ConfigureBus);
 
     /// <summary>
-    /// Registers the Entity Framework inbox and outbox on the bus; publishing goes through the outbox.
+    /// Registers the Entity Framework inbox and outbox on the bus, with publishing through the outbox,
+    /// and the consumers of the profiles.
     /// </summary>
     /// <param name="bus">The bus registration to configure.</param>
-    internal static void ConfigureBus(IBusRegistrationConfigurator bus) =>
+    internal static void ConfigureBus(IBusRegistrationConfigurator bus)
+    {
         bus.AddEntityFrameworkOutbox<IdentityDbContext>(outbox =>
         {
             outbox.UseSqlServer();
             outbox.UseBusOutbox();
         });
+
+        bus.AddProfileConsumers();
+    }
 
     /// <summary>
     /// Adds the account store: ASP.NET Core Identity without cookies or UI, the account rules,
@@ -246,7 +254,7 @@ public static class DependencyInjection
 
     /// <summary>
     /// Adds everything <see cref="InitializeDatabaseAsync"/> needs: the database, the event bus with its outbox,
-    /// the account store and the token store. <c>--migrate</c> registers only this; the API builds on it, so both
+    /// the account store, the token store and the profiles. <c>--migrate</c> registers only this; the API builds on it, so both
     /// compose these services the same way.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -262,11 +270,12 @@ public static class DependencyInjection
             .AddDatabase(configuration)
             .AddEventBus(configuration)
             .AddAccounts(configuration)
-            .AddTokenStore();
+            .AddTokenStore()
+            .AddProfiles(configuration);
 
     /// <summary>
-    /// Applies pending EF Core migrations for the Identity database and seeds the roles, the token clients and,
-    /// in Development, the administrator account.
+    /// Applies pending EF Core migrations of the Identity and profile contexts and seeds the roles, the token clients
+    /// and, in Development, the administrator account.
     /// Requires <see cref="AddDatabaseInitialization"/>.
     /// </summary>
     /// <param name="serviceProvider">The root service provider.</param>
@@ -277,6 +286,7 @@ public static class DependencyInjection
         var dbContext = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
 
         await dbContext.Database.MigrateAsync();
+        await scope.ServiceProvider.GetRequiredService<ProfileDbContext>().Database.MigrateAsync();
 
         await scope.ServiceProvider.GetRequiredService<IdentityDatabaseSeeder>().SeedAsync();
         await scope.ServiceProvider.GetRequiredService<TokenClientSeeder>().SeedAsync();
