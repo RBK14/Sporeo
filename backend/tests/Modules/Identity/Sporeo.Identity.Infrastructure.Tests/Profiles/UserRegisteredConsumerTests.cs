@@ -1,12 +1,12 @@
 using FluentAssertions;
 using MassTransit;
 using MassTransit.Testing;
+using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
-using Sporeo.Identity.Core.Profiles;
-using Sporeo.Identity.Core.Profiles.Abstractions;
-using Sporeo.Identity.Core.Profiles.Model;
+using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.Identity.Core.Profiles.Commands.CreateUserProfile;
 using Sporeo.Identity.Infrastructure.Profiles.Messaging;
 using Sporeo.Identity.Messaging.Contracts.Events;
 
@@ -16,7 +16,7 @@ public sealed class UserRegisteredConsumerTests : IAsyncLifetime
 {
     private static readonly DateTimeOffset RegisteredAt = new(2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
 
-    private readonly IUserProfileStore _profileStore = Substitute.For<IUserProfileStore>();
+    private readonly ISender _sender = Substitute.For<ISender>();
     private readonly Guid _userId = Guid.NewGuid();
     private ServiceProvider _provider = null!;
     private ITestHarness _harness = null!;
@@ -25,7 +25,7 @@ public sealed class UserRegisteredConsumerTests : IAsyncLifetime
     {
         _provider = new ServiceCollection()
             .AddLogging()
-            .AddSingleton(_profileStore)
+            .AddSingleton(_sender)
             .AddMassTransitTestHarness(bus => bus.AddConsumer<UserRegisteredConsumer>())
             .BuildServiceProvider(validateScopes: true);
 
@@ -40,37 +40,23 @@ public sealed class UserRegisteredConsumerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Consume_ShouldCreateProfileFromTheEvent()
+    public async Task Consume_ShouldSendTheCreateProfileCommandFromTheEvent()
     {
-        _profileStore.TryCreateAsync(Arg.Any<UserProfile>(), Arg.Any<CancellationToken>()).Returns(true);
+        _sender.Send(Arg.Any<CreateUserProfileCommand>(), Arg.Any<CancellationToken>()).Returns(Result.Success());
 
         await PublishAsync();
 
-        await _profileStore.Received(1).TryCreateAsync(
-            Arg.Is<UserProfile>(profile =>
-                profile.UserId == _userId
-                && profile.DisplayName == "Player One"
-                && profile.CreatedAt == RegisteredAt
-                && profile.UpdatedAt == RegisteredAt),
+        await _sender.Received(1).Send(
+            new CreateUserProfileCommand(_userId, "Player One", RegisteredAt),
             Arg.Any<CancellationToken>());
         (await _harness.Published.Any<Fault<UserRegisteredIntegrationEvent>>()).Should().BeFalse();
     }
 
     [Fact]
-    public async Task Consume_WhenProfileAlreadyExists_ShouldSucceed()
-    {
-        _profileStore.TryCreateAsync(Arg.Any<UserProfile>(), Arg.Any<CancellationToken>()).Returns(false);
-
-        await PublishAsync();
-
-        (await _harness.Published.Any<Fault<UserRegisteredIntegrationEvent>>()).Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task Consume_WhenStoreFails_ShouldFault()
+    public async Task Consume_WhenCommandThrows_ShouldFault()
     {
         // A database failure has to reach MassTransit, so the retry policy and the _error queue take over.
-        _profileStore.TryCreateAsync(Arg.Any<UserProfile>(), Arg.Any<CancellationToken>())
+        _sender.Send(Arg.Any<CreateUserProfileCommand>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new TimeoutException("The database did not answer."));
 
         await PublishAsync();
@@ -79,37 +65,21 @@ public sealed class UserRegisteredConsumerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Consume_WithTooLongDisplayName_ShouldCreateProfileWithShortenedName()
+    public async Task Consume_WhenCommandFails_ShouldFault()
     {
-        // Saving a name longer than the column would fail on every retry and leave the account without a profile.
-        _profileStore.TryCreateAsync(Arg.Any<UserProfile>(), Arg.Any<CancellationToken>()).Returns(true);
+        // A failed result must not be acknowledged silently, or the account would stay without a profile.
+        _sender.Send(Arg.Any<CreateUserProfileCommand>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure(new Error("Profile.Test", "Test failure.")));
 
-        await PublishAsync(new string('a', UserProfileRules.DisplayNameMaxLength + 10));
+        await PublishAsync();
 
-        await _profileStore.Received(1).TryCreateAsync(
-            Arg.Is<UserProfile>(profile => profile.DisplayName == new string('a', UserProfileRules.DisplayNameMaxLength)),
-            Arg.Any<CancellationToken>());
-        (await _harness.Published.Any<Fault<UserRegisteredIntegrationEvent>>()).Should().BeFalse();
+        (await _harness.Published.Any<Fault<UserRegisteredIntegrationEvent>>()).Should().BeTrue();
     }
 
-    [Fact]
-    public async Task Consume_WithBlankDisplayName_ShouldCreateProfileWithFallbackName()
-    {
-        _profileStore.TryCreateAsync(Arg.Any<UserProfile>(), Arg.Any<CancellationToken>()).Returns(true);
-
-        await PublishAsync("   ");
-
-        var expected = UserProfileDisplayName.FallbackPrefix + _userId.ToString("N")[..4];
-        await _profileStore.Received(1).TryCreateAsync(
-            Arg.Is<UserProfile>(profile => profile.DisplayName == expected),
-            Arg.Any<CancellationToken>());
-        (await _harness.Published.Any<Fault<UserRegisteredIntegrationEvent>>()).Should().BeFalse();
-    }
-
-    private async Task PublishAsync(string displayName = "Player One")
+    private async Task PublishAsync()
     {
         await _harness.Bus.Publish(
-            new UserRegisteredIntegrationEvent(_userId, "player@sporeo.local", displayName, RegisteredAt));
+            new UserRegisteredIntegrationEvent(_userId, "player@sporeo.local", "Player One", RegisteredAt));
 
         (await _harness.GetConsumerHarness<UserRegisteredConsumer>().Consumed.Any<UserRegisteredIntegrationEvent>())
             .Should().BeTrue();
