@@ -15,8 +15,6 @@ public sealed class LocationDbContext(DbContextOptions<LocationDbContext> option
     {
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.AddInboxStateEntity();
-        modelBuilder.AddOutboxMessageEntity();
-        modelBuilder.AddOutboxStateEntity();
+        modelBuilder.AddTransactionalOutboxEntities();
     }
 }

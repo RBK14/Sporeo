@@ -6,6 +6,7 @@ using Sporeo.Identity.Api;
 using Sporeo.Identity.Api.RateLimiting;
 using Sporeo.Identity.Core;
 using Sporeo.Identity.Infrastructure;
+using Sporeo.Identity.Infrastructure.Profiles;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,14 +17,17 @@ var isMigrate = args.Contains("--migrate");
 if (isMigrate)
 {
     // The event bus records the registration event of the seeded administrator in the outbox;
-    // the host never starts here, so identity-api delivers it later.
-    builder.Services.AddDatabaseInitialization(builder.Configuration);
+    // the host never starts here, so identity-api delivers it later. No consumers, so none of their dependencies.
+    builder.Services
+        .AddDatabaseInitialization(builder.Configuration)
+        .AddEventBus(builder.Configuration);
 }
 else
 {
     builder.Services
         .AddCore()
         .AddDatabaseInitialization(builder.Configuration)
+        .AddEventBus(builder.Configuration, bus => bus.AddProfileConsumers())
         .AddTokenServer(builder.Configuration, builder.Environment)
         .AddTokenValidation()
         .AddPresentation(builder.Configuration);

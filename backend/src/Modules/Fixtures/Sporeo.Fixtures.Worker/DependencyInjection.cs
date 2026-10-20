@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 using Quartz;
 using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus.Configuration;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 using Sporeo.Fixtures.Worker.Configuration;
 using Sporeo.Fixtures.Worker.Jobs.Fixtures;
 using Sporeo.Fixtures.Worker.Jobs.Outbox;

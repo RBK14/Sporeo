@@ -42,10 +42,12 @@ public static class ProfilesDependencyInjection
     }
 
     /// <summary>
-    /// Adds the consumers of the profiles. They need <see cref="AddProfiles"/>.
+    /// Adds the consumers of the profiles. They need <see cref="AddProfiles"/> and the MediatR handlers of
+    /// <c>AddCore</c>, so only hosts that run them register them, never <c>--migrate</c>.
     /// </summary>
     /// <param name="bus">The bus registration to configure.</param>
     public static void AddProfileConsumers(this IBusRegistrationConfigurator bus) =>
-        // No Entity Framework inbox: the consumer writes to ProfileDbContext and is idempotent by the profile key.
+        // Exception until the profiles move to Sporeo.Users: no Entity Framework inbox, because the consumer writes
+        // to ProfileDbContext rather than IdentityDbContext; it is idempotent by the profile key instead.
         bus.AddConsumer<UserRegisteredConsumer, EventBusConsumerDefinition<UserRegisteredConsumer>>();
 }

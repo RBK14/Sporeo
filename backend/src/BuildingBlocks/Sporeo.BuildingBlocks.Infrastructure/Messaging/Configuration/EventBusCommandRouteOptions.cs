@@ -1,4 +1,4 @@
-namespace Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus.Configuration;
+namespace Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 
 /// <summary>
 /// The queues that commands sent through the event bus are delivered to.

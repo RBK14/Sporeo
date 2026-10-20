@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using FluentAssertions;
+using MassTransit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -9,7 +10,7 @@ using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.BuildingBlocks.Infrastructure.Health;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus.Configuration;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 using Sporeo.Location.Core.Geocoding.Abstractions;
 using Sporeo.Location.Core.Model;
 using Sporeo.Location.Core.Search.Abstractions;
@@ -44,6 +45,8 @@ public sealed class LocationDependencyInjectionTests
         services.GetRequiredService<LocationDbContext>().Should().NotBeNull();
         services.GetRequiredService<IEventBus>().Should().NotBeNull();
         services.GetRequiredService<IOptions<EventBusRetryOptions>>().Value.RedeliveryLimit.Should().BePositive();
+        services.GetRequiredService<IOptions<InboxCleanupServiceOptions<LocationDbContext>>>().Value.DuplicateDetectionWindow
+            .Should().Be(TimeSpan.FromDays(1));
     }
 
     [Fact]

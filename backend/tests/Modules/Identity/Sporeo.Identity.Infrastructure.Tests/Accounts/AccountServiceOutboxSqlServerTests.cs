@@ -55,7 +55,7 @@ public sealed class AccountServiceOutboxSqlServerTests : IAsyncLifetime
         services.AddLogging();
         services.AddSingleton(environment);
         // The same composition as --migrate, so the seed test fails when that host loses the event bus.
-        services.AddDatabaseInitialization(configuration);
+        services.AddDatabaseInitialization(configuration).AddEventBus(configuration);
         services.ConfigureDbContext<IdentityDbContext>(options => options.AddInterceptors(_interceptor));
 
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });

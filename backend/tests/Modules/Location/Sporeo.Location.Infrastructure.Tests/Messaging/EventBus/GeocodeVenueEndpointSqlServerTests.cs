@@ -5,7 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Sporeo.BuildingBlocks.Domain.Results;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus.Configuration;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 using Sporeo.Location.Core.Geocoding.Abstractions;
 using Sporeo.Location.Messaging.Contracts;
 using Sporeo.Location.Messaging.Contracts.Commands;
@@ -127,7 +127,7 @@ public sealed class GeocodeVenueEndpointSqlServerTests : IAsyncLifetime
             })
             .AddMassTransitTestHarness(bus =>
             {
-                DependencyInjection.ConfigureBus(bus);
+                DependencyInjection.ConfigureBus(bus, configuration);
 
                 // The outbox delivers the outcome after the transaction commits, bypassing the harness publish observer,
                 // so the test observes it as a subscriber would.

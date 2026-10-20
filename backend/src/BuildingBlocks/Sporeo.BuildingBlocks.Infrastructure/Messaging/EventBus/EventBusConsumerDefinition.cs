@@ -1,12 +1,13 @@
 using MassTransit;
 using Microsoft.Extensions.Options;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus.Configuration;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 
 namespace Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus;
 
 /// <summary>
 /// Consumer definition that applies the shared retry policy to the consumer's endpoint.
-/// Register a consumer with it when the endpoint needs no further configuration.
+/// Register a consumer with it only when it deliberately runs without the inbox and outbox;
+/// otherwise use <see cref="EventBusOutboxConsumerDefinition{TConsumer, TDbContext}"/>.
 /// </summary>
 /// <typeparam name="TConsumer">The consumer type.</typeparam>
 public class EventBusConsumerDefinition<TConsumer> : ConsumerDefinition<TConsumer>
@@ -29,6 +30,25 @@ public class EventBusConsumerDefinition<TConsumer> : ConsumerDefinition<TConsume
         IConsumerConfigurator<TConsumer> consumerConfigurator,
         IRegistrationContext context)
     {
-        endpointConfigurator.UseEventBusRetryPolicy(_retryOptions);
+        ConfigureEndpoint(endpointConfigurator);
+
+        endpointConfigurator.UseEventBusRetryPolicy(_retryOptions, ConfigureImmediateRetry);
+    }
+
+    /// <summary>
+    /// Configures the endpoint itself, such as the prefetch count, before any filter is added.
+    /// </summary>
+    /// <param name="endpointConfigurator">The receive endpoint to configure.</param>
+    protected virtual void ConfigureEndpoint(IReceiveEndpointConfigurator endpointConfigurator)
+    {
+    }
+
+    /// <summary>
+    /// Adds exception filters to the in-memory retries only, for failures that a retry within seconds cannot fix,
+    /// such as a rate limit; they still reach the delayed redeliveries.
+    /// </summary>
+    /// <param name="retry">The in-memory retry to configure.</param>
+    protected virtual void ConfigureImmediateRetry(IRetryConfigurator retry)
+    {
     }
 }

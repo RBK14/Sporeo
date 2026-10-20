@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus.Configuration;
+namespace Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 
 /// <summary>
 /// Configurable retry budget for consumers of integration messages.

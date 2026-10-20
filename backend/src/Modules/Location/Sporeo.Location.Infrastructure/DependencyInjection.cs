@@ -10,6 +10,7 @@ using Polly.Timeout;
 using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.BuildingBlocks.Infrastructure.Health;
 using Sporeo.BuildingBlocks.Infrastructure.Http;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus;
 using Sporeo.Location.Core.Geocoding.Abstractions;
 using Sporeo.Location.Core.Search.Abstractions;
 using Sporeo.Location.Infrastructure.Caching;
@@ -33,7 +34,11 @@ namespace Sporeo.Location.Infrastructure;
 /// </summary>
 public static class DependencyInjection
 {
-    private static readonly TimeSpan InboxDuplicateDetectionWindow = TimeSpan.FromDays(1);
+    /// <summary>
+    /// The prefix of the Location queues named after consumers.
+    /// </summary>
+    public const string EventBusEndpointPrefix = "location";
+
     private static readonly TimeSpan GoogleTotalRequestTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan GoogleAttemptTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan PlacesTotalRequestTimeout = TimeSpan.FromSeconds(5);
@@ -101,26 +106,22 @@ public static class DependencyInjection
     {
         services.AddDatabase(configuration);
 
-        services.AddBuildingBlocksEventBus(configuration, "location", ConfigureBus);
+        services.AddBuildingBlocksEventBus(configuration, EventBusEndpointPrefix, bus => ConfigureBus(bus, configuration));
 
         return services;
     }
 
     /// <summary>
-    /// Registers the Entity Framework inbox and outbox and the geocoding consumer on the bus.
+    /// Registers the standard Entity Framework inbox and outbox of <see cref="LocationDbContext"/> and the geocoding
+    /// consumer on the bus. The only composition of the Location bus: the host and the endpoint tests both use it.
+    /// It composes the standard through <c>AddEventBusOutbox</c> rather than <c>AddBuildingBlocksEventBus&lt;TDbContext&gt;</c>,
+    /// which adds nothing beyond it, so the tests on the test harness get exactly what the host runs.
     /// </summary>
     /// <param name="bus">The bus registration to configure.</param>
-    internal static void ConfigureBus(IBusRegistrationConfigurator bus)
+    /// <param name="configuration">The application configuration containing the <c>EventBus</c> section.</param>
+    internal static void ConfigureBus(IBusRegistrationConfigurator bus, IConfiguration configuration)
     {
-        bus.AddEntityFrameworkOutbox<LocationDbContext>(outbox =>
-        {
-            outbox.UseSqlServer();
-
-            // Must outlast the sender's retries: the Fixtures outbox may send the same command again
-            // tens of minutes later, and the inbox recognizes it only while its state is kept.
-            outbox.DuplicateDetectionWindow = InboxDuplicateDetectionWindow;
-        });
-
+        bus.AddEventBusOutbox<LocationDbContext>(configuration);
         bus.AddConsumer<GeocodeVenueConsumer, GeocodeVenueConsumerDefinition>();
     }
 
