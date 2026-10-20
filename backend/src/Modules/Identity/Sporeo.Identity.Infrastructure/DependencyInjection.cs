@@ -115,9 +115,10 @@ public static class DependencyInjection
 
     /// <summary>
     /// Adds the OpenIddict token server: <c>/connect/token</c> with the password and refresh token grants,
-    /// discovery and JWKS. Access tokens are signed JWTs without encryption, so other services can validate them
+    /// <c>/connect/revoke</c>, discovery and JWKS. Access tokens are signed JWTs without encryption, so other services can validate them
     /// with JwtBearer; refresh tokens stay encrypted.
-    /// Requires <see cref="AddTokenStore"/>; the token endpoint itself is mapped by the API (passthrough).
+    /// Requires <see cref="AddTokenStore"/>; the token endpoint itself is mapped by the API (passthrough), while
+    /// OpenIddict answers revocation requests on its own.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The application configuration containing the <c>Identity:Tokens</c> section.</param>
@@ -145,6 +146,8 @@ public static class DependencyInjection
             .AddServer(server =>
             {
                 server.SetTokenEndpointUris("connect/token");
+                // Signs one device out: the client sends its refresh token, OpenIddict marks it revoked.
+                server.SetRevocationEndpointUris("connect/revoke");
                 server.AllowPasswordFlow();
                 server.AllowRefreshTokenFlow();
                 server.RegisterScopes(Scopes.OfflineAccess);
