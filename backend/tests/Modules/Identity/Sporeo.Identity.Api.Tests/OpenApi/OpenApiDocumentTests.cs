@@ -45,6 +45,27 @@ public sealed class OpenApiDocumentTests(IdentityApiFactory factory) : IClassFix
             .Should().Contain(["201", "400", "409", "429"]);
     }
 
+    [Theory]
+    [InlineData("get", "GetUserProfile", new[] { "200", "401", "404" })]
+    [InlineData("put", "UpdateUserProfile", new[] { "200", "400", "401", "404" })]
+    public async Task OpenApiDocument_ShouldRequireBearerForProfile(string method, string operationId, string[] statuses)
+    {
+        var client = factory.CreateClient();
+
+        using var document = JsonDocument.Parse(await client.GetStringAsync("/openapi/v1.json"));
+
+        var operation = document.RootElement
+            .GetProperty("paths")
+            .GetProperty("/api/v1/me/profile")
+            .GetProperty(method);
+        operation.GetProperty("operationId").GetString().Should().Be(operationId);
+        operation.GetProperty("security").EnumerateArray()
+            .Should().ContainSingle()
+            .Which.TryGetProperty("BearerAuth", out _).Should().BeTrue();
+        operation.GetProperty("responses").EnumerateObject().Select(response => response.Name)
+            .Should().Contain(statuses);
+    }
+
     [Fact]
     public async Task OpenApiDocument_ShouldRequireBearerForRevokeAllSessions()
     {
