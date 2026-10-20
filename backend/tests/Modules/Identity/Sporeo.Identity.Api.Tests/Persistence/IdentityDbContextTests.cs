@@ -33,6 +33,21 @@ public sealed class IdentityDbContextTests(IdentityApiFactory factory) : IClassF
     }
 
     [Theory]
+    [InlineData(typeof(OpenIddictEntityFrameworkCoreAuthorization<Guid>))]
+    [InlineData(typeof(OpenIddictEntityFrameworkCoreToken<Guid>))]
+    public void OpenIddictEntities_ShouldBeIndexedBySubject(Type entityType)
+    {
+        // Sessions are revoked and deleted by subject alone; the OpenIddict index puts ApplicationId first.
+        using var scope = factory.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+
+        var entity = dbContext.Model.FindEntityType(entityType);
+
+        entity!.GetIndexes().Should().Contain(index =>
+            index.Properties.Count == 1 && index.Properties[0].Name == "Subject");
+    }
+
+    [Theory]
     [InlineData(typeof(User), "AspNetUsers")]
     [InlineData(typeof(IdentityRole<Guid>), "AspNetRoles")]
     [InlineData(typeof(OpenIddictEntityFrameworkCoreApplication<Guid>), "OpenIddictApplications")]
