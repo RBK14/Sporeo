@@ -10,6 +10,7 @@ using Polly.Timeout;
 using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.BuildingBlocks.Infrastructure.Health;
 using Sporeo.BuildingBlocks.Infrastructure.Http;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus;
 using Sporeo.Location.Core.Geocoding.Abstractions;
 using Sporeo.Location.Core.Search.Abstractions;
 using Sporeo.Location.Infrastructure.Caching;
@@ -105,17 +106,22 @@ public static class DependencyInjection
     {
         services.AddDatabase(configuration);
 
-        services.AddBuildingBlocksEventBus<LocationDbContext>(configuration, EventBusEndpointPrefix, AddConsumers);
+        services.AddBuildingBlocksEventBus(configuration, EventBusEndpointPrefix, bus => ConfigureBus(bus, configuration));
 
         return services;
     }
 
     /// <summary>
-    /// Registers the geocoding consumer on the bus.
+    /// Registers the standard Entity Framework inbox and outbox of <see cref="LocationDbContext"/> and the geocoding
+    /// consumer on the bus. The only composition of the Location bus: the host and the endpoint tests both use it.
     /// </summary>
     /// <param name="bus">The bus registration to configure.</param>
-    internal static void AddConsumers(IBusRegistrationConfigurator bus) =>
+    /// <param name="configuration">The application configuration containing the <c>EventBus</c> section.</param>
+    internal static void ConfigureBus(IBusRegistrationConfigurator bus, IConfiguration configuration)
+    {
+        bus.AddEventBusOutbox<LocationDbContext>(configuration);
         bus.AddConsumer<GeocodeVenueConsumer, GeocodeVenueConsumerDefinition>();
+    }
 
     /// <summary>
     /// Applies pending EF Core migrations for the Location database.

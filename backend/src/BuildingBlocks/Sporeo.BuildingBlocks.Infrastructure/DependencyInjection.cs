@@ -2,7 +2,6 @@ using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
 using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
@@ -146,7 +145,9 @@ public static class DependencyInjection
     /// The consumers are registered apart from the outbox: a host that only publishes, such as <c>--migrate</c>,
     /// passes none and needs none of their dependencies. Register them with
     /// <see cref="EventBusOutboxConsumerDefinition{TConsumer, TDbContext}"/>, so they get the consumer outbox and inbox.
-    /// The outbox options are needed while the bus is registered, so they are read and validated here.
+    /// The outbox options are needed while the bus is registered, so
+    /// <see cref="BusRegistrationOutboxExtensions.AddEventBusOutbox{TDbContext}(IBusRegistrationConfigurator, IConfiguration)"/>
+    /// reads and validates them right away.
     /// </remarks>
     /// <typeparam name="TDbContext">The context that holds the outbox and inbox tables.</typeparam>
     /// <param name="services">The service collection to configure.</param>
@@ -163,32 +164,10 @@ public static class DependencyInjection
         IConfiguration configuration,
         string endpointPrefix,
         Action<IBusRegistrationConfigurator>? configureConsumers = null)
-        where TDbContext : DbContext
-    {
-        var outboxSection = configuration.GetSection(EventBusOutboxOptions.SectionName);
-        var outboxOptions = outboxSection.Get<EventBusOutboxOptions>() ?? new EventBusOutboxOptions();
-        var retryOptions = configuration.GetSection(EventBusRetryOptions.SectionName).Get<EventBusRetryOptions>()
-                           ?? new EventBusRetryOptions();
-
-        var validation = EventBusOutboxOptionsValidator.Validate(outboxOptions, retryOptions);
-        if (validation.Failed)
+        where TDbContext : DbContext =>
+        services.AddBuildingBlocksEventBus(configuration, endpointPrefix, bus =>
         {
-            throw new OptionsValidationException(
-                Options.DefaultName,
-                typeof(EventBusOutboxOptions),
-                validation.Failures);
-        }
-
-        services.AddOptions<EventBusOutboxOptions>()
-            .Bind(outboxSection)
-            .ValidateOnStart();
-        services.TryAddEnumerable(
-            ServiceDescriptor.Singleton<IValidateOptions<EventBusOutboxOptions>, EventBusOutboxOptionsValidator>());
-
-        return services.AddBuildingBlocksEventBus(configuration, endpointPrefix, bus =>
-        {
-            bus.AddEventBusOutbox<TDbContext>(outboxOptions);
+            bus.AddEventBusOutbox<TDbContext>(configuration);
             configureConsumers?.Invoke(bus);
         });
-    }
 }

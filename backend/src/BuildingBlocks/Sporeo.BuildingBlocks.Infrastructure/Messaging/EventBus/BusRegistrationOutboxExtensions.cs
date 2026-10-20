@@ -1,5 +1,9 @@
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 
 namespace Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus;
@@ -9,6 +13,47 @@ namespace Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus;
 /// </summary>
 public static class BusRegistrationOutboxExtensions
 {
+    /// <summary>
+    /// Adds the Entity Framework outbox of <typeparamref name="TDbContext"/> with the options of the
+    /// <c>EventBus:Outbox</c> section, read and validated right away, because the outbox is configured while the bus
+    /// is registered. Also registers <see cref="EventBusOutboxOptions"/> as validated options.
+    /// This is the composition the standard event bus uses, so tests on a test harness can reuse it.
+    /// </summary>
+    /// <typeparam name="TDbContext">The context that holds the outbox and inbox tables.</typeparam>
+    /// <param name="bus">The bus registration to configure.</param>
+    /// <param name="configuration">The application configuration containing the <c>EventBus</c> section.</param>
+    /// <exception cref="OptionsValidationException">Thrown when <c>EventBus:Outbox</c> is invalid.</exception>
+    public static void AddEventBusOutbox<TDbContext>(
+        this IBusRegistrationConfigurator bus,
+        IConfiguration configuration)
+        where TDbContext : DbContext
+    {
+        ArgumentNullException.ThrowIfNull(bus);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var outboxSection = configuration.GetSection(EventBusOutboxOptions.SectionName);
+        var outboxOptions = outboxSection.Get<EventBusOutboxOptions>() ?? new EventBusOutboxOptions();
+        var retryOptions = configuration.GetSection(EventBusRetryOptions.SectionName).Get<EventBusRetryOptions>()
+                           ?? new EventBusRetryOptions();
+
+        var validation = EventBusOutboxOptionsValidator.Validate(outboxOptions, retryOptions);
+        if (validation.Failed)
+        {
+            throw new OptionsValidationException(
+                Options.DefaultName,
+                typeof(EventBusOutboxOptions),
+                validation.Failures);
+        }
+
+        bus.AddOptions<EventBusOutboxOptions>()
+            .Bind(outboxSection)
+            .ValidateOnStart();
+        bus.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<EventBusOutboxOptions>, EventBusOutboxOptionsValidator>());
+
+        bus.AddEventBusOutbox<TDbContext>(outboxOptions);
+    }
+
     /// <summary>
     /// Adds the Entity Framework outbox on SQL Server for <typeparamref name="TDbContext"/>, with publishing and sending
     /// outside consumers going through it (bus outbox) and the inbox keeping consumed messages for the configured window.
