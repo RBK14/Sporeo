@@ -71,6 +71,22 @@ public sealed class LogoutTests(IdentityTokenApiFactory factory)
     }
 
     [Fact]
+    public async Task RevokeAllSessions_DuringParallelFailedSignIns_ShouldEndTheSessions()
+    {
+        // Failed sign-ins write the same account row as the security stamp change, so the writes may collide.
+        var (_, email) = await factory.CreateUserAsync();
+        var signIn = await TokenRequests.PasswordAsync(_client, email, UserPassword);
+
+        var failures = Enumerable.Range(0, 5)
+            .Select(_ => TokenRequests.PasswordAsync(factory.CreateClient(), email, "Wrong1234"));
+        var revoke = TokenRequests.RevokeAllSessionsAsync(factory.CreateClient(), signIn.AccessToken);
+        await Task.WhenAll([.. failures, revoke]);
+
+        (await revoke).Should().Be(HttpStatusCode.NoContent);
+        (await TokenRequests.RefreshAsync(_client, signIn.RefreshToken!)).Error.Should().Be("invalid_grant");
+    }
+
+    [Fact]
     public async Task RevokeAllSessions_ShouldStillAllowANewSignIn()
     {
         var (_, email) = await factory.CreateUserAsync();
