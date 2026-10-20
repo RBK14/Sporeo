@@ -28,6 +28,7 @@ else
         .AddAccounts(builder.Configuration)
         .AddTokenStore()
         .AddTokenServer(builder.Configuration, builder.Environment)
+        .AddTokenValidation()
         .AddPresentation(builder.Configuration);
 
     builder.Services.AddProblemDetails();
@@ -60,8 +61,10 @@ if (app.Environment.IsDevelopment())
 // Before authentication, so the limit also counts token requests that OpenIddict rejects on its own.
 app.UseIdentityRateLimiter();
 
-// Runs the OpenIddict server: it validates /connect/token requests before the endpoint and serves discovery and JWKS.
+// Runs the OpenIddict server: it validates /connect/token requests before the endpoint, answers /connect/revoke
+// and serves discovery and JWKS. The default scheme, the local validation, reads the access token of the request.
 app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapDefaultEndpoints();
 app.MapOpenApiDocumentation();

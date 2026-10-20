@@ -6,6 +6,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using OpenIddict.Server;
+using OpenIddict.Validation;
+using OpenIddict.Validation.AspNetCore;
 using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Sessions.Abstractions;
 using Sporeo.Identity.Infrastructure.Accounts;
@@ -174,6 +176,31 @@ public static class DependencyInjection
         // Issuer, lifetimes and the certificates outside Development come from the validated options.
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IConfigureOptions<OpenIddictServerOptions>, ConfigureTokenServerOptions>());
+
+        return services;
+    }
+
+    /// <summary>
+    /// Makes the local OpenIddict validation the default authentication scheme, so the Identity endpoints that need
+    /// a signed-in user accept its access tokens without discovery. It checks the same audience as the resource
+    /// services; the issuer and the signing keys come from the local server.
+    /// Requires <see cref="AddTokenServer"/>.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    public static IServiceCollection AddTokenValidation(this IServiceCollection services)
+    {
+        services.AddOpenIddict()
+            .AddValidation(validation =>
+            {
+                validation.UseLocalServer();
+                validation.UseAspNetCore();
+            });
+
+        services.AddAuthentication(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
+
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IConfigureOptions<OpenIddictValidationOptions>, ConfigureTokenValidationOptions>());
 
         return services;
     }
