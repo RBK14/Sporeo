@@ -12,6 +12,7 @@ using Sporeo.Identity.Infrastructure.Accounts;
 using Sporeo.Identity.Infrastructure.Configuration;
 using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Infrastructure.Persistence.Seeding;
+using Sporeo.Identity.Infrastructure.Sessions;
 using Sporeo.Identity.Infrastructure.Tokens;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
@@ -95,8 +96,9 @@ public static class DependencyInjection
 
     /// <summary>
     /// Adds the OpenIddict token store: clients, authorizations and tokens kept in <see cref="IdentityDbContext"/>,
-    /// together with the client seed. Needed by both the token server and <c>--migrate</c>.
-    /// Requires <see cref="AddDatabase"/>.
+    /// together with the client seed and <see cref="ISessionRevoker"/>. Needed by the token server, <c>--migrate</c>
+    /// and every host that ends sessions without issuing tokens.
+    /// Requires <see cref="AddDatabase"/>, and <see cref="AddAccounts"/> for <see cref="ISessionRevoker"/>.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
@@ -109,6 +111,7 @@ public static class DependencyInjection
                 .ReplaceDefaultEntities<Guid>());
 
         services.AddScoped<TokenClientSeeder>();
+        services.AddScoped<ISessionRevoker, SessionRevoker>();
 
         return services;
     }
