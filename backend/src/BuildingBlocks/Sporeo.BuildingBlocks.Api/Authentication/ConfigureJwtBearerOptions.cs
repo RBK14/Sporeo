@@ -9,12 +9,6 @@ namespace Sporeo.BuildingBlocks.Api.Authentication;
 internal sealed class ConfigureJwtBearerOptions(
     IOptions<JwtAuthenticationOptions> options) : IConfigureNamedOptions<JwtBearerOptions>
 {
-    /// <summary>
-    /// The <c>typ</c> header OpenIddict gives access tokens. Requiring it stops any other JWT signed with the same
-    /// key from being accepted as an access token.
-    /// </summary>
-    private const string AccessTokenType = "at+jwt";
-
     /// <inheritdoc />
     public void Configure(string? name, JwtBearerOptions bearer)
     {
@@ -35,7 +29,8 @@ internal sealed class ConfigureJwtBearerOptions(
         var validation = bearer.TokenValidationParameters;
         validation.NameClaimType = SporeoClaimTypes.Subject;
         validation.RoleClaimType = SporeoClaimTypes.Role;
-        validation.ValidTypes = [AccessTokenType];
+        // Stops any other JWT signed with the same key from being accepted as an access token.
+        validation.ValidTypes = [JwtAuthenticationOptions.AccessTokenType];
         validation.ClockSkew = settings.ClockSkew;
     }
 
