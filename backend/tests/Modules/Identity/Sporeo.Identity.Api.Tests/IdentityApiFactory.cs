@@ -1,9 +1,7 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 
 namespace Sporeo.Identity.Api.Tests;
@@ -23,17 +21,8 @@ public sealed class IdentityApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
         builder.UseSetting("Identity:Tokens:Issuer", "http://localhost/");
 
-        builder.ConfigureTestServices(services =>
-        {
-            // The bus and the outbox delivery would reach for RabbitMQ and the placeholder database.
-            services.RemoveAll<IHostedService>();
-
-            // A bus that never starts reports itself unhealthy; the health endpoints are tested without a broker.
-            services.Configure<HealthCheckServiceOptions>(options =>
-            {
-                var busChecks = options.Registrations.Where(check => check.Tags.Contains("masstransit")).ToList();
-                busChecks.ForEach(check => options.Registrations.Remove(check));
-            });
-        });
+        // The bus and the outbox delivery would reach for RabbitMQ and the placeholder database. The bus stays
+        // stopped, which /health must tolerate: its check is not part of readiness.
+        builder.ConfigureTestServices(services => services.RemoveAll<IHostedService>());
     }
 }

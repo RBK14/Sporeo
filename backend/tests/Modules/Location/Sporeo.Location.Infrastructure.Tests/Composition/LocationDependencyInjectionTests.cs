@@ -47,6 +47,18 @@ public sealed class LocationDependencyInjectionTests
     }
 
     [Fact]
+    public async Task BusHealthCheck_ShouldStayOutOfReadiness()
+    {
+        // The inbox and outbox keep messages while the broker is down, so the service stays ready.
+        await using var provider = CreateServices().BuildServiceProvider();
+
+        var registrations = provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value.Registrations;
+
+        registrations.Should().Contain(registration => registration.Tags.Contains("masstransit"))
+            .And.NotContain(registration => registration.Tags.Contains("masstransit") && registration.Tags.Contains("ready"));
+    }
+
+    [Fact]
     public async Task EventBusRetryOptions_WithMinimumAboveMaximum_ShouldFailValidation()
     {
         await using var provider = CreateServices(values =>

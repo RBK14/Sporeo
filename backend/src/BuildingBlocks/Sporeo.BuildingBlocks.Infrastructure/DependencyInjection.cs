@@ -16,6 +16,9 @@ namespace Sporeo.BuildingBlocks.Infrastructure;
 /// </summary>
 public static class DependencyInjection
 {
+    // The tag of the bus health check; without the "ready" tag of the service defaults, /health does not run it.
+    private const string BusHealthCheckTag = "masstransit";
+
     /// <summary>
     /// Adds Redis-backed distributed caching and the shared <see cref="ICacheService"/>.
     /// </summary>
@@ -67,6 +70,8 @@ public static class DependencyInjection
     /// <remarks>
     /// Delayed redeliveries are scheduled through the RabbitMQ delayed message exchange,
     /// so the broker needs the <c>rabbitmq_delayed_message_exchange</c> plugin.
+    /// The bus health check is left out of readiness (<c>/health</c>), so a broker outage does not take the service
+    /// out of rotation; it stays registered under the <c>masstransit</c> tag.
     /// </remarks>
     /// <param name="services">The service collection to configure.</param>
     /// <param name="configuration">The application configuration containing the <c>rabbitmq</c> connection string.</param>
@@ -103,6 +108,15 @@ public static class DependencyInjection
         services.AddMassTransit(bus =>
         {
             bus.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter(endpointPrefix, includeNamespace: false));
+
+            // A broker outage must not take a service out of rotation: outboxes keep the outgoing messages and
+            // consumers resume once the bus reconnects. MassTransit tags the check "ready" and "masstransit" only
+            // while no tags are set, so setting its own tag alone keeps it out of readiness.
+            bus.ConfigureHealthCheckOptions(options =>
+            {
+                options.Tags.Clear();
+                options.Tags.Add(BusHealthCheckTag);
+            });
 
             configureBus?.Invoke(bus);
 
