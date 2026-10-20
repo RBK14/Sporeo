@@ -14,8 +14,14 @@ public sealed class JwtAuthenticationOptions
     public const string SectionName = "Authentication:Jwt";
 
     /// <summary>
-    /// Gets the address of the Identity service, where the discovery document and the signing keys are read from.
-    /// It may be an internal address: the issuer of the tokens comes from discovery, not from this value.
+    /// The <c>typ</c> header OpenIddict gives access tokens, the only token type the validation accepts.
+    /// </summary>
+    public const string AccessTokenType = "at+jwt";
+
+    /// <summary>
+    /// Gets the public address of the Identity service, the same as its issuer. The discovery document is read from
+    /// it, and the accepted issuer comes from that document. The document lists its endpoints, the signing keys
+    /// among them, under the issuer address, so the service must reach that address even when another one is set here.
     /// </summary>
     [Required]
     public Uri? Authority { get; init; }
