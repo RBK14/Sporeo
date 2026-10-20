@@ -4,6 +4,7 @@ using MassTransit.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using Sporeo.Identity.Core.Profiles;
 using Sporeo.Identity.Core.Profiles.Abstractions;
 using Sporeo.Identity.Core.Profiles.Model;
 using Sporeo.Identity.Infrastructure.Profiles.Messaging;
@@ -77,10 +78,38 @@ public sealed class UserRegisteredConsumerTests : IAsyncLifetime
         (await _harness.Published.Any<Fault<UserRegisteredIntegrationEvent>>()).Should().BeTrue();
     }
 
-    private async Task PublishAsync()
+    [Fact]
+    public async Task Consume_WithTooLongDisplayName_ShouldCreateProfileWithShortenedName()
+    {
+        // Saving a name longer than the column would fail on every retry and leave the account without a profile.
+        _profileStore.TryCreateAsync(Arg.Any<UserProfile>(), Arg.Any<CancellationToken>()).Returns(true);
+
+        await PublishAsync(new string('a', UserProfileRules.DisplayNameMaxLength + 10));
+
+        await _profileStore.Received(1).TryCreateAsync(
+            Arg.Is<UserProfile>(profile => profile.DisplayName == new string('a', UserProfileRules.DisplayNameMaxLength)),
+            Arg.Any<CancellationToken>());
+        (await _harness.Published.Any<Fault<UserRegisteredIntegrationEvent>>()).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Consume_WithBlankDisplayName_ShouldCreateProfileWithFallbackName()
+    {
+        _profileStore.TryCreateAsync(Arg.Any<UserProfile>(), Arg.Any<CancellationToken>()).Returns(true);
+
+        await PublishAsync("   ");
+
+        var expected = UserProfileDisplayName.FallbackPrefix + _userId.ToString("N")[..4];
+        await _profileStore.Received(1).TryCreateAsync(
+            Arg.Is<UserProfile>(profile => profile.DisplayName == expected),
+            Arg.Any<CancellationToken>());
+        (await _harness.Published.Any<Fault<UserRegisteredIntegrationEvent>>()).Should().BeFalse();
+    }
+
+    private async Task PublishAsync(string displayName = "Player One")
     {
         await _harness.Bus.Publish(
-            new UserRegisteredIntegrationEvent(_userId, "player@sporeo.local", "Player One", RegisteredAt));
+            new UserRegisteredIntegrationEvent(_userId, "player@sporeo.local", displayName, RegisteredAt));
 
         (await _harness.GetConsumerHarness<UserRegisteredConsumer>().Consumed.Any<UserRegisteredIntegrationEvent>())
             .Should().BeTrue();

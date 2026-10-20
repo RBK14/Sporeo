@@ -122,6 +122,7 @@ curl -X PUT http://localhost:5056/api/v1/me/profile -H "Authorization: Bearer <a
 ```
 
 - The profile (`profile.UserProfiles`: user id, display name, creation and update time) is created by the Identity consumer of `UserRegisteredIntegrationEvent` on the `identity-user-registered` queue, moments after the account. Until then both endpoints answer `404` (`Profile.NotFound`), so a client that reads the profile right after sign-up retries briefly. Both answer `401` without a valid access token; `PUT` answers `400` with the field at fault for a display name that is not 2–50 characters after trimming.
+- The consumer brings the display name of the event within the profile rules: it trims it, shortens one longer than 50 characters and replaces one that is missing or shorter than 2 with `User-` and the first four hexadecimal digits of the user id. The user can change it with `PUT`.
 - The consumer is idempotent by the profile key and needs no inbox: a redelivered event changes nothing. A failure to save is retried (`EventBus:Retry`) and then lands in `identity-user-registered_error`.
 - The profile code (`Profiles` folders of Core, Infrastructure and Api) knows the account only by its id and the integration events: no foreign key to `identity.AspNetUsers`, no reference to ASP.NET Core Identity, OpenIddict or `IdentityDbContext`. A future users service takes it over as a whole.
 - A local `Identity` database whose administrator was seeded before the registration event existed has no administrator profile: drop the database to have it seeded again.
