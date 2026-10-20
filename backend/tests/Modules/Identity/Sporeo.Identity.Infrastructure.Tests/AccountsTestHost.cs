@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NSubstitute;
+using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
 using Sporeo.Identity.Infrastructure.Persistence;
 
 namespace Sporeo.Identity.Infrastructure.Tests;
@@ -35,6 +36,8 @@ internal static class AccountsTestHost
         services.AddDbContext<IdentityDbContext>(options => options
             .UseInMemoryDatabase(databaseName)
             .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
+        // The in-memory provider has no outbox; tests read the published events from this substitute.
+        services.AddSingleton(Substitute.For<IEventBus>());
         services.AddAccounts(configuration);
 
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });

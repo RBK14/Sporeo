@@ -61,7 +61,7 @@ Secrets and connection strings belong in user secrets or environment variables (
 
 The location search endpoints (`api/v1/locations/*`) are public, so each client IP is limited separately (`Search:RateLimiting`, by default 30 suggestion requests per 10 seconds and 10 details requests per minute) and gets `429` with `Retry-After` above the limit. Behind a reverse proxy, forwarded headers must be configured first, or all clients share one limit.
 
-Identity `--migrate` always seeds the `Admin` and `User` roles. The administrator account (`Identity:Seed`) is seeded only when the AppHost runs locally; an existing account is never changed, so its password and roles survive later migrations. The service refuses to start with `Identity:Seed:Enabled` outside Development: on other environments the first administrator is created with the service CLI. Failed sign-ins lock an account for 15 minutes after 5 attempts (`Identity:Accounts:Lockout`).
+Identity `--migrate` always seeds the `Admin` and `User` roles. The administrator account (`Identity:Seed`, display name `Identity:Seed:AdminDisplayName`, by default `Administrator`) is seeded only when the AppHost runs locally; an existing account is never changed, so its password and roles survive later migrations. The service refuses to start with `Identity:Seed:Enabled` outside Development: on other environments the first administrator is created with the service CLI. Failed sign-ins lock an account for 15 minutes after 5 attempts (`Identity:Accounts:Lockout`).
 
 ### Identity tokens
 

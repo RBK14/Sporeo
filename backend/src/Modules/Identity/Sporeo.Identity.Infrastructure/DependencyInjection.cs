@@ -1,3 +1,4 @@
+using MassTransit;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -8,6 +9,7 @@ using Microsoft.Extensions.Options;
 using OpenIddict.Server;
 using OpenIddict.Validation;
 using OpenIddict.Validation.AspNetCore;
+using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Sessions.Abstractions;
 using Sporeo.Identity.Infrastructure.Accounts;
@@ -21,8 +23,8 @@ using static OpenIddict.Abstractions.OpenIddictConstants;
 namespace Sporeo.Identity.Infrastructure;
 
 /// <summary>
-/// Registers Identity infrastructure services: the Identity database with its migrations and seed,
-/// the ASP.NET Core Identity account store and the OpenIddict token store and server.
+/// Registers Identity infrastructure services: the Identity database with its migrations and seed, the event bus
+/// with its outbox, the ASP.NET Core Identity account store and the OpenIddict token store and server.
 /// </summary>
 public static class DependencyInjection
 {
@@ -49,9 +51,36 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Adds the event bus with the Entity Framework bus outbox: events published while an account changes are saved
+    /// in <see cref="IdentityDbContext"/> in the same transaction and delivered once it commits.
+    /// Needed by every host that creates accounts, <c>--migrate</c> included: its host never starts, so it only
+    /// records the events, and the API delivers them from the shared outbox once it runs.
+    /// Requires <see cref="AddDatabase"/>.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">The application configuration containing the <c>rabbitmq</c> connection string.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    public static IServiceCollection AddEventBus(
+        this IServiceCollection services,
+        IConfiguration configuration) =>
+        services.AddBuildingBlocksEventBus(configuration, "identity", ConfigureBus);
+
+    /// <summary>
+    /// Registers the Entity Framework inbox and outbox on the bus; publishing goes through the outbox.
+    /// </summary>
+    /// <param name="bus">The bus registration to configure.</param>
+    internal static void ConfigureBus(IBusRegistrationConfigurator bus) =>
+        bus.AddEntityFrameworkOutbox<IdentityDbContext>(outbox =>
+        {
+            outbox.UseSqlServer();
+            outbox.UseBusOutbox();
+        });
+
+    /// <summary>
     /// Adds the account store: ASP.NET Core Identity without cookies or UI, the account rules,
     /// <see cref="IAccountService"/> and the database seed.
-    /// Requires <see cref="AddDatabase"/> so the store can resolve <see cref="IdentityDbContext"/>.
+    /// Requires <see cref="AddDatabase"/> so the store can resolve <see cref="IdentityDbContext"/>, and
+    /// <see cref="AddEventBus"/>, because creating an account publishes <c>UserRegisteredIntegrationEvent</c>.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">
@@ -89,6 +118,7 @@ public static class DependencyInjection
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<IdentityDbContext>();
 
+        services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IAccountSignInService, AccountSignInService>();
         services.AddScoped<IdentityDatabaseSeeder>();
@@ -208,7 +238,7 @@ public static class DependencyInjection
     /// <summary>
     /// Applies pending EF Core migrations for the Identity database and seeds the roles, the token clients and,
     /// in Development, the administrator account.
-    /// Requires <see cref="AddDatabase"/>, <see cref="AddAccounts"/> and <see cref="AddTokenStore"/>.
+    /// Requires <see cref="AddDatabase"/>, <see cref="AddEventBus"/>, <see cref="AddAccounts"/> and <see cref="AddTokenStore"/>.
     /// </summary>
     /// <param name="serviceProvider">The root service provider.</param>
     /// <returns>A task that completes when migrations have been applied and the seed has run.</returns>

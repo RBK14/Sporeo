@@ -35,9 +35,12 @@ var locationMigrationTask = builder.AddProject<Projects.Sporeo_Location_Api>("lo
     .WithReference(locationDb)
     .WaitFor(locationDb);
 
+// The migration task records the seeded administrator's registration event in the outbox. It never starts the bus,
+// so it needs only the RabbitMQ connection string, not a running broker; identity-api delivers the event.
 var identityMigrationTask = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-migration-task")
     .WithArgs("--migrate")
     .WithReference(identityDb)
+    .WithReference(rabbitMq)
     .WaitFor(identityDb);
 
 // The development administrator is seeded only when the AppHost runs locally. A published manifest never carries
@@ -54,6 +57,8 @@ if (builder.ExecutionContext.IsRunMode)
 
 var identityApi = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-api")
     .WithReference(identityDb)
+    .WithReference(rabbitMq)
+    .WaitFor(rabbitMq)
     .WithUrlForEndpoint("http", url =>
     {
         url.DisplayText = "API Reference";

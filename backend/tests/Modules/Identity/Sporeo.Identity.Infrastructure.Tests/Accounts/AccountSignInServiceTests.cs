@@ -29,7 +29,7 @@ public sealed class AccountSignInServiceTests : IAsyncLifetime
         await scope.ServiceProvider.GetRequiredService<IdentityDatabaseSeeder>().SeedAsync();
 
         var created = await scope.ServiceProvider.GetRequiredService<IAccountService>()
-            .CreateAsync(new NewAccount(Email, Password, [Roles.Admin, Roles.User], EmailConfirmed: true));
+            .CreateAsync(new NewAccount(Email, Password, [Roles.Admin, Roles.User], EmailConfirmed: true, "Player"));
         _userId = created.Value;
     }
 

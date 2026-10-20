@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Sporeo.Identity.Core.Accounts;
 
 namespace Sporeo.Identity.Infrastructure.Configuration;
 
@@ -28,4 +29,11 @@ public sealed class IdentitySeedOptions
     /// Gets the password of the seeded administrator. A secret: pass it from user secrets or the AppHost parameter.
     /// </summary>
     public string? AdminPassword { get; init; }
+
+    /// <summary>
+    /// Gets the display name of the seeded administrator, sent in its registration event to the profile.
+    /// </summary>
+    [Required]
+    [StringLength(AccountRules.DisplayNameMaxLength, MinimumLength = AccountRules.DisplayNameMinLength)]
+    public string AdminDisplayName { get; init; } = "Administrator";
 }
