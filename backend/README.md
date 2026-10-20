@@ -99,6 +99,18 @@ curl -X POST http://localhost:5056/api/v1/me/sessions/revoke -H "Authorization: 
 - `POST /api/v1/me/sessions/revoke` answers `204`, or `401` without a valid access token. The Identity service validates its access tokens locally with OpenIddict (same audience as JwtBearer in resource services), not through discovery.
 - Revocation ends refresh tokens only: an access token already issued stays valid until it expires, at most 10 minutes. The same holds when a password reset, an administrator change or an account deletion ends the sessions.
 
+#### Registration
+
+```bash
+# Create an account; answers 201 with {"userId": "..."} and no tokens. Sign in through /connect/token afterwards.
+curl -X POST http://localhost:5056/api/v1/auth/register -H "Content-Type: application/json" \
+  -d '{"email":"player@sporeo.local","password":"Player123","displayName":"Player"}'
+```
+
+- Sign-up always grants the `User` role; the request has no role field, and an over-posted one is ignored. The display name is trimmed and must be 2–50 characters; the password follows `Identity:Accounts:Password`. Errors are ProblemDetails: `400` with the fields at fault, `409` (`Account.EmailTaken`) for an address that already has an account.
+- `409` tells that an account exists for the address. That is accepted for the MVP; the rate limit makes probing slow: `Identity:RateLimiting:Register`, by default 5 sign-ups per 10 minutes per client IP, then `429` with `Retry-After`.
+- Every created account (sign-up, the development seed and later the administrator CLI) publishes `UserRegisteredIntegrationEvent` (`Sporeo.Identity.Messaging.Contracts`) through the MassTransit outbox in `identity.OutboxMessage`, in the same transaction as the account; its message id is the account id. The event carries the e-mail address and the display name, so `_error` queues holding it must be cleared periodically. `--migrate` records the seeded administrator's event without starting the bus (it needs only `ConnectionStrings:rabbitmq`); `identity-api` delivers it once it runs. A local `Identity` database seeded before this change has an administrator without that event: drop the database (or the `sql-server-data` volume) to have it seeded again.
+
 Consumers of integration messages retry failures in memory and then redeliver them through the broker with growing delays (`EventBus:Retry`); a message that still fails is moved to the `_error` queue of its endpoint. Delayed redeliveries require the `rabbitmq_delayed_message_exchange` plugin on the broker. The AppHost uses the `masstransit/rabbitmq` image, which ships it.
 
 ### Authentication in resource services

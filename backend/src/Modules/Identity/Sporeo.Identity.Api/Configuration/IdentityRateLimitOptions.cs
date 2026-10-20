@@ -26,6 +26,13 @@ public sealed class IdentityRateLimitOptions
     /// </summary>
     [Required]
     public SlidingWindowLimit Refresh { get; init; } = new() { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) };
+
+    /// <summary>
+    /// Gets the limit of sign-ups. Low, because nobody creates many accounts at once: it slows down bulk account
+    /// creation and probing which e-mail addresses already have an account.
+    /// </summary>
+    [Required]
+    public SlidingWindowLimit Register { get; init; } = new() { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) };
 }
 
 /// <summary>
