@@ -1,3 +1,4 @@
+using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Api.Cors;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.BuildingBlocks.Api.OpenApi;
@@ -17,6 +18,10 @@ public static class DependencyInjection
             .AddOpenApi(OpenApiDocumentationExtensions.DocumentName, options => options.AddDocumentationTransformers());
         services.AddAllowAllCors();
         services.AddIdentityRateLimiting(configuration);
+
+        // The tokens are validated by the local OpenIddict validation (AddTokenValidation), not by JwtBearer.
+        services.AddBuildingBlocksUserContext();
+        services.AddBuildingBlocksAuthorization();
 
         return services;
     }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using OpenIddict.EntityFrameworkCore.Models;
 using Sporeo.Identity.Infrastructure.Accounts;
 
 namespace Sporeo.Identity.Infrastructure.Persistence;
@@ -18,6 +19,13 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
 
         // Mapped here rather than on the options, so the design-time factory sees the same model as the service.
         modelBuilder.UseOpenIddict<Guid>();
+
+        // Sessions are revoked and deleted by subject (sign-out everywhere, password reset, account deletion).
+        // OpenIddict indexes Subject only behind ApplicationId, so such a query would scan the whole table.
+        modelBuilder.Entity<OpenIddictEntityFrameworkCoreToken<Guid>>()
+            .HasIndex(token => token.Subject);
+        modelBuilder.Entity<OpenIddictEntityFrameworkCoreAuthorization<Guid>>()
+            .HasIndex(authorization => authorization.Subject);
 
         // Identity and OpenIddict map their tables without a schema, so they follow the default one.
         modelBuilder.HasDefaultSchema(IdentitySchema.Name);

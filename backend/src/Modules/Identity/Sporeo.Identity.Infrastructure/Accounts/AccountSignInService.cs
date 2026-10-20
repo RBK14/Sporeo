@@ -18,10 +18,6 @@ namespace Sporeo.Identity.Infrastructure.Accounts;
 internal sealed class AccountSignInService(UserManager<User> userManager, IdentityDbContext dbContext)
     : IAccountSignInService
 {
-    // Every round of colliding writes lets at least one through, so this covers that many parallel attempts per account;
-    // the sign-in rate limit keeps one client far below it.
-    private const int MaxFailedAttemptWrites = 10;
-
     /// <inheritdoc />
     public async Task<Result<SignedInAccount>> CheckPasswordAsync(
         string email,
@@ -65,31 +61,13 @@ internal sealed class AccountSignInService(UserManager<User> userManager, Identi
 
     // Parallel wrong guesses for one account collide on its concurrency stamp. A collision is retried on fresh data,
     // because an attempt that is silently not counted would let parallel guessing get past the lockout.
-    private async Task RecordFailedAttemptAsync(User user)
-    {
-        for (var attempt = 1; attempt <= MaxFailedAttemptWrites; attempt++)
-        {
-            var result = await userManager.AccessFailedAsync(user);
-            if (result.Succeeded)
-            {
-                return;
-            }
-
-            if (!result.Errors.Any(error => error.Code == nameof(IdentityErrorDescriber.ConcurrencyFailure)))
-            {
-                throw new InvalidOperationException(
-                    $"Recording a failed sign-in failed: {string.Join(", ", result.Errors.Select(error => error.Code))}.");
-            }
-
-            // A short random pause spreads out requests that would otherwise collide again in lockstep.
-            // FindByIdAsync would return the same stale tracked entity, so the row is read again.
-            await Task.Delay(Random.Shared.Next(5, 25));
-            await dbContext.Entry(user).ReloadAsync();
-        }
-
-        throw new InvalidOperationException(
-            $"Recording a failed sign-in kept conflicting after {MaxFailedAttemptWrites} attempts.");
-    }
+    // The sign-in rate limit keeps one client far below the retry limit.
+    private Task RecordFailedAttemptAsync(User user) =>
+        IdentityConcurrency.WriteAsync(
+            dbContext,
+            user,
+            () => userManager.AccessFailedAsync(user),
+            "Recording a failed sign-in");
 
     /// <inheritdoc />
     public async Task<Result<SignedInAccount>> GetActiveAccountAsync(

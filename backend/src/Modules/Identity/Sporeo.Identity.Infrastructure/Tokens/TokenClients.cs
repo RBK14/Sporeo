@@ -29,6 +29,7 @@ internal static class TokenClients
         Permissions =
         {
             Permissions.Endpoints.Token,
+            Permissions.Endpoints.Revocation,
             Permissions.GrantTypes.Password,
             Permissions.GrantTypes.RefreshToken
         }

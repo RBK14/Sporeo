@@ -6,12 +6,15 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using OpenIddict.Server;
+using OpenIddict.Validation;
+using OpenIddict.Validation.AspNetCore;
 using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Sessions.Abstractions;
 using Sporeo.Identity.Infrastructure.Accounts;
 using Sporeo.Identity.Infrastructure.Configuration;
 using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Infrastructure.Persistence.Seeding;
+using Sporeo.Identity.Infrastructure.Sessions;
 using Sporeo.Identity.Infrastructure.Tokens;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
@@ -95,8 +98,9 @@ public static class DependencyInjection
 
     /// <summary>
     /// Adds the OpenIddict token store: clients, authorizations and tokens kept in <see cref="IdentityDbContext"/>,
-    /// together with the client seed. Needed by both the token server and <c>--migrate</c>.
-    /// Requires <see cref="AddDatabase"/>.
+    /// together with the client seed and <see cref="ISessionRevoker"/>. Needed by the token server, <c>--migrate</c>
+    /// and every host that ends sessions without issuing tokens.
+    /// Requires <see cref="AddDatabase"/>, and <see cref="AddAccounts"/> for <see cref="ISessionRevoker"/>.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
@@ -109,15 +113,17 @@ public static class DependencyInjection
                 .ReplaceDefaultEntities<Guid>());
 
         services.AddScoped<TokenClientSeeder>();
+        services.AddScoped<ISessionRevoker, SessionRevoker>();
 
         return services;
     }
 
     /// <summary>
     /// Adds the OpenIddict token server: <c>/connect/token</c> with the password and refresh token grants,
-    /// discovery and JWKS. Access tokens are signed JWTs without encryption, so other services can validate them
+    /// <c>/connect/revoke</c>, discovery and JWKS. Access tokens are signed JWTs without encryption, so other services can validate them
     /// with JwtBearer; refresh tokens stay encrypted.
-    /// Requires <see cref="AddTokenStore"/>; the token endpoint itself is mapped by the API (passthrough).
+    /// Requires <see cref="AddTokenStore"/>; the token endpoint itself is mapped by the API (passthrough), while
+    /// OpenIddict answers revocation requests on its own.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The application configuration containing the <c>Identity:Tokens</c> section.</param>
@@ -145,6 +151,8 @@ public static class DependencyInjection
             .AddServer(server =>
             {
                 server.SetTokenEndpointUris("connect/token");
+                // Signs one device out: the client sends its refresh token, OpenIddict marks it revoked.
+                server.SetRevocationEndpointUris("connect/revoke");
                 server.AllowPasswordFlow();
                 server.AllowRefreshTokenFlow();
                 server.RegisterScopes(Scopes.OfflineAccess);
@@ -168,6 +176,31 @@ public static class DependencyInjection
         // Issuer, lifetimes and the certificates outside Development come from the validated options.
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IConfigureOptions<OpenIddictServerOptions>, ConfigureTokenServerOptions>());
+
+        return services;
+    }
+
+    /// <summary>
+    /// Makes the local OpenIddict validation the default authentication scheme, so the Identity endpoints that need
+    /// a signed-in user accept its access tokens without discovery. It checks the same audience as the resource
+    /// services; the issuer and the signing keys come from the local server.
+    /// Requires <see cref="AddTokenServer"/>.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    public static IServiceCollection AddTokenValidation(this IServiceCollection services)
+    {
+        services.AddOpenIddict()
+            .AddValidation(validation =>
+            {
+                validation.UseLocalServer();
+                validation.UseAspNetCore();
+            });
+
+        services.AddAuthentication(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
+
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IConfigureOptions<OpenIddictValidationOptions>, ConfigureTokenValidationOptions>());
 
         return services;
     }
