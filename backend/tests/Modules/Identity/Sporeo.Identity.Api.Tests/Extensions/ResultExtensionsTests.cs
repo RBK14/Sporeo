@@ -13,6 +13,7 @@ public sealed class ResultExtensionsTests
     public static TheoryData<string, int> IdentityErrors => new()
     {
         { Errors.Account.EmailTaken.Code, StatusCodes.Status409Conflict },
+        { Errors.Profile.NotFound.Code, StatusCodes.Status404NotFound },
         { "Unknown.Error", StatusCodes.Status500InternalServerError }
     };
 

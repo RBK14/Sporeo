@@ -1,10 +1,10 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
-namespace Sporeo.Identity.Infrastructure.Persistence;
+namespace Sporeo.Identity.Infrastructure.Common;
 
 /// <summary>
-/// Recognizes SQL Server errors that the account store reports as expected outcomes rather than failures.
+/// Recognizes SQL Server errors that the stores report as expected outcomes rather than failures.
 /// </summary>
 internal static class SqlServerErrors
 {

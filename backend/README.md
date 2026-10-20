@@ -7,7 +7,7 @@ Modular .NET 10 backend for Sporeo fixtures: catalog administration, fixture que
 - `src/BuildingBlocks` — shared domain/application/infrastructure primitives (Result, MediatR behaviors, outbox)
 - `src/Modules/Fixtures` — Fixtures bounded context (Api, Application, Domain, Contracts, Infrastructure, Worker)
 - `src/Modules/Location` — Location service: geocoding through Nominatim with a fallback to the Google Geocoding API when Nominatim cannot locate a venue, and one Redis cache shared by both providers (Api, Core, Infrastructure, Messaging.Contracts). The Fixtures Worker sends it `GeocodeVenueIntegrationCommand` over RabbitMQ (MassTransit) and receives the outcome as an integration event. Those messages live in `Sporeo.Location.Messaging.Contracts`, the only Location project other services may reference; the Location inbox and outbox live in the `Location` database.
-- `src/Modules/Identity` — Identity service: user accounts and the tokens other services trust (Api, Contracts, Core, Infrastructure, Messaging.Contracts). Its tables live in the `identity` schema of the `Identity` database, together with their own EF migrations history. `Sporeo.Identity.Messaging.Contracts` is the only Identity project other services may reference.
+- `src/Modules/Identity` — Identity service: user accounts and the tokens other services trust (Api, Contracts, Core, Infrastructure, Messaging.Contracts). Its tables live in the `identity` schema of the `Identity` database, together with their own EF migrations history. The user profiles, kept apart to move to a future users service, live in the `profile` schema of the same database with a migrations history of their own (`ProfileDbContext`), so every `dotnet ef` command in `Sporeo.Identity.Infrastructure` names its context: `--context IdentityDbContext` or `--context ProfileDbContext`. `Sporeo.Identity.Messaging.Contracts` is the only Identity project other services may reference.
 - `src/Platform` — Aspire AppHost and ServiceDefaults
 - `tests` — unit and integration tests mirroring the source layout
 
@@ -110,6 +110,22 @@ curl -X POST http://localhost:5056/api/v1/auth/register -H "Content-Type: applic
 - Sign-up always grants the `User` role; the request has no role field, and an over-posted one is ignored. The display name is trimmed and must be 2–50 characters; the password follows `Identity:Accounts:Password`. Errors are ProblemDetails: `400` with the fields at fault, `409` (`Account.EmailTaken`) for an address that already has an account.
 - `409` tells that an account exists for the address. That is accepted for the MVP; the rate limit makes probing and bulk account creation slow: `Identity:RateLimiting:Register`, by default 20 sign-ups per 10 minutes per client IP, then `429` with `Retry-After`. The limit is not lower because behind carrier-grade NAT many people share one address; a CAPTCHA or a global limit is planned after the MVP.
 - Every created account (sign-up, the development seed and later the administrator CLI) publishes `UserRegisteredIntegrationEvent` (`Sporeo.Identity.Messaging.Contracts`) through the MassTransit outbox in `identity.OutboxMessage`, in the same transaction as the account; its message id is the account id. The event carries the e-mail address and the display name, so `_error` queues holding it must be cleared periodically. `--migrate` records the seeded administrator's event without starting the bus (it needs only `ConnectionStrings:rabbitmq`); `identity-api` delivers it once it runs. A local `Identity` database seeded before this change has an administrator without that event: drop the database (or the `sql-server-data` volume) to have it seeded again.
+
+#### Profile
+
+```bash
+# Read the profile of the signed-in user.
+curl http://localhost:5056/api/v1/me/profile -H "Authorization: Bearer <access_token>"
+
+# Change the display name; answers 200 with the changed profile.
+curl -X PUT http://localhost:5056/api/v1/me/profile -H "Authorization: Bearer <access_token>"   -H "Content-Type: application/json" -d '{"displayName":"Player One"}'
+```
+
+- The profile (`profile.UserProfiles`: user id, display name, creation and update time) is created by the Identity consumer of `UserRegisteredIntegrationEvent` on the `identity-user-registered` queue, moments after the account. Until then both endpoints answer `404` (`Profile.NotFound`), so a client that reads the profile right after sign-up retries briefly. Both answer `401` without a valid access token; `PUT` answers `400` with the field at fault for a display name that is not 2–50 characters after trimming.
+- The consumer brings the display name of the event within the profile rules: it trims it, shortens one longer than 50 characters and replaces one that is missing or shorter than 2 with `User-` and the first four hexadecimal digits of the user id. The user can change it with `PUT`.
+- The consumer is idempotent by the profile key and needs no inbox: a redelivered event changes nothing. A failure to save is retried (`EventBus:Retry`) and then lands in `identity-user-registered_error`.
+- The profile code (`Profiles` folders of Core, Infrastructure and Api) knows the account only by its id and the integration events: no foreign key to `identity.AspNetUsers`, no reference to ASP.NET Core Identity, OpenIddict or `IdentityDbContext`. A future users service takes it over as a whole.
+- A local `Identity` database whose administrator was seeded before the registration event existed has no administrator profile: drop the database to have it seeded again.
 
 Consumers of integration messages retry failures in memory and then redeliver them through the broker with growing delays (`EventBus:Retry`); a message that still fails is moved to the `_error` queue of its endpoint. Delayed redeliveries require the `rabbitmq_delayed_message_exchange` plugin on the broker. The AppHost uses the `masstransit/rabbitmq` image, which ships it.
 

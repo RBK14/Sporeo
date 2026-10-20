@@ -18,6 +18,7 @@ internal static class ResultExtensions
         var statusCode = error.Code switch
         {
             var code when code == Errors.Account.EmailTaken.Code => StatusCodes.Status409Conflict,
+            var code when code == Errors.Profile.NotFound.Code => StatusCodes.Status404NotFound,
             _ => StatusCodes.Status500InternalServerError
         };
 

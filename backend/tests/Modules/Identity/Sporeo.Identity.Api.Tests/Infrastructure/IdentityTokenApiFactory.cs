@@ -7,6 +7,8 @@ using Microsoft.Extensions.Hosting;
 using Sporeo.Identity.Core.Accounts;
 using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Accounts.Model;
+using Sporeo.Identity.Core.Profiles.Abstractions;
+using Sporeo.Identity.Core.Profiles.Model;
 using Sporeo.Identity.Infrastructure;
 using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Messaging.Contracts.Events;
@@ -61,6 +63,23 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
             .CreateAsync(new NewAccount(email, UserPassword, roles.Length == 0 ? [Roles.User] : roles, EmailConfirmed: true, "Player"));
 
         return (result.Value, email);
+    }
+
+    /// <summary>
+    /// Creates the profile of an account the way the registration consumer does; the bus is stopped in tests.
+    /// </summary>
+    public async Task CreateProfileAsync(Guid userId, string displayName = "Player")
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var now = DateTimeOffset.UtcNow;
+
+        await scope.ServiceProvider.GetRequiredService<IUserProfileStore>().TryCreateAsync(new UserProfile
+        {
+            UserId = userId,
+            DisplayName = displayName,
+            CreatedAt = now,
+            UpdatedAt = now
+        });
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

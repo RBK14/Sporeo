@@ -7,6 +7,7 @@ using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Accounts.Model;
 using Sporeo.Identity.Core.Common;
+using Sporeo.Identity.Infrastructure.Common;
 using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Messaging.Contracts.Events;
 
