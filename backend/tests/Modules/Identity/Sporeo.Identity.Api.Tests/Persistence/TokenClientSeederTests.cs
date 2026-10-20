@@ -26,6 +26,7 @@ public sealed class TokenClientSeederTests(IdentityTokenApiFactory factory)
         (await manager.GetPermissionsAsync(application!)).Should().BeEquivalentTo(
         [
             Permissions.Endpoints.Token,
+            Permissions.Endpoints.Revocation,
             Permissions.GrantTypes.Password,
             Permissions.GrantTypes.RefreshToken
         ]);
@@ -40,6 +41,8 @@ public sealed class TokenClientSeederTests(IdentityTokenApiFactory factory)
         var descriptor = new OpenIddictApplicationDescriptor();
         await manager.PopulateAsync(descriptor, application!);
         descriptor.Permissions.Remove(Permissions.GrantTypes.RefreshToken);
+        // A database seeded before the revocation endpoint existed.
+        descriptor.Permissions.Remove(Permissions.Endpoints.Revocation);
         await manager.UpdateAsync(application!, descriptor);
 
         await scope.ServiceProvider.GetRequiredService<TokenClientSeeder>().SeedAsync();
@@ -47,6 +50,7 @@ public sealed class TokenClientSeederTests(IdentityTokenApiFactory factory)
         var seeded = await manager.FindByClientIdAsync(SignInClients.Mobile);
         (await manager.GetIdAsync(seeded!)).Should().Be(await manager.GetIdAsync(application!));
         (await manager.HasPermissionAsync(seeded!, Permissions.GrantTypes.RefreshToken)).Should().BeTrue();
+        (await manager.HasPermissionAsync(seeded!, Permissions.Endpoints.Revocation)).Should().BeTrue();
         (await manager.CountAsync()).Should().Be(SignInClients.All.Count);
     }
 }

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Sporeo.Identity.Core.Sessions;
@@ -39,6 +40,41 @@ internal static class TokenRequests
             ["refresh_token"] = refreshToken,
             ["client_id"] = clientId
         });
+
+    /// <summary>
+    /// Signs one device out by revoking its refresh token at <c>/connect/revoke</c>.
+    /// </summary>
+    public static async Task<HttpStatusCode> RevokeAsync(
+        HttpClient client,
+        string token,
+        string clientId = SignInClients.Web,
+        string tokenTypeHint = "refresh_token")
+    {
+        using var response = await client.PostAsync("/connect/revoke", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["token"] = token,
+            ["token_type_hint"] = tokenTypeHint,
+            ["client_id"] = clientId
+        }));
+
+        return response.StatusCode;
+    }
+
+    /// <summary>
+    /// Signs the account of the access token out of every device.
+    /// </summary>
+    public static async Task<HttpStatusCode> RevokeAllSessionsAsync(HttpClient client, string? accessToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/me/sessions/revoke");
+        if (accessToken is not null)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        }
+
+        using var response = await client.SendAsync(request);
+
+        return response.StatusCode;
+    }
 
     public static async Task<TokenResponse> SendAsync(HttpClient client, Dictionary<string, string> parameters)
     {

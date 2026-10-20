@@ -25,5 +25,23 @@ public sealed class OpenApiDocumentTests(IdentityApiFactory factory) : IClassFix
         var document = await client.GetStringAsync("/openapi/v1.json");
 
         document.Should().NotContain("connect/token");
+        document.Should().NotContain("connect/revoke");
+    }
+
+    [Fact]
+    public async Task OpenApiDocument_ShouldRequireBearerForRevokeAllSessions()
+    {
+        var client = factory.CreateClient();
+
+        using var document = JsonDocument.Parse(await client.GetStringAsync("/openapi/v1.json"));
+
+        var operation = document.RootElement
+            .GetProperty("paths")
+            .GetProperty("/api/v1/me/sessions/revoke")
+            .GetProperty("post");
+        operation.GetProperty("operationId").GetString().Should().Be("RevokeAllSessions");
+        operation.GetProperty("security").EnumerateArray()
+            .Should().ContainSingle()
+            .Which.TryGetProperty("BearerAuth", out _).Should().BeTrue();
     }
 }
