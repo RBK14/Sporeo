@@ -31,9 +31,7 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
 
         // The MassTransit outbox: the registration event is saved in the same transaction as the account.
         // The inbox state is part of the same mapping and serves the consumers of this service.
-        modelBuilder.AddInboxStateEntity();
-        modelBuilder.AddOutboxMessageEntity();
-        modelBuilder.AddOutboxStateEntity();
+        modelBuilder.AddTransactionalOutboxEntities();
 
         // Identity, OpenIddict and MassTransit map their tables without a schema, so they follow the default one.
         modelBuilder.HasDefaultSchema(IdentitySchema.Name);

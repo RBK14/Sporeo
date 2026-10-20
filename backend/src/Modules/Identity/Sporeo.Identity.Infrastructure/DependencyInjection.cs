@@ -59,39 +59,27 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Adds the event bus with the Entity Framework bus outbox: events published while an account changes are saved
-    /// in <see cref="IdentityDbContext"/> in the same transaction and delivered once it commits.
+    /// Adds the standard event bus over the outbox of <see cref="IdentityDbContext"/>: events published while an
+    /// account changes are saved in the same transaction and delivered once it commits.
     /// Needed by every host that creates accounts, <c>--migrate</c> included: its host never starts, so it only
     /// records the events, and the API delivers them from the shared outbox once it runs.
-    /// Requires <see cref="AddDatabase"/>, and <see cref="ProfilesDependencyInjection.AddProfiles"/> for the consumers.
+    /// Requires <see cref="AddDatabase"/>.
     /// </summary>
     /// <remarks>
-    /// Unlike in Fixtures, <c>IEventBus</c> here never talks to the broker: a publish only adds the message to the
-    /// <see cref="IdentityDbContext"/> of the same scope, which has to be saved afterwards, or the message is lost.
+    /// The consumers are passed only by the hosts that run them, so <c>--migrate</c> registers the outbox alone and
+    /// needs none of their dependencies. The API passes <see cref="ProfilesDependencyInjection.AddProfileConsumers"/>.
     /// </remarks>
     /// <param name="services">The service collection.</param>
-    /// <param name="configuration">The application configuration containing the <c>rabbitmq</c> connection string.</param>
+    /// <param name="configuration">
+    /// The application configuration containing the <c>rabbitmq</c> connection string and the <c>EventBus</c> section.
+    /// </param>
+    /// <param name="configureConsumers">Optional registration of the consumers; without it the bus only publishes.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     public static IServiceCollection AddEventBus(
         this IServiceCollection services,
-        IConfiguration configuration) =>
-        services.AddBuildingBlocksEventBus(configuration, EventBusEndpointPrefix, ConfigureBus);
-
-    /// <summary>
-    /// Registers the Entity Framework inbox and outbox on the bus, with publishing through the outbox,
-    /// and the consumers of the profiles.
-    /// </summary>
-    /// <param name="bus">The bus registration to configure.</param>
-    internal static void ConfigureBus(IBusRegistrationConfigurator bus)
-    {
-        bus.AddEntityFrameworkOutbox<IdentityDbContext>(outbox =>
-        {
-            outbox.UseSqlServer();
-            outbox.UseBusOutbox();
-        });
-
-        bus.AddProfileConsumers();
-    }
+        IConfiguration configuration,
+        Action<IBusRegistrationConfigurator>? configureConsumers = null) =>
+        services.AddBuildingBlocksEventBus<IdentityDbContext>(configuration, EventBusEndpointPrefix, configureConsumers);
 
     /// <summary>
     /// Adds the account store: ASP.NET Core Identity without cookies or UI, the account rules,
@@ -253,13 +241,14 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Adds everything <see cref="InitializeDatabaseAsync"/> needs: the database, the event bus with its outbox,
-    /// the account store, the token store and the profiles. <c>--migrate</c> registers only this; the API builds on it, so both
-    /// compose these services the same way.
+    /// Adds everything <see cref="InitializeDatabaseAsync"/> needs apart from the event bus: the database,
+    /// the account store, the token store and the profiles. <c>--migrate</c> registers this with the bus alone; the API
+    /// builds on it with the consumers too, so both compose these services the same way.
+    /// Requires <see cref="AddEventBus"/>, because the seed publishes the registration event of the administrator.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">
-    /// The application configuration containing the <c>identity-db</c> and <c>rabbitmq</c> connection strings
+    /// The application configuration containing the <c>identity-db</c> connection string
     /// and the <c>Identity:Accounts</c> and <c>Identity:Seed</c> sections.
     /// </param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
@@ -268,7 +257,6 @@ public static class DependencyInjection
         IConfiguration configuration) =>
         services
             .AddDatabase(configuration)
-            .AddEventBus(configuration)
             .AddAccounts(configuration)
             .AddTokenStore()
             .AddProfiles(configuration);
@@ -276,7 +264,7 @@ public static class DependencyInjection
     /// <summary>
     /// Applies pending EF Core migrations of the Identity and profile contexts and seeds the roles, the token clients
     /// and, in Development, the administrator account.
-    /// Requires <see cref="AddDatabaseInitialization"/>.
+    /// Requires <see cref="AddDatabaseInitialization"/> and <see cref="AddEventBus"/>.
     /// </summary>
     /// <param name="serviceProvider">The root service provider.</param>
     /// <returns>A task that completes when migrations have been applied and the seed has run.</returns>
