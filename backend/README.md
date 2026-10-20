@@ -84,6 +84,21 @@ curl -X POST http://localhost:5056/connect/token \
 - Development uses the OpenIddict development certificates and allows plain HTTP. Other environments need a signing and an encryption certificate, shared by all instances, as base64 PFX files with their passwords (secrets): `Identity__Tokens__Certificates__Signing__Base64`, `..__Signing__Password`, `..__Encryption__Base64`, `..__Encryption__Password`. Behind a reverse proxy that terminates TLS, forwarded headers must be configured first, or OpenIddict rejects the requests as not secure.
 - `/connect/token` is limited per client IP and answers `429` with `Retry-After` above the limit. Sign-ins (`Identity:RateLimiting:Password`, by default 10 requests per minute) and refreshes (`Identity:RateLimiting:Refresh`, by default 300 per minute) are counted apart: behind carrier-grade NAT many users share one address and each refreshes every few minutes, so a sign-in limit would end their sessions.
 
+#### Signing out
+
+```bash
+# Sign one device out: revoke its refresh token (RFC 7009); answers 200.
+curl -X POST http://localhost:5056/connect/revoke \
+  -d client_id=sporeo-web -d token_type_hint=refresh_token -d "token=<refresh_token>"
+
+# Sign out of every device: revokes all refresh tokens of the user and changes its security stamp.
+curl -X POST http://localhost:5056/api/v1/me/sessions/revoke -H "Authorization: Bearer <access_token>"
+```
+
+- `/connect/revoke` is answered by OpenIddict itself, in the OAuth format and without OpenAPI. A client revokes only its own tokens: a token received by another client stays valid.
+- `POST /api/v1/me/sessions/revoke` answers `204`, or `401` without a valid access token. The Identity service validates its access tokens locally with OpenIddict (same audience as JwtBearer in resource services), not through discovery.
+- Revocation ends refresh tokens only: an access token already issued stays valid until it expires, at most 10 minutes. The same holds when a password reset, an administrator change or an account deletion ends the sessions.
+
 Consumers of integration messages retry failures in memory and then redeliver them through the broker with growing delays (`EventBus:Retry`); a message that still fails is moved to the `_error` queue of its endpoint. Delayed redeliveries require the `rabbitmq_delayed_message_exchange` plugin on the broker. The AppHost uses the `masstransit/rabbitmq` image, which ships it.
 
 ### Authentication in resource services
