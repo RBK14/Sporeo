@@ -8,10 +8,9 @@ namespace Sporeo.BuildingBlocks.Application.Messaging.EventBus;
 /// Pass an identifier that stays the same when the message is sent again, for example the identifier of the domain event
 /// that caused it, so a message resent by the outbox is recognized as a duplicate.
 /// <para>
-/// When the service registers the MassTransit bus outbox (<c>UseBusOutbox</c>), a call does not reach the broker:
-/// it adds the message to the DbContext of the outbox, which must then be saved and committed in the same scope,
-/// and the outbox delivers it afterwards. Without that save the message is silently dropped. Elsewhere a call sends
-/// the message to the broker directly.
+/// A call does not reach the broker: it adds the message to the outbox in the service's DbContext, which must then be
+/// saved and committed in the same scope, and the outbox delivers it afterwards. Without that save the message is
+/// silently dropped. Inside a consumer the message joins the consumer's own transaction instead.
 /// </para>
 /// </remarks>
 public interface IEventBus

@@ -122,20 +122,20 @@ curl -X PUT http://localhost:5056/api/v1/me/profile -H "Authorization: Bearer <a
 ```
 
 - The profile (`profile.UserProfiles`: user id, display name, creation and update time) is created by the Identity consumer of `UserRegisteredIntegrationEvent` on the `identity-user-registered` queue, moments after the account. Until then both endpoints answer `404` (`Profile.NotFound`), so a client that reads the profile right after sign-up retries briefly. Both answer `401` without a valid access token; `PUT` answers `400` with the field at fault for a display name that is not 2–50 characters after trimming.
-- The consumer brings the display name of the event within the profile rules: it trims it, shortens one longer than 50 characters and replaces one that is missing or shorter than 2 with `User-` and the first four hexadecimal digits of the user id. The user can change it with `PUT`.
+- The consumer only maps the event to `CreateUserProfileCommand` (Identity Core), which brings the display name within the profile rules: it trims it, shortens one longer than 50 characters and replaces one that is missing or shorter than 2 with `User-` and the first four hexadecimal digits of the user id. The user can change it with `PUT`.
 - The consumer is idempotent by the profile key and needs no inbox: a redelivered event changes nothing. A failure to save is retried (`EventBus:Retry`) and then lands in `identity-user-registered_error`.
 - The profile code (`Profiles` folders of Core, Infrastructure and Api) knows the account only by its id and the integration events: no foreign key to `identity.AspNetUsers`, no reference to ASP.NET Core Identity, OpenIddict or `IdentityDbContext`. A future users service takes it over as a whole.
 - A local `Identity` database whose administrator was seeded before the registration event existed has no administrator profile: drop the database to have it seeded again.
 
 Consumers of integration messages retry failures in memory and then redeliver them through the broker with growing delays (`EventBus:Retry`); a message that still fails is moved to the `_error` queue of its endpoint. Delayed redeliveries require the `rabbitmq_delayed_message_exchange` plugin on the broker. The AppHost uses the `masstransit/rabbitmq` image, which ships it.
 
-The services send integration messages in three ways, each keeping the message in the same transaction as the change that caused it:
+Location and Identity share one standard from BuildingBlocks: `AddBuildingBlocksEventBus<TDbContext>` registers the MassTransit bus outbox on the service's DbContext with the inbox window from `EventBus:Outbox`, and consumers registered with `EventBusOutboxConsumerDefinition<TConsumer, TDbContext>` get the consumer outbox and inbox inside the shared retry policy. Consumers are passed separately, so a host that only publishes, such as `--migrate`, registers the outbox alone. Fixtures still uses its own outbox until it moves to the standard. Each way keeps the message in the same transaction as the change that caused it:
 
 | Service | Outgoing messages | `IEventBus` call |
 |---|---|---|
 | Fixtures | BuildingBlocks outbox: domain events in the Fixtures database, processed by a Quartz job every 10 seconds, with retries and a dead-letter state for manual replay | sends to the broker directly, from the outbox handlers |
-| Location | MassTransit outbox of the consumer, with the inbox that skips redelivered commands | not used; the consumer publishes through its consume context |
-| Identity | MassTransit bus outbox in `identity.OutboxMessage`, written in the request transaction and delivered by `identity-api` | only adds the message to `IdentityDbContext`, which must be saved; `--migrate` therefore needs `ConnectionStrings:rabbitmq` too |
+| Location | standard: consumer outbox with the inbox that skips redelivered commands (bus outbox registered, unused) | not used; the consumer publishes through its consume context |
+| Identity | standard: bus outbox in `identity.OutboxMessage`, written in the request transaction and delivered by `identity-api`; the profile consumer runs without the inbox until the profiles move to a users service | only adds the message to `IdentityDbContext`, which must be saved; `--migrate` therefore needs `ConnectionStrings:rabbitmq` too, but registers no consumers |
 
 The bus health check is not part of readiness: `/health` of a service stays healthy while the broker is down, because the outboxes keep the messages and consumers resume when the bus reconnects. The state of the bus is reported by `GET /health/bus` (checks tagged `masstransit`), outside readiness, and by the MassTransit metrics and traces in OpenTelemetry.
 
