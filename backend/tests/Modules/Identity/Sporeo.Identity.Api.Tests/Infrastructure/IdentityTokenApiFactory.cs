@@ -1,9 +1,6 @@
-using System.Text.Json;
-using MassTransit.EntityFrameworkCoreIntegration;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -13,6 +10,7 @@ using Sporeo.Identity.Core.Accounts.Model;
 using Sporeo.Identity.Infrastructure;
 using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Messaging.Contracts.Events;
+using Sporeo.Testing.MassTransit;
 using Sporeo.Testing.SqlServer;
 
 namespace Sporeo.Identity.Api.Tests.Infrastructure;
@@ -30,8 +28,6 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
     public const string AdminPassword = "Admin123!";
     public const string UserPassword = "Player123";
     public const string RabbitMqConnectionString = "amqp://guest:guest@localhost:5672";
-
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     protected virtual string DatabaseName => "Sporeo_Identity_Token_Tests";
 
@@ -93,18 +89,9 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
     public async Task<IReadOnlyList<UserRegisteredIntegrationEvent>> GetOutboxRegistrationsAsync(Guid userId)
     {
         await using var scope = Services.CreateAsyncScope();
-        var messages = await scope.ServiceProvider.GetRequiredService<IdentityDbContext>()
-            .Set<OutboxMessage>()
-            .AsNoTracking()
-            .Where(message => message.MessageId == userId)
-            .ToListAsync();
 
-        return messages
-            .Where(message => message.MessageType.Contains(nameof(UserRegisteredIntegrationEvent)))
-            .Select(message => JsonSerializer.Deserialize<OutboxEnvelope>(message.Body, JsonOptions)!.Message)
-            .ToList();
+        return await OutboxMessages.ReadAsync<UserRegisteredIntegrationEvent>(
+            scope.ServiceProvider.GetRequiredService<IdentityDbContext>(),
+            userId);
     }
-
-    // The outbox stores the serialized MassTransit envelope; the event itself is its "message".
-    private sealed record OutboxEnvelope(UserRegisteredIntegrationEvent Message);
 }

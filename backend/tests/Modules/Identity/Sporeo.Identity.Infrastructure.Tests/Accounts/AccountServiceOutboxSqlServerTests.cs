@@ -1,4 +1,3 @@
-using System.Text.Json;
 using FluentAssertions;
 using MassTransit.EntityFrameworkCoreIntegration;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +12,7 @@ using Sporeo.Identity.Core.Accounts.Model;
 using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Infrastructure.Tests.Persistence;
 using Sporeo.Identity.Messaging.Contracts.Events;
+using Sporeo.Testing.MassTransit;
 using Sporeo.Testing.SqlServer;
 
 namespace Sporeo.Identity.Infrastructure.Tests.Accounts;
@@ -72,10 +72,8 @@ public sealed class AccountServiceOutboxSqlServerTests : IAsyncLifetime
         await using var scope = _provider.CreateAsyncScope();
         var admin = (await scope.ServiceProvider.GetRequiredService<IAccountService>().FindByEmailAsync(AdminEmail))!;
 
-        var messages = await GetOutboxMessagesAsync();
+        var registered = (await ReadRegistrationsAsync(admin.Id)).Should().ContainSingle().Subject;
 
-        var message = messages.Should().ContainSingle(m => m.MessageId == admin.Id).Subject;
-        var registered = ReadEvent(message);
         registered.UserId.Should().Be(admin.Id);
         registered.Email.Should().Be(AdminEmail);
         registered.DisplayName.Should().Be("Root");
@@ -87,9 +85,8 @@ public sealed class AccountServiceOutboxSqlServerTests : IAsyncLifetime
         var result = await CreateAsync();
 
         result.IsSuccess.Should().BeTrue();
-        var message = (await GetOutboxMessagesAsync()).Should().ContainSingle(m => m.MessageId == result.Value).Subject;
-        message.MessageType.Should().Contain(nameof(UserRegisteredIntegrationEvent));
-        var registered = ReadEvent(message);
+        (await GetOutboxMessagesAsync()).Should().ContainSingle(message => message.MessageId == result.Value);
+        var registered = (await ReadRegistrationsAsync(result.Value)).Should().ContainSingle().Subject;
         registered.UserId.Should().Be(result.Value);
         registered.Email.Should().Be(Email);
         registered.DisplayName.Should().Be("Player");
@@ -151,12 +148,13 @@ public sealed class AccountServiceOutboxSqlServerTests : IAsyncLifetime
             .CreateAsync(new NewAccount(Email, "Player123", [Roles.User], EmailConfirmed: false, "Player"));
     }
 
-    // The outbox keeps the serialized MassTransit envelope; the event is its "message".
-    private static UserRegisteredIntegrationEvent ReadEvent(OutboxMessage message) =>
-        JsonSerializer.Deserialize<OutboxEnvelope>(message.Body, new JsonSerializerOptions(JsonSerializerDefaults.Web))!
-            .Message;
-
-    private sealed record OutboxEnvelope(UserRegisteredIntegrationEvent Message);
+    private async Task<IReadOnlyList<UserRegisteredIntegrationEvent>> ReadRegistrationsAsync(Guid userId)
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        return await OutboxMessages.ReadAsync<UserRegisteredIntegrationEvent>(
+            scope.ServiceProvider.GetRequiredService<IdentityDbContext>(),
+            userId);
+    }
 
     private async Task<List<OutboxMessage>> GetOutboxMessagesAsync()
     {
