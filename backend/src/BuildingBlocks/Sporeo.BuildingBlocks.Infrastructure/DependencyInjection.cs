@@ -1,6 +1,9 @@
 using MassTransit;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
 using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
 using Sporeo.BuildingBlocks.Infrastructure.Caching;
@@ -132,5 +135,60 @@ public static class DependencyInjection
         services.AddScoped<IEventBus, MassTransitEventBus>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Adds the standard event bus: MassTransit over RabbitMQ with the Entity Framework outbox and inbox of
+    /// <typeparamref name="TDbContext"/>. <see cref="IEventBus"/> then adds every message to the outbox of the context
+    /// in the same scope, which must be saved for the message to be delivered.
+    /// </summary>
+    /// <remarks>
+    /// The consumers are registered apart from the outbox: a host that only publishes, such as <c>--migrate</c>,
+    /// passes none and needs none of their dependencies. Register them with
+    /// <see cref="EventBusOutboxConsumerDefinition{TConsumer, TDbContext}"/>, so they get the consumer outbox and inbox.
+    /// The outbox options are needed while the bus is registered, so they are read and validated here.
+    /// </remarks>
+    /// <typeparam name="TDbContext">The context that holds the outbox and inbox tables.</typeparam>
+    /// <param name="services">The service collection to configure.</param>
+    /// <param name="configuration">
+    /// The application configuration containing the <c>rabbitmq</c> connection string and the <c>EventBus</c> section.
+    /// </param>
+    /// <param name="endpointPrefix">The prefix of the queues named after consumers.</param>
+    /// <param name="configureConsumers">Optional registration of the consumers; without it the bus only publishes.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when the <c>rabbitmq</c> connection string is missing or blank.</exception>
+    /// <exception cref="OptionsValidationException">Thrown when <c>EventBus:Outbox</c> is invalid.</exception>
+    public static IServiceCollection AddBuildingBlocksEventBus<TDbContext>(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string endpointPrefix,
+        Action<IBusRegistrationConfigurator>? configureConsumers = null)
+        where TDbContext : DbContext
+    {
+        var outboxSection = configuration.GetSection(EventBusOutboxOptions.SectionName);
+        var outboxOptions = outboxSection.Get<EventBusOutboxOptions>() ?? new EventBusOutboxOptions();
+        var retryOptions = configuration.GetSection(EventBusRetryOptions.SectionName).Get<EventBusRetryOptions>()
+                           ?? new EventBusRetryOptions();
+
+        var validation = EventBusOutboxOptionsValidator.Validate(outboxOptions, retryOptions);
+        if (validation.Failed)
+        {
+            throw new OptionsValidationException(
+                Options.DefaultName,
+                typeof(EventBusOutboxOptions),
+                validation.Failures);
+        }
+
+        services.AddOptions<EventBusOutboxOptions>()
+            .Bind(outboxSection)
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<EventBusOutboxOptions>, EventBusOutboxOptionsValidator>());
+
+        return services.AddBuildingBlocksEventBus(configuration, endpointPrefix, bus =>
+        {
+            bus.AddEventBusOutbox<TDbContext>(outboxOptions);
+            configureConsumers?.Invoke(bus);
+        });
     }
 }
