@@ -16,4 +16,15 @@ public sealed class HealthEndpointsTests(IdentityApiFactory factory) : IClassFix
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
+
+    [Fact]
+    public async Task BusHealthEndpoint_WhenBusIsStopped_ShouldReturnServiceUnavailable()
+    {
+        // The factory never starts the bus: /health stays healthy, while /health/bus reports the broker.
+        var client = factory.CreateClient();
+
+        var response = await client.GetAsync("/health/bus");
+
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+    }
 }

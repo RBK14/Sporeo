@@ -121,7 +121,7 @@ The services send integration messages in three ways, each keeping the message i
 | Location | MassTransit outbox of the consumer, with the inbox that skips redelivered commands | not used; the consumer publishes through its consume context |
 | Identity | MassTransit bus outbox in `identity.OutboxMessage`, written in the request transaction and delivered by `identity-api` | only adds the message to `IdentityDbContext`, which must be saved; `--migrate` therefore needs `ConnectionStrings:rabbitmq` too |
 
-The bus health check is not part of readiness: `/health` of a service stays healthy while the broker is down, because the outboxes keep the messages and consumers resume when the bus reconnects. The state of the bus is reported by the check tagged `masstransit`.
+The bus health check is not part of readiness: `/health` of a service stays healthy while the broker is down, because the outboxes keep the messages and consumers resume when the bus reconnects. The state of the bus is reported by `GET /health/bus` (checks tagged `masstransit`), outside readiness, and by the MassTransit metrics and traces in OpenTelemetry.
 
 ### Authentication in resource services
 
@@ -137,6 +137,7 @@ A module API validates the Identity access tokens with `AddBuildingBlocksJwtAuth
 
 - `GET /alive` — liveness (self check)
 - `GET /health` — readiness (includes the TheSportsDB check when Fixtures Integration is registered and the Nominatim check when Location Infrastructure is registered; each upstream check reuses its last result for 60 seconds, so frequent probes do not add traffic to the rate-limited APIs)
+- `GET /health/bus` — connection to the message broker, outside readiness; a service without a bus reports healthy
 
 ## Docker
 

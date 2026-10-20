@@ -16,7 +16,8 @@ namespace Sporeo.BuildingBlocks.Infrastructure;
 /// </summary>
 public static class DependencyInjection
 {
-    // The tag of the bus health check; without the "ready" tag of the service defaults, /health does not run it.
+    // The tag of the bus health check. Without the "ready" tag of the service defaults, /health does not run it;
+    // GET /health/bus of the service defaults selects this tag, so both values must stay the same.
     private const string BusHealthCheckTag = "masstransit";
 
     /// <summary>
@@ -71,7 +72,7 @@ public static class DependencyInjection
     /// Delayed redeliveries are scheduled through the RabbitMQ delayed message exchange,
     /// so the broker needs the <c>rabbitmq_delayed_message_exchange</c> plugin.
     /// The bus health check is left out of readiness (<c>/health</c>), so a broker outage does not take the service
-    /// out of rotation; it stays registered under the <c>masstransit</c> tag.
+    /// out of rotation; it stays registered under the <c>masstransit</c> tag and is reported by <c>GET /health/bus</c>.
     /// </remarks>
     /// <param name="services">The service collection to configure.</param>
     /// <param name="configuration">The application configuration containing the <c>rabbitmq</c> connection string.</param>

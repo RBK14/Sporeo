@@ -18,6 +18,14 @@ public static class Extensions
 {
     private const string HealthEndpointPath = "/health";
     private const string AlivenessEndpointPath = "/alive";
+    private const string BusHealthEndpointPath = "/health/bus";
+
+    // The tag AddBuildingBlocksEventBus gives the MassTransit bus check instead of "ready".
+    private const string BusHealthCheckTag = "masstransit";
+
+    // The name of both the activity source and the meter of MassTransit
+    // (DiagnosticHeaders.DefaultListenerName and InstrumentationOptions.MeterName).
+    private const string MassTransitTelemetryName = "MassTransit";
 
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
@@ -57,11 +65,13 @@ public static class Extensions
                     .AddHttpClientInstrumentation()
                     .AddRuntimeInstrumentation()
                     .AddMeter("Sporeo.Fixtures.Worker")
-                    .AddMeter("Sporeo.Fixtures.Integration");
+                    .AddMeter("Sporeo.Fixtures.Integration")
+                    .AddMeter(MassTransitTelemetryName);
             })
             .WithTracing(tracing =>
             {
                 tracing.AddSource(builder.Environment.ApplicationName)
+                    .AddSource(MassTransitTelemetryName)
                     .AddAspNetCoreInstrumentation(tracing =>
                         // Exclude health check requests from tracing
                         tracing.Filter = context =>
@@ -130,6 +140,13 @@ public static class Extensions
         app.MapHealthChecks(HealthEndpointPath, new HealthCheckOptions
         {
             Predicate = r => r.Tags.Contains("ready")
+        });
+
+        // The message bus, outside readiness: a broker outage must not take a service out of rotation,
+        // but monitoring still has to see it. A service without a bus has no such check and reports healthy.
+        app.MapHealthChecks(BusHealthEndpointPath, new HealthCheckOptions
+        {
+            Predicate = r => r.Tags.Contains(BusHealthCheckTag)
         });
 
         return app;
