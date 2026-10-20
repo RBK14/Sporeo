@@ -113,6 +113,16 @@ curl -X POST http://localhost:5056/api/v1/auth/register -H "Content-Type: applic
 
 Consumers of integration messages retry failures in memory and then redeliver them through the broker with growing delays (`EventBus:Retry`); a message that still fails is moved to the `_error` queue of its endpoint. Delayed redeliveries require the `rabbitmq_delayed_message_exchange` plugin on the broker. The AppHost uses the `masstransit/rabbitmq` image, which ships it.
 
+The services send integration messages in three ways, each keeping the message in the same transaction as the change that caused it:
+
+| Service | Outgoing messages | `IEventBus` call |
+|---|---|---|
+| Fixtures | BuildingBlocks outbox: domain events in the Fixtures database, processed by a Quartz job every 10 seconds, with retries and a dead-letter state for manual replay | sends to the broker directly, from the outbox handlers |
+| Location | MassTransit outbox of the consumer, with the inbox that skips redelivered commands | not used; the consumer publishes through its consume context |
+| Identity | MassTransit bus outbox in `identity.OutboxMessage`, written in the request transaction and delivered by `identity-api` | only adds the message to `IdentityDbContext`, which must be saved; `--migrate` therefore needs `ConnectionStrings:rabbitmq` too |
+
+The bus health check is not part of readiness: `/health` of a service stays healthy while the broker is down, because the outboxes keep the messages and consumers resume when the bus reconnects. The state of the bus is reported by the check tagged `masstransit`.
+
 ### Authentication in resource services
 
 A module API validates the Identity access tokens with `AddBuildingBlocksJwtAuthentication(configuration)` and reads the current user through `IUserContext` after `AddBuildingBlocksUserContext()`; it adds `UseAuthentication()` and then `UseAuthorization()` to its pipeline.

@@ -29,6 +29,11 @@ namespace Sporeo.Identity.Infrastructure;
 public static class DependencyInjection
 {
     /// <summary>
+    /// The prefix of the Identity queues named after consumers.
+    /// </summary>
+    public const string EventBusEndpointPrefix = "identity";
+
+    /// <summary>
     /// Adds the Identity database.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -57,13 +62,17 @@ public static class DependencyInjection
     /// records the events, and the API delivers them from the shared outbox once it runs.
     /// Requires <see cref="AddDatabase"/>.
     /// </summary>
+    /// <remarks>
+    /// Unlike in Fixtures, <c>IEventBus</c> here never talks to the broker: a publish only adds the message to the
+    /// <see cref="IdentityDbContext"/> of the same scope, which has to be saved afterwards, or the message is lost.
+    /// </remarks>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The application configuration containing the <c>rabbitmq</c> connection string.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     public static IServiceCollection AddEventBus(
         this IServiceCollection services,
         IConfiguration configuration) =>
-        services.AddBuildingBlocksEventBus(configuration, "identity", ConfigureBus);
+        services.AddBuildingBlocksEventBus(configuration, EventBusEndpointPrefix, ConfigureBus);
 
     /// <summary>
     /// Registers the Entity Framework inbox and outbox on the bus; publishing goes through the outbox.
