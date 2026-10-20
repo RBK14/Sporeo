@@ -48,6 +48,23 @@ public sealed class RegisterUserCommandValidatorTests
     }
 
     [Fact]
+    public void Validate_WithEmailOfMaximumLengthAfterTrimming_ShouldPass()
+    {
+        var email = "  " + new string('a', 243) + "@sporeo.local  ";
+
+        _sut.Validate(new RegisterUserCommand(email, Password, DisplayName)).IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Validate_WithWhitespaceEmail_ShouldFailOnEmail()
+    {
+        var result = _sut.Validate(new RegisterUserCommand("   ", Password, DisplayName));
+
+        result.Errors.Should().NotBeEmpty()
+            .And.OnlyContain(error => error.PropertyName == nameof(RegisterUserCommand.Email));
+    }
+
+    [Fact]
     public void Validate_WithoutPassword_ShouldFailOnPassword()
     {
         var result = _sut.Validate(new RegisterUserCommand(Email, "", DisplayName));

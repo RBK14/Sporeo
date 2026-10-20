@@ -10,10 +10,13 @@ internal sealed class RegisterUserCommandValidator : AbstractValidator<RegisterU
 {
     public RegisterUserCommandValidator()
     {
-        RuleFor(command => command.Email)
+        // The handler stores the trimmed address, so the rules check it the same way.
+        // The rule reads a computed value, so it names the field itself; errors stay under Email.
+        RuleFor(command => command.Email == null ? null : command.Email.Trim())
             .NotEmpty()
             .MaximumLength(AccountRules.EmailMaxLength)
-            .EmailAddress();
+            .EmailAddress()
+            .OverridePropertyName(nameof(RegisterUserCommand.Email));
 
         RuleFor(command => command.Password).NotEmpty();
 
