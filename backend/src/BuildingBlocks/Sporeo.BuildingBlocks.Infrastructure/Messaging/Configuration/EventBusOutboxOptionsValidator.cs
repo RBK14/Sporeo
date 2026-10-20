@@ -4,8 +4,13 @@ using Microsoft.Extensions.Options;
 namespace Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 
 /// <summary>
-/// Validates <see cref="EventBusOutboxOptions"/> against its own limits and the retry budget of the service.
+/// Validates <see cref="EventBusOutboxOptions"/> against its own limits and, as a heuristic lower bound for the retries
+/// of the senders, against the retry budget of this service.
 /// </summary>
+/// <remarks>
+/// The retries of this service do not resend consumed messages themselves; the budget stands in for the retries of the
+/// senders, which share the same defaults and cannot be read here. See <see cref="EventBusOutboxOptions"/>.
+/// </remarks>
 /// <param name="retryOptions">The retry budget of the consumers of the same service.</param>
 internal sealed class EventBusOutboxOptionsValidator(IOptions<EventBusRetryOptions> retryOptions)
     : IValidateOptions<EventBusOutboxOptions>
@@ -39,7 +44,8 @@ internal sealed class EventBusOutboxOptionsValidator(IOptions<EventBusRetryOptio
         {
             failures.Add(
                 $"{EventBusOutboxOptions.SectionName}:DuplicateDetectionWindow ({options.DuplicateDetectionWindow}) " +
-                $"must be longer than the retry budget of {EventBusRetryOptions.SectionName} ({retryBudget}).");
+                $"must be longer than the retry budget of {EventBusRetryOptions.SectionName} ({retryBudget}), " +
+                "a lower bound for the retries of the senders.");
         }
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
