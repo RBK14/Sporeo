@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using FluentAssertions;
+using MassTransit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -44,7 +45,7 @@ public sealed class LocationDependencyInjectionTests
         services.GetRequiredService<LocationDbContext>().Should().NotBeNull();
         services.GetRequiredService<IEventBus>().Should().NotBeNull();
         services.GetRequiredService<IOptions<EventBusRetryOptions>>().Value.RedeliveryLimit.Should().BePositive();
-        services.GetRequiredService<IOptions<EventBusOutboxOptions>>().Value.DuplicateDetectionWindow
+        services.GetRequiredService<IOptions<InboxCleanupServiceOptions<LocationDbContext>>>().Value.DuplicateDetectionWindow
             .Should().Be(TimeSpan.FromDays(1));
     }
 

@@ -13,7 +13,7 @@ namespace Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 /// <para>
 /// It runs once, while the bus is registered, on the <c>EventBus:Outbox</c> and <c>EventBus:Retry</c> sections of the
 /// configuration: the outbox is configured before the container is built, so the retry options of <c>IOptions</c>,
-/// including changes made in code, are not available yet. At startup only the range of the window is validated again.
+/// including changes made in code, are not available yet.
 /// </para>
 /// </remarks>
 internal static class EventBusOutboxOptionsValidator

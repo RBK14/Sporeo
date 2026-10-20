@@ -29,7 +29,7 @@ public sealed class EventBusOutboxRegistrationTests
         scope.ServiceProvider.GetRequiredService<IOutboxContextFactory<TestOutboxDbContext>>()
             .Should().BeOfType<EntityFrameworkOutboxContextFactory<TestOutboxDbContext>>();
         provider.GetService<IBusOutboxNotification>().Should().NotBeNull("the bus outbox delivers messages saved outside consumers");
-        provider.GetRequiredService<IOptions<EventBusOutboxOptions>>().Value.DuplicateDetectionWindow
+        provider.GetRequiredService<IOptions<InboxCleanupServiceOptions<TestOutboxDbContext>>>().Value.DuplicateDetectionWindow
             .Should().Be(TimeSpan.FromDays(1));
     }
 
@@ -79,11 +79,11 @@ public sealed class EventBusOutboxRegistrationTests
     }
 
     [Fact]
-    public async Task OutboxOptions_WithRetryBudgetRaisedInCode_ShouldStillResolve()
+    public async Task InboxWindow_ShouldComeFromTheConfigurationOnly()
     {
-        // The retry budget is checked once, on the configuration, while the bus is registered. Retry options changed
-        // in code later must not make the startup validation disagree with it: at startup only the range counts.
-        var services = CreateServices(values => values["EventBus:Outbox:DuplicateDetectionWindow"] = "1.00:00:00");
+        // The window and its retry budget check are read once, from the configuration, while the bus is registered;
+        // retry options changed in code later neither fail the registration nor change the window of the inbox.
+        var services = CreateServices(values => values["EventBus:Outbox:DuplicateDetectionWindow"] = "2.00:00:00");
         services.Configure<EventBusRetryOptions>(options =>
         {
             options.RedeliveryLimit = 20;
@@ -91,9 +91,8 @@ public sealed class EventBusOutboxRegistrationTests
         });
         await using var provider = services.BuildServiceProvider();
 
-        var act = () => provider.GetRequiredService<IOptions<EventBusOutboxOptions>>().Value;
-
-        act.Should().NotThrow().Which.DuplicateDetectionWindow.Should().Be(TimeSpan.FromDays(1));
+        provider.GetRequiredService<IOptions<InboxCleanupServiceOptions<TestOutboxDbContext>>>().Value.DuplicateDetectionWindow
+            .Should().Be(TimeSpan.FromDays(2));
     }
 
     private static IServiceCollection CreateServices(

@@ -1,7 +1,6 @@
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 
@@ -15,7 +14,8 @@ public static class BusRegistrationOutboxExtensions
     /// <summary>
     /// Adds the Entity Framework outbox of <typeparamref name="TDbContext"/> with the options of the
     /// <c>EventBus:Outbox</c> section, read and validated right away, because the outbox is configured while the bus
-    /// is registered. Also registers <see cref="EventBusOutboxOptions"/> as validated options.
+    /// is registered. The options are not registered as <c>IOptions</c>: the configuration is their only source, so a
+    /// change made in code could not reach the outbox anyway.
     /// </summary>
     /// <remarks>
     /// The single composition of the standard outbox on the bus side: <c>AddBuildingBlocksEventBus&lt;TDbContext&gt;</c>
@@ -48,12 +48,6 @@ public static class BusRegistrationOutboxExtensions
                 typeof(EventBusOutboxOptions),
                 validation.Failures);
         }
-
-        // The retry budget was checked above, on the same configuration; at startup only the range is checked again.
-        bus.AddOptions<EventBusOutboxOptions>()
-            .Bind(outboxSection)
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
 
         bus.AddEventBusOutbox<TDbContext>(outboxOptions);
     }
