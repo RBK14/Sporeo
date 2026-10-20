@@ -2,9 +2,9 @@
 
   <!--
     HTTP plumbing shared by the module APIs: endpoint discovery, problem details for Result errors,
-    the global exception handler, the development CORS policy and the OpenAPI document with its
-    Scalar reference. Each module keeps only its own mapping of error codes to status codes and
-    its ApiDocumentation settings.
+    the global exception handler, the development CORS policy, JWT authentication with the user
+    context and the admin policy, and the OpenAPI document with its Scalar reference. Each module
+    keeps only its own mapping of error codes to status codes and its ApiDocumentation settings.
   -->
 
   <PropertyGroup>
@@ -19,11 +19,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Scalar.AspNetCore" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Sporeo.BuildingBlocks.Application\Sporeo.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\Sporeo.BuildingBlocks.Domain\Sporeo.BuildingBlocks.Domain.csproj" />
   </ItemGroup>
 

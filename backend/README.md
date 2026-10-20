@@ -86,6 +86,16 @@ curl -X POST http://localhost:5056/connect/token \
 
 Consumers of integration messages retry failures in memory and then redeliver them through the broker with growing delays (`EventBus:Retry`); a message that still fails is moved to the `_error` queue of its endpoint. Delayed redeliveries require the `rabbitmq_delayed_message_exchange` plugin on the broker. The AppHost uses the `masstransit/rabbitmq` image, which ships it.
 
+### Authentication in resource services
+
+A module API validates the Identity access tokens with `AddBuildingBlocksJwtAuthentication(configuration)` and reads the current user through `IUserContext` after `AddBuildingBlocksUserContext()`; it adds `UseAuthentication()` and then `UseAuthorization()` to its pipeline.
+
+- `Authentication:Jwt:Authority` (required) is the address of the Identity service; the signing keys and the issuer come from its discovery document, so an internal address works. `Authentication:Jwt:RequireHttpsMetadata` defaults to `true` and is turned off only for a plain-HTTP authority in local development.
+- `Authentication:Jwt:Audience` defaults to `sporeo-api`; `Authentication:Jwt:ClockSkew` to 1 minute, instead of the JwtBearer default of 5, which is half the lifetime of an access token.
+- Only access tokens (`typ` `at+jwt`) are accepted. The claims keep their names (`sub`, `email`, `role`, see `SporeoClaimTypes`): the inbound claim mapping is off.
+- Administration endpoints use `.RequireAuthorization(AuthorizationPolicies.Admin)`, which requires the `Admin` role. A module with another scheme, such as the Identity service with its own token validation, registers the policy with `AddBuildingBlocksAuthorization()`.
+- `IUserContext.UserId` is the `sub` claim as a `Guid`; reading it on an anonymous request throws, because the endpoint should have required authorization. A module wraps it in its own typed identifier at its boundary, for example `new OrganizerId(userContext.UserId)`.
+
 ## Health endpoints
 
 - `GET /alive` — liveness (self check)
