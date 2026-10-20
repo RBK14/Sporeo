@@ -29,6 +29,23 @@ public sealed class OpenApiDocumentTests(IdentityApiFactory factory) : IClassFix
     }
 
     [Fact]
+    public async Task OpenApiDocument_ShouldDescribeRegistrationWithoutSecurity()
+    {
+        var client = factory.CreateClient();
+
+        using var document = JsonDocument.Parse(await client.GetStringAsync("/openapi/v1.json"));
+
+        var operation = document.RootElement
+            .GetProperty("paths")
+            .GetProperty("/api/v1/auth/register")
+            .GetProperty("post");
+        operation.GetProperty("operationId").GetString().Should().Be("RegisterUser");
+        operation.TryGetProperty("security", out _).Should().BeFalse();
+        operation.GetProperty("responses").EnumerateObject().Select(response => response.Name)
+            .Should().Contain(["201", "400", "409", "429"]);
+    }
+
+    [Fact]
     public async Task OpenApiDocument_ShouldRequireBearerForRevokeAllSessions()
     {
         var client = factory.CreateClient();
