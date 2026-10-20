@@ -120,6 +120,32 @@ public sealed class AccountServiceOutboxSqlServerTests : IAsyncLifetime
         (await GetOutboxMessagesAsync()).Should().HaveCount(messagesBefore);
     }
 
+    [Fact]
+    public async Task CreateAsync_WhenSavingTheEventFailsTransiently_ShouldRetryAndSaveEverythingOnce()
+    {
+        var statesBefore = await CountOutboxStatesAsync();
+        // The SQL Server retrying strategy treats a timeout as transient and repeats the whole attempt.
+        _interceptor.FailWith(() => new TimeoutException("Transient failure while saving the outbox message."), times: 1);
+
+        var result = await CreateAsync();
+
+        _interceptor.Enabled = false;
+        result.IsSuccess.Should().BeTrue();
+
+        await using var scope = _provider.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+        (await dbContext.Users.CountAsync(user => user.NormalizedEmail == Email.ToUpperInvariant())).Should().Be(1);
+        (await dbContext.UserRoles.CountAsync(role => role.UserId == result.Value)).Should().Be(1);
+        (await GetOutboxMessagesAsync()).Should().ContainSingle(message => message.MessageId == result.Value);
+        (await CountOutboxStatesAsync()).Should().Be(statesBefore + 1, "only the committed attempt keeps its outbox");
+    }
+
+    private async Task<int> CountOutboxStatesAsync()
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Set<OutboxState>().CountAsync();
+    }
+
     private async Task<BuildingBlocks.Domain.Results.Result<Guid>> CreateAsync()
     {
         await using var scope = _provider.CreateAsyncScope();
@@ -151,16 +177,34 @@ public sealed class AccountServiceOutboxSqlServerTests : IAsyncLifetime
     {
         public const string Message = "Saving the outbox message failed.";
 
-        public bool Enabled { get; set; }
+        private Func<Exception>? _failure;
+        private int _remainingFailures;
+
+        public bool Enabled
+        {
+            set => FailWith(value ? () => new InvalidOperationException(Message) : null, int.MaxValue);
+        }
+
+        /// <summary>
+        /// Fails the next <paramref name="times"/> saves of an outbox message with the exception, then lets them pass.
+        /// </summary>
+        public void FailWith(Func<Exception>? failure, int times)
+        {
+            _failure = failure;
+            _remainingFailures = times;
+        }
 
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
             DbContextEventData eventData,
             InterceptionResult<int> result,
             CancellationToken cancellationToken = default)
         {
-            if (Enabled && eventData.Context!.ChangeTracker.Entries<OutboxMessage>().Any())
+            if (_failure is not null &&
+                _remainingFailures > 0 &&
+                eventData.Context!.ChangeTracker.Entries<OutboxMessage>().Any())
             {
-                throw new InvalidOperationException(Message);
+                _remainingFailures--;
+                throw _failure();
             }
 
             return base.SavingChangesAsync(eventData, result, cancellationToken);

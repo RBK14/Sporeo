@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
 using Sporeo.BuildingBlocks.Domain.Results;
@@ -17,7 +18,7 @@ namespace Sporeo.Identity.Infrastructure.Accounts;
 internal sealed class AccountService(
     UserManager<User> userManager,
     IdentityDbContext dbContext,
-    IEventBus eventBus,
+    IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider,
     ILogger<AccountService> logger) : IAccountService
 {
@@ -42,58 +43,11 @@ internal sealed class AccountService(
 
         var result = await strategy.ExecuteAsync(async () =>
         {
-            // Also drops the outbox message of a failed attempt, so a retry records the event only once.
-            dbContext.ChangeTracker.Clear();
-
-            await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-
-            var user = new User
-            {
-                UserName = account.Email,
-                Email = account.Email,
-                EmailConfirmed = account.EmailConfirmed
-            };
-
-            IdentityResult created;
-            try
-            {
-                created = account.Password is null
-                    ? await userManager.CreateAsync(user)
-                    : await userManager.CreateAsync(user, account.Password);
-            }
-            catch (DbUpdateException exception) when (SqlServerErrors.IsUniqueKeyViolation(exception))
-            {
-                // The user validator checks the address before saving, so only a concurrent create of the same address
-                // gets here: both pass the check, and the unique index rejects the second. That is the same outcome.
-                // The rejected user stays tracked; clearing it keeps a later save in this scope from inserting it again.
-                dbContext.ChangeTracker.Clear();
-                return Result.Failure<Guid>(Errors.Account.EmailTaken);
-            }
-
-            if (!created.Succeeded)
-            {
-                return Result.Failure<Guid>(IdentityErrorTranslator.Translate(created));
-            }
-
-            var rolesAdded = await userManager.AddToRolesAsync(user, account.Roles);
-            if (!rolesAdded.Succeeded)
-            {
-                // Disposing the transaction without a commit rolls the new account back.
-                return Result.Failure<Guid>(IdentityErrorTranslator.Translate(rolesAdded));
-            }
-
-            // The bus outbox only adds the message to the change tracker, and UserManager has saved already,
-            // so the message needs a save of its own before the commit. The account id is the message id:
-            // a consumer recognizes the event when the outbox delivers it again.
-            await eventBus.PublishAsync(
-                new UserRegisteredIntegrationEvent(user.Id, user.Email!, account.DisplayName, timeProvider.GetUtcNow()),
-                user.Id,
-                cancellationToken);
-            await dbContext.SaveChangesAsync(cancellationToken);
-
-            await transaction.CommitAsync(cancellationToken);
-
-            return Result.Success(user.Id);
+            // Each attempt runs in a fresh scope. The bus outbox keeps its state per scope (the outbox it has added
+            // to the DbContext), so an attempt that reused the scope of a failed one would save a message whose
+            // outbox was rolled back. A new scope also brings a new DbContext and UserManager without tracked leftovers.
+            await using var scope = scopeFactory.CreateAsyncScope();
+            return await CreateInScopeAsync(scope.ServiceProvider, account, cancellationToken);
         });
 
         if (result.IsSuccess)
@@ -102,5 +56,63 @@ internal sealed class AccountService(
         }
 
         return result;
+    }
+
+    private async Task<Result<Guid>> CreateInScopeAsync(
+        IServiceProvider services,
+        NewAccount account,
+        CancellationToken cancellationToken)
+    {
+        var attemptDbContext = services.GetRequiredService<IdentityDbContext>();
+        var attemptUserManager = services.GetRequiredService<UserManager<User>>();
+        var eventBus = services.GetRequiredService<IEventBus>();
+
+        await using var transaction = await attemptDbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        var user = new User
+        {
+            UserName = account.Email,
+            Email = account.Email,
+            EmailConfirmed = account.EmailConfirmed
+        };
+
+        IdentityResult created;
+        try
+        {
+            created = account.Password is null
+                ? await attemptUserManager.CreateAsync(user)
+                : await attemptUserManager.CreateAsync(user, account.Password);
+        }
+        catch (DbUpdateException exception) when (SqlServerErrors.IsUniqueKeyViolation(exception))
+        {
+            // The user validator checks the address before saving, so only a concurrent create of the same address
+            // gets here: both pass the check, and the unique index rejects the second. That is the same outcome.
+            return Result.Failure<Guid>(Errors.Account.EmailTaken);
+        }
+
+        if (!created.Succeeded)
+        {
+            return Result.Failure<Guid>(IdentityErrorTranslator.Translate(created));
+        }
+
+        var rolesAdded = await attemptUserManager.AddToRolesAsync(user, account.Roles);
+        if (!rolesAdded.Succeeded)
+        {
+            // Disposing the transaction without a commit rolls the new account back.
+            return Result.Failure<Guid>(IdentityErrorTranslator.Translate(rolesAdded));
+        }
+
+        // The bus outbox only adds the message to the change tracker, and UserManager has saved already,
+        // so the message needs a save of its own before the commit. The account id is the message id:
+        // a consumer recognizes the event when the outbox delivers it again.
+        await eventBus.PublishAsync(
+            new UserRegisteredIntegrationEvent(user.Id, user.Email!, account.DisplayName, timeProvider.GetUtcNow()),
+            user.Id,
+            cancellationToken);
+        await attemptDbContext.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+
+        return Result.Success(user.Id);
     }
 }
