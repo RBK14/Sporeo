@@ -44,6 +44,8 @@ public sealed class LocationDependencyInjectionTests
         services.GetRequiredService<LocationDbContext>().Should().NotBeNull();
         services.GetRequiredService<IEventBus>().Should().NotBeNull();
         services.GetRequiredService<IOptions<EventBusRetryOptions>>().Value.RedeliveryLimit.Should().BePositive();
+        services.GetRequiredService<IOptions<EventBusOutboxOptions>>().Value.DuplicateDetectionWindow
+            .Should().Be(TimeSpan.FromDays(1));
     }
 
     [Fact]

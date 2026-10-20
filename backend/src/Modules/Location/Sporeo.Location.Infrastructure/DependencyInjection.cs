@@ -33,7 +33,11 @@ namespace Sporeo.Location.Infrastructure;
 /// </summary>
 public static class DependencyInjection
 {
-    private static readonly TimeSpan InboxDuplicateDetectionWindow = TimeSpan.FromDays(1);
+    /// <summary>
+    /// The prefix of the Location queues named after consumers.
+    /// </summary>
+    public const string EventBusEndpointPrefix = "location";
+
     private static readonly TimeSpan GoogleTotalRequestTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan GoogleAttemptTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan PlacesTotalRequestTimeout = TimeSpan.FromSeconds(5);
@@ -101,28 +105,17 @@ public static class DependencyInjection
     {
         services.AddDatabase(configuration);
 
-        services.AddBuildingBlocksEventBus(configuration, "location", ConfigureBus);
+        services.AddBuildingBlocksEventBus<LocationDbContext>(configuration, EventBusEndpointPrefix, AddConsumers);
 
         return services;
     }
 
     /// <summary>
-    /// Registers the Entity Framework inbox and outbox and the geocoding consumer on the bus.
+    /// Registers the geocoding consumer on the bus.
     /// </summary>
     /// <param name="bus">The bus registration to configure.</param>
-    internal static void ConfigureBus(IBusRegistrationConfigurator bus)
-    {
-        bus.AddEntityFrameworkOutbox<LocationDbContext>(outbox =>
-        {
-            outbox.UseSqlServer();
-
-            // Must outlast the sender's retries: the Fixtures outbox may send the same command again
-            // tens of minutes later, and the inbox recognizes it only while its state is kept.
-            outbox.DuplicateDetectionWindow = InboxDuplicateDetectionWindow;
-        });
-
+    internal static void AddConsumers(IBusRegistrationConfigurator bus) =>
         bus.AddConsumer<GeocodeVenueConsumer, GeocodeVenueConsumerDefinition>();
-    }
 
     /// <summary>
     /// Applies pending EF Core migrations for the Location database.
