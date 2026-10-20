@@ -28,10 +28,13 @@ internal sealed class AuthorizationOperationTransformer(
 
         var schemeName = options.Value.Security.SchemeName;
 
+        // The reference needs the document: a requirement whose scheme does not resolve is written as {},
+        // which OpenAPI reads as "no authentication". The scheme itself is added later by
+        // BearerSecuritySchemeDocumentTransformer, before the document is written.
         operation.Security ??= [];
         operation.Security.Add(new OpenApiSecurityRequirement
         {
-            [new OpenApiSecuritySchemeReference(schemeName)] = []
+            [new OpenApiSecuritySchemeReference(schemeName, context.Document)] = []
         });
 
         operation.Responses ??= new OpenApiResponses();
