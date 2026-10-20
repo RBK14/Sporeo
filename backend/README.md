@@ -111,6 +111,21 @@ curl -X POST http://localhost:5056/api/v1/auth/register -H "Content-Type: applic
 - `409` tells that an account exists for the address. That is accepted for the MVP; the rate limit makes probing and bulk account creation slow: `Identity:RateLimiting:Register`, by default 20 sign-ups per 10 minutes per client IP, then `429` with `Retry-After`. The limit is not lower because behind carrier-grade NAT many people share one address; a CAPTCHA or a global limit is planned after the MVP.
 - Every created account (sign-up, the development seed and later the administrator CLI) publishes `UserRegisteredIntegrationEvent` (`Sporeo.Identity.Messaging.Contracts`) through the MassTransit outbox in `identity.OutboxMessage`, in the same transaction as the account; its message id is the account id. The event carries the e-mail address and the display name, so `_error` queues holding it must be cleared periodically. `--migrate` records the seeded administrator's event without starting the bus (it needs only `ConnectionStrings:rabbitmq`); `identity-api` delivers it once it runs. A local `Identity` database seeded before this change has an administrator without that event: drop the database (or the `sql-server-data` volume) to have it seeded again.
 
+#### Profile
+
+```bash
+# Read the profile of the signed-in user.
+curl http://localhost:5056/api/v1/me/profile -H "Authorization: Bearer <access_token>"
+
+# Change the display name; answers 200 with the changed profile.
+curl -X PUT http://localhost:5056/api/v1/me/profile -H "Authorization: Bearer <access_token>"   -H "Content-Type: application/json" -d '{"displayName":"Player One"}'
+```
+
+- The profile (`profile.UserProfiles`: user id, display name, creation and update time) is created by the Identity consumer of `UserRegisteredIntegrationEvent` on the `identity-user-registered` queue, moments after the account. Until then both endpoints answer `404` (`Profile.NotFound`), so a client that reads the profile right after sign-up retries briefly. Both answer `401` without a valid access token; `PUT` answers `400` with the field at fault for a display name that is not 2–50 characters after trimming.
+- The consumer is idempotent by the profile key and needs no inbox: a redelivered event changes nothing. A failure to save is retried (`EventBus:Retry`) and then lands in `identity-user-registered_error`.
+- The profile code (`Profiles` folders of Core, Infrastructure and Api) knows the account only by its id and the integration events: no foreign key to `identity.AspNetUsers`, no reference to ASP.NET Core Identity, OpenIddict or `IdentityDbContext`. A future users service takes it over as a whole.
+- A local `Identity` database whose administrator was seeded before the registration event existed has no administrator profile: drop the database to have it seeded again.
+
 Consumers of integration messages retry failures in memory and then redeliver them through the broker with growing delays (`EventBus:Retry`); a message that still fails is moved to the `_error` queue of its endpoint. Delayed redeliveries require the `rabbitmq_delayed_message_exchange` plugin on the broker. The AppHost uses the `masstransit/rabbitmq` image, which ships it.
 
 The services send integration messages in three ways, each keeping the message in the same transaction as the change that caused it:

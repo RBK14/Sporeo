@@ -68,6 +68,20 @@ public static class Errors
     }
 
     /// <summary>
+    /// Errors related to user profiles.
+    /// </summary>
+    public static class Profile
+    {
+        /// <summary>
+        /// Returned when the account has no profile. The profile is created from the registration event moments
+        /// after sign-up, so a client asking right away may briefly get this.
+        /// </summary>
+        public static readonly Error NotFound = new(
+            "Profile.NotFound",
+            "The profile does not exist yet. It is created shortly after sign-up.");
+    }
+
+    /// <summary>
     /// Errors related to request rate limits.
     /// </summary>
     public static class RateLimiting
