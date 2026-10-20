@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
+using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.Identity.Api.Tests.Infrastructure;
 using Sporeo.Identity.Core.Accounts;
 using Sporeo.Identity.Core.Sessions;
@@ -31,6 +32,7 @@ public sealed class ConnectTokenEndpointTests(IdentityTokenApiFactory factory)
         response.RefreshToken.Should().NotBeNullOrEmpty();
 
         var token = response.ReadAccessToken();
+        token.Typ.Should().Be(JwtAuthenticationOptions.AccessTokenType, "resource services accept only this token type");
         token.Issuer.Should().Be(IdentityTokenApiFactory.Issuer);
         token.Audiences.Should().ContainSingle().Which.Should().Be("sporeo-api");
         Guid.TryParse(token.Subject, out _).Should().BeTrue();
