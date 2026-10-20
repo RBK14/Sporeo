@@ -236,9 +236,29 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Adds everything <see cref="InitializeDatabaseAsync"/> needs: the database, the event bus with its outbox,
+    /// the account store and the token store. <c>--migrate</c> registers only this; the API builds on it, so both
+    /// compose these services the same way.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">
+    /// The application configuration containing the <c>identity-db</c> and <c>rabbitmq</c> connection strings
+    /// and the <c>Identity:Accounts</c> and <c>Identity:Seed</c> sections.
+    /// </param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    public static IServiceCollection AddDatabaseInitialization(
+        this IServiceCollection services,
+        IConfiguration configuration) =>
+        services
+            .AddDatabase(configuration)
+            .AddEventBus(configuration)
+            .AddAccounts(configuration)
+            .AddTokenStore();
+
+    /// <summary>
     /// Applies pending EF Core migrations for the Identity database and seeds the roles, the token clients and,
     /// in Development, the administrator account.
-    /// Requires <see cref="AddDatabase"/>, <see cref="AddEventBus"/>, <see cref="AddAccounts"/> and <see cref="AddTokenStore"/>.
+    /// Requires <see cref="AddDatabaseInitialization"/>.
     /// </summary>
     /// <param name="serviceProvider">The root service provider.</param>
     /// <returns>A task that completes when migrations have been applied and the seed has run.</returns>

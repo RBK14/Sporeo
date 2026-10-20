@@ -17,20 +17,13 @@ if (isMigrate)
 {
     // The event bus records the registration event of the seeded administrator in the outbox;
     // the host never starts here, so identity-api delivers it later.
-    builder.Services
-        .AddDatabase(builder.Configuration)
-        .AddEventBus(builder.Configuration)
-        .AddAccounts(builder.Configuration)
-        .AddTokenStore();
+    builder.Services.AddDatabaseInitialization(builder.Configuration);
 }
 else
 {
     builder.Services
         .AddCore()
-        .AddDatabase(builder.Configuration)
-        .AddEventBus(builder.Configuration)
-        .AddAccounts(builder.Configuration)
-        .AddTokenStore()
+        .AddDatabaseInitialization(builder.Configuration)
         .AddTokenServer(builder.Configuration, builder.Environment)
         .AddTokenValidation()
         .AddPresentation(builder.Configuration);
