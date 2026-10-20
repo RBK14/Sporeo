@@ -1,6 +1,8 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Core.Accounts;
 using Sporeo.Identity.Core.Accounts.Abstractions;
@@ -8,6 +10,7 @@ using Sporeo.Identity.Core.Accounts.Model;
 using Sporeo.Identity.Core.Common;
 using Sporeo.Identity.Infrastructure.Accounts;
 using Sporeo.Identity.Infrastructure.Persistence.Seeding;
+using Sporeo.Identity.Messaging.Contracts.Events;
 
 namespace Sporeo.Identity.Infrastructure.Tests.Accounts;
 
@@ -29,7 +32,7 @@ public sealed class AccountServiceTests : IAsyncLifetime
     [Fact]
     public async Task CreateAsync_WithValidAccount_ShouldCreateItWithItsRoles()
     {
-        var result = await CreateAsync(new NewAccount(Email, Password, [Roles.User], EmailConfirmed: false));
+        var result = await CreateAsync(new NewAccount(Email, Password, [Roles.User], EmailConfirmed: false, "Player"));
 
         result.IsSuccess.Should().BeTrue();
         await using var scope = _provider.CreateAsyncScope();
@@ -43,7 +46,7 @@ public sealed class AccountServiceTests : IAsyncLifetime
     [Fact]
     public async Task CreateAsync_WithoutPassword_ShouldCreateAccountWithoutPassword()
     {
-        var result = await CreateAsync(new NewAccount(Email, null, [Roles.User], EmailConfirmed: true));
+        var result = await CreateAsync(new NewAccount(Email, null, [Roles.User], EmailConfirmed: true, "Player"));
 
         result.IsSuccess.Should().BeTrue();
         await using var scope = _provider.CreateAsyncScope();
@@ -55,9 +58,9 @@ public sealed class AccountServiceTests : IAsyncLifetime
     [Fact]
     public async Task CreateAsync_WhenEmailIsTakenWithDifferentCase_ShouldReturnEmailTaken()
     {
-        await CreateAsync(new NewAccount(Email, Password, [Roles.User], EmailConfirmed: false));
+        await CreateAsync(new NewAccount(Email, Password, [Roles.User], EmailConfirmed: false, "Player"));
 
-        var result = await CreateAsync(new NewAccount(Email.ToUpperInvariant(), Password, [Roles.User], EmailConfirmed: false));
+        var result = await CreateAsync(new NewAccount(Email.ToUpperInvariant(), Password, [Roles.User], EmailConfirmed: false, "Player"));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(Errors.Account.EmailTaken);
@@ -66,7 +69,7 @@ public sealed class AccountServiceTests : IAsyncLifetime
     [Fact]
     public async Task CreateAsync_WithWeakPassword_ShouldReturnPasswordFieldErrors()
     {
-        var result = await CreateAsync(new NewAccount(Email, "weak", [Roles.User], EmailConfirmed: false));
+        var result = await CreateAsync(new NewAccount(Email, "weak", [Roles.User], EmailConfirmed: false, "Player"));
 
         result.IsFailure.Should().BeTrue();
         var validationError = result.Error.Should().BeOfType<ValidationError>().Subject;
@@ -76,9 +79,36 @@ public sealed class AccountServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CreateAsync_WithValidAccount_ShouldPublishRegistrationWithAccountIdAsMessageId()
+    {
+        var eventBus = _provider.GetRequiredService<IEventBus>();
+
+        var result = await CreateAsync(new NewAccount(Email, Password, [Roles.User], EmailConfirmed: false, "Player"));
+
+        await eventBus.Received(1).PublishAsync(
+            Arg.Is<UserRegisteredIntegrationEvent>(registered =>
+                registered.UserId == result.Value &&
+                registered.Email == Email &&
+                registered.DisplayName == "Player" &&
+                registered.RegisteredAt != default),
+            result.Value,
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenAccountIsRejected_ShouldNotPublish()
+    {
+        var eventBus = _provider.GetRequiredService<IEventBus>();
+
+        await CreateAsync(new NewAccount(Email, "weak", [Roles.User], EmailConfirmed: false, "Player"));
+
+        await eventBus.DidNotReceiveWithAnyArgs().PublishAsync<UserRegisteredIntegrationEvent>(default!, default, default);
+    }
+
+    [Fact]
     public async Task FindByEmailAsync_ShouldFindAccountRegardlessOfCase()
     {
-        var created = await CreateAsync(new NewAccount(Email, Password, [Roles.User], EmailConfirmed: false));
+        var created = await CreateAsync(new NewAccount(Email, Password, [Roles.User], EmailConfirmed: false, "Player"));
 
         await using var scope = _provider.CreateAsyncScope();
         var account = await scope.ServiceProvider.GetRequiredService<IAccountService>()

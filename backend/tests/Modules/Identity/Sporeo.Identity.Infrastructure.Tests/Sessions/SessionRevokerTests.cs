@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NSubstitute;
+using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
 using OpenIddict.Abstractions;
 using Sporeo.Identity.Core.Accounts;
 using Sporeo.Identity.Core.Accounts.Abstractions;
@@ -45,6 +46,7 @@ public sealed class SessionRevokerTests : IAsyncLifetime
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(Substitute.For<IHostEnvironment>());
+        services.AddSingleton(Substitute.For<IEventBus>());
         services.AddDatabase(configuration).AddAccounts(configuration).AddTokenStore();
 
         _provider = services.BuildServiceProvider();
@@ -93,7 +95,7 @@ public sealed class SessionRevokerTests : IAsyncLifetime
     {
         await using var scope = _provider.CreateAsyncScope();
         var result = await scope.ServiceProvider.GetRequiredService<IAccountService>()
-            .CreateAsync(new NewAccount(email, "Player123", [Roles.User], EmailConfirmed: true));
+            .CreateAsync(new NewAccount(email, "Player123", [Roles.User], EmailConfirmed: true, "Player"));
 
         return result.Value;
     }

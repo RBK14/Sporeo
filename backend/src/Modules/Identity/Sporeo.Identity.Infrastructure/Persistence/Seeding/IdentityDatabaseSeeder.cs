@@ -64,7 +64,12 @@ internal sealed class IdentityDatabaseSeeder(
         }
 
         var result = await accountService.CreateAsync(
-            new NewAccount(options.AdminEmail!, options.AdminPassword, [Roles.Admin, Roles.User], EmailConfirmed: true),
+            new NewAccount(
+                options.AdminEmail!,
+                options.AdminPassword,
+                [Roles.Admin, Roles.User],
+                EmailConfirmed: true,
+                options.AdminDisplayName),
             cancellationToken);
 
         if (result.IsFailure)

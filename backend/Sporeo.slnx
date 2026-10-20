@@ -60,6 +60,7 @@
     <Project Path="tests/Modules/Location/Sporeo.Location.Infrastructure.Tests/Sporeo.Location.Infrastructure.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Shared/">
+    <Project Path="tests/Shared/Sporeo.Testing.MassTransit/Sporeo.Testing.MassTransit.csproj" />
     <Project Path="tests/Shared/Sporeo.Testing.SqlServer/Sporeo.Testing.SqlServer.csproj" />
   </Folder>
 </Solution>

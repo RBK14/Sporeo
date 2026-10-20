@@ -1,11 +1,14 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 
 namespace Sporeo.Identity.Api.Tests;
 
 /// <summary>
-/// Hosts the Identity API in memory with a placeholder connection string; nothing here opens a database connection.
+/// Hosts the Identity API in memory with placeholder connection strings; nothing here opens a database connection
+/// or reaches the broker.
 /// </summary>
 public sealed class IdentityApiFactory : WebApplicationFactory<Program>
 {
@@ -15,6 +18,11 @@ public sealed class IdentityApiFactory : WebApplicationFactory<Program>
         builder.UseSetting(
             "ConnectionStrings:identity-db",
             "Server=127.0.0.1,1433;Database=Identity;User ID=sa;Password=placeholder;TrustServerCertificate=true");
+        builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
         builder.UseSetting("Identity:Tokens:Issuer", "http://localhost/");
+
+        // The bus and the outbox delivery would reach for RabbitMQ and the placeholder database. The bus stays
+        // stopped, which /health must tolerate: its check is not part of readiness.
+        builder.ConfigureTestServices(services => services.RemoveAll<IHostedService>());
     }
 }

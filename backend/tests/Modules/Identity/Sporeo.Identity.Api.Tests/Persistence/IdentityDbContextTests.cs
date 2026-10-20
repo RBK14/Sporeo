@@ -1,4 +1,5 @@
 using FluentAssertions;
+using MassTransit.EntityFrameworkCoreIntegration;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -45,6 +46,23 @@ public sealed class IdentityDbContextTests(IdentityApiFactory factory) : IClassF
 
         entity!.GetIndexes().Should().Contain(index =>
             index.Properties.Count == 1 && index.Properties[0].Name == "Subject");
+    }
+
+    [Theory]
+    [InlineData(typeof(OutboxMessage), "OutboxMessage")]
+    [InlineData(typeof(OutboxState), "OutboxState")]
+    [InlineData(typeof(InboxState), "InboxState")]
+    public void MassTransitEntities_ShouldMapToIdentitySchema(Type entityType, string tableName)
+    {
+        // The registration event is saved in the same transaction as the account, so the outbox lives beside it.
+        using var scope = factory.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+
+        var entity = dbContext.Model.FindEntityType(entityType);
+
+        entity.Should().NotBeNull();
+        entity!.GetSchema().Should().Be("identity");
+        entity.GetTableName().Should().Be(tableName);
     }
 
     [Theory]

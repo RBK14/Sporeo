@@ -26,6 +26,14 @@ public sealed class IdentityRateLimitOptions
     /// </summary>
     [Required]
     public SlidingWindowLimit Refresh { get; init; } = new() { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) };
+
+    /// <summary>
+    /// Gets the limit of sign-ups. It slows down bulk account creation and probing which e-mail addresses already
+    /// have an account, but leaves room for many people signing up at once behind carrier-grade NAT, where they
+    /// share one address; stronger protection (a CAPTCHA, a global limit) is planned after the MVP.
+    /// </summary>
+    [Required]
+    public SlidingWindowLimit Register { get; init; } = new() { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) };
 }
 
 /// <summary>

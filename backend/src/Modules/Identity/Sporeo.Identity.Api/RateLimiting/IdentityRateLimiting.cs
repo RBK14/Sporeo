@@ -16,6 +16,7 @@ namespace Sporeo.Identity.Api.RateLimiting;
 internal static class IdentityRateLimiting
 {
     public const string TokenPolicy = "identity-token";
+    public const string RegisterPolicy = "identity-register";
 
     private const string TokenPath = "/connect/token";
 
@@ -27,7 +28,7 @@ internal static class IdentityRateLimiting
             .Bind(configuration.GetSection(IdentityRateLimitOptions.SectionName))
             .ValidateDataAnnotations()
             .Validate(
-                options => IsValid(options.Password) && IsValid(options.Refresh),
+                options => IsValid(options.Password) && IsValid(options.Refresh) && IsValid(options.Register),
                 "Identity:RateLimiting limits require a PermitLimit of 1-10000, a positive Window and 1-100 SegmentsPerWindow.")
             .ValidateOnStart();
 
@@ -35,6 +36,7 @@ internal static class IdentityRateLimiting
         {
             limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             limiter.AddPolicy(TokenPolicy, CreateTokenPartition);
+            limiter.AddPolicy(RegisterPolicy, CreateRegisterPartition);
             limiter.OnRejected = WriteRejectionAsync;
         });
 
@@ -72,11 +74,23 @@ internal static class IdentityRateLimiting
         context.Request.Path.Equals(TokenPath, StringComparison.OrdinalIgnoreCase) &&
         context.Request.HasFormContentType;
 
-    // TODO: behind a reverse proxy RemoteIpAddress is the proxy's address, so every client would share one partition.
-    // Add UseForwardedHeaders with the known proxies before deploying behind one.
     private static RateLimitPartition<string> CreateTokenPartition(HttpContext context)
     {
         var (kind, limit) = SelectTokenLimit(context);
+
+        return CreateClientPartition(context, kind, limit);
+    }
+
+    private static RateLimitPartition<string> CreateRegisterPartition(HttpContext context) =>
+        CreateClientPartition(context, "register", GetOptions(context).Register);
+
+    // TODO: behind a reverse proxy RemoteIpAddress is the proxy's address, so every client would share one partition.
+    // Add UseForwardedHeaders with the known proxies before deploying behind one.
+    private static RateLimitPartition<string> CreateClientPartition(
+        HttpContext context,
+        string kind,
+        SlidingWindowLimit limit)
+    {
         var clientKey = $"{kind}:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
 
         return RateLimitPartition.GetSlidingWindowLimiter(clientKey, _ => new SlidingWindowRateLimiterOptions
@@ -88,11 +102,14 @@ internal static class IdentityRateLimiting
         });
     }
 
+    private static IdentityRateLimitOptions GetOptions(HttpContext context) =>
+        context.RequestServices.GetRequiredService<IOptions<IdentityRateLimitOptions>>().Value;
+
     // Refreshes get their own, higher limit. Everything else, including a request whose form could not be read,
     // counts as a sign-in, so a broken body never escapes the stricter limit.
     private static (string Kind, SlidingWindowLimit Limit) SelectTokenLimit(HttpContext context)
     {
-        var options = context.RequestServices.GetRequiredService<IOptions<IdentityRateLimitOptions>>().Value;
+        var options = GetOptions(context);
 
         // Only the form buffered by UseIdentityRateLimiter is read: Request.Form would read the body synchronously.
         var grantType = context.Features.Get<IFormFeature>()?.Form?[OpenIddictConstants.Parameters.GrantType].ToString();
@@ -138,6 +155,7 @@ internal static class IdentityRateLimiting
         SlidingWindowLimit? limit = policyName switch
         {
             TokenPolicy => SelectTokenLimit(httpContext).Limit,
+            RegisterPolicy => GetOptions(httpContext).Register,
             _ => null
         };
 

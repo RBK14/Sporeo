@@ -61,7 +61,7 @@ Secrets and connection strings belong in user secrets or environment variables (
 
 The location search endpoints (`api/v1/locations/*`) are public, so each client IP is limited separately (`Search:RateLimiting`, by default 30 suggestion requests per 10 seconds and 10 details requests per minute) and gets `429` with `Retry-After` above the limit. Behind a reverse proxy, forwarded headers must be configured first, or all clients share one limit.
 
-Identity `--migrate` always seeds the `Admin` and `User` roles. The administrator account (`Identity:Seed`) is seeded only when the AppHost runs locally; an existing account is never changed, so its password and roles survive later migrations. The service refuses to start with `Identity:Seed:Enabled` outside Development: on other environments the first administrator is created with the service CLI. Failed sign-ins lock an account for 15 minutes after 5 attempts (`Identity:Accounts:Lockout`).
+Identity `--migrate` always seeds the `Admin` and `User` roles. The administrator account (`Identity:Seed`, display name `Identity:Seed:AdminDisplayName`, by default `Administrator`) is seeded only when the AppHost runs locally; an existing account is never changed, so its password and roles survive later migrations. The service refuses to start with `Identity:Seed:Enabled` outside Development: on other environments the first administrator is created with the service CLI. Failed sign-ins lock an account for 15 minutes after 5 attempts (`Identity:Accounts:Lockout`).
 
 ### Identity tokens
 
@@ -99,7 +99,29 @@ curl -X POST http://localhost:5056/api/v1/me/sessions/revoke -H "Authorization: 
 - `POST /api/v1/me/sessions/revoke` answers `204`, or `401` without a valid access token. The Identity service validates its access tokens locally with OpenIddict (same audience as JwtBearer in resource services), not through discovery.
 - Revocation ends refresh tokens only: an access token already issued stays valid until it expires, at most 10 minutes. The same holds when a password reset, an administrator change or an account deletion ends the sessions.
 
+#### Registration
+
+```bash
+# Create an account; answers 201 with {"userId": "..."} and no tokens. Sign in through /connect/token afterwards.
+curl -X POST http://localhost:5056/api/v1/auth/register -H "Content-Type: application/json" \
+  -d '{"email":"player@sporeo.local","password":"Player123","displayName":"Player"}'
+```
+
+- Sign-up always grants the `User` role; the request has no role field, and an over-posted one is ignored. The display name is trimmed and must be 2–50 characters; the password follows `Identity:Accounts:Password`. Errors are ProblemDetails: `400` with the fields at fault, `409` (`Account.EmailTaken`) for an address that already has an account.
+- `409` tells that an account exists for the address. That is accepted for the MVP; the rate limit makes probing and bulk account creation slow: `Identity:RateLimiting:Register`, by default 20 sign-ups per 10 minutes per client IP, then `429` with `Retry-After`. The limit is not lower because behind carrier-grade NAT many people share one address; a CAPTCHA or a global limit is planned after the MVP.
+- Every created account (sign-up, the development seed and later the administrator CLI) publishes `UserRegisteredIntegrationEvent` (`Sporeo.Identity.Messaging.Contracts`) through the MassTransit outbox in `identity.OutboxMessage`, in the same transaction as the account; its message id is the account id. The event carries the e-mail address and the display name, so `_error` queues holding it must be cleared periodically. `--migrate` records the seeded administrator's event without starting the bus (it needs only `ConnectionStrings:rabbitmq`); `identity-api` delivers it once it runs. A local `Identity` database seeded before this change has an administrator without that event: drop the database (or the `sql-server-data` volume) to have it seeded again.
+
 Consumers of integration messages retry failures in memory and then redeliver them through the broker with growing delays (`EventBus:Retry`); a message that still fails is moved to the `_error` queue of its endpoint. Delayed redeliveries require the `rabbitmq_delayed_message_exchange` plugin on the broker. The AppHost uses the `masstransit/rabbitmq` image, which ships it.
+
+The services send integration messages in three ways, each keeping the message in the same transaction as the change that caused it:
+
+| Service | Outgoing messages | `IEventBus` call |
+|---|---|---|
+| Fixtures | BuildingBlocks outbox: domain events in the Fixtures database, processed by a Quartz job every 10 seconds, with retries and a dead-letter state for manual replay | sends to the broker directly, from the outbox handlers |
+| Location | MassTransit outbox of the consumer, with the inbox that skips redelivered commands | not used; the consumer publishes through its consume context |
+| Identity | MassTransit bus outbox in `identity.OutboxMessage`, written in the request transaction and delivered by `identity-api` | only adds the message to `IdentityDbContext`, which must be saved; `--migrate` therefore needs `ConnectionStrings:rabbitmq` too |
+
+The bus health check is not part of readiness: `/health` of a service stays healthy while the broker is down, because the outboxes keep the messages and consumers resume when the bus reconnects. The state of the bus is reported by `GET /health/bus` (checks tagged `masstransit`), outside readiness, and by the MassTransit metrics and traces in OpenTelemetry.
 
 ### Authentication in resource services
 
@@ -115,6 +137,7 @@ A module API validates the Identity access tokens with `AddBuildingBlocksJwtAuth
 
 - `GET /alive` — liveness (self check)
 - `GET /health` — readiness (includes the TheSportsDB check when Fixtures Integration is registered and the Nominatim check when Location Infrastructure is registered; each upstream check reuses its last result for 60 seconds, so frequent probes do not add traffic to the rate-limited APIs)
+- `GET /health/bus` — connection to the message broker, outside readiness; a service without a bus reports healthy
 
 ## Docker
 

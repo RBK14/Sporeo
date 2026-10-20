@@ -30,4 +30,15 @@ public sealed class HealthEndpointTests : IClassFixture<WebApplicationFactory<Pr
 
         response.IsSuccessStatusCode.Should().BeTrue();
     }
+
+    [Fact]
+    public async Task BusHealth_WithoutBus_ShouldReturnSuccess()
+    {
+        // The Fixtures API registers no event bus, so it has no bus check to fail.
+        var client = _factory.CreateClient();
+
+        var response = await client.GetAsync("/health/bus");
+
+        response.IsSuccessStatusCode.Should().BeTrue();
+    }
 }

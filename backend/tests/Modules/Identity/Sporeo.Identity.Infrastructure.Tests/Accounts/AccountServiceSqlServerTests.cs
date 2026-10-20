@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using NSubstitute;
+using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Core.Accounts;
 using Sporeo.Identity.Core.Accounts.Abstractions;
@@ -45,6 +46,7 @@ public sealed class AccountServiceSqlServerTests : IAsyncLifetime
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(Substitute.For<IHostEnvironment>());
+        services.AddSingleton(Substitute.For<IEventBus>());
         services.AddDatabase(configuration).AddAccounts(configuration);
 
         // Without the user validator the duplicate address is caught only by the unique index, as when two requests
@@ -76,6 +78,6 @@ public sealed class AccountServiceSqlServerTests : IAsyncLifetime
     {
         await using var scope = _provider.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<IAccountService>()
-            .CreateAsync(new NewAccount(Email, "Player123", [Roles.User], EmailConfirmed: true));
+            .CreateAsync(new NewAccount(Email, "Player123", [Roles.User], EmailConfirmed: true, "Player"));
     }
 }

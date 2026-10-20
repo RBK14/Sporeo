@@ -25,7 +25,8 @@ public interface IAccountService
     Task<AccountSummary?> FindByEmailAsync(string email, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Creates an account together with its roles. Either both are saved or nothing is.
+    /// Creates an account together with its roles and records <c>UserRegisteredIntegrationEvent</c> for delivery.
+    /// Either all three are saved or nothing is.
     /// </summary>
     /// <param name="account">The account to create.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
