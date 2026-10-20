@@ -145,9 +145,11 @@ public static class DependencyInjection
     /// The consumers are registered apart from the outbox: a host that only publishes, such as <c>--migrate</c>,
     /// passes none and needs none of their dependencies. Register them with
     /// <see cref="EventBusOutboxConsumerDefinition{TConsumer, TDbContext}"/>, so they get the consumer outbox and inbox.
-    /// The outbox options are needed while the bus is registered, so
+    /// This overload only combines <see cref="AddBuildingBlocksEventBus"/>,
     /// <see cref="BusRegistrationOutboxExtensions.AddEventBusOutbox{TDbContext}(IBusRegistrationConfigurator, IConfiguration)"/>
-    /// reads and validates them right away.
+    /// and the consumers; everything about the outbox, including reading and validating its options, lives in
+    /// <c>AddEventBusOutbox</c>. Keep it that way, so a service that composes its bus itself from the same two calls
+    /// gets the same standard.
     /// </remarks>
     /// <typeparam name="TDbContext">The context that holds the outbox and inbox tables.</typeparam>
     /// <param name="services">The service collection to configure.</param>

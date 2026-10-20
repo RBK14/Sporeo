@@ -114,6 +114,8 @@ public static class DependencyInjection
     /// <summary>
     /// Registers the standard Entity Framework inbox and outbox of <see cref="LocationDbContext"/> and the geocoding
     /// consumer on the bus. The only composition of the Location bus: the host and the endpoint tests both use it.
+    /// It composes the standard through <c>AddEventBusOutbox</c> rather than <c>AddBuildingBlocksEventBus&lt;TDbContext&gt;</c>,
+    /// which adds nothing beyond it, so the tests on the test harness get exactly what the host runs.
     /// </summary>
     /// <param name="bus">The bus registration to configure.</param>
     /// <param name="configuration">The application configuration containing the <c>EventBus</c> section.</param>

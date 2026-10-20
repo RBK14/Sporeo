@@ -16,8 +16,13 @@ public static class BusRegistrationOutboxExtensions
     /// Adds the Entity Framework outbox of <typeparamref name="TDbContext"/> with the options of the
     /// <c>EventBus:Outbox</c> section, read and validated right away, because the outbox is configured while the bus
     /// is registered. Also registers <see cref="EventBusOutboxOptions"/> as validated options.
-    /// This is the composition the standard event bus uses, so tests on a test harness can reuse it.
     /// </summary>
+    /// <remarks>
+    /// The single composition of the standard outbox on the bus side: <c>AddBuildingBlocksEventBus&lt;TDbContext&gt;</c>
+    /// only combines the bus, this method and the consumers, and a service that composes its bus itself, for example to
+    /// share it with its endpoint tests, gets the same standard by calling it. New steps of the standard belong here,
+    /// not in <c>AddBuildingBlocksEventBus&lt;TDbContext&gt;</c>.
+    /// </remarks>
     /// <typeparam name="TDbContext">The context that holds the outbox and inbox tables.</typeparam>
     /// <param name="bus">The bus registration to configure.</param>
     /// <param name="configuration">The application configuration containing the <c>EventBus</c> section.</param>
@@ -44,13 +49,13 @@ public static class BusRegistrationOutboxExtensions
                 validation.Failures);
         }
 
+        // The retry budget was checked above, on the same configuration; at startup only the range is checked again.
         bus.AddOptions<EventBusOutboxOptions>()
             .Bind(outboxSection)
+            .ValidateDataAnnotations()
             .ValidateOnStart();
-        // The retry budget was checked above, on the same configuration; at startup only the range is checked again.
 
         bus.AddEventBusOutbox<TDbContext>(outboxOptions);
-            .ValidateDataAnnotations()
     }
 
     /// <summary>
