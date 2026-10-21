@@ -223,6 +223,57 @@ public sealed class AdminCommandsSqlServerTests
     }
 
     [Fact]
+    public async Task ExecuteInTransaction_WhenJoiningAndNotCommitted_ShouldNotLetTheOuterSaveWriteOwnedChanges()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_JoinedOwnedRollback");
+        var original = Address.Create("Old St 1", "Warsaw", "Poland").Value;
+        var venue = Venue.CreateManually("Owned Stadium", original).Value;
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            db.Venues.Add(venue);
+            await db.SaveChangesAsync();
+        }
+
+        // The command replaces the owned address and coordinates, then declines to commit; the outer save of the
+        // consumer outbox must not pick the replaced owned instances up again.
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+
+            await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+            {
+                await using var transaction = await db.Database.BeginTransactionAsync();
+
+                await unitOfWork.ExecuteInTransactionAsync(
+                    async _ =>
+                    {
+                        var tracked = await db.Venues.SingleAsync(v => v.Id == venue.Id);
+                        tracked.SetLocationManually(
+                            Address.Create("New St 2", "Krakow", "Poland").Value,
+                            Coordinates.Create(50.06, 19.94).Value);
+                        return false;
+                    },
+                    shouldCommit: committed => committed);
+
+                await db.SaveChangesAsync();
+                await transaction.CommitAsync();
+            });
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            var stored = await db.Venues.AsNoTracking().SingleAsync(v => v.Id == venue.Id);
+
+            stored.Address.Should().Be(original);
+            stored.Coordinates.Should().BeNull();
+        }
+    }
+
+    [Fact]
     public async Task UpdateFixtureMetadataAndChangeStatus_ShouldPersistThroughTransactionalPipeline()
     {
         await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Fixture");
