@@ -1,0 +1,173 @@
+using FluentAssertions;
+using MassTransit;
+using MassTransit.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Sporeo.BuildingBlocks.Application.Messaging;
+using Sporeo.BuildingBlocks.Domain.Events;
+using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.Serialization;
+using Sporeo.Fixtures.Application;
+using Sporeo.Fixtures.Application.Fixtures.Abstractions;
+using Sporeo.Fixtures.Domain.Leagues.Events;
+using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
+using Sporeo.Fixtures.Domain.Venues;
+using Sporeo.Fixtures.Domain.Venues.Events;
+using Sporeo.Fixtures.Domain.Venues.ValueObjects;
+using Sporeo.Fixtures.Infrastructure.Persistence;
+using Sporeo.Fixtures.Infrastructure.Persistence.Messaging;
+using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
+using Sporeo.Fixtures.Worker.Tests.Infrastructure;
+using Sporeo.Location.Messaging.Contracts;
+using Sporeo.Location.Messaging.Contracts.Commands;
+using Sporeo.Testing.SqlServer;
+using AppErrors = Sporeo.Fixtures.Application.Common.Errors;
+using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
+
+namespace Sporeo.Fixtures.Worker.Tests.Messaging;
+
+/// <summary>
+/// Runs the consumers of the domain events with their production endpoint configuration: the Entity Framework inbox
+/// and outbox on SQL Server where the standard applies, and the shared retry policy with short intervals.
+/// </summary>
+[Collection(WorkerSqlServerCollection.Name)]
+public sealed class DomainEventEndpointsSqlServerTests : IAsyncLifetime
+{
+    private const string DatabaseName = "Sporeo_Fixtures_EventBus_Tests";
+
+    private readonly IExternalProviderGateway _gateway = Substitute.For<IExternalProviderGateway>();
+    private ServiceProvider? _provider;
+    private ITestHarness _harness = null!;
+
+    public async Task InitializeAsync()
+    {
+        await SqlServerTestDatabase.EnsureAvailableAsync();
+        await SqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
+
+        // The seeded leagues raise events of their own; without a provider they are skipped as not found.
+        _gateway.FetchShortTermFixturesAsync(Arg.Any<LeagueId>(), Arg.Any<CancellationToken>())
+            .Returns(call => Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(
+                DomainErrors.League.NotFound(call.Arg<LeagueId>())));
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (_provider is null)
+            return;
+
+        await _harness.Stop();
+        await _provider.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task VenueCreated_SentTwiceWithSameMessageId_ShouldSendOneGeocodingCommandWithTheEventId()
+    {
+        await StartBusAsync(redeliveryLimit: 1);
+        var venue = Venue.CreateManually("National Stadium", Address.Create(null, "Warsaw", "Poland").Value).Value;
+        var domainEvent = venue.DomainEvents.OfType<VenueCreatedDomainEvent>().Single();
+        await SaveAsync(venue);
+
+        await SendDomainEventAsync(FixturesDomainEventQueues.VenueCreated, domainEvent);
+        (await _harness.Consumed.Any<GeocodeVenueIntegrationCommand>()).Should().BeTrue();
+
+        await SendDomainEventAsync(FixturesDomainEventQueues.VenueCreated, domainEvent);
+        await _harness.InactivityTask;
+
+        var command = _harness.Consumed.Select<GeocodeVenueIntegrationCommand>().Should().ContainSingle().Subject;
+        command.Context.MessageId.Should().Be(domainEvent.EventId);
+        command.Context.Message.VenueId.Should().Be(venue.Id.Value);
+        command.Context.Message.IgnoreCachedMiss.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task LeagueMonitoringEnabled_WhenProviderIsUnavailable_ShouldSkipImmediateRetriesAndFaultAfterRedeliveries(
+        int redeliveryLimit)
+    {
+        await StartBusAsync(redeliveryLimit);
+        var leagueId = LeagueId.New();
+        _gateway.FetchShortTermFixturesAsync(leagueId, Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(AppErrors.ExternalProvider.Unavailable));
+
+        await SendDomainEventAsync(
+            FixturesDomainEventQueues.LeagueMonitoringEnabled,
+            new LeagueMonitoringEnabledDomainEvent(leagueId));
+
+        (await _harness.Published.Any<Fault<LeagueMonitoringEnabledDomainEvent>>()).Should().BeTrue();
+        await _gateway.Received(redeliveryLimit + 1).FetchShortTermFixturesAsync(leagueId, Arg.Any<CancellationToken>());
+    }
+
+    private async Task StartBusAsync(int redeliveryLimit)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:fixtures-db"] = SqlServerTestDatabase.CreateConnectionString(DatabaseName)
+            })
+            .Build();
+
+        _provider = new ServiceCollection()
+            .AddLogging()
+            .AddApplication(includeDomainEventHandlers: true)
+            .AddPersistence(configuration)
+            .AddSingleton(_gateway)
+            .AddScoped<IEventBus, MassTransitEventBus>()
+            .Configure<EventBusCommandRouteOptions>(DependencyInjection.MapCommandRoutes)
+            .Configure<EventBusRetryOptions>(options =>
+            {
+                options.ImmediateRetryLimit = 3;
+                options.ImmediateMinInterval = TimeSpan.FromMilliseconds(10);
+                options.ImmediateMaxInterval = TimeSpan.FromMilliseconds(50);
+                options.ImmediateIntervalDelta = TimeSpan.FromMilliseconds(10);
+                options.RedeliveryLimit = redeliveryLimit;
+                options.RedeliveryMinInterval = TimeSpan.FromMilliseconds(10);
+                options.RedeliveryMaxInterval = TimeSpan.FromMilliseconds(50);
+                options.RedeliveryIntervalDelta = TimeSpan.FromMilliseconds(10);
+            })
+            .AddMassTransitTestHarness(bus =>
+            {
+                bus.AddEventBusOutbox<FixturesDbContext>(new EventBusOutboxOptions());
+                DependencyInjection.ConfigureBus(bus);
+
+                // The consumer outbox delivers the command after the transaction commits, bypassing the harness send
+                // observer, so the test receives it on the Location queue as the Location service would.
+                bus.AddHandler<GeocodeVenueIntegrationCommand>((ConsumeContext<GeocodeVenueIntegrationCommand> _) => Task.CompletedTask)
+                    .Endpoint(endpoint => endpoint.Name = LocationQueues.GeocodeVenue);
+
+                bus.AddDelayedMessageScheduler();
+                bus.UsingInMemory((context, inMemory) =>
+                {
+                    inMemory.UseDelayedMessageScheduler();
+                    inMemory.ConfigureEventBusSerialization();
+                    inMemory.ConfigureEndpoints(context);
+                });
+            })
+            .BuildServiceProvider(validateScopes: true);
+
+        await _provider.InitializeDatabaseAsync();
+
+        _harness = _provider.GetRequiredService<ITestHarness>();
+        await _harness.Start();
+    }
+
+    private async Task SaveAsync(Venue venue)
+    {
+        await using var scope = _provider!.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+
+        db.Venues.Add(venue);
+        await db.SaveChangesAsync();
+    }
+
+    private async Task SendDomainEventAsync<TDomainEvent>(string queueName, TDomainEvent domainEvent)
+        where TDomainEvent : class, IDomainEvent
+    {
+        var endpoint = await _harness.Bus.GetSendEndpoint(new Uri($"queue:{queueName}"));
+
+        await endpoint.Send(domainEvent, context => context.MessageId = domainEvent.EventId);
+    }
+}
