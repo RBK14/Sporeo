@@ -17,6 +17,8 @@ namespace Sporeo.Fixtures.Worker.Messaging.Leagues;
 /// A deliberate exception to the standard: no Entity Framework inbox or outbox. The handler calls the external
 /// provider and synchronizes in scopes of its own, so a consumer transaction would only stay open across the HTTP
 /// calls without covering the writes; the synchronization is an idempotent upsert, so a duplicate does no harm.
+/// Saving aggregates with domain events in the scope of this consumer is therefore refused by
+/// <see cref="DomainEventOutboxInterceptor"/>; such writes belong in scopes of their own.
 /// </remarks>
 internal sealed class LeagueMonitoringEnabledConsumerDefinition
     : EventBusConsumerDefinition<DomainEventConsumer<LeagueMonitoringEnabledDomainEvent>>

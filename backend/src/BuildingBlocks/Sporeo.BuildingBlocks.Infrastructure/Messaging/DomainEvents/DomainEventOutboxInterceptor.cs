@@ -1,4 +1,6 @@
 using MassTransit;
+using MassTransit.DependencyInjection;
+using MassTransit.Middleware;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,8 +16,12 @@ namespace Sporeo.BuildingBlocks.Infrastructure.Messaging.DomainEvents;
 /// </summary>
 /// <remarks>
 /// The events join the same save as the aggregates: outside a consumer they go to the bus outbox, inside a consumer
-/// to its outbox and transaction. Each message carries the <see cref="IDomainEvent.EventId"/> as its message id, so
-/// the inbox of the consumer recognizes a redelivered event.
+/// with the Entity Framework outbox to its outbox and transaction. Each message carries the
+/// <see cref="IDomainEvent.EventId"/> as its message id, so the inbox of the consumer recognizes a redelivered event.
+/// <para>
+/// Inside a consumer without that outbox the scope would send straight to the broker before the save, so such a save
+/// is refused; save the aggregates in a scope of their own or give the consumer the outbox.
+/// </para>
 /// <para>
 /// Register it scoped and add it from the service provider of the scope that resolves the context. The send endpoint
 /// provider is resolved only while saving: the bus outbox depends on the context, which would otherwise depend on it.
@@ -42,7 +48,9 @@ public sealed class DomainEventOutboxInterceptor(
     }
 
     /// <inheritdoc />
-    /// <exception cref="InvalidOperationException">Thrown when a domain event type is not mapped to a queue.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when a domain event type is not mapped to a queue, or when the scope is a consumer without the outbox.
+    /// </exception>
     public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData,
         InterceptionResult<int> result,
@@ -56,6 +64,11 @@ public sealed class DomainEventOutboxInterceptor(
 
     private async Task SendDomainEventsAsync(DbContext context, CancellationToken cancellationToken)
     {
+        if (!HasPendingDomainEvents(context))
+            return;
+
+        EnsureSendGoesThroughOutbox();
+
         var domainEvents = context.ChangeTracker
             .Entries<IHasDomainEvents>()
             .Select(entry => entry.Entity)
@@ -66,9 +79,6 @@ public sealed class DomainEventOutboxInterceptor(
                 return events;
             })
             .ToList();
-
-        if (domainEvents.Count == 0)
-            return;
 
         var sendEndpointProvider = serviceProvider.GetRequiredService<ISendEndpointProvider>();
 
@@ -90,6 +100,22 @@ public sealed class DomainEventOutboxInterceptor(
                 Pipe.Execute<SendContext>(sendContext => sendContext.MessageId = messageId),
                 cancellationToken);
         }
+    }
+
+    // Within a consumer the scope sends through its consume context, which is the outbox only when the endpoint
+    // uses the Entity Framework outbox; otherwise the event would reach the broker before the save commits.
+    private void EnsureSendGoesThroughOutbox()
+    {
+        var consumeContextProvider = serviceProvider.GetService<IScopedConsumeContextProvider>();
+        if (consumeContextProvider is not { HasContext: true }
+            || consumeContextProvider.GetContext() is OutboxConsumeContext)
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(
+            "Aggregates with pending domain events cannot be saved in the scope of a consumer without the Entity " +
+            "Framework outbox. Use EventBusOutboxConsumerDefinition for the consumer, or save them in a scope of their own.");
     }
 
     private static bool HasPendingDomainEvents(DbContext context) =>
