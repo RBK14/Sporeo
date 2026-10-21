@@ -33,7 +33,7 @@ public sealed class DependencyInjectionTests
     [Fact]
     public void AddApplication_ByDefault_ShouldNotRegisterDomainEventHandlers()
     {
-        // Domain events are dispatched only by the outbox processor, so hosts that do not run it skip their handlers.
+        // Domain events are dispatched only by the consumers of their queues, so hosts without them skip their handlers.
         var services = new ServiceCollection().AddApplication();
 
         DomainEventHandlerTypes(services).Should().BeEmpty();

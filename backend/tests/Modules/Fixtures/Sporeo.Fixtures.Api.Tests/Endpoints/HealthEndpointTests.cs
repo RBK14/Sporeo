@@ -1,6 +1,9 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
 
 namespace Sporeo.Fixtures.Api.Tests.Endpoints;
 
@@ -14,6 +17,7 @@ public sealed class HealthEndpointTests : IClassFixture<WebApplicationFactory<Pr
         {
             builder.UseSetting("ConnectionStrings:fixtures-db", "Server=127.0.0.1,1433;Database=fixtures;User ID=sa;Password=placeholder;TrustServerCertificate=true");
             builder.UseSetting("ConnectionStrings:redis", "localhost:6379");
+            builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
             builder.UseSetting("ExternalProviders:TheSportsDb:BaseUrl", "https://www.thesportsdb.com/api/v1/json/");
             builder.UseSetting("ExternalProviders:TheSportsDb:ApiKey", "test-api-key");
             builder.UseSetting("ExternalProviders:TheSportsDb:RequestsPerMinute", "30");
@@ -32,13 +36,13 @@ public sealed class HealthEndpointTests : IClassFixture<WebApplicationFactory<Pr
     }
 
     [Fact]
-    public async Task BusHealth_WithoutBus_ShouldReturnSuccess()
+    public void BusHealthCheck_ShouldStayOutOfReadiness()
     {
-        // The Fixtures API registers no event bus, so it has no bus check to fail.
-        var client = _factory.CreateClient();
+        // The API only delivers its outbox, which keeps the domain events during a broker outage, so the outage
+        // must not take the API out of rotation.
+        var registrations = _factory.Services.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value.Registrations;
 
-        var response = await client.GetAsync("/health/bus");
-
-        response.IsSuccessStatusCode.Should().BeTrue();
+        registrations.Should().Contain(registration => registration.Tags.Contains("masstransit"))
+            .And.NotContain(registration => registration.Tags.Contains("masstransit") && registration.Tags.Contains("ready"));
     }
 }

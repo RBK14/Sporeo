@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
+using Sporeo.BuildingBlocks.Application.Messaging;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 
 namespace Sporeo.BuildingBlocks.Infrastructure.Tests.Messaging;

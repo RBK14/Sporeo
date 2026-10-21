@@ -12,6 +12,11 @@ public static partial class DatabaseInitializer
 {
     private const string QuartzSchemaScriptResourceName = "Sporeo.Fixtures.Worker.Scripts.quartz_schema.sql";
 
+    // The job of the former Fixtures outbox. Its type no longer exists, so a stored trigger would only end up in
+    // the error state of Quartz.
+    private const string RetiredOutboxJobName = "OutboxProcessorJob";
+    private const string RetiredOutboxJobGroup = "Outbox";
+
     /// <summary>
     /// Applies Fixtures EF Core migrations and ensures the Quartz schema exists.
     /// </summary>
@@ -51,6 +56,7 @@ public static partial class DatabaseInitializer
         if (await QuartzSchemaExistsAsync(connection))
         {
             logger.LogInformation("Quartz schema already exists; skipping schema script.");
+            await RemoveRetiredOutboxJobAsync(connection, logger);
             return;
         }
 
@@ -58,6 +64,32 @@ public static partial class DatabaseInitializer
         var script = await ReadEmbeddedQuartzSchemaScriptAsync();
         await ExecuteSqlBatchesAsync(connection, script);
         logger.LogInformation("Quartz schema script applied successfully.");
+    }
+
+    private static async Task RemoveRetiredOutboxJobAsync(SqlConnection connection, ILogger logger)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SET XACT_ABORT ON;
+            BEGIN TRANSACTION;
+            DELETE FROM [dbo].[QRTZ_FIRED_TRIGGERS] WHERE [JOB_NAME] = @JobName AND [JOB_GROUP] = @JobGroup;
+            DELETE simple FROM [dbo].[QRTZ_SIMPLE_TRIGGERS] AS simple
+                INNER JOIN [dbo].[QRTZ_TRIGGERS] AS trigger_row
+                    ON trigger_row.[SCHED_NAME] = simple.[SCHED_NAME]
+                    AND trigger_row.[TRIGGER_NAME] = simple.[TRIGGER_NAME]
+                    AND trigger_row.[TRIGGER_GROUP] = simple.[TRIGGER_GROUP]
+                WHERE trigger_row.[JOB_NAME] = @JobName AND trigger_row.[JOB_GROUP] = @JobGroup;
+            DELETE FROM [dbo].[QRTZ_TRIGGERS] WHERE [JOB_NAME] = @JobName AND [JOB_GROUP] = @JobGroup;
+            DELETE FROM [dbo].[QRTZ_JOB_DETAILS] WHERE [JOB_NAME] = @JobName AND [JOB_GROUP] = @JobGroup;
+            SELECT @@ROWCOUNT;
+            COMMIT TRANSACTION;
+            """;
+        command.Parameters.AddWithValue("@JobName", RetiredOutboxJobName);
+        command.Parameters.AddWithValue("@JobGroup", RetiredOutboxJobGroup);
+
+        var removedJobs = Convert.ToInt32(await command.ExecuteScalarAsync());
+        if (removedJobs > 0)
+            logger.LogInformation("Removed the retired Quartz job {JobGroup}.{JobName}.", RetiredOutboxJobGroup, RetiredOutboxJobName);
     }
 
     private static async Task<bool> QuartzSchemaExistsAsync(SqlConnection connection)

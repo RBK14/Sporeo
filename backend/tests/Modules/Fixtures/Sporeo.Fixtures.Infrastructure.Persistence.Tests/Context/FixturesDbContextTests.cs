@@ -5,12 +5,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NetTopologySuite.Geometries;
 using Sporeo.BuildingBlocks.Application.Abstractions.Data;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Abstractions;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Serialization;
 using Sporeo.BuildingBlocks.Domain.Time;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.Interceptors;
 using Sporeo.Fixtures.Application;
-using Sporeo.Fixtures.Infrastructure.Persistence.Outbox;
 
 using Sporeo.Fixtures.Application.Fixtures.Data;
 using Sporeo.Fixtures.Application.Venues.Data;
@@ -22,13 +19,11 @@ using Sporeo.Fixtures.Domain.Leagues;
 using Sporeo.Fixtures.Domain.Seasons;
 using Sporeo.Fixtures.Domain.Sports;
 using Sporeo.Fixtures.Domain.Venues;
-using Sporeo.Fixtures.Domain.Venues.Events;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 using Sporeo.Fixtures.Infrastructure.Persistence;
 using DomainCoordinates = Sporeo.Fixtures.Domain.Venues.ValueObjects.Coordinates;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Interceptors;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Models;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
@@ -46,10 +41,6 @@ public sealed class FixturesDbContextTests : IDisposable
 
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSingleton<IDomainEventTypeRegistry>(_ => new DomainEventTypeRegistry(
-        [
-            new KeyValuePair<string, Type>(FixturesOutboxTypeKeys.VenueCreatedDomainEvent, typeof(VenueCreatedDomainEvent))
-        ]));
         services.AddMediatR(configuration =>
             configuration.RegisterServicesFromAssembly(typeof(FixturesDbContextTests).Assembly));
         services.AddSingleton<AuditableEntityInterceptor>();
@@ -158,39 +149,6 @@ public sealed class FixturesDbContextTests : IDisposable
     }
 
     [Fact]
-    public async Task SaveChangesAsync_PersistsVenueAndOutboxMessageAtomically()
-    {
-        var venue = Venue.CreateFromProvider(
-            "Wembley",
-            TestProviders.Ref("venue-1", "thesportsdb"),
-            Address.Create(null, "London", "England").Value).Value;
-
-        _dbContext.Venues.Add(venue);
-        await _dbContext.SaveChangesAsync();
-
-        var outbox = await _dbContext.OutboxMessages.SingleAsync();
-        outbox.Type.Should().Be(FixturesOutboxTypeKeys.VenueCreatedDomainEvent);
-        outbox.Status.Should().Be(OutboxMessageStatus.Pending);
-        venue.DomainEvents.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task SaveChangesAsync_WithCoordinates_ShouldNotPersistOutboxMessage()
-    {
-        var venue = Venue.CreateFromProvider(
-            "Wembley",
-            TestProviders.Ref("venue-2", "thesportsdb"),
-            Address.Create(null, "London", "England").Value,
-            DomainCoordinates.Create(51.5557, -0.2795).Value).Value;
-
-        _dbContext.Venues.Add(venue);
-        await _dbContext.SaveChangesAsync();
-
-        (await _dbContext.OutboxMessages.CountAsync()).Should().Be(0);
-        venue.DomainEvents.Should().BeEmpty();
-    }
-
-    [Fact]
     public void DependencyInjection_RegistersUnitOfWorkAndInterceptors()
     {
         var configuration = new ConfigurationBuilder()
@@ -230,10 +188,6 @@ public sealed class FixturesDbContextTests : IDisposable
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSingleton<IDomainEventTypeRegistry>(_ => new DomainEventTypeRegistry(
-        [
-            new KeyValuePair<string, Type>(FixturesOutboxTypeKeys.VenueCreatedDomainEvent, typeof(VenueCreatedDomainEvent))
-        ]));
         services.AddMediatR(configuration =>
             configuration.RegisterServicesFromAssembly(typeof(FixturesDbContextTests).Assembly));
         services.AddSingleton<AuditableEntityInterceptor>();

@@ -19,8 +19,14 @@ public static class OutboxMessages
     /// <typeparam name="TMessage">The message contract to read.</typeparam>
     /// <param name="dbContext">The DbContext that maps the outbox entities.</param>
     /// <param name="messageId">The message identifier to look for, or <see langword="null"/> for all messages of the type.</param>
+    /// <param name="jsonOptions">
+    /// The settings to read the messages with, for example with the converters of the event bus; web defaults otherwise.
+    /// </param>
     /// <returns>The deserialized messages.</returns>
-    public static async Task<IReadOnlyList<TMessage>> ReadAsync<TMessage>(DbContext dbContext, Guid? messageId = null)
+    public static async Task<IReadOnlyList<TMessage>> ReadAsync<TMessage>(
+        DbContext dbContext,
+        Guid? messageId = null,
+        JsonSerializerOptions? jsonOptions = null)
         where TMessage : class
     {
         var query = dbContext.Set<OutboxMessage>().AsNoTracking();
@@ -34,7 +40,7 @@ public static class OutboxMessages
 
         return messages
             .Where(message => message.MessageType.Contains(messageType, StringComparison.Ordinal))
-            .Select(message => JsonSerializer.Deserialize<Envelope<TMessage>>(message.Body, JsonOptions)!.Message)
+            .Select(message => JsonSerializer.Deserialize<Envelope<TMessage>>(message.Body, jsonOptions ?? JsonOptions)!.Message)
             .ToList();
     }
 

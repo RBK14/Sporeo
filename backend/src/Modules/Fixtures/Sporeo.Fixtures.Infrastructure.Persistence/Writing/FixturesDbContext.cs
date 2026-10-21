@@ -1,8 +1,9 @@
+using MassTransit;
+using MassTransit.EntityFrameworkCoreIntegration;
 using Microsoft.EntityFrameworkCore;
 using Sporeo.BuildingBlocks.Application.Abstractions.Data;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Abstractions;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Models;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Persistence;
+using Sporeo.BuildingBlocks.Domain.Events;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.DomainEvents;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.QueryFilters;
 using Sporeo.Fixtures.Domain.Fixtures;
 using Sporeo.Fixtures.Domain.Leagues;
@@ -14,22 +15,17 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 
 /// <summary>
 /// EF Core database context for the Fixtures bounded context.
-/// Implements <see cref="IUnitOfWork"/> and writes pending domain events to the durable outbox
-/// in the same SaveChanges transaction as aggregate changes.
+/// Implements <see cref="IUnitOfWork"/> and maps the MassTransit outbox and inbox, so the pending domain events are
+/// sent to the outbox in the same SaveChanges transaction as aggregate changes.
 /// </summary>
 public class FixturesDbContext : DbContext, IUnitOfWork
 {
-    private readonly IDomainEventTypeRegistry _eventTypeRegistry;
-
     /// <summary>
     /// Initializes a new instance of the <see cref="FixturesDbContext"/> class.
     /// </summary>
-    public FixturesDbContext(
-        DbContextOptions<FixturesDbContext> options,
-        IDomainEventTypeRegistry eventTypeRegistry)
+    public FixturesDbContext(DbContextOptions<FixturesDbContext> options)
         : base(options)
     {
-        _eventTypeRegistry = eventTypeRegistry;
     }
 
     /// <summary>
@@ -57,25 +53,16 @@ public class FixturesDbContext : DbContext, IUnitOfWork
     /// </summary>
     public DbSet<Sport> Sports { get; set; } = null!;
 
-    /// <summary>
-    /// Gets the set of outbox messages.
-    /// </summary>
-    public DbSet<OutboxMessage> OutboxMessages { get; set; } = null!;
-
-    /// <inheritdoc />
-    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-    {
-        this.CollectDomainEventsIntoOutbox(_eventTypeRegistry);
-        return await base.SaveChangesAsync(cancellationToken);
-    }
-
     /// <inheritdoc />
     public Task<TResult> ExecuteInTransactionAsync<TResult>(
         Func<CancellationToken, Task<TResult>> operation,
         Func<TResult, bool> shouldCommit,
         CancellationToken cancellationToken = default)
     {
-        if (Database.CurrentTransaction is not null || !Database.IsRelational())
+        if (Database.CurrentTransaction is not null)
+            return JoinTransactionAsync(operation, shouldCommit, cancellationToken);
+
+        if (!Database.IsRelational())
             return operation(cancellationToken);
 
         // Retry-on-failure is enabled, so a user-initiated transaction must run through the execution strategy.
@@ -104,7 +91,7 @@ public class FixturesDbContext : DbContext, IUnitOfWork
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(FixturesDbContext).Assembly);
-        modelBuilder.ApplyConfiguration(new OutboxMessageConfiguration());
+        modelBuilder.AddTransactionalOutboxEntities();
 
         modelBuilder.IgnoreDomainEvents();
         modelBuilder.ApplySoftDeleteQueryFilters();
@@ -112,4 +99,43 @@ public class FixturesDbContext : DbContext, IUnitOfWork
         base.OnModelCreating(modelBuilder);
     }
 
+    // Inside a consumer the command joins the transaction of the consumer outbox, which saves the context once the
+    // consumer returns. A command that does not commit must leave nothing behind for that save, apart from the
+    // inbox and outbox entries of MassTransit.
+    private async Task<TResult> JoinTransactionAsync<TResult>(
+        Func<CancellationToken, Task<TResult>> operation,
+        Func<TResult, bool> shouldCommit,
+        CancellationToken cancellationToken)
+    {
+        var result = await operation(cancellationToken);
+
+        if (!shouldCommit(result))
+            DiscardDomainChanges();
+
+        return result;
+    }
+
+    private void DiscardDomainChanges()
+    {
+        var entries = ChangeTracker.Entries()
+            .Where(entry => entry.Entity is not (InboxState or OutboxMessage or OutboxState))
+            .ToList();
+
+        foreach (var entry in entries)
+        {
+            if (entry.Entity is IHasDomainEvents aggregate)
+                aggregate.ClearDomainEvents();
+
+            switch (entry.State)
+            {
+                case EntityState.Added:
+                    entry.State = EntityState.Detached;
+                    break;
+                case EntityState.Modified or EntityState.Deleted:
+                    entry.CurrentValues.SetValues(entry.OriginalValues);
+                    entry.State = EntityState.Unchanged;
+                    break;
+            }
+        }
+    }
 }

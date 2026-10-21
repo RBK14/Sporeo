@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Serialization;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 
@@ -24,8 +23,6 @@ public sealed class FixturesDbContextFactory : IDesignTimeDbContextFactory<Fixtu
         var optionsBuilder = new DbContextOptionsBuilder<FixturesDbContext>();
         optionsBuilder.ConfigureFixturesSqlServer(connectionString);
 
-        return new FixturesDbContext(
-            optionsBuilder.Options,
-            new DomainEventTypeRegistry([]));
+        return new FixturesDbContext(optionsBuilder.Options);
     }
 }

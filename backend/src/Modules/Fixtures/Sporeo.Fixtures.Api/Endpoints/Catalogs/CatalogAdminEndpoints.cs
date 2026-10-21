@@ -37,7 +37,7 @@ public sealed class CatalogAdminEndpoints : IEndpoint
             .WithName("UpdateMonitoring")
             .WithSummary("Updates monitoring status for sports and leagues.")
             .WithDescription("Creates or updates sports and leagues from the external provider catalog, applying the specified monitoring status. " +
-                "Triggers outbox domain events for newly enabled leagues.")
+                "Raises domain events for newly enabled leagues, which start their synchronization.")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status400BadRequest)

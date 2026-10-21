@@ -7,6 +7,8 @@ using Sporeo.Fixtures.Api;
 using Sporeo.Fixtures.Application;
 using Sporeo.Fixtures.Infrastructure.Integration;
 using Sporeo.Fixtures.Infrastructure.Persistence;
+using Sporeo.Fixtures.Infrastructure.Persistence.Messaging;
+using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,6 +18,9 @@ builder.Services
     .AddPersistence(builder.Configuration)
     .AddIntegration(builder.Configuration)
     .AddBuildingBlocksCaching(builder.Configuration, "fixtures-cache_")
+    // Admin commands raise domain events, which the context sends to the outbox; the API only publishes and
+    // delivers its outbox, the worker consumes.
+    .AddBuildingBlocksEventBus<FixturesDbContext>(builder.Configuration, FixturesDomainEventQueues.EndpointPrefix)
     .AddPresentation(builder.Configuration);
 
 builder.Services.AddProblemDetails();

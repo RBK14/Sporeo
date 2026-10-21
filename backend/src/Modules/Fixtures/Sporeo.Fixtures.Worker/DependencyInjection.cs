@@ -2,12 +2,17 @@ using MassTransit;
 using Microsoft.Extensions.Options;
 using Quartz;
 using Sporeo.BuildingBlocks.Infrastructure;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.DomainEvents;
+using Sporeo.Fixtures.Domain.Leagues.Events;
+using Sporeo.Fixtures.Domain.Venues.Events;
+using Sporeo.Fixtures.Infrastructure.Persistence.Messaging;
+using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 using Sporeo.Fixtures.Worker.Configuration;
 using Sporeo.Fixtures.Worker.Jobs.Fixtures;
-using Sporeo.Fixtures.Worker.Jobs.Outbox;
-using Sporeo.Fixtures.Worker.Messaging.EventBus.Venues;
+using Sporeo.Fixtures.Worker.Messaging.Leagues;
+using Sporeo.Fixtures.Worker.Messaging.Venues;
 using Sporeo.Location.Messaging.Contracts;
 using Sporeo.Location.Messaging.Contracts.Commands;
 
@@ -21,10 +26,9 @@ public static class DependencyInjection
     /// <summary>
     /// The prefix of the Fixtures queues named after consumers.
     /// </summary>
-    public const string EventBusEndpointPrefix = "fixtures";
+    public const string EventBusEndpointPrefix = FixturesDomainEventQueues.EndpointPrefix;
 
     private const string SyncJobsGroup = "SyncJobs";
-    private const string OutboxGroup = "Outbox";
 
     /// <summary>
     /// Binds and validates Worker configuration options.
@@ -45,29 +49,48 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers the event bus: the geocoding command sent to the Location service and the consumers
-    /// of its outcome.
+    /// Registers the standard event bus on the outbox of <see cref="FixturesDbContext"/>: the consumers of the domain
+    /// events, the geocoding command sent to the Location service and the consumers of its outcome.
     /// </summary>
     /// <param name="services">The service collection.</param>
-    /// <param name="configuration">The application configuration containing the <c>rabbitmq</c> connection string.</param>
+    /// <param name="configuration">
+    /// The application configuration containing the <c>rabbitmq</c> connection string and the <c>EventBus</c> section.
+    /// </param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     public static IServiceCollection AddEventBus(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<EventBusCommandRouteOptions>(
-            routes => routes.Map<GeocodeVenueIntegrationCommand>(LocationQueues.GeocodeVenue));
+        services.Configure<EventBusCommandRouteOptions>(MapCommandRoutes);
 
-        services.AddBuildingBlocksEventBus(configuration, EventBusEndpointPrefix, bus =>
-        {
-            bus.AddConsumer<VenueGeocodedConsumer, EventBusConsumerDefinition<VenueGeocodedConsumer>>();
-            bus.AddConsumer<VenueGeocodingFailedConsumer, EventBusConsumerDefinition<VenueGeocodingFailedConsumer>>();
-            bus.AddConsumer<GeocodeVenueFaultConsumer, EventBusConsumerDefinition<GeocodeVenueFaultConsumer>>();
-        });
+        services.AddBuildingBlocksEventBus<FixturesDbContext>(configuration, EventBusEndpointPrefix, ConfigureBus);
 
         return services;
     }
 
     /// <summary>
-    /// Registers Quartz with a persistent SQL Server store, clustering, outbox processing,
+    /// Registers the consumers of the Fixtures bus. This is the only composition of them: the host and the endpoint
+    /// tests both use it.
+    /// </summary>
+    /// <param name="bus">The bus registration being configured.</param>
+    internal static void ConfigureBus(IBusRegistrationConfigurator bus)
+    {
+        bus.AddConsumer<DomainEventConsumer<VenueCreatedDomainEvent>, VenueCreatedConsumerDefinition>();
+        bus.AddConsumer<DomainEventConsumer<VenueGeocodingRequestedDomainEvent>, VenueGeocodingRequestedConsumerDefinition>();
+        bus.AddConsumer<DomainEventConsumer<LeagueMonitoringEnabledDomainEvent>, LeagueMonitoringEnabledConsumerDefinition>();
+
+        bus.AddConsumer<VenueGeocodedConsumer, EventBusOutboxConsumerDefinition<VenueGeocodedConsumer, FixturesDbContext>>();
+        bus.AddConsumer<VenueGeocodingFailedConsumer, EventBusOutboxConsumerDefinition<VenueGeocodingFailedConsumer, FixturesDbContext>>();
+        bus.AddConsumer<GeocodeVenueFaultConsumer, EventBusOutboxConsumerDefinition<GeocodeVenueFaultConsumer, FixturesDbContext>>();
+    }
+
+    /// <summary>
+    /// Maps the commands the worker sends to the queues of the services that own them.
+    /// </summary>
+    /// <param name="routes">The routes being configured.</param>
+    internal static void MapCommandRoutes(EventBusCommandRouteOptions routes) =>
+        routes.Map<GeocodeVenueIntegrationCommand>(LocationQueues.GeocodeVenue);
+
+    /// <summary>
+    /// Registers Quartz with a persistent SQL Server store, clustering,
     /// and one durable sync job/trigger per configured <see cref="WorkerOptions"/>.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -115,13 +138,6 @@ public static class DependencyInjection
                 .ForJob(longTermJobKey)
                 .WithIdentity($"{nameof(LongTermSyncJob)}-trigger", SyncJobsGroup)
                 .WithCronSchedule(workerOptions.LongTermSyncCron));
-
-            var outboxJobKey = new JobKey(nameof(OutboxProcessorJob), OutboxGroup);
-            q.AddJob<OutboxProcessorJob>(opts => opts.WithIdentity(outboxJobKey));
-            q.AddTrigger(opts => opts
-                .ForJob(outboxJobKey)
-                .WithIdentity($"{nameof(OutboxProcessorJob)}-trigger", OutboxGroup)
-                .WithSimpleSchedule(schedule => schedule.WithInterval(TimeSpan.FromSeconds(10)).RepeatForever()));
         });
 
         services.AddQuartzHostedService(options =>

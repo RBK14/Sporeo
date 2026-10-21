@@ -21,8 +21,8 @@ public static class DependencyInjection
     /// </summary>
     /// <param name="services">The service collection to configure.</param>
     /// <param name="includeDomainEventHandlers">
-    /// Whether to register the handlers of domain events. They are invoked only by the outbox processor,
-    /// so only the host that runs it registers them.
+    /// Whether to register the handlers of domain events. They are invoked only by the consumers of the domain
+    /// event queues, so only the host that runs them registers them.
     /// </param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     public static IServiceCollection AddApplication(

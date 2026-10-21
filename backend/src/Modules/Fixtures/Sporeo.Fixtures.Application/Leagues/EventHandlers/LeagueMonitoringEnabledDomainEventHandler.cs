@@ -12,7 +12,7 @@ namespace Sporeo.Fixtures.Application.Leagues.EventHandlers;
 
 /// <summary>
 /// Runs the initial near-term synchronization of a league as soon as its monitoring is enabled.
-/// Throws on failure so the outbox retries the event.
+/// Throws on failure so the event is redelivered.
 /// </summary>
 internal sealed class LeagueMonitoringEnabledDomainEventHandler(
     IExternalProviderGateway providerGateway,
@@ -47,7 +47,7 @@ internal sealed class LeagueMonitoringEnabledDomainEventHandler(
 
             var message = $"Initial sync fetch failed: {fixturesResult.Error.Code}";
 
-            // These failures concern the whole provider, so the outbox stops the batch instead of failing every league.
+            // These failures concern the whole provider, so the endpoint pauses instead of failing every league.
             if (IsProviderUnavailable(fixturesResult.Error))
                 throw new DependencyUnavailableException("External provider", message);
 

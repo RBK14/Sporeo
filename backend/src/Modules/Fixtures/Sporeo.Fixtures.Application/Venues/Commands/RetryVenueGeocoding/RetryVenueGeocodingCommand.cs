@@ -4,7 +4,7 @@ using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 namespace Sporeo.Fixtures.Application.Venues.Commands.RetryVenueGeocoding;
 
 /// <summary>
-/// Queues another geocoding attempt for the given venues through the outbox.
+/// Queues another geocoding attempt for the given venues through their domain events.
 /// Runs in an explicit transaction because the venues are locked against concurrent synchronization and geocoding.
 /// Idempotent per venue: unknown, deleted and already geocoded venues are skipped, and repeated attempts only
 /// re-run the geocoding, which itself skips venues that got coordinates meanwhile.
