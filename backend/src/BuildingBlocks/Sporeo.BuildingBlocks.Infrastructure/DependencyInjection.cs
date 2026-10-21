@@ -8,13 +8,12 @@ using Sporeo.BuildingBlocks.Application.Messaging;
 using Sporeo.BuildingBlocks.Infrastructure.Caching;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Abstractions;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Processing;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.Serialization;
 
 namespace Sporeo.BuildingBlocks.Infrastructure;
 
 /// <summary>
-/// Registers shared infrastructure services: caching, the outbox and the event bus.
+/// Registers shared infrastructure services: caching and the event bus.
 /// </summary>
 public static class DependencyInjection
 {
@@ -48,20 +47,6 @@ public static class DependencyInjection
         });
 
         services.AddSingleton<ICacheService, RedisCacheService>();
-
-        return services;
-    }
-
-    /// <summary>
-    /// Adds the shared outbox processor and MediatR dispatcher.
-    /// Module-specific stores and event type registries must be registered separately.
-    /// </summary>
-    /// <param name="services">The service collection to configure.</param>
-    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
-    public static IServiceCollection AddBuildingBlocksOutbox(this IServiceCollection services)
-    {
-        services.AddScoped<IOutboxMessageDispatcher, MediatROutboxMessageDispatcher>();
-        services.AddScoped<IOutboxProcessor, OutboxProcessor>();
 
         return services;
     }
@@ -127,6 +112,7 @@ public static class DependencyInjection
             {
                 rabbitMq.Host(new Uri(connectionString));
                 rabbitMq.UseDelayedMessageScheduler();
+                rabbitMq.ConfigureEventBusSerialization();
                 rabbitMq.ConfigureEndpoints(context);
             });
         });
