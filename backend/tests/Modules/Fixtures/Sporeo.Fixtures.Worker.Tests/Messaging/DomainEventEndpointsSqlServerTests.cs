@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using FluentAssertions;
 using MassTransit;
 using MassTransit.Testing;
@@ -21,6 +22,7 @@ using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 using Sporeo.Fixtures.Infrastructure.Persistence;
 using Sporeo.Fixtures.Infrastructure.Persistence.Messaging;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
+using Sporeo.Fixtures.Worker.Messaging.Leagues;
 using Sporeo.Fixtures.Worker.Tests.Infrastructure;
 using Sporeo.Location.Messaging.Contracts;
 using Sporeo.Location.Messaging.Contracts.Commands;
@@ -118,7 +120,72 @@ public sealed class DomainEventEndpointsSqlServerTests : IAsyncLifetime
         await _gateway.Received(redeliveryLimit + 1).FetchShortTermFixturesAsync(leagueId, Arg.Any<CancellationToken>());
     }
 
-    private async Task StartBusAsync(int redeliveryLimit)
+    [Fact]
+    public async Task LeagueMonitoringEnabled_WhenProviderStaysUnavailable_ShouldPauseTheEndpointAndResumeWithoutSpendingTheRedeliveries()
+    {
+        var pauseDuration = TimeSpan.FromSeconds(3);
+        await StartBusAsync(
+            redeliveryLimit: 20,
+            new DependencyOutagePauseSettings(FailuresBeforePause: 3, pauseDuration));
+
+        var providerAvailable = false;
+        var calls = 0;
+        var synchronized = new ConcurrentDictionary<LeagueId, bool>();
+        var leagueIds = Enumerable.Range(0, 4).Select(_ => LeagueId.New()).ToList();
+        foreach (var leagueId in leagueIds)
+        {
+            _gateway.FetchShortTermFixturesAsync(leagueId, Arg.Any<CancellationToken>())
+                .Returns(_ =>
+                {
+                    Interlocked.Increment(ref calls);
+                    if (!Volatile.Read(ref providerAvailable))
+                        return Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(AppErrors.ExternalProvider.Unavailable);
+
+                    synchronized[leagueId] = true;
+                    return Result.Success<IReadOnlyList<ExternalProviderFixtureDto>>([]);
+                });
+        }
+
+        foreach (var leagueId in leagueIds)
+        {
+            await SendDomainEventAsync(
+                FixturesDomainEventQueues.LeagueMonitoringEnabled,
+                new LeagueMonitoringEnabledDomainEvent(leagueId));
+        }
+
+        // The endpoint pauses after a few failures in a row, so the provider is no longer called during the pause,
+        // although the redeliveries alone would call it every few milliseconds.
+        await WaitUntilAsync(() => Volatile.Read(ref calls) >= 3, TimeSpan.FromSeconds(10));
+        await Task.Delay(TimeSpan.FromMilliseconds(500));
+        var callsWhenPaused = Volatile.Read(ref calls);
+        await Task.Delay(TimeSpan.FromSeconds(1));
+
+        Volatile.Read(ref calls).Should().Be(callsWhenPaused);
+        callsWhenPaused.Should().BeLessThan(20);
+        (await _harness.Published.Any<Fault<LeagueMonitoringEnabledDomainEvent>>(
+            new CancellationTokenSource(TimeSpan.FromMilliseconds(100)).Token)).Should().BeFalse();
+
+        // Once the pause is over, every waiting league is synchronized with the redeliveries it kept.
+        Volatile.Write(ref providerAvailable, true);
+        await WaitUntilAsync(() => synchronized.Count == leagueIds.Count, pauseDuration + TimeSpan.FromSeconds(10));
+
+        (await _harness.Published.Any<Fault<LeagueMonitoringEnabledDomainEvent>>(
+            new CancellationTokenSource(TimeSpan.FromMilliseconds(100)).Token)).Should().BeFalse();
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition, TimeSpan timeout)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (!condition())
+        {
+            if (DateTime.UtcNow > deadline)
+                throw new TimeoutException($"The condition was not met within {timeout}.");
+
+            await Task.Delay(TimeSpan.FromMilliseconds(50));
+        }
+    }
+
+    private async Task StartBusAsync(int redeliveryLimit, DependencyOutagePauseSettings? pause = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -132,7 +199,8 @@ public sealed class DomainEventEndpointsSqlServerTests : IAsyncLifetime
             .AddApplication(includeDomainEventHandlers: true)
             .AddPersistence(configuration)
             .AddSingleton(_gateway)
-            .AddScoped<IEventBus, MassTransitEventBus>()
+            .AddSingleton(pause ?? DependencyOutagePauseSettings.Default)
+            .AddEventBusPort()
             .Configure<EventBusCommandRouteOptions>(DependencyInjection.MapCommandRoutes)
             .Configure<EventBusRetryOptions>(options =>
             {
