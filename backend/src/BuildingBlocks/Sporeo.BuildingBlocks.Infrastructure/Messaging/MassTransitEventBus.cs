@@ -12,10 +12,9 @@ namespace Sporeo.BuildingBlocks.Infrastructure.Messaging;
 /// Each command type must be mapped to its queue in <see cref="EventBusCommandRouteOptions"/>
 /// by the module that sends it. With the standard outbox the endpoints of the scope write to the outbox of the
 /// service's DbContext, which delivers the messages once the scope saves it.
-/// Registered by <c>AddBuildingBlocksEventBus</c>; public only so a test composition with an in-memory bus can
-/// register the same implementation.
+/// Registered by <c>AddEventBusPort</c>.
 /// </remarks>
-public sealed class MassTransitEventBus(
+internal sealed class MassTransitEventBus(
     ISendEndpointProvider sendEndpointProvider,
     IPublishEndpoint publishEndpoint,
     IOptions<EventBusCommandRouteOptions> commandRoutes) : IEventBus

@@ -7,6 +7,7 @@ using NSubstitute;
 using Sporeo.BuildingBlocks.Application.Messaging;
 using Sporeo.BuildingBlocks.Domain.Events;
 using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Serialization;

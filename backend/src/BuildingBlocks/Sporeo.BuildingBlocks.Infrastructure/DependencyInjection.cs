@@ -117,6 +117,20 @@ public static class DependencyInjection
             });
         });
 
+        services.AddEventBusPort();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds <see cref="IEventBus"/> over the MassTransit bus registered by the caller. Called by
+    /// <see cref="AddBuildingBlocksEventBus"/>; on its own only for a test composition with an in-memory bus, so it
+    /// uses the same implementation.
+    /// </summary>
+    /// <param name="services">The service collection to configure.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    public static IServiceCollection AddEventBusPort(this IServiceCollection services)
+    {
         services.AddScoped<IEventBus, MassTransitEventBus>();
 
         return services;
