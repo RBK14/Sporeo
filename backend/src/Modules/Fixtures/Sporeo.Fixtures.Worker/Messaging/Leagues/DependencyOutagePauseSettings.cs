@@ -6,7 +6,10 @@ namespace Sporeo.Fixtures.Worker.Messaging.Leagues;
 /// <remarks>
 /// Fixed in code rather than configured: only the endpoint tests replace them, to observe a pause within seconds.
 /// </remarks>
-/// <param name="FailuresBeforePause">How many failures in a row on an unavailable dependency start a pause.</param>
+/// <param name="FailuresBeforePause">
+/// How many failures in a row on an unavailable dependency start the first pause; after it a single failed probe
+/// starts the next one.
+/// </param>
 /// <param name="PauseDuration">How long the consumer stays paused.</param>
 internal sealed record DependencyOutagePauseSettings(int FailuresBeforePause, TimeSpan PauseDuration)
 {
