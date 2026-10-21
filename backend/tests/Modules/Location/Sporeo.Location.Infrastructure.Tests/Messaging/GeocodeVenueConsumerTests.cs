@@ -8,10 +8,10 @@ using Sporeo.Location.Core.Geocoding.Abstractions;
 using Sporeo.Location.Messaging.Contracts.Commands;
 using Sporeo.Location.Messaging.Contracts.Events;
 using Sporeo.Location.Core.Model;
-using Sporeo.Location.Infrastructure.Messaging.EventBus;
+using Sporeo.Location.Infrastructure.Messaging;
 using Errors = Sporeo.Location.Core.Common.Errors;
 
-namespace Sporeo.Location.Infrastructure.Tests.Messaging.EventBus;
+namespace Sporeo.Location.Infrastructure.Tests.Messaging;
 
 public sealed class GeocodeVenueConsumerTests : IAsyncLifetime
 {

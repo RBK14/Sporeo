@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Sporeo.BuildingBlocks.Application.Messaging.DomainEvents;
-using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
+using Sporeo.BuildingBlocks.Application.Messaging;
 using Sporeo.Fixtures.Application.Venues.Data;
 using Sporeo.Fixtures.Application.Venues.EventHandlers;
 using Sporeo.Fixtures.Domain.Venues.Events;

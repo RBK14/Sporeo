@@ -6,7 +6,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
 using Sporeo.BuildingBlocks.Application.Messaging.DomainEvents;
-using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
+using Sporeo.BuildingBlocks.Application.Messaging;
 using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Abstractions;
 using Sporeo.Fixtures.Application;

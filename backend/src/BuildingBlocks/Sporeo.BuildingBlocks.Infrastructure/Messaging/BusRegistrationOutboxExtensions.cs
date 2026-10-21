@@ -4,7 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 
-namespace Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus;
+namespace Sporeo.BuildingBlocks.Infrastructure.Messaging;
 
 /// <summary>
 /// Registers the shared Entity Framework inbox and outbox on a bus.

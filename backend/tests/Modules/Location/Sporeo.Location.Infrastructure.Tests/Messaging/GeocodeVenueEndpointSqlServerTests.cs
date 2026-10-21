@@ -15,7 +15,7 @@ using Sporeo.Location.Infrastructure.Tests.Infrastructure;
 using Errors = Sporeo.Location.Core.Common.Errors;
 using Sporeo.Testing.SqlServer;
 
-namespace Sporeo.Location.Infrastructure.Tests.Messaging.EventBus;
+namespace Sporeo.Location.Infrastructure.Tests.Messaging;
 
 /// <summary>
 /// Runs the geocoding consumer with its production endpoint configuration: the Entity Framework inbox and outbox

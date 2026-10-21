@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using NSubstitute;
-using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
+using Sporeo.BuildingBlocks.Application.Messaging;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Core.Accounts;
 using Sporeo.Identity.Core.Accounts.Abstractions;

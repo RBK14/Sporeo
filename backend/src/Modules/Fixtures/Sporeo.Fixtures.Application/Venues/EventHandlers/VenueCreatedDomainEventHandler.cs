@@ -1,7 +1,7 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Application.Messaging.DomainEvents;
-using Sporeo.BuildingBlocks.Application.Messaging.EventBus;
+using Sporeo.BuildingBlocks.Application.Messaging;
 using Sporeo.Fixtures.Application.Venues.Data;
 using Sporeo.Fixtures.Domain.Venues.Events;
 using Sporeo.Location.Messaging.Contracts.Commands;

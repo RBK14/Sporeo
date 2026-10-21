@@ -2,7 +2,7 @@ using MassTransit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging;
 using Sporeo.Identity.Core.Profiles.Abstractions;
 using Sporeo.Identity.Infrastructure.Profiles.Messaging;
 using Sporeo.Identity.Infrastructure.Profiles.Persistence;

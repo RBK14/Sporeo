@@ -5,7 +5,7 @@ using Sporeo.Location.Messaging.Contracts.Commands;
 using Sporeo.Location.Messaging.Contracts.Events;
 using Errors = Sporeo.Location.Core.Common.Errors;
 
-namespace Sporeo.Location.Infrastructure.Messaging.EventBus;
+namespace Sporeo.Location.Infrastructure.Messaging;
 
 /// <summary>
 /// Geocodes a venue and publishes the outcome.

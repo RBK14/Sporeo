@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 
-namespace Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus;
+namespace Sporeo.BuildingBlocks.Infrastructure.Messaging;
 
 /// <summary>
 /// The standard consumer definition: the shared retry policy wrapping the Entity Framework inbox and outbox of

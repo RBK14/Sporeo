@@ -2,7 +2,7 @@ using MassTransit;
 using Microsoft.Extensions.Options;
 using Quartz;
 using Sporeo.BuildingBlocks.Infrastructure;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 using Sporeo.Fixtures.Worker.Configuration;
 using Sporeo.Fixtures.Worker.Jobs.Fixtures;

@@ -1,7 +1,7 @@
 using MassTransit;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 
-namespace Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus;
+namespace Sporeo.BuildingBlocks.Infrastructure.Messaging;
 
 /// <summary>
 /// Applies the shared retry policy to receive endpoints.

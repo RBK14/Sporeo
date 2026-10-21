@@ -2,7 +2,7 @@ using MassTransit;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 
-namespace Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus;
+namespace Sporeo.BuildingBlocks.Infrastructure.Messaging;
 
 /// <summary>
 /// Consumer definition that applies the shared retry policy to the consumer's endpoint.

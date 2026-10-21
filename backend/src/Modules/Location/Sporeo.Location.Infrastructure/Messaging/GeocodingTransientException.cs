@@ -1,6 +1,6 @@
 using Sporeo.BuildingBlocks.Domain.Results;
 
-namespace Sporeo.Location.Infrastructure.Messaging.EventBus;
+namespace Sporeo.Location.Infrastructure.Messaging;
 
 /// <summary>
 /// Thrown when geocoding fails for a reason that may go away, such as an unreachable or rate-limited provider,

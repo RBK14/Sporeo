@@ -1,4 +1,4 @@
-namespace Sporeo.BuildingBlocks.Application.Messaging.EventBus;
+namespace Sporeo.BuildingBlocks.Application.Messaging;
 
 /// <summary>
 /// Port for exchanging integration messages with other services through the message broker.

@@ -1,12 +1,12 @@
 using MassTransit;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.EventBus;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging;
 using Sporeo.Location.Messaging.Contracts;
 using Sporeo.Location.Infrastructure.Persistence;
 using Errors = Sporeo.Location.Core.Common.Errors;
 
-namespace Sporeo.Location.Infrastructure.Messaging.EventBus;
+namespace Sporeo.Location.Infrastructure.Messaging;
 
 /// <summary>
 /// Configures the <see cref="LocationQueues.GeocodeVenue"/> endpoint on top of the standard definition (the shared
