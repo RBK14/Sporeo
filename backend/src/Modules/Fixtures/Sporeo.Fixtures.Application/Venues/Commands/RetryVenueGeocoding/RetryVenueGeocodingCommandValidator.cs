@@ -12,7 +12,7 @@ internal sealed class RetryVenueGeocodingCommandValidator : AbstractValidator<Re
             .WithErrorCode(Errors.Venue.GeocodingRetryEmpty.Code)
             .WithMessage(Errors.Venue.GeocodingRetryEmpty.Message);
 
-        // Each attempt is one rate-limited geocoding call, so a single request must not flood the outbox.
+        // Each attempt is one rate-limited geocoding call, so a single request must not flood the queue.
         RuleFor(command => command.VenueIds)
             .Must(venueIds => venueIds.Distinct().Count() <= Errors.Venue.MaxGeocodingRetryVenues)
             .WithErrorCode(Errors.Venue.GeocodingRetryTooMany.Code)

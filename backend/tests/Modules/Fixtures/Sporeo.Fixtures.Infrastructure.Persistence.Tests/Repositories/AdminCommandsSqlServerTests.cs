@@ -1,10 +1,12 @@
+using System.Text.Json;
 using FluentAssertions;
 using MediatR;
 using Sporeo.BuildingBlocks.Application.Pagination;
 using Sporeo.Fixtures.Application.Common.ReadModels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Abstractions;
+using Sporeo.BuildingBlocks.Application.Abstractions.Data;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.Serialization;
 using Sporeo.Fixtures.Application.Fixtures.Commands.ChangeFixtureStatus;
 using Sporeo.Fixtures.Application.Fixtures.Commands.CreateFixture;
 using Sporeo.Fixtures.Application.Fixtures.Commands.UpdateFixtureMetadata;
@@ -25,8 +27,8 @@ using Sporeo.Fixtures.Domain.Venues;
 using Sporeo.Fixtures.Domain.Venues.Enums;
 using Sporeo.Fixtures.Domain.Venues.Events;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
-using Sporeo.Fixtures.Infrastructure.Persistence.Outbox;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
+using Sporeo.Testing.MassTransit;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
@@ -35,6 +37,12 @@ public sealed class AdminCommandsSqlServerTests
 {
     private const string DatabaseName = "SporeoFixturesAdminCommandsTests";
     private static readonly DateTimeOffset StartDate = new(2026, 11, 1, 18, 0, 0, TimeSpan.Zero);
+
+    // Domain events carry typed identifiers, which the event bus writes as GUID strings.
+    private static readonly JsonSerializerOptions DomainEventJsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new TypedIdJsonConverterFactory() }
+    };
 
     [Fact]
     public async Task FixtureRepository_GetLockTargets_ShouldReturnLeagueAndVenueIncludingDeletedFixtures()
@@ -100,15 +108,118 @@ public sealed class AdminCommandsSqlServerTests
     }
 
     [Fact]
-    public async Task DomainEventTypeRegistry_ShouldResolveVenueGeocodingRequestedEvent()
+    public async Task SaveChanges_WithDomainEvent_ShouldWriteItToTheOutboxOfTheSameContext()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Registry");
-        var registry = provider.GetRequiredService<IDomainEventTypeRegistry>();
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_DomainEventOutbox");
+        var venue = Venue.CreateFromProvider("Stadium", TestProviders.Ref("venue-outbox", "provider")).Value;
+        var domainEvent = venue.DomainEvents.OfType<VenueCreatedDomainEvent>().Single();
 
-        registry.GetTypeKey(new VenueGeocodingRequestedDomainEvent(VenueId.New()))
-            .Should().Be(FixturesOutboxTypeKeys.VenueGeocodingRequestedDomainEvent);
-        registry.TryResolve(FixturesOutboxTypeKeys.VenueGeocodingRequestedDomainEvent, out var type).Should().BeTrue();
-        type.Should().Be(typeof(VenueGeocodingRequestedDomainEvent));
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            scope.ServiceProvider.GetRequiredService<IUnitOfWork>().Should().BeSameAs(db);
+
+            db.Venues.Add(venue);
+            await db.SaveChangesAsync();
+
+            venue.DomainEvents.Should().BeEmpty();
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            var messages = await OutboxMessages.ReadAsync<VenueCreatedDomainEvent>(
+                db,
+                domainEvent.EventId,
+                DomainEventJsonOptions);
+
+            messages.Should().ContainSingle().Which.Should().Be(domainEvent);
+        }
+    }
+
+    [Fact]
+    public async Task ExecuteInTransaction_WhenNotCommitted_ShouldWriteNeitherTheVenueNorItsDomainEvent()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_DomainEventRollback");
+        var venue = Venue.CreateFromProvider("Stadium", TestProviders.Ref("venue-rollback", "provider")).Value;
+        var eventId = venue.DomainEvents.OfType<VenueCreatedDomainEvent>().Single().EventId;
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+
+            await unitOfWork.ExecuteInTransactionAsync(
+                async ct =>
+                {
+                    db.Venues.Add(venue);
+                    await db.SaveChangesAsync(ct);
+                    return false;
+                },
+                shouldCommit: committed => committed);
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+
+            (await db.Venues.AnyAsync(v => v.Id == venue.Id)).Should().BeFalse();
+            (await OutboxMessages.ReadAsync<VenueCreatedDomainEvent>(db, eventId, DomainEventJsonOptions))
+                .Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public async Task ExecuteInTransaction_WhenJoiningAndNotCommitted_ShouldLeaveNothingForTheOuterSave()
+    {
+        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_JoinedRollback");
+        var failed = Venue.CreateFromProvider("Unknown Stadium", TestProviders.Ref("venue-joined", "provider")).Value;
+        failed.MarkGeocodingFailed(GeocodingStatus.NotFound, "Geocoding.NotFound");
+        var added = Venue.CreateManually("Added Stadium").Value;
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            db.Venues.Add(failed);
+            await db.SaveChangesAsync();
+        }
+
+        // As inside a consumer: the consumer outbox owns the transaction and saves the context once the consumer
+        // returns, after the command has declined to commit.
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+
+            await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+            {
+                await using var transaction = await db.Database.BeginTransactionAsync();
+
+                await unitOfWork.ExecuteInTransactionAsync(
+                    async _ =>
+                    {
+                        var venue = await db.Venues.SingleAsync(v => v.Id == failed.Id);
+                        venue.RequestGeocodingRetry();
+                        db.Venues.Add(added);
+                        return false;
+                    },
+                    shouldCommit: committed => committed);
+
+                await db.SaveChangesAsync();
+                await transaction.CommitAsync();
+            });
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
+            var stored = await db.Venues.AsNoTracking().SingleAsync(v => v.Id == failed.Id);
+
+            stored.GeocodingStatus.Should().Be(GeocodingStatus.NotFound);
+            (await db.Venues.AnyAsync(v => v.Id == added.Id)).Should().BeFalse();
+            (await OutboxMessages.ReadAsync<VenueGeocodingRequestedDomainEvent>(db, jsonOptions: DomainEventJsonOptions))
+                .Should().BeEmpty();
+        }
     }
 
     [Fact]
@@ -259,8 +370,6 @@ public sealed class AdminCommandsSqlServerTests
             var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
             db.Venues.AddRange(failed, geocoded);
             await db.SaveChangesAsync();
-            db.OutboxMessages.RemoveRange(db.OutboxMessages);
-            await db.SaveChangesAsync();
         }
 
         await using (var scope = provider.CreateAsyncScope())
@@ -276,12 +385,13 @@ public sealed class AdminCommandsSqlServerTests
         {
             var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
             var stored = await db.Venues.AsNoTracking().SingleAsync(v => v.Id == failed.Id);
-            var messages = await db.OutboxMessages.AsNoTracking().ToListAsync();
+            var messages = await OutboxMessages.ReadAsync<VenueGeocodingRequestedDomainEvent>(
+                db,
+                jsonOptions: DomainEventJsonOptions);
 
             stored.GeocodingStatus.Should().Be(GeocodingStatus.Pending);
             stored.GeocodingErrorCode.Should().BeNull();
-            messages.Should().ContainSingle()
-                .Which.Type.Should().Be(FixturesOutboxTypeKeys.VenueGeocodingRequestedDomainEvent);
+            messages.Should().ContainSingle().Which.VenueId.Should().Be(failed.Id);
         }
     }
 
@@ -304,10 +414,9 @@ public sealed class AdminCommandsSqlServerTests
         {
             var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
             var stored = await db.Venues.AsNoTracking().SingleAsync(v => v.Id == venueId);
-            // The initialized database already holds outbox messages of its seed data.
-            var messages = await db.OutboxMessages.AsNoTracking()
-                .Where(message => message.Type == FixturesOutboxTypeKeys.VenueCreatedDomainEvent)
-                .ToListAsync();
+            var messages = await OutboxMessages.ReadAsync<VenueCreatedDomainEvent>(
+                db,
+                jsonOptions: DomainEventJsonOptions);
 
             stored.Name.Should().Be("National Stadium");
             stored.Address.Should().Be(Address.Create("Main St 1", "Warsaw", "Poland").Value);
@@ -315,7 +424,7 @@ public sealed class AdminCommandsSqlServerTests
             stored.GeocodingStatus.Should().Be(GeocodingStatus.Pending);
             stored.IsManuallyEdited.Should().BeTrue();
             stored.ExternalProviderKey.Should().BeNull();
-            messages.Should().ContainSingle(message => message.Content.Contains(venueId.Value.ToString()));
+            messages.Should().ContainSingle(message => message.VenueId == venueId);
         }
     }
 

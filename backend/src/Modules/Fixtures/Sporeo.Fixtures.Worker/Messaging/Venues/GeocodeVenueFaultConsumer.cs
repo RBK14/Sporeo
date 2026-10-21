@@ -5,7 +5,7 @@ using Sporeo.Fixtures.Domain.Venues.Enums;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 using Sporeo.Location.Messaging.Contracts.Commands;
 
-namespace Sporeo.Fixtures.Worker.Messaging.EventBus.Venues;
+namespace Sporeo.Fixtures.Worker.Messaging.Venues;
 
 /// <summary>
 /// Records a failed geocoding on the venue when the Location service exhausted its retries and dead-lettered

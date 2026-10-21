@@ -23,10 +23,13 @@ var quartzDb = sqlServer.AddDatabase("quartz-db", "Quartz");
 var locationDb = sqlServer.AddDatabase("location-db", "Location");
 var identityDb = sqlServer.AddDatabase("identity-db", "Identity");
 
+// The seeder records the events of the monitored leagues in the outbox. The task never starts the bus, so it needs
+// only the RabbitMQ connection string, not a running broker; fixtures-api and fixtures-worker deliver the events.
 var migrationTask = builder.AddProject<Projects.Sporeo_Fixtures_Worker>("fixtures-migration-task")
     .WithArgs("--migrate")
     .WithReference(fixturesDb)
     .WithReference(quartzDb)
+    .WithReference(rabbitMq)
     .WaitFor(fixturesDb)
     .WaitFor(quartzDb);
 
@@ -92,6 +95,7 @@ builder.AddProject<Projects.Sporeo_Location_Api>("location-api")
 builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api")
     .WithReference(fixturesDb)
     .WithReference(redis)
+    .WithReference(rabbitMq)
     .WithEnvironment("ExternalProviders__TheSportsDb__ApiKey", theSportsDbApiKey)
     .WithUrlForEndpoint("http", url =>
     {
@@ -99,6 +103,7 @@ builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api")
         url.Url = "/scalar/v1";
     })
     .WaitFor(redis)
+    .WaitFor(rabbitMq)
     .WaitForCompletion(migrationTask);
 
 builder.AddProject<Projects.Sporeo_Fixtures_Worker>("fixtures-worker")

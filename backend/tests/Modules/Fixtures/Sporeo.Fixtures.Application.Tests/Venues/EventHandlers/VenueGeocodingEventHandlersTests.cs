@@ -60,7 +60,7 @@ public sealed class VenueGeocodingEventHandlersTests
         await CreatedHandler().Handle(created, CancellationToken.None);
         await RequestedHandler().Handle(requested, CancellationToken.None);
 
-        // A stable identifier lets the Location service recognize a command resent by an outbox retry.
+        // A stable identifier lets the Location service recognize a command resent by a redelivery.
         await _eventBus.Received(1).SendAsync(
             Arg.Any<GeocodeVenueIntegrationCommand>(), created.DomainEvent.EventId, Arg.Any<CancellationToken>());
         await _eventBus.Received(1).SendAsync(
@@ -92,7 +92,7 @@ public sealed class VenueGeocodingEventHandlersTests
     }
 
     [Fact]
-    public async Task BothHandlers_WhenBrokerIsUnavailable_ShouldThrowSoTheOutboxRetries()
+    public async Task BothHandlers_WhenSendFails_ShouldThrowSoTheEventIsRedelivered()
     {
         ArrangeInput(new VenueGeocodingInput("National Stadium", null, "Warsaw", "Poland", HasCoordinates: false));
         _eventBus.SendAsync(Arg.Any<GeocodeVenueIntegrationCommand>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())

@@ -2,7 +2,7 @@ using MediatR;
 using Sporeo.Fixtures.Application.Common;
 using Sporeo.Fixtures.Application.Venues.Commands.ApplyVenueGeocodingResult;
 
-namespace Sporeo.Fixtures.Worker.Messaging.EventBus.Venues;
+namespace Sporeo.Fixtures.Worker.Messaging.Venues;
 
 /// <summary>
 /// Stores a geocoding outcome received from the Location service on the venue.

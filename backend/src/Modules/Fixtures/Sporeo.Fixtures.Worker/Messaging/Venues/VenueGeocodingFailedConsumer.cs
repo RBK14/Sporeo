@@ -5,7 +5,7 @@ using Sporeo.Fixtures.Domain.Venues.Enums;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 using Sporeo.Location.Messaging.Contracts.Events;
 
-namespace Sporeo.Fixtures.Worker.Messaging.EventBus.Venues;
+namespace Sporeo.Fixtures.Worker.Messaging.Venues;
 
 /// <summary>
 /// Records on the venue that the Location service could not resolve its location, so administrators can review it.

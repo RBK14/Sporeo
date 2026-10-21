@@ -3,10 +3,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Application.Abstractions.Data;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Abstractions;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Configuration;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Persistence;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Serialization;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.DomainEvents;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.Dapper;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.Interceptors;
 using Sporeo.Fixtures.Application.Common.Locking;
@@ -28,7 +26,7 @@ using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Exceptions;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Interceptors;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Locking;
-using Sporeo.Fixtures.Infrastructure.Persistence.Outbox;
+using Sporeo.Fixtures.Infrastructure.Persistence.Messaging;
 using Sporeo.Fixtures.Infrastructure.Persistence.Reading.ReadStores;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Repositories;
 using Sporeo.Fixtures.Infrastructure.Persistence.Seeding;
@@ -45,8 +43,12 @@ public static class DependencyInjection
 {
     /// <summary>
     /// Adds the minimal Fixtures database stack required for migrations and seeding
-    /// (EF Core context, interceptors, domain-event type registry, and seeder).
+    /// (EF Core context, interceptors, the queues of the domain events, and seeder).
     /// </summary>
+    /// <remarks>
+    /// The context sends the domain events to the outbox of the event bus when it is saved, so every host that saves
+    /// it, <c>--migrate</c> included, must also register the event bus with the outbox of <see cref="FixturesDbContext"/>.
+    /// </remarks>
     /// <param name="services">The service collection to configure.</param>
     /// <param name="configuration">The application configuration containing the connection string.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
@@ -60,21 +62,13 @@ public static class DependencyInjection
 
         services.AddSingleton<AuditableEntityInterceptor>();
         services.AddSingleton<VenueLocationInterceptor>();
-        services.AddSingleton<IDomainEventTypeRegistry>(_ => new DomainEventTypeRegistry(
-        [
-            new KeyValuePair<string, Type>(
-                FixturesOutboxTypeKeys.VenueCreatedDomainEvent,
-                typeof(VenueCreatedDomainEvent)),
-
-            new KeyValuePair<string, Type>(
-                FixturesOutboxTypeKeys.LeagueMonitoringEnabledDomainEvent,
-                typeof(LeagueMonitoringEnabledDomainEvent)),
-
-            new KeyValuePair<string, Type>(
-                FixturesOutboxTypeKeys.VenueGeocodingRequestedDomainEvent,
-                typeof(VenueGeocodingRequestedDomainEvent))
-
-        ]));
+        services.AddScoped<DomainEventOutboxInterceptor>();
+        services.Configure<EventBusCommandRouteOptions>(routes =>
+        {
+            routes.Map<VenueCreatedDomainEvent>(FixturesDomainEventQueues.VenueCreated);
+            routes.Map<VenueGeocodingRequestedDomainEvent>(FixturesDomainEventQueues.VenueGeocodingRequested);
+            routes.Map<LeagueMonitoringEnabledDomainEvent>(FixturesDomainEventQueues.LeagueMonitoringEnabled);
+        });
         services.AddScoped<FixturesDatabaseSeeder>();
         services.AddSqlServer(configuration);
 
@@ -82,7 +76,7 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Adds the full Fixtures EF Core persistence layer, including repositories and outbox storage.
+    /// Adds the full Fixtures EF Core persistence layer, including repositories and catalog locks.
     /// </summary>
     /// <param name="services">The service collection to configure.</param>
     /// <param name="configuration">The application configuration containing the connection string.</param>
@@ -91,11 +85,6 @@ public static class DependencyInjection
     {
         services.AddDatabase(configuration);
         services.AddSingleton<IDatabaseExceptionClassifier, SqlServerDatabaseExceptionClassifier>();
-        services.AddOptions<OutboxOptions>()
-            .Bind(configuration.GetSection(OutboxOptions.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
-        services.AddScoped<IOutboxStore, EfOutboxStore<FixturesDbContext>>();
         services.AddOptions<CatalogLockOptions>()
             .Bind(configuration.GetSection(CatalogLockOptions.SectionName))
             .ValidateDataAnnotations()
@@ -120,7 +109,8 @@ public static class DependencyInjection
         {
             options.AddInterceptors(
                 sp.GetRequiredService<AuditableEntityInterceptor>(),
-                sp.GetRequiredService<VenueLocationInterceptor>());
+                sp.GetRequiredService<VenueLocationInterceptor>(),
+                sp.GetRequiredService<DomainEventOutboxInterceptor>());
 
             options.ConfigureFixturesSqlServer(connectionString);
         });

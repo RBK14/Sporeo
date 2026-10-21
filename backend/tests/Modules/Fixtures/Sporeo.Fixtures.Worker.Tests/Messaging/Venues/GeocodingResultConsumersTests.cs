@@ -8,13 +8,13 @@ using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Venues.Commands.ApplyVenueGeocodingResult;
 using Sporeo.Fixtures.Domain.Venues.Enums;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
-using Sporeo.Fixtures.Worker.Messaging.EventBus.Venues;
+using Sporeo.Fixtures.Worker.Messaging.Venues;
 using Sporeo.Location.Messaging.Contracts.Commands;
 using Sporeo.Location.Messaging.Contracts.Events;
 using AppErrors = Sporeo.Fixtures.Application.Common.Errors;
 using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
 
-namespace Sporeo.Fixtures.Worker.Tests.Messaging.EventBus.Venues;
+namespace Sporeo.Fixtures.Worker.Tests.Messaging.Venues;
 
 public sealed class GeocodingResultConsumersTests : IAsyncLifetime
 {

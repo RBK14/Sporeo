@@ -4,7 +4,7 @@ using Sporeo.Fixtures.Application.Venues.Commands.ApplyVenueGeocodingResult;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 using Sporeo.Location.Messaging.Contracts.Events;
 
-namespace Sporeo.Fixtures.Worker.Messaging.EventBus.Venues;
+namespace Sporeo.Fixtures.Worker.Messaging.Venues;
 
 /// <summary>
 /// Stores a location resolved by the Location service on the venue.

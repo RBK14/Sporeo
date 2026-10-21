@@ -12,9 +12,9 @@ namespace Sporeo.Fixtures.Application.Venues.EventHandlers;
 /// Handles an administrator's request to geocode a venue again by asking the Location service to geocode it.
 /// </summary>
 /// <remarks>
-/// The command carries the domain event identifier as its message identifier, so a command sent again by an outbox
-/// retry is recognized as a duplicate by the Location service, while every new request from an administrator is not.
-/// A failure to send propagates, so the outbox retries.
+/// The command carries the domain event identifier as its message identifier, so a command sent again by a redelivery
+/// is recognized as a duplicate by the Location service, while every new request from an administrator is not.
+/// A failure propagates, so the event is redelivered.
 /// </remarks>
 internal sealed class VenueGeocodingRequestedDomainEventHandler(
     IVenueRepository venueRepository,

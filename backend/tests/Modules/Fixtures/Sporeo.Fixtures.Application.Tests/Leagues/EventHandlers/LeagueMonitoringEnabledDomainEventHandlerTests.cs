@@ -74,7 +74,7 @@ public sealed class LeagueMonitoringEnabledDomainEventHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenProviderFails_ShouldThrowSoTheOutboxRetries()
+    public async Task Handle_WhenProviderFails_ShouldThrowSoTheEventIsRedelivered()
     {
         GatewayReturns(Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(Errors.ExternalProvider.Permanent));
 
@@ -87,7 +87,7 @@ public sealed class LeagueMonitoringEnabledDomainEventHandlerTests
 
     [Theory]
     [MemberData(nameof(ProviderUnavailableErrors))]
-    public async Task Handle_WhenProviderIsUnavailable_ShouldThrowSoTheOutboxStopsTheBatch(Error error)
+    public async Task Handle_WhenProviderIsUnavailable_ShouldThrowSoTheEndpointPauses(Error error)
     {
         GatewayReturns(Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(error));
 
@@ -106,7 +106,7 @@ public sealed class LeagueMonitoringEnabledDomainEventHandlerTests
     ];
 
     [Fact]
-    public async Task Handle_WhenSaveFails_ShouldThrowSoTheOutboxRetries()
+    public async Task Handle_WhenSaveFails_ShouldThrowSoTheEventIsRedelivered()
     {
         GatewayReturns(Result.Success(Fixtures));
         SenderReturns(Result.Failure<SyncBatchResultDto>(DomainErrors.League.Deleted));

@@ -1,4 +1,6 @@
 using FluentAssertions;
+using MassTransit;
+using MassTransit.Middleware.Outbox;
 using MediatR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,12 +10,15 @@ using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
 using Sporeo.BuildingBlocks.Application.Messaging.DomainEvents;
 using Sporeo.BuildingBlocks.Application.Messaging;
 using Sporeo.BuildingBlocks.Infrastructure;
-using Sporeo.BuildingBlocks.Infrastructure.Messaging.Outbox.Abstractions;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging.DomainEvents;
 using Sporeo.Fixtures.Application;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
+using Sporeo.Fixtures.Domain.Leagues.Events;
 using Sporeo.Fixtures.Domain.Venues.Events;
 using Sporeo.Fixtures.Infrastructure.Integration;
 using Sporeo.Fixtures.Infrastructure.Persistence;
+using Sporeo.Fixtures.Infrastructure.Persistence.Messaging;
+using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 using Sporeo.Fixtures.Worker;
 using Sporeo.Fixtures.Worker.Configuration;
 
@@ -32,12 +37,42 @@ public sealed class WorkerDependencyInjectionTests
         services.GetRequiredService<ISender>().Should().NotBeNull();
         services.GetRequiredService<ICacheService>().Should().NotBeNull();
         services.GetRequiredService<IEventBus>().Should().NotBeNull();
-        // The Worker runs the outbox processor, so it must be able to dispatch domain events to their handlers.
+        // The Worker consumes the domain event queues, so it must be able to dispatch the events to their handlers.
         services.GetServices<INotificationHandler<DomainEventNotification<VenueCreatedDomainEvent>>>().Should().ContainSingle();
+        services.GetRequiredService<DomainEventConsumer<VenueCreatedDomainEvent>>().Should().NotBeNull();
+        services.GetRequiredService<IBusOutboxNotification>().Should().NotBeNull();
+        services.GetRequiredService<DomainEventOutboxInterceptor>().Should().NotBeNull();
         services.GetRequiredService<IExternalProviderGateway>().Should().NotBeNull();
         services.GetRequiredService<IExternalProviderIdResolver>().Should().NotBeNull();
-        services.GetRequiredService<IOutboxProcessor>().Should().NotBeNull();
         services.GetRequiredService<IOptions<WorkerOptions>>().Value.DispatcherCron.Should().NotBeNullOrWhiteSpace();
+    }
+
+    [Fact]
+    public void MigrateComposition_ShouldSaveDomainEventsThroughThePublishingOutboxWithoutConsumers()
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:fixtures-db"] = "Server=127.0.0.1,1433;Database=fixtures;User ID=sa;Password=placeholder;TrustServerCertificate=true",
+            ["ConnectionStrings:rabbitmq"] = "amqp://guest:guest@localhost:5672"
+        });
+        builder.ConfigureContainer(new DefaultServiceProviderFactory(new ServiceProviderOptions
+        {
+            ValidateScopes = true,
+            ValidateOnBuild = true
+        }));
+
+        // The same composition as --migrate in Program: the seeder saves monitored leagues, which raise events.
+        builder.Services
+            .AddDatabase(builder.Configuration)
+            .AddBuildingBlocksEventBus<FixturesDbContext>(builder.Configuration, FixturesDomainEventQueues.EndpointPrefix);
+
+        using var host = builder.Build();
+        using var scope = host.Services.CreateScope();
+
+        scope.ServiceProvider.GetRequiredService<FixturesDbContext>().Should().NotBeNull();
+        scope.ServiceProvider.GetRequiredService<IBusOutboxNotification>().Should().NotBeNull();
+        scope.ServiceProvider.GetService<DomainEventConsumer<LeagueMonitoringEnabledDomainEvent>>().Should().BeNull();
     }
 
     [Fact]
@@ -86,7 +121,6 @@ public sealed class WorkerDependencyInjectionTests
         builder.Services.AddApplication(includeDomainEventHandlers: true);
         builder.Services.AddPersistence(builder.Configuration);
         builder.Services.AddBuildingBlocksCaching(builder.Configuration, "fixtures-cache_");
-        builder.Services.AddBuildingBlocksOutbox();
         builder.Services.AddTheSportsDb(builder.Configuration);
         builder.Services.AddEventBus(builder.Configuration);
         builder.Services.AddServices(builder.Configuration);

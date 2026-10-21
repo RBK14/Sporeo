@@ -3,7 +3,7 @@ using System.Diagnostics.Metrics;
 namespace Sporeo.Fixtures.Worker.Observability;
 
 /// <summary>
-/// OpenTelemetry metrics for fixture synchronization and outbox processing.
+/// OpenTelemetry metrics for fixture synchronization.
 /// </summary>
 public static class FixturesWorkerMetrics
 {
@@ -31,16 +31,4 @@ public static class FixturesWorkerMetrics
     /// </summary>
     public static readonly Counter<long> FixturesFetched =
         Meter.CreateCounter<long>("fixtures.sync.fixtures.fetched");
-
-    /// <summary>
-    /// Counts processed outbox messages.
-    /// </summary>
-    public static readonly Counter<long> OutboxProcessed =
-        Meter.CreateCounter<long>("fixtures.outbox.processed");
-
-    /// <summary>
-    /// Counts dead-lettered outbox messages.
-    /// </summary>
-    public static readonly Counter<long> OutboxDeadLettered =
-        Meter.CreateCounter<long>("fixtures.outbox.dead_lettered");
 }
