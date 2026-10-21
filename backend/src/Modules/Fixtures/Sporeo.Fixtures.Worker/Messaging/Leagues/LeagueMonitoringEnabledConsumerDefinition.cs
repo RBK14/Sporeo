@@ -23,30 +23,36 @@ namespace Sporeo.Fixtures.Worker.Messaging.Leagues;
 internal sealed class LeagueMonitoringEnabledConsumerDefinition
     : EventBusConsumerDefinition<DomainEventConsumer<LeagueMonitoringEnabledDomainEvent>>
 {
-    // The endpoint stops once half of the last few leagues within a minute failed on an unavailable provider, and
-    // starts again five minutes later; the waiting leagues keep their redeliveries meanwhile. A Retry-After of the
-    // provider is not honored: the restart timeout applies to every outage.
-    private const int KillSwitchActivationThreshold = 3;
-    private const double KillSwitchTripThreshold = 0.5;
-    private static readonly TimeSpan KillSwitchTrackingPeriod = TimeSpan.FromMinutes(1);
-    private static readonly TimeSpan KillSwitchRestartTimeout = TimeSpan.FromMinutes(5);
+    // A Retry-After of the provider is not honored: the pause duration applies to every outage.
+    private readonly DependencyOutagePauseSettings _pause;
+    private readonly TimeProvider _timeProvider;
 
-    public LeagueMonitoringEnabledConsumerDefinition(IOptions<EventBusRetryOptions> retryOptions)
+    // The settings are registered only by the endpoint tests; the host uses the defaults.
+    public LeagueMonitoringEnabledConsumerDefinition(
+        IOptions<EventBusRetryOptions> retryOptions,
+        DependencyOutagePauseSettings? pause = null,
+        TimeProvider? timeProvider = null)
         : base(retryOptions)
     {
+        _pause = pause ?? DependencyOutagePauseSettings.Default;
+        _timeProvider = timeProvider ?? TimeProvider.System;
         EndpointName = FixturesDomainEventQueues.LeagueMonitoringEnabled;
 
-        // Leagues are synchronized one at a time, so the provider is not flooded.
+        // Leagues are synchronized one at a time, so the provider is not flooded and a pause holds the whole endpoint.
         ConcurrentMessageLimit = 1;
     }
 
-    protected override void ConfigureEndpoint(IReceiveEndpointConfigurator endpointConfigurator) =>
-        endpointConfigurator.UseKillSwitch(options => options
-            .SetActivationThreshold(KillSwitchActivationThreshold)
-            .SetTripThreshold(KillSwitchTripThreshold)
-            .SetTrackingPeriod(KillSwitchTrackingPeriod)
-            .SetRestartTimeout(KillSwitchRestartTimeout)
-            .SetExceptionFilter(filter => filter.Handle<DependencyUnavailableException>()));
+    protected override void ConfigureConsumer(
+        IReceiveEndpointConfigurator endpointConfigurator,
+        IConsumerConfigurator<DomainEventConsumer<LeagueMonitoringEnabledDomainEvent>> consumerConfigurator,
+        IRegistrationContext context)
+    {
+        base.ConfigureConsumer(endpointConfigurator, consumerConfigurator, context);
+
+        // In the consumer pipe, so inside the retries and redeliveries: every attempt counts and waits out a pause.
+        consumerConfigurator.UseFilter(
+            new DependencyOutagePauseFilter<DomainEventConsumer<LeagueMonitoringEnabledDomainEvent>>(_pause, _timeProvider));
+    }
 
     // Retrying within seconds would find the provider unavailable again; the league waits for a delayed redelivery.
     protected override void ConfigureImmediateRetry(IRetryConfigurator retry) =>
