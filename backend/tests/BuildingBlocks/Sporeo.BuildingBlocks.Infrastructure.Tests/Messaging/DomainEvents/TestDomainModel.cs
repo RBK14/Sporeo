@@ -1,3 +1,4 @@
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Sporeo.BuildingBlocks.Domain.Events;
 using Sporeo.BuildingBlocks.Domain.Models;
@@ -26,15 +27,36 @@ public sealed class TestAggregate : AggregateRoot<Guid>
     {
     }
 
-    public static TestAggregate Create(params Func<TestAggregateId, IDomainEvent>[] events)
+    public static TestAggregate Create(params Func<TestAggregateId, IDomainEvent>[] events) =>
+        Create(Guid.NewGuid(), events);
+
+    public static TestAggregate Create(Guid id, params Func<TestAggregateId, IDomainEvent>[] events)
     {
-        var aggregate = new TestAggregate(Guid.NewGuid());
+        var aggregate = new TestAggregate(id);
         var aggregateId = TestAggregateId.FromValue(aggregate.Id);
 
         foreach (var createEvent in events)
             aggregate.AddDomainEvent(createEvent(aggregateId));
 
         return aggregate;
+    }
+}
+
+public sealed record SaveTestAggregate(Guid AggregateId, bool WithDomainEvent);
+
+/// <summary>
+/// Saves an aggregate in the scope of a consumer that has no Entity Framework outbox.
+/// </summary>
+public sealed class SaveTestAggregateConsumer(TestDomainDbContext db) : IConsumer<SaveTestAggregate>
+{
+    public async Task Consume(ConsumeContext<SaveTestAggregate> context)
+    {
+        var aggregate = context.Message.WithDomainEvent
+            ? TestAggregate.Create(context.Message.AggregateId, id => new TestAggregateCreatedDomainEvent(id))
+            : TestAggregate.Create(context.Message.AggregateId);
+
+        db.Aggregates.Add(aggregate);
+        await db.SaveChangesAsync(context.CancellationToken);
     }
 }
 

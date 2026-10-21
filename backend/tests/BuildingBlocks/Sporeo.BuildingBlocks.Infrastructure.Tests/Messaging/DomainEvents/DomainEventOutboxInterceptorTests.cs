@@ -30,11 +30,15 @@ public sealed class DomainEventOutboxInterceptorTests : IAsyncLifetime
             .AddDbContext<TestDomainDbContext>((sp, options) => options
                 .UseInMemoryDatabase(databaseName)
                 .AddInterceptors(sp.GetRequiredService<DomainEventOutboxInterceptor>()))
-            .AddMassTransitTestHarness(bus => bus.UsingInMemory((context, inMemory) =>
+            .AddMassTransitTestHarness(bus =>
             {
-                inMemory.ConfigureEventBusSerialization();
-                inMemory.ConfigureEndpoints(context);
-            }))
+                bus.AddConsumer<SaveTestAggregateConsumer>();
+                bus.UsingInMemory((context, inMemory) =>
+                {
+                    inMemory.ConfigureEventBusSerialization();
+                    inMemory.ConfigureEndpoints(context);
+                });
+            })
             .BuildServiceProvider(validateScopes: true);
 
         _harness = _provider.GetRequiredService<ITestHarness>();
@@ -99,6 +103,38 @@ public sealed class DomainEventOutboxInterceptorTests : IAsyncLifetime
 
         db.SaveChanges().Should().Be(1);
         (await _harness.Sent.Any<TestAggregateCreatedDomainEvent>()).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task SaveChangesAsync_InConsumerWithoutOutbox_ShouldFailInsteadOfSendingBeforeTheSave()
+    {
+        var aggregateId = Guid.NewGuid();
+
+        await _harness.Bus.Publish(new SaveTestAggregate(aggregateId, WithDomainEvent: true));
+
+        (await _harness.Published.Any<Fault<SaveTestAggregate>>()).Should().BeTrue();
+        var fault = _harness.Published.Select<Fault<SaveTestAggregate>>().Single().Context.Message;
+        fault.Exceptions.Should().ContainSingle()
+            .Which.ExceptionType.Should().Be(typeof(InvalidOperationException).FullName);
+        (await _harness.Sent.Any<TestAggregateCreatedDomainEvent>()).Should().BeFalse();
+        await using var scope = _provider.CreateAsyncScope();
+        (await scope.ServiceProvider.GetRequiredService<TestDomainDbContext>().Aggregates
+            .AnyAsync(aggregate => aggregate.Id == aggregateId)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task SaveChangesAsync_InConsumerWithoutOutboxAndWithoutDomainEvents_ShouldSave()
+    {
+        var aggregateId = Guid.NewGuid();
+
+        await _harness.Bus.Publish(new SaveTestAggregate(aggregateId, WithDomainEvent: false));
+
+        (await _harness.Consumed.Any<SaveTestAggregate>()).Should().BeTrue();
+        await _harness.InactivityTask;
+        (await _harness.Published.Any<Fault<SaveTestAggregate>>()).Should().BeFalse();
+        await using var scope = _provider.CreateAsyncScope();
+        (await scope.ServiceProvider.GetRequiredService<TestDomainDbContext>().Aggregates
+            .AnyAsync(aggregate => aggregate.Id == aggregateId)).Should().BeTrue();
     }
 
     private async Task SaveAsync(TestAggregate aggregate)

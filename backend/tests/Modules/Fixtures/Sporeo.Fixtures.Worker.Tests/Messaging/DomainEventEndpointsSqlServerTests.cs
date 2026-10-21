@@ -82,6 +82,22 @@ public sealed class DomainEventEndpointsSqlServerTests : IAsyncLifetime
         command.Context.Message.IgnoreCachedMiss.Should().BeFalse();
     }
 
+    [Fact]
+    public async Task ConsumerWithOutbox_SavingAnAggregateWithDomainEvents_ShouldDeliverTheEventsThroughItsOutbox()
+    {
+        await StartBusAsync(redeliveryLimit: 0);
+        var venueName = $"Outbox Stadium {Guid.NewGuid():N}";
+
+        await _harness.Bus.Publish(new CreateTestVenue(venueName));
+
+        (await _harness.Consumed.Any<GeocodeVenueIntegrationCommand>()).Should().BeTrue();
+        (await _harness.Published.Any<Fault<CreateTestVenue>>()).Should().BeFalse();
+        await using var scope = _provider!.CreateAsyncScope();
+        var venue = scope.ServiceProvider.GetRequiredService<FixturesDbContext>().Venues.Single(v => v.Name == venueName);
+        _harness.Consumed.Select<GeocodeVenueIntegrationCommand>()
+            .Should().Contain(command => command.Context.Message.VenueId == venue.Id.Value);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
@@ -132,6 +148,7 @@ public sealed class DomainEventEndpointsSqlServerTests : IAsyncLifetime
             {
                 bus.AddEventBusOutbox<FixturesDbContext>(new EventBusOutboxOptions());
                 DependencyInjection.ConfigureBus(bus);
+                bus.AddConsumer<CreateTestVenueConsumer, EventBusOutboxConsumerDefinition<CreateTestVenueConsumer, FixturesDbContext>>();
 
                 // The consumer outbox delivers the command after the transaction commits, bypassing the harness send
                 // observer, so the test receives it on the Location queue as the Location service would.
@@ -169,5 +186,19 @@ public sealed class DomainEventEndpointsSqlServerTests : IAsyncLifetime
         var endpoint = await _harness.Bus.GetSendEndpoint(new Uri($"queue:{queueName}"));
 
         await endpoint.Send(domainEvent, context => context.MessageId = domainEvent.EventId);
+    }
+}
+
+public sealed record CreateTestVenue(string Name);
+
+/// <summary>
+/// Creates a venue in the scope of a consumer with the Entity Framework outbox, so its domain event goes to that outbox.
+/// </summary>
+public sealed class CreateTestVenueConsumer(FixturesDbContext db) : IConsumer<CreateTestVenue>
+{
+    public async Task Consume(ConsumeContext<CreateTestVenue> context)
+    {
+        db.Venues.Add(Venue.CreateManually(context.Message.Name, Address.Create(null, "Warsaw", "Poland").Value).Value);
+        await db.SaveChangesAsync(context.CancellationToken);
     }
 }
