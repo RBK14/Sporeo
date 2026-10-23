@@ -62,6 +62,19 @@ public sealed class EmailRegistrationTests
         read.Should().Throw<OptionsValidationException>();
     }
 
+    // A host without a scheme binds as a relative URI; it must stop the host at start, not fail the first e-mail.
+    [Fact]
+    public void AddEmail_WithRelativeFrontendBaseUrl_ShouldFailValidation()
+    {
+        var settings = ValidSettings();
+        settings["Identity:Frontend:BaseUrl"] = "app.sporeo.app";
+        using var provider = CreateProvider(settings);
+
+        var read = () => provider.GetRequiredService<IOptions<FrontendLinkOptions>>().Value;
+
+        read.Should().Throw<OptionsValidationException>().Which.Message.Should().Contain("absolute URI");
+    }
+
     private static Dictionary<string, string?> ValidSettings() => new()
     {
         ["Email:Smtp:Host"] = "smtp.sporeo.test",

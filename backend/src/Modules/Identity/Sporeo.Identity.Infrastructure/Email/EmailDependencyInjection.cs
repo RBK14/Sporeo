@@ -38,6 +38,8 @@ public static class EmailDependencyInjection
             .Bind(configuration.GetSection(FrontendLinkOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<FrontendLinkOptions>, FrontendLinkOptionsValidator>());
 
         services.TryAddSingleton(provider =>
         {
