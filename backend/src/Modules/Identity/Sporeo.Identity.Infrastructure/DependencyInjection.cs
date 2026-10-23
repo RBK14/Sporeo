@@ -14,6 +14,7 @@ using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Sessions.Abstractions;
 using Sporeo.Identity.Infrastructure.Accounts;
 using Sporeo.Identity.Infrastructure.Configuration;
+using Sporeo.Identity.Infrastructure.Email;
 using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Infrastructure.Persistence.Seeding;
 using Sporeo.Identity.Infrastructure.Profiles;
@@ -27,7 +28,8 @@ namespace Sporeo.Identity.Infrastructure;
 /// <summary>
 /// Registers Identity infrastructure services: the Identity database with its migrations and seed, the event bus
 /// with its outbox, the ASP.NET Core Identity account store, the OpenIddict token store and server, and the user
-/// profiles (<see cref="ProfilesDependencyInjection"/>).
+/// profiles (<see cref="ProfilesDependencyInjection"/>). The e-mail delivery has its own
+/// <see cref="EmailDependencyInjection"/>, because <c>--migrate</c> sends no e-mails.
 /// </summary>
 public static class DependencyInjection
 {

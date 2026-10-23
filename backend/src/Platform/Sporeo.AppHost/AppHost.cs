@@ -77,6 +77,21 @@ if (builder.ExecutionContext.IsRunMode)
     identityApi.WithEnvironment("Identity__Tokens__Issuer", identityApi.GetEndpoint("http"));
 }
 
+// E-mails go to MailPit when the AppHost runs locally; its web UI shows them. A published manifest carries neither
+// MailPit nor these settings, so there the target environment sets the real SMTP server and the frontend address.
+if (builder.ExecutionContext.IsRunMode)
+{
+    var mailPit = builder.AddMailPit("mailpit");
+
+    identityApi
+        .WithEnvironment("Email__Smtp__Host", mailPit.Resource.Host)
+        .WithEnvironment("Email__Smtp__Port", mailPit.Resource.Port)
+        .WithEnvironment("Email__Smtp__Security", "None")
+        // The Vite dev server of the web app.
+        .WithEnvironment("Identity__Frontend__BaseUrl", "http://localhost:5173")
+        .WaitFor(mailPit);
+}
+
 builder.AddProject<Projects.Sporeo_Location_Api>("location-api")
     .WithReference(locationDb)
     .WithReference(redis)

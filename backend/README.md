@@ -41,7 +41,7 @@ cd backend/src/Platform/Sporeo.AppHost
 dotnet run
 ```
 
-The AppHost starts SQL Server, Redis, RabbitMQ, the one-shot Fixtures, Location and Identity migration tasks (`--migrate`), then the Identity API, the Location API and the Fixtures API and Worker.
+The AppHost starts SQL Server, Redis, RabbitMQ, MailPit, the one-shot Fixtures, Location and Identity migration tasks (`--migrate`), then the Identity API, the Location API and the Fixtures API and Worker.
 
 ## Configuration
 
@@ -52,6 +52,7 @@ Secrets and connection strings belong in user secrets or environment variables (
 - `ConnectionStrings:location-db`
 - `ConnectionStrings:identity-db`
 - `Identity:Tokens:Issuer` and, outside Development, `Identity:Tokens:Certificates:*` — see [Identity tokens](#identity-tokens).
+- `Email:Smtp:*` and `Identity:Frontend:BaseUrl` — see [E-mail](#e-mail).
 - `ConnectionStrings:redis`
 - `ConnectionStrings:rabbitmq`
 - `ExternalProviders:TheSportsDb:ApiKey`
@@ -140,6 +141,17 @@ Every service uses one standard from BuildingBlocks: `AddBuildingBlocksEventBus<
 Fixtures domain events are internal messages, not contracts: `DomainEventOutboxInterceptor` sends each pending event of a saved aggregate to its queue (`FixturesDomainEventQueues`, all prefixed `fixtures-`) with the event id as the message id, and `DomainEventConsumer<TEvent>` in the Worker hands it to the MediatR handlers in `Application`. An event type without a queue fails the save. The queues are sent to rather than published, so an event delivered before the Worker first starts waits in its queue. `LeagueMonitoringEnabled` runs without the inbox and the consumer outbox: its handler calls the external provider and synchronizes in scopes of its own, so a consumer transaction would only stay open across the HTTP calls. Its endpoint takes one league at a time, skips the immediate retries of an unavailable provider and pauses for five minutes after three such failures in a row (`DependencyOutagePauseFilter`, inside the redeliveries, because a kill switch sees only the final fault); after a pause one attempt probes the provider and its failure pauses again at once, so the waiting leagues keep their redeliveries. Saving aggregates with domain events in the scope of a consumer without the outbox fails, since the events would reach the broker before the save.
 
 The bus health check is not part of readiness: `/health` of a service stays healthy while the broker is down, because the outboxes keep the messages and consumers resume when the bus reconnects. The state of the bus is reported by `GET /health/bus` (checks tagged `masstransit`), outside readiness, and by the MassTransit metrics and traces in OpenTelemetry.
+
+### E-mail
+
+The Identity service sends its e-mails (password reset and later the administrator, account deletion and confirmation e-mails) over SMTP with MailKit, through the `IEmailSender` port of Identity Core. `identity-api` does not start without the settings below; `--migrate` sends no e-mails and does not need them.
+
+- `Email:Smtp:Host` (required), `Port` (default `587`), `Security` (`StartTls` by default, `SslOnConnect` for port 465; `None` is accepted only in Development), `FromAddress` (default `no-reply@sporeo.app`), `FromName` and `Timeout` (default 10 seconds, because some e-mails are sent while a request waits). `User` and `Password` are set together or not at all; the password is a secret.
+- `Identity:Frontend:BaseUrl` (required) is the address of the web app: absolute, `https` outside Development, without a query or fragment. The e-mails link to its pages (`ResetPasswordPath`, by default `reset-password`, and `ConfirmEmailPath`, by default `confirm-email`) with the `userId` and `token` query parameters, never to the API.
+- The pages that read a token from the link must send `Referrer-Policy: no-referrer`, load no third-party scripts and drop the token from the address (`history.replaceState`) once read, so it does not leak through the `Referer` header or the browser history.
+- Locally the AppHost runs MailPit and points `identity-api` at it, with the frontend at `http://localhost:5173`; open the `http` link of the `mailpit` resource in the dashboard to read the e-mails. A published manifest carries neither, so the target environment sets the real SMTP server.
+- Logs name the kind of e-mail and the user id only, never the address, the content or a token. A delivery failure throws `EmailDeliveryException`, which leaves out a server reply that may quote the address.
+- The delivery test against a real server is skipped unless `SPOREO_TEST_MAILPIT` is set, e.g. `smtp=localhost:1025;http=http://localhost:8025` with the ports of a running MailPit: `dotnet test tests/Modules/Identity/Sporeo.Identity.Infrastructure.Tests --filter SmtpEmailSenderMailPitTests`.
 
 ### Authentication in resource services
 
