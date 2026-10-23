@@ -4,6 +4,10 @@ namespace Sporeo.Identity.Core.Email;
 /// Builds the links that e-mails send to the frontend, never to the API: the frontend page reads the parameters and
 /// calls the API itself.
 /// </summary>
+/// <remarks>
+/// The token travels in the query, so the frontend pages that read it must send <c>Referrer-Policy: no-referrer</c>,
+/// load no third-party scripts and remove it from the address once read.
+/// </remarks>
 public sealed class FrontendLinks
 {
     private readonly Uri _baseUrl;
