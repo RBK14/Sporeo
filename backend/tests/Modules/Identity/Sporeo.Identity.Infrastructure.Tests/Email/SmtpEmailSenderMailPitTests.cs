@@ -20,7 +20,7 @@ public sealed class SmtpEmailSenderMailPitTests
     [MailPitFact]
     public async Task SendAsync_ShouldDeliverTheMessageToMailPit()
     {
-        var server = MailPitServer.Configured!.Value;
+        var server = MailPitServer.Configured;
         var subject = $"Sporeo delivery test {Guid.NewGuid():N}";
         var link = new Uri("https://app.sporeo.app/reset-password?userId=1&token=abc");
         var message = new EmailMessage(

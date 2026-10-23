@@ -12,35 +12,54 @@ internal static class MailPitServer
     /// </summary>
     public const string Variable = "SPOREO_TEST_MAILPIT";
 
+    private const string Example = "smtp=localhost:1025;http=http://localhost:8025";
+
+    // Parsed on first use rather than in the static constructor, so a malformed value fails the test with its own
+    // message instead of a TypeInitializationException.
+    private static readonly Lazy<(string SmtpHost, int SmtpPort, Uri HttpUrl)> Server = new(() => Parse(RawValue!));
+
+    private static string? RawValue => Environment.GetEnvironmentVariable(Variable);
+
     /// <summary>
-    /// Gets the server, or <see langword="null"/> when <see cref="Variable"/> is not set.
+    /// Gets a value indicating whether <see cref="Variable"/> is set.
     /// </summary>
-    public static (string SmtpHost, int SmtpPort, Uri HttpUrl)? Configured { get; } = Parse(Environment.GetEnvironmentVariable(Variable));
+    public static bool IsConfigured => !string.IsNullOrWhiteSpace(RawValue);
 
-    private static (string, int, Uri)? Parse(string? value)
+    /// <summary>
+    /// Gets the server. Call only when <see cref="IsConfigured"/>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Thrown when <see cref="Variable"/> does not have the expected format.</exception>
+    public static (string SmtpHost, int SmtpPort, Uri HttpUrl) Configured => Server.Value;
+
+    private static (string, int, Uri) Parse(string value)
     {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return null;
-        }
-
         var parts = value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(part => part.Split('=', 2))
+            .Where(pair => pair.Length == 2)
             .ToDictionary(pair => pair[0], pair => pair[1], StringComparer.OrdinalIgnoreCase);
-        var smtp = parts["smtp"].Split(':');
 
-        return (smtp[0], int.Parse(smtp[1]), new Uri(parts["http"]));
+        if (parts.TryGetValue("smtp", out var smtp)
+            && smtp.Split(':') is [var host, var portText]
+            && !string.IsNullOrWhiteSpace(host)
+            && int.TryParse(portText, out var port)
+            && parts.TryGetValue("http", out var httpText)
+            && Uri.TryCreate(httpText, UriKind.Absolute, out var http))
+        {
+            return (host, port, http);
+        }
+
+        throw new InvalidOperationException($"{Variable} must look like '{Example}', got '{value}'.");
     }
 }
 
 /// <summary>
-/// A fact that runs only when <see cref="MailPitServer.Variable"/> points at a MailPit server.
+/// A fact that runs only when <see cref="MailPitServer.Variable"/> is set.
 /// </summary>
 internal sealed class MailPitFactAttribute : FactAttribute
 {
     public MailPitFactAttribute()
     {
-        if (MailPitServer.Configured is null)
+        if (!MailPitServer.IsConfigured)
         {
             Skip = $"Set {MailPitServer.Variable} to run the delivery tests against MailPit.";
         }
