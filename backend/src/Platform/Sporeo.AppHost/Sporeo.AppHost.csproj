@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.RabbitMQ" />
+    <PackageReference Include="CommunityToolkit.Aspire.Hosting.MailPit" />
     <PackageReference Include="Aspire.Hosting.Redis" />
     <PackageReference Include="Aspire.Hosting.SqlServer" />
     <!-- Lift transitive Aspire dependencies to patched versions (GHSA-qhrr-8q5h-9q3h, GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7). -->
