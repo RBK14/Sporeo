@@ -20,6 +20,9 @@ public sealed class IdentityApiFactory : WebApplicationFactory<Program>
             "Server=127.0.0.1,1433;Database=Identity;User ID=sa;Password=placeholder;TrustServerCertificate=true");
         builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
         builder.UseSetting("Identity:Tokens:Issuer", "http://localhost/");
+        builder.UseSetting("Email:Smtp:Host", "localhost");
+        builder.UseSetting("Email:Smtp:Security", "None");
+        builder.UseSetting("Identity:Frontend:BaseUrl", "http://localhost:5173/");
 
         // The bus and the outbox delivery would reach for RabbitMQ and the placeholder database. The bus stays
         // stopped, which /health must tolerate: its check is not part of readiness.

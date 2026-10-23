@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 using Sporeo.Identity.Core.Accounts;
 using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Accounts.Model;
+using Sporeo.Identity.Core.Email.Abstractions;
 using Sporeo.Identity.Core.Profiles.Abstractions;
 using Sporeo.Identity.Core.Profiles.Model;
 using Sporeo.Identity.Infrastructure;
@@ -30,6 +31,12 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
     public const string AdminPassword = "Admin123!";
     public const string UserPassword = "Player123";
     public const string RabbitMqConnectionString = "amqp://guest:guest@localhost:5672";
+    public const string FrontendBaseUrl = "http://localhost:5173/";
+
+    /// <summary>
+    /// Gets the e-mails the API has sent; no SMTP server is reached in tests.
+    /// </summary>
+    public FakeEmailSender Emails { get; } = new();
 
     protected virtual string DatabaseName => "Sporeo_Identity_Token_Tests";
 
@@ -91,6 +98,9 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
         builder.UseSetting("Identity:Seed:AdminPassword", AdminPassword);
         builder.UseSetting("Identity:Tokens:Issuer", Issuer);
         builder.UseSetting("ConnectionStrings:rabbitmq", RabbitMqConnectionString);
+        builder.UseSetting("Email:Smtp:Host", "localhost");
+        builder.UseSetting("Email:Smtp:Security", "None");
+        builder.UseSetting("Identity:Frontend:BaseUrl", FrontendBaseUrl);
 
         foreach (var (key, value) in Settings)
         {
@@ -99,7 +109,12 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
 
         // No broker in tests: the bus and the outbox delivery stay stopped, so published events remain in
         // identity.OutboxMessage, where the tests read them.
-        builder.ConfigureTestServices(services => services.RemoveAll<IHostedService>());
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IHostedService>();
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(Emails);
+        });
     }
 
     /// <summary>

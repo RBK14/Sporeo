@@ -6,6 +6,7 @@ using Sporeo.Identity.Api;
 using Sporeo.Identity.Api.RateLimiting;
 using Sporeo.Identity.Core;
 using Sporeo.Identity.Infrastructure;
+using Sporeo.Identity.Infrastructure.Email;
 using Sporeo.Identity.Infrastructure.Profiles;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -30,6 +31,7 @@ else
         .AddEventBus(builder.Configuration, bus => bus.AddProfileConsumers())
         .AddTokenServer(builder.Configuration, builder.Environment)
         .AddTokenValidation()
+        .AddEmail(builder.Configuration)
         .AddPresentation(builder.Configuration);
 
     builder.Services.AddProblemDetails();
