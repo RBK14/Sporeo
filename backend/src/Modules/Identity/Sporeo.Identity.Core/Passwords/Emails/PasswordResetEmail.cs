@@ -32,7 +32,7 @@ public static class PasswordResetEmail
         string[] paragraphs =
         [
             "We received a request to reset the password of your Sporeo account. Follow the link below to set a new one.",
-            $"The link is valid for {DescribeLifespan(expiresAfter)} and works once. Setting a new password signs you out of every device.",
+            $"The link is valid for {LinkLifespan.Describe(expiresAfter)} and works once. Setting a new password signs you out of every device.",
             "If you did not ask for this, ignore this e-mail: your password stays unchanged."
         ];
         var action = new EmailAction(ActionLabel, link);
@@ -44,12 +44,4 @@ public static class PasswordResetEmail
             EmailLayout.Text(Heading, paragraphs, action),
             EmailLayout.Html(Heading, paragraphs, action));
     }
-
-    // Whole hours read better than minutes; the lifespan is validated to at least 5 minutes.
-    private static string DescribeLifespan(TimeSpan lifespan) =>
-        lifespan.TotalMinutes % 60 == 0
-            ? Plural((int)lifespan.TotalHours, "hour")
-            : Plural((int)Math.Ceiling(lifespan.TotalMinutes), "minute");
-
-    private static string Plural(int count, string unit) => count == 1 ? $"1 {unit}" : $"{count} {unit}s";
 }
