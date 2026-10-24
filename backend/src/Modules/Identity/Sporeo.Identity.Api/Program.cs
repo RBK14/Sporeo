@@ -3,17 +3,27 @@ using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.BuildingBlocks.Api.Exceptions;
 using Sporeo.BuildingBlocks.Api.OpenApi;
 using Sporeo.Identity.Api;
+using Sporeo.Identity.Api.Cli;
 using Sporeo.Identity.Api.RateLimiting;
 using Sporeo.Identity.Core;
 using Sporeo.Identity.Infrastructure;
 using Sporeo.Identity.Infrastructure.Email;
 using Sporeo.Identity.Infrastructure.Profiles;
 
-var builder = WebApplication.CreateBuilder(args);
+// The administrator CLI runs one command and exits; its arguments stay away from the configuration of the host.
+var cli = AdminCliParser.Parse(args);
+if (cli.Error is not null)
+{
+    await Console.Error.WriteLineAsync(cli.Error);
+    await Console.Error.WriteLineAsync(AdminCliParser.Usage);
+    return AdminCliRunner.Failure;
+}
+
+var builder = WebApplication.CreateBuilder(cli.HostArgs);
 
 builder.AddServiceDefaults();
 
-var isMigrate = args.Contains("--migrate");
+var isMigrate = cli.HostArgs.Contains("--migrate");
 
 if (isMigrate)
 {
@@ -22,6 +32,10 @@ if (isMigrate)
     builder.Services
         .AddDatabaseInitialization(builder.Configuration)
         .AddEventBus(builder.Configuration);
+}
+else if (cli.Command is not null)
+{
+    builder.Services.AddAdminCli(builder.Configuration, builder.Environment);
 }
 else
 {
@@ -52,7 +66,17 @@ if (isMigrate)
     await app.Services.InitializeDatabaseAsync();
     logger.LogInformation("Identity database migrations completed.");
 
-    return;
+    return 0;
+}
+
+if (cli.Command is not null)
+{
+    var exitCode = await AdminCliRunner.RunAsync(app.Services, cli.Command, Console.Out);
+
+    // Flushes the loggers, so the audit entry is written before the process exits.
+    await app.DisposeAsync();
+
+    return exitCode;
 }
 
 app.UseExceptionHandler();
@@ -74,6 +98,8 @@ app.MapDefaultEndpoints();
 app.MapOpenApiDocumentation();
 app.MapEndpoints();
 
-app.Run();
+await app.RunAsync();
+
+return 0;
 
 public partial class Program;
