@@ -116,6 +116,30 @@ public sealed class UserProfileStoreSqlServerTests : IAsyncLifetime
         updated.Should().BeNull();
     }
 
+    [Fact]
+    public async Task DeleteAsync_ShouldDeleteOnlyThatProfile()
+    {
+        var profile = NewProfile();
+        var other = NewProfile();
+        await TryCreateAsync(profile);
+        await TryCreateAsync(other);
+
+        await using var dbContext = CreateDbContext();
+        var store = new UserProfileStore(dbContext);
+
+        (await store.DeleteAsync(profile.UserId)).Should().BeTrue();
+        (await store.FindAsync(profile.UserId)).Should().BeNull();
+        (await store.FindAsync(other.UserId)).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_WhenProfileDoesNotExist_ShouldReturnFalse()
+    {
+        await using var dbContext = CreateDbContext();
+
+        (await new UserProfileStore(dbContext).DeleteAsync(Guid.NewGuid())).Should().BeFalse();
+    }
+
     private static UserProfile NewProfile(Guid? userId = null, string displayName = "Player One") => new()
     {
         UserId = userId ?? Guid.NewGuid(),
