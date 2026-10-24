@@ -34,6 +34,17 @@ public sealed class IdentityErrorTranslatorTests
     }
 
     [Fact]
+    public void Translate_PasswordRulesWithAnotherField_ShouldReportThemUnderThatField()
+    {
+        var error = IdentityErrorTranslator.Translate(
+            IdentityResult.Failed(Describer.PasswordTooShort(8)),
+            passwordField: "NewPassword");
+
+        error.Should().BeOfType<ValidationError>().Subject.Errors.Should().ContainSingle()
+            .Which.PropertyName.Should().Be("NewPassword");
+    }
+
+    [Fact]
     public void Translate_InvalidEmailAndUserName_ShouldReturnSingleEmailFieldError()
     {
         var error = IdentityErrorTranslator.Translate(

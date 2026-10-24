@@ -27,18 +27,37 @@ internal static class IdentityConcurrency
         Func<Task<IdentityResult>> write,
         string operation)
     {
+        var result = await TryWriteAsync(dbContext, user, write, operation);
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"{operation} failed: {string.Join(", ", result.Errors.Select(error => error.Code))}.");
+        }
+    }
+
+    /// <summary>
+    /// Runs a write and repeats it on fresh data while it fails with <see cref="IdentityErrorDescriber.ConcurrencyFailure"/>,
+    /// returning any other failure, such as a broken password rule, to the caller.
+    /// </summary>
+    /// <param name="dbContext">The context that tracks <paramref name="user"/>.</param>
+    /// <param name="user">The account the write changes; reloaded before each retry.</param>
+    /// <param name="write">The write to run.</param>
+    /// <param name="operation">What the write does, for the exception message.</param>
+    /// <returns>The result of the last attempt, which is not a concurrency failure.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when the write keeps colliding.</exception>
+    public static async Task<IdentityResult> TryWriteAsync(
+        IdentityDbContext dbContext,
+        User user,
+        Func<Task<IdentityResult>> write,
+        string operation)
+    {
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
             var result = await write();
-            if (result.Succeeded)
+            if (result.Succeeded ||
+                !result.Errors.Any(error => error.Code == nameof(IdentityErrorDescriber.ConcurrencyFailure)))
             {
-                return;
-            }
-
-            if (!result.Errors.Any(error => error.Code == nameof(IdentityErrorDescriber.ConcurrencyFailure)))
-            {
-                throw new InvalidOperationException(
-                    $"{operation} failed: {string.Join(", ", result.Errors.Select(error => error.Code))}.");
+                return result;
             }
 
             // A short random pause spreads out requests that would otherwise collide again in lockstep.

@@ -10,12 +10,19 @@ namespace Sporeo.Identity.Infrastructure.Accounts;
 internal static class IdentityErrorTranslator
 {
     private const string PasswordErrorPrefix = "Password";
-    private const string PasswordField = "Password";
+
+    /// <summary>
+    /// The request field that carries the password on sign-up.
+    /// </summary>
+    public const string PasswordField = "Password";
 
     /// <summary>
     /// Translates the errors of a failed result.
     /// </summary>
     /// <param name="result">A failed result from <see cref="UserManager{TUser}"/>.</param>
+    /// <param name="passwordField">
+    /// The request field that broken password rules are reported under, e.g. <c>NewPassword</c> on a password reset.
+    /// </param>
     /// <returns>
     /// <see cref="Errors.Account.EmailTaken"/> for a duplicate address, or a <see cref="ValidationError"/>
     /// with one field error per broken e-mail or password rule.
@@ -23,7 +30,7 @@ internal static class IdentityErrorTranslator
     /// <exception cref="InvalidOperationException">
     /// Thrown for any other error, which means a bug or a misconfiguration rather than a mistake of the user.
     /// </exception>
-    public static Error Translate(IdentityResult result)
+    public static Error Translate(IdentityResult result, string passwordField = PasswordField)
     {
         if (result.Succeeded)
         {
@@ -54,7 +61,7 @@ internal static class IdentityErrorTranslator
             {
                 fieldErrors.Add(new Error(Errors.Account.InvalidPasswordCode, error.Description)
                 {
-                    PropertyName = PasswordField
+                    PropertyName = passwordField
                 });
             }
             else

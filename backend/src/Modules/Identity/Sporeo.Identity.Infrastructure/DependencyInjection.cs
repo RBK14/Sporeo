@@ -1,4 +1,5 @@
 using MassTransit;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -11,6 +12,7 @@ using OpenIddict.Validation;
 using OpenIddict.Validation.AspNetCore;
 using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.Identity.Core.Accounts.Abstractions;
+using Sporeo.Identity.Core.Passwords.Abstractions;
 using Sporeo.Identity.Core.Sessions.Abstractions;
 using Sporeo.Identity.Infrastructure.Accounts;
 using Sporeo.Identity.Infrastructure.Configuration;
@@ -27,8 +29,8 @@ namespace Sporeo.Identity.Infrastructure;
 
 /// <summary>
 /// Registers Identity infrastructure services: the Identity database with its migrations and seed, the event bus
-/// with its outbox, the ASP.NET Core Identity account store, the OpenIddict token store and server, and the user
-/// profiles (<see cref="ProfilesDependencyInjection"/>). The e-mail delivery has its own
+/// with its outbox, the ASP.NET Core Identity account store with its one-time tokens, the OpenIddict token store and
+/// server, and the user profiles (<see cref="ProfilesDependencyInjection"/>). The e-mail delivery has its own
 /// <see cref="EmailDependencyInjection"/>, because <c>--migrate</c> sends no e-mails.
 /// </summary>
 public static class DependencyInjection
@@ -238,6 +240,52 @@ public static class DependencyInjection
 
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IConfigureOptions<OpenIddictValidationOptions>, ConfigureTokenValidationOptions>());
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds the one-time account tokens: password reset links now, e-mail confirmation links later. The tokens are
+    /// protected with Data Protection keys kept in <see cref="IdentityDbContext"/>, so a restart or another instance
+    /// still accepts the links already sent; outside Development the keys are encrypted with the encryption
+    /// certificate of the token server. Needed by the API and the administrator CLI; <c>--migrate</c> issues no tokens.
+    /// Requires <see cref="AddAccounts"/>, and <see cref="AddTokenStore"/> for the reset, which ends the sessions.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">
+    /// The application configuration containing the <c>Identity:Accounts:PasswordReset</c> and, outside Development,
+    /// the <c>Identity:Tokens:Certificates:Encryption</c> sections.
+    /// </param>
+    /// <param name="environment">The host environment; Development keeps the keys unencrypted.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown outside Development when the encryption certificate is missing or cannot be loaded.
+    /// </exception>
+    public static IServiceCollection AddAccountTokens(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        IHostEnvironment environment)
+    {
+        services.AddOptions<PasswordResetOptions>()
+            .Bind(configuration.GetSection(PasswordResetOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        // AddIdentityCore registers no token providers; the default one protects its tokens with Data Protection.
+        new IdentityBuilder(typeof(User), typeof(IdentityRole<Guid>), services).AddDefaultTokenProviders();
+        services.AddOptions<DataProtectionTokenProviderOptions>()
+            .Configure<IOptions<PasswordResetOptions>>(
+                (tokens, passwordReset) => tokens.TokenLifespan = passwordReset.Value.TokenLifespan);
+
+        var dataProtection = services.AddDataProtection()
+            .PersistKeysToDbContext<IdentityDbContext>()
+            .SetApplicationName("Sporeo.Identity");
+        if (!environment.IsDevelopment())
+        {
+            dataProtection.ProtectKeysWithTokenEncryptionCertificate(configuration);
+        }
+
+        services.AddScoped<IPasswordResetService, PasswordResetService>();
 
         return services;
     }

@@ -20,7 +20,8 @@ internal static class AccountsTestHost
 
     public static ServiceProvider Create(
         IDictionary<string, string?>? settings = null,
-        string environmentName = "Development")
+        string environmentName = "Development",
+        bool withAccountTokens = false)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(settings ?? new Dictionary<string, string?>())
@@ -39,6 +40,12 @@ internal static class AccountsTestHost
         // The in-memory provider has no outbox; tests read the published events from this substitute.
         services.AddSingleton(Substitute.For<IEventBus>());
         services.AddAccounts(configuration);
+
+        if (withAccountTokens)
+        {
+            // The Data Protection keys go to the in-memory database as well.
+            services.AddAccountTokens(configuration, environment);
+        }
 
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }

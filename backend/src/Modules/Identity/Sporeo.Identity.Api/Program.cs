@@ -31,6 +31,7 @@ else
         .AddEventBus(builder.Configuration, bus => bus.AddProfileConsumers())
         .AddTokenServer(builder.Configuration, builder.Environment)
         .AddTokenValidation()
+        .AddAccountTokens(builder.Configuration, builder.Environment)
         .AddEmail(builder.Configuration)
         .AddPresentation(builder.Configuration);
 
