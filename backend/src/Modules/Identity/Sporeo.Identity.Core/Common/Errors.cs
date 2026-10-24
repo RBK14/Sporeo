@@ -38,6 +38,20 @@ public static class Errors
         public static readonly Error InvalidResetToken = new(
             "Account.InvalidResetToken",
             "The password reset link is invalid or has expired. Ask for a new one.");
+
+        /// <summary>
+        /// Returned when no account uses the e-mail address. Only the administrator CLI returns it: an HTTP answer
+        /// would tell which addresses have an account.
+        /// </summary>
+        public static readonly Error NotFound = new("Account.NotFound", "No account uses this e-mail address.");
+
+        /// <summary>
+        /// Returned when a change would leave the platform without an account in the <c>Admin</c> role,
+        /// see <see cref="Administrators.AdministratorRules"/>.
+        /// </summary>
+        public static readonly Error LastAdministrator = new(
+            "Account.LastAdministrator",
+            "The last administrator cannot lose the role. Grant it to another account first.");
     }
 
     /// <summary>
