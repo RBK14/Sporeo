@@ -46,12 +46,18 @@ public static class Errors
         public static readonly Error NotFound = new("Account.NotFound", "No account uses this e-mail address.");
 
         /// <summary>
-        /// Returned when a change would leave the platform without an account in the <c>Admin</c> role,
-        /// see <see cref="Administrators.AdministratorRules"/>.
+        /// Returned when the current password that confirms a change of the signed-in account is wrong.
+        /// The attempt counts towards the lockout, like a failed sign-in.
+        /// </summary>
+        public static readonly Error IncorrectPassword = new("Account.IncorrectPassword", "The password is incorrect.");
+
+        /// <summary>
+        /// Returned when a change would leave the platform without an account in the <c>Admin</c> role: revoking
+        /// the role or deleting the account, see <see cref="Administrators.AdministratorRules"/>.
         /// </summary>
         public static readonly Error LastAdministrator = new(
             "Account.LastAdministrator",
-            "The last administrator cannot lose the role. Grant it to another account first.");
+            "The last administrator cannot lose the role or be deleted. Grant the role to another account first.");
     }
 
     /// <summary>

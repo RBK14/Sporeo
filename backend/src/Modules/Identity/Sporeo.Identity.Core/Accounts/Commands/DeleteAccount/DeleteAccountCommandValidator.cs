@@ -1,0 +1,15 @@
+using FluentValidation;
+
+namespace Sporeo.Identity.Core.Accounts.Commands.DeleteAccount;
+
+/// <summary>
+/// Validates the shape of <see cref="DeleteAccountCommand"/>. The password itself is checked by the account store.
+/// </summary>
+internal sealed class DeleteAccountCommandValidator : AbstractValidator<DeleteAccountCommand>
+{
+    public DeleteAccountCommandValidator()
+    {
+        RuleFor(command => command.UserId).NotEmpty();
+        RuleFor(command => command.Password).NotEmpty();
+    }
+}
