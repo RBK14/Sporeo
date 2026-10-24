@@ -1,4 +1,5 @@
 using MassTransit;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.EntityFrameworkCore.Models;
@@ -8,12 +9,20 @@ namespace Sporeo.Identity.Infrastructure.Persistence;
 
 /// <summary>
 /// EF Core database context for the Identity service: ASP.NET Core Identity accounts and roles,
-/// the OpenIddict clients, authorizations and tokens, and the MassTransit inbox and outbox.
+/// the OpenIddict clients, authorizations and tokens, the MassTransit inbox and outbox, and the Data Protection keys
+/// that protect the one-time account tokens, such as password reset links.
 /// All its tables live in the <c>identity</c> schema.
 /// </summary>
 public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> options)
-    : Microsoft.AspNetCore.Identity.EntityFrameworkCore.IdentityDbContext<User, IdentityRole<Guid>, Guid>(options)
+    : Microsoft.AspNetCore.Identity.EntityFrameworkCore.IdentityDbContext<User, IdentityRole<Guid>, Guid>(options),
+        IDataProtectionKeyContext
 {
+    /// <summary>
+    /// Gets the Data Protection key ring. Kept in the database, so a restart or another instance of the service can
+    /// still read the links already sent.
+    /// </summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -33,7 +42,8 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
         // The inbox state is part of the same mapping and serves the consumers of this service.
         modelBuilder.AddTransactionalOutboxEntities();
 
-        // Identity, OpenIddict and MassTransit map their tables without a schema, so they follow the default one.
+        // Identity, OpenIddict, MassTransit and Data Protection map their tables without a schema,
+        // so they follow the default one.
         modelBuilder.HasDefaultSchema(IdentitySchema.Name);
     }
 }
