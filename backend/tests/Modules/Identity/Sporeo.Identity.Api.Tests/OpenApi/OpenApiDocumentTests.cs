@@ -101,4 +101,23 @@ public sealed class OpenApiDocumentTests(IdentityApiFactory factory) : IClassFix
             .Should().ContainSingle()
             .Which.TryGetProperty("BearerAuth", out _).Should().BeTrue();
     }
+
+    [Fact]
+    public async Task OpenApiDocument_ShouldRequireBearerForDeleteAccount()
+    {
+        var client = factory.CreateClient();
+
+        using var document = JsonDocument.Parse(await client.GetStringAsync("/openapi/v1.json"));
+
+        var operation = document.RootElement
+            .GetProperty("paths")
+            .GetProperty("/api/v1/me/deletion")
+            .GetProperty("post");
+        operation.GetProperty("operationId").GetString().Should().Be("DeleteAccount");
+        operation.GetProperty("security").EnumerateArray()
+            .Should().ContainSingle()
+            .Which.TryGetProperty("BearerAuth", out _).Should().BeTrue();
+        operation.GetProperty("responses").EnumerateObject().Select(response => response.Name)
+            .Should().Contain(["204", "400", "401", "403", "409", "429"]);
+    }
 }
