@@ -34,6 +34,20 @@ public sealed class IdentityRateLimitOptions
     /// </summary>
     [Required]
     public SlidingWindowLimit Register { get; init; } = new() { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) };
+
+    /// <summary>
+    /// Gets the limit of password reset requests. Each one may send an e-mail, so it slows down flooding mailboxes
+    /// from one address; it does not stop many addresses targeting one mailbox, which needs a limit per account.
+    /// </summary>
+    [Required]
+    public SlidingWindowLimit ForgotPassword { get; init; } = new() { PermitLimit = 10, Window = TimeSpan.FromMinutes(15) };
+
+    /// <summary>
+    /// Gets the limit of password resets. Guessing a token is hopeless anyway; the limit keeps a client from
+    /// hammering the password hashing.
+    /// </summary>
+    [Required]
+    public SlidingWindowLimit ResetPassword { get; init; } = new() { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) };
 }
 
 /// <summary>

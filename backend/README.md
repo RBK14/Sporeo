@@ -112,6 +112,25 @@ curl -X POST http://localhost:5056/api/v1/auth/register -H "Content-Type: applic
 - `409` tells that an account exists for the address. That is accepted for the MVP; the rate limit makes probing and bulk account creation slow: `Identity:RateLimiting:Register`, by default 20 sign-ups per 10 minutes per client IP, then `429` with `Retry-After`. The limit is not lower because behind carrier-grade NAT many people share one address; a CAPTCHA or a global limit is planned after the MVP.
 - Every created account (sign-up, the development seed and later the administrator CLI) publishes `UserRegisteredIntegrationEvent` (`Sporeo.Identity.Messaging.Contracts`) through the MassTransit outbox in `identity.OutboxMessage`, in the same transaction as the account; its message id is the account id. The event carries the e-mail address and the display name, so `_error` queues holding it must be cleared periodically. `--migrate` records the seeded administrator's event without starting the bus (it needs only `ConnectionStrings:rabbitmq`); `identity-api` delivers it once it runs. A local `Identity` database seeded before this change has an administrator without that event: drop the database (or the `sql-server-data` volume) to have it seeded again.
 
+#### Password reset
+
+```bash
+# Ask for a link; answers 202 whether the address has an account or not.
+curl -X POST http://localhost:5056/api/v1/auth/forgot-password -H "Content-Type: application/json" \
+  -d '{"email":"player@sporeo.local"}'
+
+# Set the new password with the userId and token query parameters of the link; answers 204.
+curl -X POST http://localhost:5056/api/v1/auth/reset-password -H "Content-Type: application/json" \
+  -d '{"userId":"<userId>","token":"<token>","newPassword":"NewPlayer123"}'
+```
+
+- `forgot-password` e-mails a link to the `reset-password` page of the frontend (`Identity:Frontend`) when an account uses the address, and answers `202` either way; a malformed address gets `400`. The e-mail is sent while the request waits, never through the outbox, so the token is not saved anywhere or carried by the broker. A failed delivery is logged and still answered with `202`. The account's answer waits for the mail server, so its timing may tell that the account exists; sending in the background is planned after the MVP.
+- The link is valid for 1 hour (`Identity:Accounts:PasswordReset:TokenLifespan`, 5 minutes to 1 day) and works once: the reset changes the security stamp, which spends the token. `reset-password` answers `400` with `Account.InvalidResetToken` for a link that is malformed, expired, used already or meant for another account, and `400` with the `NewPassword` field for a password that breaks `Identity:Accounts:Password`; that answer leaves the link valid.
+- A reset ends every session of the account, like `POST /api/v1/me/sessions/revoke` (access tokens already issued stay valid until they expire), lifts a lockout after failed sign-ins, since the link proves the owner has the mailbox, and e-mails a "password changed" notice without a link.
+- Limits per client IP: `Identity:RateLimiting:ForgotPassword` (10 requests per 15 minutes) and `Identity:RateLimiting:ResetPassword` (20 per 10 minutes), then `429` with `Retry-After`. Nothing yet limits the e-mails to one address requested from many IPs; a limit per account is planned after the MVP.
+- The tokens are protected with ASP.NET Core Data Protection, whose key ring is kept in `identity.DataProtectionKeys`, so a restart or another instance still accepts the links already sent. Outside Development the keys are encrypted with the encryption certificate of the token server (`Identity__Tokens__Certificates__Encryption__*`); `identity-api` does not start without it. Keys written with a certificate are readable only with it, so after rotating that certificate, links sent before stop working, and the key ring must be re-created if the old certificate is gone.
+- The frontend page must keep the token private as described under [E-mail](#e-mail).
+
 #### Profile
 
 ```bash

@@ -17,6 +17,8 @@ internal static class IdentityRateLimiting
 {
     public const string TokenPolicy = "identity-token";
     public const string RegisterPolicy = "identity-register";
+    public const string ForgotPasswordPolicy = "identity-forgot-password";
+    public const string ResetPasswordPolicy = "identity-reset-password";
 
     private const string TokenPath = "/connect/token";
 
@@ -28,7 +30,8 @@ internal static class IdentityRateLimiting
             .Bind(configuration.GetSection(IdentityRateLimitOptions.SectionName))
             .ValidateDataAnnotations()
             .Validate(
-                options => IsValid(options.Password) && IsValid(options.Refresh) && IsValid(options.Register),
+                options => IsValid(options.Password) && IsValid(options.Refresh) && IsValid(options.Register) &&
+                           IsValid(options.ForgotPassword) && IsValid(options.ResetPassword),
                 "Identity:RateLimiting limits require a PermitLimit of 1-10000, a positive Window and 1-100 SegmentsPerWindow.")
             .ValidateOnStart();
 
@@ -37,6 +40,8 @@ internal static class IdentityRateLimiting
             limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             limiter.AddPolicy(TokenPolicy, CreateTokenPartition);
             limiter.AddPolicy(RegisterPolicy, CreateRegisterPartition);
+            limiter.AddPolicy(ForgotPasswordPolicy, CreateForgotPasswordPartition);
+            limiter.AddPolicy(ResetPasswordPolicy, CreateResetPasswordPartition);
             limiter.OnRejected = WriteRejectionAsync;
         });
 
@@ -83,6 +88,12 @@ internal static class IdentityRateLimiting
 
     private static RateLimitPartition<string> CreateRegisterPartition(HttpContext context) =>
         CreateClientPartition(context, "register", GetOptions(context).Register);
+
+    private static RateLimitPartition<string> CreateForgotPasswordPartition(HttpContext context) =>
+        CreateClientPartition(context, "forgot-password", GetOptions(context).ForgotPassword);
+
+    private static RateLimitPartition<string> CreateResetPasswordPartition(HttpContext context) =>
+        CreateClientPartition(context, "reset-password", GetOptions(context).ResetPassword);
 
     // TODO: behind a reverse proxy RemoteIpAddress is the proxy's address, so every client would share one partition.
     // Add UseForwardedHeaders with the known proxies before deploying behind one.
@@ -156,6 +167,8 @@ internal static class IdentityRateLimiting
         {
             TokenPolicy => SelectTokenLimit(httpContext).Limit,
             RegisterPolicy => GetOptions(httpContext).Register,
+            ForgotPasswordPolicy => GetOptions(httpContext).ForgotPassword,
+            ResetPasswordPolicy => GetOptions(httpContext).ResetPassword,
             _ => null
         };
 
