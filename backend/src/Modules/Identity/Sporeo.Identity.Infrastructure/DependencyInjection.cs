@@ -12,6 +12,7 @@ using OpenIddict.Validation;
 using OpenIddict.Validation.AspNetCore;
 using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.Identity.Core.Accounts.Abstractions;
+using Sporeo.Identity.Core.Administrators.Abstractions;
 using Sporeo.Identity.Core.Passwords.Abstractions;
 using Sporeo.Identity.Core.Sessions.Abstractions;
 using Sporeo.Identity.Infrastructure.Accounts;
@@ -87,7 +88,7 @@ public static class DependencyInjection
 
     /// <summary>
     /// Adds the account store: ASP.NET Core Identity without cookies or UI, the account rules,
-    /// <see cref="IAccountService"/> and the database seed.
+    /// <see cref="IAccountService"/>, <see cref="IAdministratorRoleService"/> and the database seed.
     /// Requires <see cref="AddDatabase"/> so the store can resolve <see cref="IdentityDbContext"/>, and
     /// <see cref="AddEventBus"/>, because creating an account publishes <c>UserRegisteredIntegrationEvent</c>.
     /// </summary>
@@ -130,6 +131,7 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IAccountSignInService, AccountSignInService>();
+        services.AddScoped<IAdministratorRoleService, AdministratorRoleService>();
         services.AddScoped<IdentityDatabaseSeeder>();
 
         return services;
@@ -335,6 +337,10 @@ public static class DependencyInjection
         IOptions<AccountPasswordOptions> passwordOptions,
         IOptions<AccountLockoutOptions> lockoutOptions)
     {
+        // TODO: Administrators share these rules with every account for now. The target is an own
+        // IPasswordValidator<User> registered next to them that asks more of accounts in the Admin role (e.g. at least
+        // 14 characters). Identity runs the validators on every password change, the reset included, so it would
+        // also cover the accounts of --create-admin; --grant-admin then forces a new password (see its handler).
         var password = passwordOptions.Value;
         identity.Password.RequiredLength = password.RequiredLength;
         identity.Password.RequiredUniqueChars = password.RequiredUniqueChars;
