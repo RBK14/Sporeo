@@ -3,7 +3,6 @@ using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Core.Common;
 using Sporeo.Identity.Core.Sessions.Abstractions;
 using Sporeo.Identity.Core.Sessions.Model;
-using Sporeo.Identity.Infrastructure.Persistence;
 
 namespace Sporeo.Identity.Infrastructure.Accounts;
 
@@ -15,7 +14,7 @@ namespace Sporeo.Identity.Infrastructure.Accounts;
 /// SignInManager needs the HTTP context and the authentication schemes, which the <c>--migrate</c> and CLI hosts
 /// do not have, and it would add nothing here: no cookie is ever issued.
 /// </remarks>
-internal sealed class AccountSignInService(UserManager<User> userManager, IdentityDbContext dbContext)
+internal sealed class AccountSignInService(UserManager<User> userManager, AccountPasswordVerifier passwordVerifier)
     : IAccountSignInService
 {
     /// <inheritdoc />
@@ -37,37 +36,13 @@ internal sealed class AccountSignInService(UserManager<User> userManager, Identi
             return Result.Failure<SignedInAccount>(Errors.SignIn.NotAllowed);
         }
 
-        // A locked-out account is rejected before the password check, so guessing goes on failing during the lockout.
-        if (await userManager.IsLockedOutAsync(user))
+        return await passwordVerifier.VerifyAsync(user, password) switch
         {
-            return Result.Failure<SignedInAccount>(Errors.SignIn.LockedOut);
-        }
-
-        if (await userManager.CheckPasswordAsync(user, password))
-        {
-            if (await userManager.GetAccessFailedCountAsync(user) > 0)
-            {
-                await userManager.ResetAccessFailedCountAsync(user);
-            }
-
-            return await ToSignedInAccountAsync(user);
-        }
-
-        await RecordFailedAttemptAsync(user);
-
-        return Result.Failure<SignedInAccount>(
-            await userManager.IsLockedOutAsync(user) ? Errors.SignIn.LockedOut : Errors.SignIn.InvalidCredentials);
+            PasswordVerification.Valid => await ToSignedInAccountAsync(user),
+            PasswordVerification.LockedOut => Result.Failure<SignedInAccount>(Errors.SignIn.LockedOut),
+            _ => Result.Failure<SignedInAccount>(Errors.SignIn.InvalidCredentials)
+        };
     }
-
-    // Parallel wrong guesses for one account collide on its concurrency stamp. A collision is retried on fresh data,
-    // because an attempt that is silently not counted would let parallel guessing get past the lockout.
-    // The sign-in rate limit keeps one client far below the retry limit.
-    private Task RecordFailedAttemptAsync(User user) =>
-        IdentityConcurrency.WriteAsync(
-            dbContext,
-            user,
-            () => userManager.AccessFailedAsync(user),
-            "Recording a failed sign-in");
 
     /// <inheritdoc />
     public async Task<Result<SignedInAccount>> GetActiveAccountAsync(

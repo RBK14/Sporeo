@@ -129,6 +129,7 @@ public static class DependencyInjection
             .AddEntityFrameworkStores<IdentityDbContext>();
 
         services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<AccountPasswordVerifier>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IAccountSignInService, AccountSignInService>();
         services.AddScoped<IAdministratorRoleService, AdministratorRoleService>();

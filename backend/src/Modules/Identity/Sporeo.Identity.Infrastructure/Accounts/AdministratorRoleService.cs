@@ -110,7 +110,7 @@ internal sealed partial class AdministratorRoleService(
             return false;
         }
 
-        var administrators = await CountAdministratorsAsync(attemptDbContext, attemptUserManager, cancellationToken);
+        var administrators = await AdministratorCount.CountAsync(attemptDbContext, attemptUserManager, cancellationToken);
         if (!AdministratorRules.CanRemoveAdministrator(administrators))
         {
             // Disposing the transaction without a commit releases the locks and changes nothing.
@@ -130,19 +130,6 @@ internal sealed partial class AdministratorRoleService(
         await transaction.CommitAsync(cancellationToken);
 
         return true;
-    }
-
-    // Counts the user roles instead of loading the accounts, as GetUsersInRoleAsync would.
-    private static Task<int> CountAdministratorsAsync(
-        IdentityDbContext context,
-        UserManager<User> manager,
-        CancellationToken cancellationToken)
-    {
-        var normalizedRole = manager.NormalizeName(Roles.Admin);
-
-        return context.UserRoles.CountAsync(
-            userRole => context.Roles.Any(role => role.Id == userRole.RoleId && role.NormalizedName == normalizedRole),
-            cancellationToken);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Granted the Admin role to user {UserId}.")]
