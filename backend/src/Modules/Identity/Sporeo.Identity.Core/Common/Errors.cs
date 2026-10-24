@@ -30,6 +30,14 @@ public static class Errors
         {
             PropertyName = "Email"
         };
+
+        /// <summary>
+        /// Returned when a password reset link is malformed, has expired, was used already or belongs to no account.
+        /// The cases share the message, so it does not tell which accounts exist.
+        /// </summary>
+        public static readonly Error InvalidResetToken = new(
+            "Account.InvalidResetToken",
+            "The password reset link is invalid or has expired. Ask for a new one.");
     }
 
     /// <summary>
