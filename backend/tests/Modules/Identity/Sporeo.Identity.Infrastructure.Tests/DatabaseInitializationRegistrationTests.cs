@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NSubstitute;
 using Sporeo.Identity.Core;
+using Sporeo.Identity.Core.Passwords.Abstractions;
+using Sporeo.Identity.Infrastructure.Email;
 using Sporeo.Identity.Infrastructure.Profiles;
 using Sporeo.Identity.Infrastructure.Profiles.Messaging;
 
@@ -37,7 +39,17 @@ public sealed class DatabaseInitializationRegistrationTests
         services.Should().NotContain(descriptor => descriptor.ServiceType == typeof(UserRegisteredConsumer));
     }
 
-    // The API composes the bus with the consumers, which resolve their handlers through MediatR.
+    // The one-time account tokens and their Data Protection keys are for the API and the CLI only.
+    [Fact]
+    public void MigrateComposition_ShouldNotRegisterAccountTokens()
+    {
+        var services = CreateMigrateComposition();
+
+        services.Should().NotContain(descriptor => descriptor.ServiceType == typeof(IPasswordResetService));
+    }
+
+    // The API composes the bus with the consumers, which resolve their handlers through MediatR, and the handlers
+    // of the password reset need the account tokens and the e-mail delivery.
     [Fact]
     public void ApiComposition_ShouldRegisterAndResolveTheConsumers()
     {
@@ -45,7 +57,9 @@ public sealed class DatabaseInitializationRegistrationTests
         var services = CreateBaseServices()
             .AddCore()
             .AddDatabaseInitialization(configuration)
-            .AddEventBus(configuration, bus => bus.AddProfileConsumers());
+            .AddEventBus(configuration, bus => bus.AddProfileConsumers())
+            .AddAccountTokens(configuration, CreateEnvironment())
+            .AddEmail(configuration);
 
         var build = () => services.BuildServiceProvider(new ServiceProviderOptions
         {
@@ -69,7 +83,14 @@ public sealed class DatabaseInitializationRegistrationTests
     private static IServiceCollection CreateBaseServices() =>
         new ServiceCollection()
             .AddLogging()
-            .AddSingleton(Substitute.For<IHostEnvironment>());
+            .AddSingleton(CreateEnvironment());
+
+    private static IHostEnvironment CreateEnvironment()
+    {
+        var environment = Substitute.For<IHostEnvironment>();
+        environment.EnvironmentName.Returns(Environments.Development);
+        return environment;
+    }
 
     private static IConfiguration CreateConfiguration() =>
         new ConfigurationBuilder()
