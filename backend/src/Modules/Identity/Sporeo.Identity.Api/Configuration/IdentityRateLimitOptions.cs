@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Sporeo.Identity.Api.Configuration;
 
 /// <summary>
-/// Per-client limits of the endpoints that accept requests without an access token.
+/// Per-client limits of the endpoints that accept requests without an access token, and of the account deletion.
 /// </summary>
 public sealed class IdentityRateLimitOptions
 {
@@ -48,6 +48,13 @@ public sealed class IdentityRateLimitOptions
     /// </summary>
     [Required]
     public SlidingWindowLimit ResetPassword { get; init; } = new() { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) };
+
+    /// <summary>
+    /// Gets the limit of account deletions. Each one checks a password, so the limit keeps a client from hammering
+    /// the password hashing; guessing with a stolen access token is stopped per account by the lockout.
+    /// </summary>
+    [Required]
+    public SlidingWindowLimit DeleteAccount { get; init; } = new() { PermitLimit = 10, Window = TimeSpan.FromMinutes(15) };
 }
 
 /// <summary>
