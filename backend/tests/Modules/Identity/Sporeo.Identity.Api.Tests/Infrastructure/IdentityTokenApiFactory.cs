@@ -46,7 +46,9 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
         ["Identity:Tokens:RefreshTokenReuseLeeway"] = "00:00:00",
         ["Identity:RateLimiting:Password:PermitLimit"] = "10000",
         ["Identity:RateLimiting:Refresh:PermitLimit"] = "10000",
-        ["Identity:RateLimiting:Register:PermitLimit"] = "10000"
+        ["Identity:RateLimiting:Register:PermitLimit"] = "10000",
+        ["Identity:RateLimiting:ForgotPassword:PermitLimit"] = "10000",
+        ["Identity:RateLimiting:ResetPassword:PermitLimit"] = "10000"
     };
 
     public async Task InitializeAsync()

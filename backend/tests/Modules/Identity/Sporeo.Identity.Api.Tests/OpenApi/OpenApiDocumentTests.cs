@@ -46,6 +46,25 @@ public sealed class OpenApiDocumentTests(IdentityApiFactory factory) : IClassFix
     }
 
     [Theory]
+    [InlineData("/api/v1/auth/forgot-password", "RequestPasswordReset", new[] { "202", "400", "429" })]
+    [InlineData("/api/v1/auth/reset-password", "ResetPassword", new[] { "204", "400", "429" })]
+    public async Task OpenApiDocument_ShouldDescribePasswordResetWithoutSecurity(
+        string path,
+        string operationId,
+        string[] statuses)
+    {
+        var client = factory.CreateClient();
+
+        using var document = JsonDocument.Parse(await client.GetStringAsync("/openapi/v1.json"));
+
+        var operation = document.RootElement.GetProperty("paths").GetProperty(path).GetProperty("post");
+        operation.GetProperty("operationId").GetString().Should().Be(operationId);
+        operation.TryGetProperty("security", out _).Should().BeFalse();
+        operation.GetProperty("responses").EnumerateObject().Select(response => response.Name)
+            .Should().Contain(statuses);
+    }
+
+    [Theory]
     [InlineData("get", "GetUserProfile", new[] { "200", "401", "404" })]
     [InlineData("put", "UpdateUserProfile", new[] { "200", "400", "401", "404" })]
     public async Task OpenApiDocument_ShouldRequireBearerForProfile(string method, string operationId, string[] statuses)
