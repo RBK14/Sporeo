@@ -41,7 +41,7 @@ cd backend/src/Platform/Sporeo.AppHost
 dotnet run
 ```
 
-The AppHost starts SQL Server, Redis, RabbitMQ, MailPit, the one-shot Fixtures, Location and Identity migration tasks (`--migrate`), then the Identity API, the Location API and the Fixtures API and Worker.
+The AppHost starts SQL Server, Redis, RabbitMQ, MailPit, the one-shot Fixtures, Location and Identity migration tasks (`--migrate`), then the Identity API, the Location API and the Fixtures API and Worker. The `identity-admin-cli` resource stays stopped until started from the dashboard; see [Administrators](#administrators).
 
 ## Configuration
 
@@ -62,7 +62,7 @@ Secrets and connection strings belong in user secrets or environment variables (
 
 The location search endpoints (`api/v1/locations/*`) are public, so each client IP is limited separately (`Search:RateLimiting`, by default 30 suggestion requests per 10 seconds and 10 details requests per minute) and gets `429` with `Retry-After` above the limit. Behind a reverse proxy, forwarded headers must be configured first, or all clients share one limit.
 
-Identity `--migrate` always seeds the `Admin` and `User` roles. The administrator account (`Identity:Seed`, display name `Identity:Seed:AdminDisplayName`, by default `Administrator`) is seeded only when the AppHost runs locally; an existing account is never changed, so its password and roles survive later migrations. The service refuses to start with `Identity:Seed:Enabled` outside Development: on other environments the first administrator is created with the service CLI. Failed sign-ins lock an account for 15 minutes after 5 attempts (`Identity:Accounts:Lockout`).
+Identity `--migrate` always seeds the `Admin` and `User` roles. The administrator account (`Identity:Seed`, display name `Identity:Seed:AdminDisplayName`, by default `Administrator`) is seeded only when the AppHost runs locally; an existing account is never changed, so its password and roles survive later migrations. The service refuses to start with `Identity:Seed:Enabled` outside Development: on other environments the first administrator is created with the [administrator CLI](#administrators). Failed sign-ins lock an account for 15 minutes after 5 attempts (`Identity:Accounts:Lockout`).
 
 ### Identity tokens
 
@@ -130,6 +130,42 @@ curl -X POST http://localhost:5056/api/v1/auth/reset-password -H "Content-Type: 
 - Limits per client IP: `Identity:RateLimiting:ForgotPassword` (10 requests per 15 minutes) and `Identity:RateLimiting:ResetPassword` (20 per 10 minutes), then `429` with `Retry-After`. Nothing yet limits the e-mails to one address requested from many IPs; a limit per account is planned after the MVP.
 - The tokens are protected with ASP.NET Core Data Protection, whose key ring is kept in `identity.DataProtectionKeys`, so a restart or another instance still accepts the links already sent. Outside Development the keys are encrypted with the encryption certificate of the token server (`Identity__Tokens__Certificates__Encryption__*`); `identity-api` does not start without it. Keys written with a certificate are readable only with it, so after rotating that certificate, links sent before stop working, and the key ring must be re-created if the old certificate is gone.
 - The frontend page must keep the token private as described under [E-mail](#e-mail).
+
+#### Administrators
+
+The `Admin` role is never granted or revoked over HTTP. The service image doubles as a CLI that runs one command and exits with `0` on success (also when nothing had to change) or `1` otherwise:
+
+```bash
+# Create an administrator account without a password and e-mail it the link that sets one.
+--create-admin <email> [--display-name <name>]   # display name defaults to "Administrator"
+# Grant the Admin role to an account that already exists.
+--grant-admin <email>
+# Revoke the Admin role and end all sessions of the account; it stays as an ordinary User account.
+--revoke-admin <email>
+```
+
+- `--create-admin` creates the account with the `Admin` and `User` roles and a confirmed address, and fails without changes when the address already has an account. Its password is known only to its owner: the e-mail carries a password reset link (the `reset-password` page, valid as long as `Identity:Accounts:PasswordReset:TokenLifespan`); once it expires, the owner asks for a new one with `forgot-password`. When the e-mail cannot be delivered the account still exists and the command exits with `1`. The registration event waits in `identity.OutboxMessage` until `identity-api` delivers it, which creates the profile.
+- `--grant-admin` keeps the password and the sessions: the role reaches the tokens of `sporeo-web` on their next refresh, at most 10 minutes later. Tokens of `sporeo-mobile` never carry it.
+- `--revoke-admin` ends every session of the account at once (access tokens already issued stay valid until they expire). It refuses to revoke the role of the last administrator (`Account.LastAdministrator`); the count and the removal share a serializable transaction, so two revocations at the same time cannot leave none. Account deletion will follow the same rule.
+- Every command writes one audit entry at the `Warning` level (category `Sporeo.Identity.AdminCli`) with the command, the user id, the outcome and the operating system user that ran it. Neither the log nor the output names the e-mail address, since the output of a container ends up in its logs.
+- The CLI validates the configuration before it changes anything and needs the database migrated by `--migrate`. It never starts the bus, so RabbitMQ only has to be configured, not running.
+- Administrators follow the same password rules as every account for now; a stronger rule for them, which `--grant-admin` would enforce by asking for a new password, is planned after the MVP.
+
+Locally, start the `identity-admin-cli` resource from the dashboard. It runs `--<identity-admin-cli-command> <identity-admin-cli-email>` (by default `--grant-admin admin@sporeo.local`) against the local database, with the e-mails going to MailPit. Change the parameters in the AppHost user secrets and restart the AppHost:
+
+```bash
+dotnet user-secrets set Parameters:identity-admin-cli-command create-admin --project src/Platform/Sporeo.AppHost
+dotnet user-secrets set Parameters:identity-admin-cli-email ops@sporeo.local --project src/Platform/Sporeo.AppHost
+```
+
+Outside Aspire, run the API project or the image with the command as arguments and the same configuration as `identity-api`: `ConnectionStrings:identity-db`, `ConnectionStrings:rabbitmq`, `Email:Smtp:*`, `Identity:Frontend:BaseUrl` and, outside Development, `Identity:Tokens:Certificates:Encryption:*` for the Data Protection keys of the link:
+
+```bash
+dotnet run --project src/Modules/Identity/Sporeo.Identity.Api -- --create-admin ops@sporeo.app
+docker run --rm --env-file identity.env <identity-image> --create-admin ops@sporeo.app
+```
+
+Keep one break-glass administrator account whose credentials live only in the password manager or vault of the team, so the platform stays administrable when the other administrators lose access.
 
 #### Profile
 

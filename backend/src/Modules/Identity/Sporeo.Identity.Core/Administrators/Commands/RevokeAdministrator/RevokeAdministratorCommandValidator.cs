@@ -1,0 +1,20 @@
+using FluentValidation;
+using Sporeo.Identity.Core.Accounts;
+
+namespace Sporeo.Identity.Core.Administrators.Commands.RevokeAdministrator;
+
+/// <summary>
+/// Validates the shape of <see cref="RevokeAdministratorCommand"/>.
+/// </summary>
+internal sealed class RevokeAdministratorCommandValidator : AbstractValidator<RevokeAdministratorCommand>
+{
+    public RevokeAdministratorCommandValidator()
+    {
+        // The handler looks up the trimmed address, so the rules check it the same way.
+        RuleFor(command => command.Email == null ? null : command.Email.Trim())
+            .NotEmpty()
+            .MaximumLength(AccountRules.EmailMaxLength)
+            .EmailAddress()
+            .OverridePropertyName(nameof(RevokeAdministratorCommand.Email));
+    }
+}

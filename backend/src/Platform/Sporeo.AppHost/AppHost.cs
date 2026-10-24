@@ -83,13 +83,36 @@ if (builder.ExecutionContext.IsRunMode)
 {
     var mailPit = builder.AddMailPit("mailpit");
 
-    identityApi
-        .WithEnvironment("Email__Smtp__Host", mailPit.Resource.Host)
-        .WithEnvironment("Email__Smtp__Port", mailPit.Resource.Port)
-        .WithEnvironment("Email__Smtp__Security", "None")
-        // The Vite dev server of the web app.
-        .WithEnvironment("Identity__Frontend__BaseUrl", "http://localhost:5173")
-        .WaitFor(mailPit);
+    void UseLocalEmail(IResourceBuilder<ProjectResource> project) =>
+        project
+            .WithEnvironment("Email__Smtp__Host", mailPit.Resource.Host)
+            .WithEnvironment("Email__Smtp__Port", mailPit.Resource.Port)
+            .WithEnvironment("Email__Smtp__Security", "None")
+            // The Vite dev server of the web app.
+            .WithEnvironment("Identity__Frontend__BaseUrl", "http://localhost:5173")
+            .WaitFor(mailPit);
+
+    UseLocalEmail(identityApi);
+
+    // The administrator CLI runs one command against the local database and exits; it starts only from the dashboard.
+    // The command and the address come from parameters with defaults, so the AppHost never asks for them;
+    // change them in the AppHost user secrets (Parameters:identity-admin-cli-command and -email).
+    var adminCliCommand = builder.AddParameter("identity-admin-cli-command", "grant-admin");
+    var adminCliEmail = builder.AddParameter("identity-admin-cli-email", "admin@sporeo.local");
+
+    var identityAdminCli = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-admin-cli")
+        .WithArgs(context =>
+        {
+            context.Args.Add(ReferenceExpression.Create($"--{adminCliCommand}"));
+            context.Args.Add(adminCliEmail);
+        })
+        .WithReference(identityDb)
+        // Like --migrate, the CLI only records events in the outbox, so it needs no running broker.
+        .WithReference(rabbitMq)
+        .WaitForCompletion(identityMigrationTask)
+        .WithExplicitStart();
+
+    UseLocalEmail(identityAdminCli);
 }
 
 builder.AddProject<Projects.Sporeo_Location_Api>("location-api")
