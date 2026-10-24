@@ -10,7 +10,7 @@ using Sporeo.Identity.Infrastructure.Profiles.Persistence;
 namespace Sporeo.Identity.Infrastructure.Profiles;
 
 /// <summary>
-/// Registers the user profiles: their database and store, and the consumer that creates them.
+/// Registers the user profiles: their database and store, and the consumers that create and delete them.
 /// Kept apart from the account registrations, so the profiles can move to a separate service as a whole.
 /// </summary>
 public static class ProfilesDependencyInjection
@@ -46,8 +46,11 @@ public static class ProfilesDependencyInjection
     /// <c>AddCore</c>, so only hosts that run them register them, never <c>--migrate</c>.
     /// </summary>
     /// <param name="bus">The bus registration to configure.</param>
-    public static void AddProfileConsumers(this IBusRegistrationConfigurator bus) =>
-        // Exception until the profiles move to Sporeo.Users: no Entity Framework inbox, because the consumer writes
-        // to ProfileDbContext rather than IdentityDbContext; it is idempotent by the profile key instead.
+    public static void AddProfileConsumers(this IBusRegistrationConfigurator bus)
+    {
+        // Exception until the profiles move to Sporeo.Users: no Entity Framework inbox, because the consumers write
+        // to ProfileDbContext rather than IdentityDbContext; they are idempotent by the profile key instead.
         bus.AddConsumer<UserRegisteredConsumer, EventBusConsumerDefinition<UserRegisteredConsumer>>();
+        bus.AddConsumer<UserDeletedConsumer, EventBusConsumerDefinition<UserDeletedConsumer>>();
+    }
 }

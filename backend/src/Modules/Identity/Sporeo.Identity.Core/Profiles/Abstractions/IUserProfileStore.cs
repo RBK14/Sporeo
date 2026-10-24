@@ -36,4 +36,12 @@ public interface IUserProfileStore
         string displayName,
         DateTimeOffset updatedAt,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes the profile of an account for good, so a redelivered deletion event changes nothing.
+    /// </summary>
+    /// <param name="userId">The identifier of the account.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns><see langword="true"/> when the profile was deleted; <see langword="false"/> when there was none.</returns>
+    Task<bool> DeleteAsync(Guid userId, CancellationToken cancellationToken = default);
 }
