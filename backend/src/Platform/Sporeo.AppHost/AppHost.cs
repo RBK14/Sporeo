@@ -69,6 +69,9 @@ var identityApi = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-api
     })
     .WaitForCompletion(identityMigrationTask);
 
+// The Vite dev server of the web app: the frontend address in the e-mails and the origin the gateway allows.
+const string localWebOrigin = "http://localhost:5173";
+
 // E-mails go to MailPit when the AppHost runs locally; its web UI shows them. A published manifest carries neither
 // MailPit nor these settings, so there the target environment sets the real SMTP server and the frontend address.
 if (builder.ExecutionContext.IsRunMode)
@@ -80,8 +83,7 @@ if (builder.ExecutionContext.IsRunMode)
             .WithEnvironment("Email__Smtp__Host", mailPit.Resource.Host)
             .WithEnvironment("Email__Smtp__Port", mailPit.Resource.Port)
             .WithEnvironment("Email__Smtp__Security", "None")
-            // The Vite dev server of the web app.
-            .WithEnvironment("Identity__Frontend__BaseUrl", "http://localhost:5173")
+            .WithEnvironment("Identity__Frontend__BaseUrl", localWebOrigin)
             .WaitFor(mailPit);
 
     UseLocalEmail(identityApi);
@@ -136,7 +138,8 @@ var fixturesApi = builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api
     .WaitFor(rabbitMq)
     .WaitForCompletion(migrationTask);
 
-// The only public entry point: it routes each path prefix to its service, found through service discovery.
+// The only public entry point: it routes each path prefix to its service, found through service discovery. Only the
+// gateway has external endpoints; the APIs above stay internal and answer no CORS, so browsers go through the gateway.
 var gateway = builder.AddProject<Projects.Sporeo_Gateway>("gateway")
     .WithReference(identityApi)
     .WithReference(fixturesApi)
@@ -165,6 +168,10 @@ if (builder.ExecutionContext.IsRunMode)
             .WithEnvironment("Authentication__Jwt__Authority", gateway.GetEndpoint("http"))
             .WithEnvironment("Authentication__Jwt__RequireHttpsMetadata", "false");
     }
+
+    // The local web app calls the backend through the gateway. A published manifest allows no origin, so there the
+    // target environment lists the address of its web app.
+    gateway.WithEnvironment("Cors__AllowedOrigins__0", localWebOrigin);
 
     // Locally the gateway reaches the services from loopback, so the services trust its forwarded headers from there:
     // their rate limits then partition by the real client. A published manifest leaves the lists empty, so there the
