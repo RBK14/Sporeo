@@ -18,7 +18,8 @@ public interface IAccountSignInService
     /// <returns>
     /// The account with all its roles, <see cref="Common.Errors.SignIn.InvalidCredentials"/> when the account
     /// does not exist or the password is wrong, <see cref="Common.Errors.SignIn.LockedOut"/> when the account
-    /// is locked out, or <see cref="Common.Errors.SignIn.NotAllowed"/> when it may not sign in yet.
+    /// is locked out, or <see cref="Common.Errors.SignIn.EmailNotConfirmed"/> when the password is right but
+    /// confirmed addresses are required and this one is not confirmed yet.
     /// </returns>
     Task<Result<SignedInAccount>> CheckPasswordAsync(
         string email,

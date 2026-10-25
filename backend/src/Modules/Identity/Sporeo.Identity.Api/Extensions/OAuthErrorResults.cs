@@ -26,7 +26,7 @@ internal static class OAuthErrorResults
         {
             var value when value == Errors.SignIn.InvalidCredentials.Code => OAuthErrors.InvalidGrant,
             var value when value == Errors.SignIn.LockedOut.Code => OAuthErrors.InvalidGrant,
-            var value when value == Errors.SignIn.NotAllowed.Code => OAuthErrors.InvalidGrant,
+            var value when value == Errors.SignIn.EmailNotConfirmed.Code => OAuthErrors.InvalidGrant,
             var value when value == Errors.SignIn.SessionExpired.Code => OAuthErrors.InvalidGrant,
             _ => throw new InvalidOperationException($"Error '{error.Code}' has no OAuth error mapping.")
         };

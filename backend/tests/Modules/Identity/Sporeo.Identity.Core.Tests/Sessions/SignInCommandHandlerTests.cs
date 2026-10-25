@@ -95,6 +95,6 @@ public sealed class SignInCommandHandlerTests
     [
         Errors.SignIn.InvalidCredentials,
         Errors.SignIn.LockedOut,
-        Errors.SignIn.NotAllowed
+        Errors.SignIn.EmailNotConfirmed
     ];
 }

@@ -81,11 +81,13 @@ public static class Errors
             "The account is temporarily locked after too many failed sign-in attempts. Try again later.");
 
         /// <summary>
-        /// Returned when the account may not sign in yet, e.g. before its e-mail address is confirmed.
+        /// Returned while confirmed addresses are required, when the password is right but the e-mail address of the
+        /// account is not confirmed yet. Only a caller who knows the password learns it, so it tells nothing about
+        /// which addresses have an account.
         /// </summary>
-        public static readonly Error NotAllowed = new(
-            "SignIn.NotAllowed",
-            "The account is not allowed to sign in yet.");
+        public static readonly Error EmailNotConfirmed = new(
+            "SignIn.EmailNotConfirmed",
+            "Confirm your e-mail address before signing in. Ask for a new confirmation link if it has expired.");
 
         /// <summary>
         /// Returned on refresh when the account no longer exists or has ended its sessions.

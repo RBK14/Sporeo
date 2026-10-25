@@ -31,14 +31,9 @@ internal sealed class AccountSignInService(UserManager<User> userManager, Accoun
             return Result.Failure<SignedInAccount>(Errors.SignIn.InvalidCredentials);
         }
 
-        if (userManager.Options.SignIn.RequireConfirmedEmail && !await userManager.IsEmailConfirmedAsync(user))
-        {
-            return Result.Failure<SignedInAccount>(Errors.SignIn.NotAllowed);
-        }
-
         return await passwordVerifier.VerifyAsync(user, password) switch
         {
-            PasswordVerification.Valid => await ToSignedInAccountAsync(user),
+            PasswordVerification.Valid => await ToConfirmedAccountAsync(user),
             PasswordVerification.LockedOut => Result.Failure<SignedInAccount>(Errors.SignIn.LockedOut),
             _ => Result.Failure<SignedInAccount>(Errors.SignIn.InvalidCredentials)
         };
@@ -60,6 +55,18 @@ internal sealed class AccountSignInService(UserManager<User> userManager, Accoun
             !string.Equals(await userManager.GetSecurityStampAsync(user), securityStamp, StringComparison.Ordinal))
         {
             return Result.Failure<SignedInAccount>(Errors.SignIn.SessionExpired);
+        }
+
+        return await ToSignedInAccountAsync(user);
+    }
+
+    // Checked only after the right password, so a caller who does not know it cannot learn that the address has an
+    // unconfirmed account; a wrong password is answered and counted the same way for every account.
+    private async Task<Result<SignedInAccount>> ToConfirmedAccountAsync(User user)
+    {
+        if (userManager.Options.SignIn.RequireConfirmedEmail && !await userManager.IsEmailConfirmedAsync(user))
+        {
+            return Result.Failure<SignedInAccount>(Errors.SignIn.EmailNotConfirmed);
         }
 
         return await ToSignedInAccountAsync(user);

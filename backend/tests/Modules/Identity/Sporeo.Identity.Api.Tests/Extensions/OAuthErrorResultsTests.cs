@@ -13,7 +13,7 @@ public sealed class OAuthErrorResultsTests
     [
         Errors.SignIn.InvalidCredentials,
         Errors.SignIn.LockedOut,
-        Errors.SignIn.NotAllowed,
+        Errors.SignIn.EmailNotConfirmed,
         Errors.SignIn.SessionExpired
     ];
 
