@@ -17,6 +17,7 @@ using Sporeo.Identity.Core.Profiles.Model;
 using Sporeo.Identity.Infrastructure;
 using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Messaging.Contracts.Events;
+using Sporeo.Testing.AspNetCore;
 using Sporeo.Testing.MassTransit;
 using Sporeo.Testing.SqlServer;
 
@@ -43,6 +44,8 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
     public FakeEmailSender Emails { get; } = new();
 
     protected virtual string DatabaseName => "Sporeo_Identity_Token_Tests";
+
+    protected virtual string EnvironmentName => Environments.Development;
 
     protected virtual IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
     {
@@ -136,7 +139,7 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment(Environments.Development);
+        builder.UseEnvironment(EnvironmentName);
         builder.UseSetting("ConnectionStrings:identity-db", SqlServerTestDatabase.CreateConnectionString(DatabaseName));
         builder.UseSetting("Identity:Seed:Enabled", "true");
         builder.UseSetting("Identity:Seed:AdminEmail", AdminEmail);
@@ -159,6 +162,7 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
             services.RemoveAll<IHostedService>();
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(Emails);
+            services.AddTestRemoteIpAddress();
         });
     }
 

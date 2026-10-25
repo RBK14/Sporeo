@@ -18,6 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Sporeo.Testing.AspNetCore\Sporeo.Testing.AspNetCore.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Location\Sporeo.Location.Api\Sporeo.Location.Api.csproj" />
   </ItemGroup>
 
