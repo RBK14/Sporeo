@@ -14,10 +14,10 @@ public sealed class RequestLimitsOptions
 
     /// <summary>
     /// Gets the time a request may take, the service's response included. A route sets a longer one with its own
-    /// <c>Timeout</c> in the <c>ReverseProxy</c> section. Keep it below the 100 seconds after which YARP gives up
-    /// on a silent service by default.
+    /// <c>Timeout</c> in the <c>ReverseProxy</c> section. At most 100 seconds: past them YARP gives up on a silent
+    /// service anyway (the <c>ActivityTimeout</c> of a cluster), so a longer value would never apply.
     /// </summary>
-    [Range(typeof(TimeSpan), "00:00:00.001", "1.00:00:00")]
+    [Range(typeof(TimeSpan), "00:00:00.001", "00:01:40")]
     public TimeSpan RequestTimeout { get; init; } = TimeSpan.FromMinutes(1);
 
     /// <summary>
