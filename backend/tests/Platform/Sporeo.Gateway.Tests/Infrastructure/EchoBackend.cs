@@ -10,7 +10,8 @@ namespace Sporeo.Gateway.Tests.Infrastructure;
 /// <summary>
 /// A stand-in for one service behind the gateway: a real Kestrel server on a free loopback port, because YARP
 /// forwards over sockets and cannot reach an in-memory test server. It records every request and answers with an
-/// <see cref="EchoResponse"/>, or with the canned response that <see cref="RespondHeader"/> asks for.
+/// <see cref="EchoResponse"/>, or with the canned response that <see cref="RespondHeader"/> asks for, after the delay
+/// that <see cref="DelayHeader"/> asks for.
 /// </summary>
 public sealed class EchoBackend : IAsyncDisposable
 {
@@ -18,6 +19,11 @@ public sealed class EchoBackend : IAsyncDisposable
     /// The request header that asks for a canned response instead of the echo.
     /// </summary>
     public const string RespondHeader = "X-Test-Respond";
+
+    /// <summary>
+    /// The request header that delays the response by the given number of milliseconds.
+    /// </summary>
+    public const string DelayHeader = "X-Test-Delay-Ms";
 
     /// <summary>An empty 401, like the challenge of the Identity service.</summary>
     public const string EmptyUnauthorized = "empty-401";
@@ -81,6 +87,11 @@ public sealed class EchoBackend : IAsyncDisposable
             await reader.ReadToEndAsync(context.RequestAborted));
 
         _requests.Enqueue(echo);
+
+        if (int.TryParse(context.Request.Headers[DelayHeader], out var delay))
+        {
+            await Task.Delay(delay, context.RequestAborted);
+        }
 
         switch (context.Request.Headers[RespondHeader].ToString())
         {
