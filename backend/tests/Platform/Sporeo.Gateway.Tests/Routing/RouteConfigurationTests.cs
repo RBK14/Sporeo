@@ -20,8 +20,11 @@ public sealed class RouteConfigurationTests(GatewayApiFactory factory) : IClassF
         routes.Should().AllSatisfy(route =>
         {
             route.ClusterId.Should().BeOneOf(clusters);
-            // Routes are explicit: a catch-all from the root would send unknown paths to a service.
-            route.Match.Path.Should().MatchRegex(@"^/[^{]+/\{\*\*rest\}$", $"route {route.RouteId} must have a fixed prefix");
+            // Routes are explicit: a catch-all from the root would send unknown paths to a service. A route is either
+            // a fixed prefix or, like the OpenAPI documents, a fixed path.
+            route.Match.Path.Should().MatchRegex(
+                @"^(/[^{]+/\{\*\*rest\}|/[^{}]+)$",
+                $"route {route.RouteId} must have a fixed prefix or path");
         });
     }
 
@@ -40,7 +43,11 @@ public sealed class RouteConfigurationTests(GatewayApiFactory factory) : IClassF
             ["fixtures-leagues"] = "anonymous",
             ["fixtures-fixtures"] = "anonymous",
             ["fixtures-venues"] = "anonymous",
-            ["fixtures-admin"] = AuthorizationPolicies.Admin
+            ["fixtures-admin"] = AuthorizationPolicies.Admin,
+            // The OpenAPI documents of the API reference, exposed in Development, where the factory runs.
+            ["identity-openapi"] = "anonymous",
+            ["fixtures-openapi"] = "anonymous",
+            ["location-openapi"] = "anonymous"
         };
         var proxy = factory.Services.GetRequiredService<IProxyStateLookup>();
 
