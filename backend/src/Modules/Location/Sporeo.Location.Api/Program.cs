@@ -46,6 +46,9 @@ if (isMigrate)
     return;
 }
 
+// First: behind the gateway the client address comes from its headers, and the search limits partition by it.
+app.UseForwardedHeaders();
+
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
