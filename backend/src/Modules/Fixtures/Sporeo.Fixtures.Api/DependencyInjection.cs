@@ -1,5 +1,6 @@
 ﻿using Mapster;
 using MapsterMapper;
+using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Api.Cors;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.BuildingBlocks.Api.OpenApi;
@@ -18,6 +19,9 @@ public static class DependencyInjection
         services.AddOpenApiDocumentation(configuration)
             .AddOpenApi(OpenApiDocumentationExtensions.DocumentName, options => options.AddDocumentationTransformers());
         services.AddAllowAllCors();
+        // The admin endpoints require an access token of the Identity service with the Admin role.
+        services.AddBuildingBlocksJwtAuthentication(configuration)
+            .AddBuildingBlocksUserContext();
 
         return services;
     }

@@ -1,6 +1,7 @@
 using MapsterMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.Fixtures.Api.Extensions;
@@ -17,8 +18,8 @@ public sealed class SeasonAdminEndpoints : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("api/v1/admin/seasons")
-            .WithTags("Seasons");
-        // todo: RequireAuthorization() when authentication is wired up for admin routes.
+            .WithTags("Seasons")
+            .RequireAuthorization(AuthorizationPolicies.Admin);
 
         group.MapPost("", CreateSeasonAsync)
             .WithName("CreateSeason")

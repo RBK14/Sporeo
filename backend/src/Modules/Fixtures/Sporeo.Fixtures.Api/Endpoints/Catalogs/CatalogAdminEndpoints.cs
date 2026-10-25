@@ -1,6 +1,7 @@
 using MapsterMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Application.Pagination;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.Fixtures.Api.Extensions;
@@ -17,8 +18,8 @@ public sealed class CatalogAdminEndpoints : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("api/v1/admin/catalogs")
-            .WithTags("Catalogs");
-        // todo: RequireAuthorization() when authentication is wired up for admin routes.
+            .WithTags("Catalogs")
+            .RequireAuthorization(AuthorizationPolicies.Admin);
 
         group.MapGet("", GetCatalogAsync)
             .WithName("GetCatalog")

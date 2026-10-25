@@ -1,5 +1,6 @@
 using MapsterMapper;
 using MediatR;
+using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Dashboard.Queries.GetAdminDashboard;
@@ -13,8 +14,8 @@ public sealed class DashboardAdminEndpoints : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("api/v1/admin/dashboard")
-            .WithTags("Dashboard");
-        // todo: RequireAuthorization() when authentication is wired up for admin routes.
+            .WithTags("Dashboard")
+            .RequireAuthorization(AuthorizationPolicies.Admin);
 
         group.MapGet("", GetAdminDashboardAsync)
             .WithName("GetAdminDashboard")
