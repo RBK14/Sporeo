@@ -27,8 +27,7 @@ internal sealed class GatewayRateLimitOptionsValidator : IValidateOptions<Gatewa
         if (limit?.IsValid() != true)
         {
             failures.Add(
-                $"{GatewayRateLimitOptions.SectionName}:{limitName} requires a PermitLimit of 1-10000, " +
-                "a positive Window and 1-100 SegmentsPerWindow.");
+                $"{GatewayRateLimitOptions.SectionName}:{limitName} requires {SlidingWindowLimit.Requirements}.");
         }
     }
 }

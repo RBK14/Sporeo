@@ -38,7 +38,7 @@ internal static class IdentityRateLimiting
                            IsValid(options.ForgotPassword) && IsValid(options.ResetPassword) &&
                            IsValid(options.DeleteAccount) && IsValid(options.ConfirmEmail) &&
                            IsValid(options.ResendConfirmation),
-                "Identity:RateLimiting limits require a PermitLimit of 1-10000, a positive Window and 1-100 SegmentsPerWindow.")
+                $"Identity:RateLimiting limits require {SlidingWindowLimit.Requirements}.")
             .ValidateOnStart();
 
         services.AddRateLimiter(limiter =>

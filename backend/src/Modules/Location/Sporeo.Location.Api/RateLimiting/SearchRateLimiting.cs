@@ -26,7 +26,7 @@ internal static class SearchRateLimiting
             .ValidateDataAnnotations()
             .Validate(
                 options => IsValid(options.Autocomplete) && IsValid(options.Details),
-                "Search:RateLimiting limits require a PermitLimit of 1-10000, a positive Window and 1-100 SegmentsPerWindow.")
+                $"Search:RateLimiting limits require {SlidingWindowLimit.Requirements}.")
             .ValidateOnStart();
 
         services.AddRateLimiter(limiter =>
