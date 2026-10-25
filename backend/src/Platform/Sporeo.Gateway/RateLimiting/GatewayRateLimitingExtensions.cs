@@ -55,7 +55,8 @@ internal static class GatewayRateLimitingExtensions
 
     // The limiter runs after the authentication, so a valid token names its user: users behind one address
     // (carrier-grade NAT) do not share a limit. An invalid token leaves the request anonymous, so guessing tokens
-    // counts against the address. Behind a trusted proxy RemoteIpAddress is the client address of its headers.
+    // counts against the address, or the /64 network of an IPv6 client. Behind a trusted proxy RemoteIpAddress is the
+    // client address of its headers.
     private static (string Key, SlidingWindowLimit Limit) SelectLimit(HttpContext context)
     {
         var options = context.RequestServices.GetRequiredService<IOptions<GatewayRateLimitOptions>>().Value;
@@ -66,7 +67,7 @@ internal static class GatewayRateLimitingExtensions
 
         return subject is not null
             ? ($"user:{subject}", options.Authenticated)
-            : ($"ip:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}", options.Anonymous);
+            : ($"ip:{ClientAddressKey.From(context.Connection.RemoteIpAddress)}", options.Anonymous);
     }
 
     // Like the other errors of the gateway, a ProblemDetails with the status alone; the services answer their own

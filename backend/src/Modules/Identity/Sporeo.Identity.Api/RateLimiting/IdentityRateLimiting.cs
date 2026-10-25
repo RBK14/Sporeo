@@ -114,13 +114,14 @@ internal static class IdentityRateLimiting
         CreateClientPartition(context, "resend-confirmation", GetOptions(context).ResendConfirmation);
 
     // Behind the gateway RemoteIpAddress is the client address that UseForwardedHeaders takes from the trusted proxies
-    // (ForwardedHeaders section); a request that comes straight from a client keeps its own address.
+    // (ForwardedHeaders section); a request that comes straight from a client keeps its own address. An IPv6 client
+    // counts by its /64 network.
     private static RateLimitPartition<string> CreateClientPartition(
         HttpContext context,
         string kind,
         SlidingWindowLimit limit)
     {
-        var clientKey = $"{kind}:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+        var clientKey = $"{kind}:{ClientAddressKey.From(context.Connection.RemoteIpAddress)}";
 
         return SlidingWindowRateLimiting.CreatePartition(clientKey, limit);
     }
