@@ -95,7 +95,7 @@ public sealed class CorsTests(CorsTests.WebAppGatewayFactory factory) : IClassFi
     [InlineData("*")]
     public void InvalidOrigin_ShouldStopTheGateway(string origin)
     {
-        using var invalid = new GatewayApiFactoryWith(new Dictionary<string, string>
+        using var invalid = new ConfiguredGatewayApiFactory(new Dictionary<string, string>
         {
             ["Cors:AllowedOrigins:0"] = origin
         });
@@ -122,11 +122,5 @@ public sealed class CorsTests(CorsTests.WebAppGatewayFactory factory) : IClassFi
         {
             ["Cors:AllowedOrigins:0"] = WebApp
         };
-    }
-
-    // Validation runs before the gateway forwards anything, so this factory needs no running backends.
-    private sealed class GatewayApiFactoryWith(IReadOnlyDictionary<string, string> settings) : GatewayApiFactory
-    {
-        protected override IReadOnlyDictionary<string, string> Settings => settings;
     }
 }

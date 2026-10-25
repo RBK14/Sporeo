@@ -57,7 +57,10 @@ public sealed class ForwardedHeadersTests(ForwardedHeadersTests.TrustedTerminato
     [Fact]
     public void InvalidTrustedProxy_ShouldStopTheGateway()
     {
-        using var invalid = new InvalidTrustedProxyGatewayFactory();
+        using var invalid = new ConfiguredGatewayApiFactory(new Dictionary<string, string>
+        {
+            ["ForwardedHeaders:KnownProxies:0"] = "gateway"
+        });
 
         var start = () => invalid.Services;
 
@@ -78,15 +81,6 @@ public sealed class ForwardedHeadersTests(ForwardedHeadersTests.TrustedTerminato
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
         {
             ["ForwardedHeaders:KnownProxies:0"] = TlsTerminator
-        };
-    }
-
-    // Validation runs before the gateway forwards anything, so this factory needs no running backends.
-    private sealed class InvalidTrustedProxyGatewayFactory : GatewayApiFactory
-    {
-        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
-        {
-            ["ForwardedHeaders:KnownProxies:0"] = "gateway"
         };
     }
 }

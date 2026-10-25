@@ -1,10 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Net.Sockets;
 using FluentAssertions;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Sporeo.Gateway.Limits;
 using Sporeo.Gateway.Tests.Infrastructure;
@@ -39,47 +36,38 @@ public sealed class RequestLimitsTests(RequestLimitsTests.SmallBodyGatewayFactor
 
         using var response = await _client.PostAsync("/api/v1/auth/register", content);
 
-        await ShouldBeProblemAsync(response, HttpStatusCode.RequestEntityTooLarge);
+        await response.ShouldBeProblemAsync(HttpStatusCode.RequestEntityTooLarge);
         factory.ReceivedRequests.Should().NotContain(request => request.Path == "/api/v1/auth/register");
     }
 
     [Fact]
-    public async Task ServiceThatCannotBeReached_ShouldReturnBadGateway()
+    public async Task BodyOverTheLimit_ShouldReturnPayloadTooLargeWithoutProblemDetails_WhenTheClientAcceptsNoJson()
     {
-        using var unreachable = new UnreachableLocationGatewayFactory();
-        await ((IAsyncLifetime)unreachable).InitializeAsync();
-
-        try
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/register")
         {
-            using var response = await unreachable.CreateClient().GetAsync("/api/v1/locations/autocomplete");
+            Content = new StringContent(new string('a', MaxRequestBodySize + 1))
+        };
+        request.Headers.Add("Accept", "text/plain");
 
-            await ShouldBeProblemAsync(response, HttpStatusCode.BadGateway);
-        }
-        finally
-        {
-            await ((IAsyncLifetime)unreachable).DisposeAsync();
-        }
+        using var response = await _client.SendAsync(request);
+
+        // The status code pages then describe it in plain text, like the 404 of an unknown path.
+        response.StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("text/plain");
     }
 
     [Theory]
     [InlineData("Limits:RequestTimeout", "00:00:00")]
+    [InlineData("Limits:RequestTimeout", "00:01:41")]
     [InlineData("Limits:MaxRequestBodySize", "0")]
     public void InvalidLimit_ShouldStopTheGateway(string key, string value)
     {
-        using var invalid = new GatewayApiFactoryWith(new Dictionary<string, string> { [key] = value });
+        using var invalid = new ConfiguredGatewayApiFactory(new Dictionary<string, string> { [key] = value });
 
         var start = () => invalid.Services;
 
         start.Should().Throw<OptionsValidationException>()
             .Which.OptionsType.Should().Be<RequestLimitsOptions>();
-    }
-
-    internal static async Task ShouldBeProblemAsync(HttpResponseMessage response, HttpStatusCode status)
-    {
-        response.StatusCode.Should().Be(status);
-        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
-        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problem!.Status.Should().Be((int)status);
     }
 
     public sealed class SmallBodyGatewayFactory : GatewayApiFactory
@@ -88,32 +76,5 @@ public sealed class RequestLimitsTests(RequestLimitsTests.SmallBodyGatewayFactor
         {
             ["Limits:MaxRequestBodySize"] = MaxRequestBodySize.ToString()
         };
-    }
-
-    // The location cluster points at a loopback port nothing listens on.
-    private sealed class UnreachableLocationGatewayFactory : GatewayApiFactory
-    {
-        private static readonly string ClosedAddress = FindClosedAddress();
-
-        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
-        {
-            [$"services:{LocationApi}:http:0"] = ClosedAddress
-        };
-
-        private static string FindClosedAddress()
-        {
-            using var listener = new TcpListener(IPAddress.Loopback, 0);
-            listener.Start();
-            var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-            listener.Stop();
-
-            return $"http://127.0.0.1:{port}";
-        }
-    }
-
-    // Validation runs before the gateway forwards anything, so this factory needs no running backends.
-    private sealed class GatewayApiFactoryWith(IReadOnlyDictionary<string, string> settings) : GatewayApiFactory
-    {
-        protected override IReadOnlyDictionary<string, string> Settings => settings;
     }
 }
