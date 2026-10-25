@@ -64,6 +64,34 @@ public sealed class AccountSignInServiceEmailConfirmationTests : IAsyncLifetime
         (await CheckPasswordAsync(Password)).Value.Id.Should().Be(_userId);
     }
 
+    [Fact]
+    public async Task GetActiveAccountAsync_ForUnconfirmedAccount_ShouldReturnEmailNotConfirmed()
+    {
+        // A session that began before confirmed addresses were required: its stamp is still current.
+        var stamp = await WithUserAsync((manager, user) => manager.GetSecurityStampAsync(user));
+
+        (await GetActiveAccountAsync(stamp)).Error.Should().Be(Errors.SignIn.EmailNotConfirmed);
+    }
+
+    [Fact]
+    public async Task GetActiveAccountAsync_AfterConfirmation_ShouldReturnTheAccount()
+    {
+        await WithUserAsync(async (manager, user) =>
+        {
+            user.EmailConfirmed = true;
+            return await manager.UpdateAsync(user);
+        });
+        var stamp = await WithUserAsync((manager, user) => manager.GetSecurityStampAsync(user));
+
+        (await GetActiveAccountAsync(stamp)).Value.Id.Should().Be(_userId);
+    }
+
+    private async Task<Result<SignedInAccount>> GetActiveAccountAsync(string stamp)
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IAccountSignInService>().GetActiveAccountAsync(_userId, stamp);
+    }
+
     private async Task<Result<SignedInAccount>> CheckPasswordAsync(string password)
     {
         await using var scope = _provider.CreateAsyncScope();

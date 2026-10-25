@@ -1,11 +1,14 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using Sporeo.Identity.Api.Tests.Infrastructure;
 using Sporeo.Identity.Contracts.Accounts;
 using Sporeo.Identity.Core.Common;
 using Sporeo.Identity.Core.EmailConfirmation.Emails;
 using Sporeo.Identity.Core.Passwords.Emails;
+using Sporeo.Identity.Infrastructure.Accounts;
 
 namespace Sporeo.Identity.Api.Tests.Endpoints;
 
@@ -30,10 +33,10 @@ public sealed class EmailConfirmationRequiredTests(EmailConfirmationRequiredTest
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         response.Error.Should().Be("invalid_grant");
         response.ErrorDescription.Should().Be(Errors.SignIn.EmailNotConfirmed.Message);
+        response.ErrorCode.Should().Be(Errors.SignIn.EmailNotConfirmed.Code);
     }
 
     [Fact]
-        response.ErrorCode.Should().Be(Errors.SignIn.EmailNotConfirmed.Code);
     public async Task SignIn_BeforeConfirmationWithWrongPassword_ShouldNotTellTheAccountIsUnconfirmed()
     {
         var (_, email) = await factory.CreateUnconfirmedUserAsync();
@@ -42,6 +45,21 @@ public sealed class EmailConfirmationRequiredTests(EmailConfirmationRequiredTest
 
         response.Error.Should().Be("invalid_grant");
         response.ErrorDescription.Should().Be(Errors.SignIn.InvalidCredentials.Message);
+        response.ErrorCode.Should().Be(Errors.SignIn.InvalidCredentials.Code);
+    }
+
+    [Fact]
+    public async Task Refresh_AfterTheAddressBecameUnconfirmed_ShouldReturnInvalidGrantThatAsksForTheConfirmation()
+    {
+        // A session that began before confirmed addresses were required: the stamp in its refresh token is current.
+        var (userId, email) = await factory.CreateUserAsync();
+        var signIn = await TokenRequests.PasswordAsync(_client, email, UserPassword);
+        await SetEmailConfirmedAsync(userId, confirmed: false);
+
+        var response = await TokenRequests.RefreshAsync(_client, signIn.RefreshToken!);
+
+        response.Error.Should().Be("invalid_grant");
+        response.ErrorCode.Should().Be(Errors.SignIn.EmailNotConfirmed.Code);
     }
 
     [Fact]
@@ -79,6 +97,17 @@ public sealed class EmailConfirmationRequiredTests(EmailConfirmationRequiredTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Accepted);
         factory.Emails.SentTo(userId).Should().NotContain(message => message.Kind == PasswordResetEmail.Kind);
+    }
+
+    private async Task SetEmailConfirmedAsync(Guid userId, bool confirmed)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+        var user = (await userManager.FindByIdAsync(userId.ToString()))!;
+
+        // A plain update keeps the security stamp, unlike changing the address itself.
+        user.EmailConfirmed = confirmed;
+        (await userManager.UpdateAsync(user)).Succeeded.Should().BeTrue();
     }
 
     public sealed class EmailConfirmationRequiredApiFactory : IdentityTokenApiFactory
