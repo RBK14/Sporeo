@@ -1,10 +1,10 @@
-using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
+using Sporeo.BuildingBlocks.Api.RateLimiting;
 using Sporeo.Identity.Api.Configuration;
 using Errors = Sporeo.Identity.Core.Common.Errors;
 
@@ -122,13 +122,7 @@ internal static class IdentityRateLimiting
     {
         var clientKey = $"{kind}:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
 
-        return RateLimitPartition.GetSlidingWindowLimiter(clientKey, _ => new SlidingWindowRateLimiterOptions
-        {
-            PermitLimit = limit.PermitLimit,
-            Window = limit.Window,
-            SegmentsPerWindow = limit.SegmentsPerWindow,
-            QueueLimit = 0
-        });
+        return SlidingWindowRateLimiting.CreatePartition(clientKey, limit);
     }
 
     private static IdentityRateLimitOptions GetOptions(HttpContext context) =>
@@ -153,12 +147,7 @@ internal static class IdentityRateLimiting
     {
         var httpContext = context.HttpContext;
 
-        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter) ||
-            TryGetSegmentLength(httpContext, out retryAfter))
-        {
-            httpContext.Response.Headers.RetryAfter =
-                Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
-        }
+        SlidingWindowRateLimiting.SetRetryAfter(context, GetSegmentLength(httpContext));
 
         var problemDetails = new ProblemDetails
         {
@@ -177,7 +166,7 @@ internal static class IdentityRateLimiting
     }
 
     // The sliding window limiter reports no retry-after; the oldest segment, and its permits, expire one segment later.
-    private static bool TryGetSegmentLength(HttpContext httpContext, out TimeSpan segmentLength)
+    private static TimeSpan? GetSegmentLength(HttpContext httpContext)
     {
         var policyName = httpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName;
 
@@ -193,11 +182,8 @@ internal static class IdentityRateLimiting
             _ => null
         };
 
-        segmentLength = limit is null ? TimeSpan.Zero : limit.Window / limit.SegmentsPerWindow;
-        return limit is not null;
+        return limit?.SegmentLength;
     }
 
-    private static bool IsValid(SlidingWindowLimit? limit) =>
-        limit is { PermitLimit: >= 1 and <= 10_000, SegmentsPerWindow: >= 1 and <= 100 } &&
-        limit.Window > TimeSpan.Zero;
+    private static bool IsValid(SlidingWindowLimit? limit) => limit?.IsValid() == true;
 }

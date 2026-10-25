@@ -2,8 +2,9 @@
 
   <!--
     HTTP plumbing shared by the module APIs: endpoint discovery, problem details for Result errors,
-    the global exception handler, the development CORS policy, JWT authentication with the user
-    context and the admin policy, the forwarded headers of trusted proxies, and the OpenAPI document
+    the global exception handler, JWT authentication with the user
+    context and the admin policy, the forwarded headers of trusted proxies, the sliding window rate
+    limits, and the OpenAPI document
     with its Scalar reference. Each module
     keeps only its own mapping of error codes to status codes and its ApiDocumentation settings.
   -->
