@@ -27,6 +27,7 @@ public sealed class OAuthErrorResultsTests
             .Which.Should().Be(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         result.Properties!.Items[OpenIddictServerAspNetCoreConstants.Properties.Error].Should().Be("invalid_grant");
         result.Properties.Items[OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription].Should().Be(error.Message);
+        result.Properties.Parameters[OAuthErrorResults.ErrorCodeParameter].Should().Be(error.Code);
     }
 
     [Fact]
@@ -37,6 +38,7 @@ public sealed class OAuthErrorResultsTests
         var result = error.ToOAuthError().Should().BeOfType<ForbidHttpResult>().Subject;
 
         result.Properties!.Items[OpenIddictServerAspNetCoreConstants.Properties.Error].Should().Be("invalid_request");
+        result.Properties.Parameters.Should().NotContainKey(OAuthErrorResults.ErrorCodeParameter);
     }
 
     [Fact]

@@ -33,6 +33,7 @@ public sealed class EmailConfirmationRequiredTests(EmailConfirmationRequiredTest
     }
 
     [Fact]
+        response.ErrorCode.Should().Be(Errors.SignIn.EmailNotConfirmed.Code);
     public async Task SignIn_BeforeConfirmationWithWrongPassword_ShouldNotTellTheAccountIsUnconfirmed()
     {
         var (_, email) = await factory.CreateUnconfirmedUserAsync();
