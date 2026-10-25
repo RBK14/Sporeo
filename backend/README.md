@@ -67,7 +67,7 @@ Identity `--migrate` always seeds the `Admin` and `User` roles. The administrato
 
 ### Identity tokens
 
-`POST /connect/token` (OpenIddict) signs in with the `password` grant and renews sessions with the `refresh_token` grant. It answers errors in the OAuth format (`error`, `error_description`) and is described by discovery (`/.well-known/openid-configuration`, keys at `/.well-known/jwks`), not by OpenAPI. The clients are public and keep no secret: `sporeo-web` and `sporeo-mobile`; `--migrate` creates or updates them.
+`POST /connect/token` (OpenIddict) signs in with the `password` grant and renews sessions with the `refresh_token` grant. It answers errors in the OAuth format (`error`, `error_description`); a failed sign-in or refresh is always `invalid_grant`, so it also carries `error_code` with the stable code of the case (`SignIn.InvalidCredentials`, `SignIn.LockedOut`, `SignIn.EmailNotConfirmed`, `SignIn.SessionExpired`), which clients should tell the cases apart by rather than by the description. It is described by discovery (`/.well-known/openid-configuration`, keys at `/.well-known/jwks`), not by OpenAPI. The clients are public and keep no secret: `sporeo-web` and `sporeo-mobile`; `--migrate` creates or updates them.
 
 ```bash
 # Sign in; offline_access asks for a refresh token.

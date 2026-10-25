@@ -8,10 +8,17 @@ namespace Sporeo.Identity.Api.Extensions;
 
 /// <summary>
 /// Turns errors into OAuth error responses (<c>error</c>, <c>error_description</c>) of the token endpoint,
-/// which OAuth clients expect instead of ProblemDetails.
+/// which OAuth clients expect instead of ProblemDetails. Errors of Core also carry their code in
+/// <see cref="ErrorCodeParameter"/>, because every failed sign-in shares <c>invalid_grant</c>.
 /// </summary>
 internal static class OAuthErrorResults
 {
+    /// <summary>
+    /// The response parameter with the stable code of the error, e.g. <c>SignIn.EmailNotConfirmed</c>, which the apps
+    /// tell the cases apart by; the description is text for people and may change.
+    /// </summary>
+    public const string ErrorCodeParameter = "error_code";
+
     public static IResult ToOAuthError(this Error error)
     {
         if (error is ValidationError validationError)
@@ -31,15 +38,23 @@ internal static class OAuthErrorResults
             _ => throw new InvalidOperationException($"Error '{error.Code}' has no OAuth error mapping.")
         };
 
-        return Forbid(code, error.Message);
+        return Forbid(code, error.Message, error.Code);
     }
 
-    public static IResult Forbid(string error, string description) =>
-        Results.Forbid(
-            new AuthenticationProperties(new Dictionary<string, string?>
-            {
-                [OpenIddictServerAspNetCoreConstants.Properties.Error] = error,
-                [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = description
-            }),
-            [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
+    public static IResult Forbid(string error, string description, string? errorCode = null)
+    {
+        var properties = new AuthenticationProperties(new Dictionary<string, string?>
+        {
+            [OpenIddictServerAspNetCoreConstants.Properties.Error] = error,
+            [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = description
+        });
+
+        // OpenIddict writes the parameters of the properties into the error response next to error and error_description.
+        if (errorCode is not null)
+        {
+            properties.Parameters[ErrorCodeParameter] = errorCode;
+        }
+
+        return Results.Forbid(properties, [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
+    }
 }
