@@ -130,7 +130,7 @@ builder.AddProject<Projects.Sporeo_Location_Api>("location-api")
     .WaitFor(rabbitMq)
     .WaitForCompletion(locationMigrationTask);
 
-builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api")
+var fixturesApi = builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api")
     .WithReference(fixturesDb)
     .WithReference(redis)
     .WithReference(rabbitMq)
@@ -143,6 +143,18 @@ builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api")
     .WaitFor(redis)
     .WaitFor(rabbitMq)
     .WaitForCompletion(migrationTask);
+
+// The authority is the issuer of identity-api, not an internal address: the discovery document lists the signing
+// keys under the issuer, and the JwtBearer backchannel does not use service discovery. JwtBearer reads the document
+// on the first authenticated request, so fixtures-api does not wait for identity-api. Locally the issuer is plain
+// HTTP; a published manifest carries neither setting, so there the target environment sets the public HTTPS address
+// of the Identity service, which the fixtures-api container must reach.
+if (builder.ExecutionContext.IsRunMode)
+{
+    fixturesApi
+        .WithEnvironment("Authentication__Jwt__Authority", identityApi.GetEndpoint("http"))
+        .WithEnvironment("Authentication__Jwt__RequireHttpsMetadata", "false");
+}
 
 builder.AddProject<Projects.Sporeo_Fixtures_Worker>("fixtures-worker")
     .WithReference(fixturesDb)

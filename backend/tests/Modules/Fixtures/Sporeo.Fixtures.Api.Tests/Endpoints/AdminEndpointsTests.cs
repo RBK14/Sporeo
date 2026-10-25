@@ -1,27 +1,16 @@
 using System.Net;
 using System.Text.Json;
 using FluentAssertions;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Sporeo.Fixtures.Api.Tests.Endpoints;
 
-public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class AdminEndpointsTests : IClassFixture<FixturesApiFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly FixturesApiFactory _factory;
 
-    public AdminEndpointsTests(WebApplicationFactory<Program> factory)
+    public AdminEndpointsTests(FixturesApiFactory factory)
     {
-        _factory = factory.WithWebHostBuilder(builder =>
-        {
-            builder.UseSetting("ConnectionStrings:fixtures-db", "Server=127.0.0.1,1433;Database=fixtures;User ID=sa;Password=placeholder;TrustServerCertificate=true");
-            builder.UseSetting("ConnectionStrings:redis", "localhost:6379");
-            builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
-            builder.UseSetting("ExternalProviders:TheSportsDb:BaseUrl", "https://www.thesportsdb.com/api/v1/json/");
-            builder.UseSetting("ExternalProviders:TheSportsDb:ApiKey", "test-api-key");
-            builder.UseSetting("ExternalProviders:TheSportsDb:RequestsPerMinute", "30");
-            builder.UseSetting("ApiDocumentation:Enabled", "false");
-        });
+        _factory = factory;
     }
 
     [Theory]
@@ -91,7 +80,7 @@ public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Pr
     [Fact]
     public async Task GetExternalProviders_ShouldListSupportedProvidersWithKeysAndDisplayNames()
     {
-        var client = _factory.CreateClient();
+        var client = _factory.CreateAdminClient();
 
         var response = await client.GetAsync("/api/v1/admin/providers");
 
@@ -129,7 +118,7 @@ public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Pr
     [Fact]
     public async Task GetAdminFixtures_WithInvalidPageSize_ShouldReturnCamelCaseErrorKeys()
     {
-        var client = _factory.CreateClient();
+        var client = _factory.CreateAdminClient();
 
         var response = await client.GetAsync("/api/v1/admin/fixtures?pageSize=0");
 
@@ -288,7 +277,7 @@ public sealed class AdminEndpointsTests : IClassFixture<WebApplicationFactory<Pr
         string code,
         string? json = null)
     {
-        var client = _factory.CreateClient();
+        var client = _factory.CreateAdminClient();
 
         var request = new HttpRequestMessage(method, url);
         if (json is not null)

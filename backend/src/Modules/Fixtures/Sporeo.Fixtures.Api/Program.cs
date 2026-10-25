@@ -34,10 +34,17 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 
+// JwtBearer and the authorization middleware answer 401 and 403 without a body, while the OpenAPI document
+// describes them as ProblemDetails. The status code pages write the ProblemDetails of every such empty response.
+app.UseStatusCodePages();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseAllowAllCors();
 }
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapDefaultEndpoints();
 app.MapOpenApiDocumentation();

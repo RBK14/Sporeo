@@ -52,6 +52,7 @@ Secrets and connection strings belong in user secrets or environment variables (
 - `ConnectionStrings:location-db`
 - `ConnectionStrings:identity-db`
 - `Identity:Tokens:Issuer` and, outside Development, `Identity:Tokens:Certificates:*` — see [Identity tokens](#identity-tokens).
+- `Authentication:Jwt:Authority` — required by the Fixtures API, see [Authentication in resource services](#authentication-in-resource-services).
 - `Email:Smtp:*` and `Identity:Frontend:BaseUrl` — see [E-mail](#e-mail).
 - `ConnectionStrings:redis`
 - `ConnectionStrings:rabbitmq`
@@ -233,6 +234,22 @@ A module API validates the Identity access tokens with `AddBuildingBlocksJwtAuth
 - Only access tokens (`typ` `at+jwt`) are accepted. The claims keep their names (`sub`, `email`, `role`, see `SporeoClaimTypes`): the inbound claim mapping is off.
 - Administration endpoints use `.RequireAuthorization(AuthorizationPolicies.Admin)`, which requires the `Admin` role. A module with another scheme, such as the Identity service with its own token validation, registers the policy with `AddBuildingBlocksAuthorization()`.
 - `IUserContext.UserId` is the `sub` claim as a `Guid`; reading it on an anonymous request throws, because the endpoint should have required authorization. A module wraps it in its own typed identifier at its boundary, for example `new OrganizerId(userContext.UserId)`.
+
+#### Fixtures API
+
+Every `api/v1/admin/*` endpoint of the Fixtures API requires an access token with the `Admin` role, which only the `sporeo-web` client receives: an administrator signed in through `sporeo-mobile` gets `403`. The public endpoints (`api/v1/sports`, `leagues`, `fixtures`, `venues`) need no token. `401` and `403` answer ProblemDetails, as the OpenAPI document describes them.
+
+When the AppHost runs locally it sets `Authentication:Jwt:Authority` to the `identity-api` endpoint and turns `RequireHttpsMetadata` off. A published manifest carries neither, so the target environment sets the public HTTPS address of the Identity service; without it the Fixtures API does not start.
+
+```bash
+# Sign in as the development administrator through the web client, then call an admin endpoint with the access token.
+curl -X POST http://localhost:5056/connect/token \
+  -d grant_type=password -d client_id=sporeo-web \
+  -d username=admin@sporeo.local -d "password=<identity-admin-password>"
+curl http://localhost:5036/api/v1/admin/providers -H "Authorization: Bearer <access_token>"
+```
+
+In the Scalar reference of the Fixtures API, paste the access token into `BearerAuth`.
 
 ## Health endpoints
 

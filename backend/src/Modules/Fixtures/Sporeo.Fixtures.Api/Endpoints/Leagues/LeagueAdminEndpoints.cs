@@ -1,6 +1,7 @@
 using MapsterMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.BuildingBlocks.Api.Endpoints;
@@ -25,8 +26,8 @@ public sealed class LeagueAdminEndpoints : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("api/v1/admin/leagues")
-            .WithTags("Leagues");
-        // todo: RequireAuthorization() when authentication is wired up for admin routes.
+            .WithTags("Leagues")
+            .RequireAuthorization(AuthorizationPolicies.Admin);
 
         group.MapGet("", GetAdminLeaguesAsync)
             .WithName("GetAdminLeagues")

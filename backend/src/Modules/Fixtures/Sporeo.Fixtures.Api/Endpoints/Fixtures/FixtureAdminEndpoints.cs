@@ -1,6 +1,7 @@
 using MapsterMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.Fixtures.Api.Extensions;
@@ -26,8 +27,8 @@ public sealed class FixtureAdminEndpoints : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("api/v1/admin/fixtures")
-            .WithTags("Fixtures");
-        // todo: RequireAuthorization() when authentication is wired up for admin routes.
+            .WithTags("Fixtures")
+            .RequireAuthorization(AuthorizationPolicies.Admin);
 
         group.MapGet("", GetAdminFixturesAsync)
             .WithName("GetAdminFixtures")

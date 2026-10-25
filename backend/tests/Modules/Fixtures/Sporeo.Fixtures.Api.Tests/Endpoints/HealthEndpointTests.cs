@@ -1,28 +1,17 @@
 using FluentAssertions;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 
 namespace Sporeo.Fixtures.Api.Tests.Endpoints;
 
-public sealed class HealthEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class HealthEndpointTests : IClassFixture<FixturesApiFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly FixturesApiFactory _factory;
 
-    public HealthEndpointTests(WebApplicationFactory<Program> factory)
+    public HealthEndpointTests(FixturesApiFactory factory)
     {
-        _factory = factory.WithWebHostBuilder(builder =>
-        {
-            builder.UseSetting("ConnectionStrings:fixtures-db", "Server=127.0.0.1,1433;Database=fixtures;User ID=sa;Password=placeholder;TrustServerCertificate=true");
-            builder.UseSetting("ConnectionStrings:redis", "localhost:6379");
-            builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
-            builder.UseSetting("ExternalProviders:TheSportsDb:BaseUrl", "https://www.thesportsdb.com/api/v1/json/");
-            builder.UseSetting("ExternalProviders:TheSportsDb:ApiKey", "test-api-key");
-            builder.UseSetting("ExternalProviders:TheSportsDb:RequestsPerMinute", "30");
-            builder.UseSetting("ApiDocumentation:Enabled", "false");
-        });
+        _factory = factory;
     }
 
     [Fact]
