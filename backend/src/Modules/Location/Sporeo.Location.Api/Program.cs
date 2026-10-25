@@ -1,4 +1,3 @@
-using Sporeo.BuildingBlocks.Api.Cors;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.BuildingBlocks.Api.Exceptions;
 using Sporeo.BuildingBlocks.Api.OpenApi;
@@ -50,11 +49,6 @@ if (isMigrate)
 app.UseForwardedHeaders();
 
 app.UseExceptionHandler();
-
-if (app.Environment.IsDevelopment())
-{
-    app.UseAllowAllCors();
-}
 
 app.UseRateLimiter();
 

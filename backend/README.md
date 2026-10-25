@@ -274,7 +274,7 @@ In the Scalar reference of the Fixtures API, paste the access token into `Bearer
 
 ## Gateway
 
-`src/Platform/Sporeo.Gateway` is the only public entry point of the backend: a YARP reverse proxy without business logic or a database. Locally it listens on `http://localhost:5026`; the services stay reachable on their own ports, but clients go through the gateway.
+`src/Platform/Sporeo.Gateway` is the only public entry point of the backend: a YARP reverse proxy without business logic or a database. Locally it listens on `http://localhost:5026`; the services stay reachable on their own ports, but clients go through the gateway. Only the gateway has external endpoints in the AppHost, and only the gateway answers CORS, so a browser cannot call a service directly.
 
 | Prefix | Service | Access |
 |---|---|---|
@@ -291,6 +291,13 @@ In the Scalar reference of the Fixtures API, paste the access token into `Bearer
 - Defense in depth: the token is forwarded unchanged and the gateway adds no identity headers, so the services still validate it themselves.
 - When the AppHost runs locally it sets the `Authentication:Jwt:Authority` of the gateway to its own endpoint, whose `/.well-known/*` route leads to `identity-api`. A published deployment sets the public HTTPS address of the gateway; without it the gateway does not start.
 - The gateway has its own `/health`, `/alive` and `/health/bus`; those of the services are not routed.
+
+### CORS and limits
+
+- `Cors:AllowedOrigins` lists the browser origins allowed to call the backend: scheme, host and port only, without a path or a trailing slash (`https://sporeo.app`, not `https://sporeo.app/`). A malformed entry stops the gateway at start. The list is empty by default, so no browser origin is allowed; the AppHost adds the Vite dev server (`http://localhost:5173`) when it runs locally. The policy allows any method and header, no credentials (the clients send bearer tokens, not cookies), and exposes `Retry-After` and `Location`. CORS runs before the authorization, so a preflight to a protected route is answered without a token, and the gateway's own errors carry the CORS headers too. The services have no CORS of their own.
+- `Limits:RequestTimeout` (default `00:01:00`) bounds every request, the service's response included; past it the gateway answers `504`. A route that needs longer sets its own `Timeout` in the `ReverseProxy` section, e.g. `"Timeout": "00:02:00"`. Past 100 seconds YARP gives up on a silent service anyway (`HttpRequest.ActivityTimeout` of the cluster), so `Limits:RequestTimeout` above that stops the gateway at start; keep a route's own `Timeout` below it too. Each timeout is logged as a Warning in the `Sporeo.Gateway.Timeouts` category, with the route and the address of the service but without the query; YARP itself takes it for a cancelled request and logs it below the Warning level the gateway keeps for it. The timeouts are off while a debugger is attached.
+- `Limits:MaxRequestBodySize` (default 1 MB) bounds the request body. A larger declared `Content-Length` answers `413` before anything is forwarded; a chunked body is cut off with `413` by the server once it passes the limit. The limit applies to Kestrel (containers) and to IIS (App Service on Windows). The header limits stay at the server defaults: 32 KB in total on Kestrel, the http.sys settings on IIS.
+- A service that cannot be reached answers `502`, one that answers too late `504`. Like `404`, `401`, `403` and `413`, these errors of the gateway itself are ProblemDetails; a client whose `Accept` excludes JSON gets the status alone (or the plain text of the status code pages outside the proxy) instead of an error `500`.
 
 ### Forwarded headers
 

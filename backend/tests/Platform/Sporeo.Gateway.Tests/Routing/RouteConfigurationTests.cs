@@ -48,4 +48,17 @@ public sealed class RouteConfigurationTests(GatewayApiFactory factory) : IClassF
 
         policies.Should().BeEquivalentTo(expected);
     }
+
+    [Fact]
+    public void EveryRoute_ShouldKeepItsTimeoutWithinTheProxyLimit()
+    {
+        // Past 100 seconds YARP gives up on a silent service anyway (ActivityTimeout), so a longer route timeout would
+        // never apply; Limits:RequestTimeout is validated the same way.
+        var proxy = factory.Services.GetRequiredService<IProxyStateLookup>();
+
+        proxy.GetRoutes().Should().AllSatisfy(route =>
+            (route.Config.Timeout ?? TimeSpan.Zero).Should().BeLessThanOrEqualTo(
+                TimeSpan.FromSeconds(100),
+                $"route {route.Config.RouteId} cannot wait longer than the proxy"));
+    }
 }

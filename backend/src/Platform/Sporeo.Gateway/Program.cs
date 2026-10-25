@@ -1,6 +1,8 @@
-using Microsoft.AspNetCore.Diagnostics;
 using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Api.Proxies;
+using Sporeo.Gateway.Cors;
+using Sporeo.Gateway.Limits;
+using Sporeo.Gateway.Proxy;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,6 +10,10 @@ builder.AddServiceDefaults();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddBuildingBlocksForwardedHeaders(builder.Configuration);
+
+// Browsers reach only the gateway, so it alone answers CORS, for the origins of the Cors section.
+builder.Services.AddGatewayCors(builder.Configuration);
+builder.Services.AddRequestLimits(builder.Configuration);
 
 // The gateway validates the access tokens like the services do and rejects the requests a route's policy refuses
 // before they reach a service. The services still validate the token themselves: it is forwarded unchanged, and the
@@ -32,6 +38,13 @@ app.UseExceptionHandler();
 // below, answer ProblemDetails like the services.
 app.UseStatusCodePages();
 
+// Before the authorization: a preflight carries no token, so it is answered here, also on the protected routes.
+// The gateway's own errors get the CORS headers too, so a browser can read their ProblemDetails.
+app.UseCors(GatewayCorsExtensions.PolicyName);
+
+// A body over the limit is refused before anything is forwarded; the timeout covers the service's response.
+app.UseRequestLimits();
+
 // Each route names its policy in the ReverseProxy section (anonymous, default or Admin). The challenge and the
 // forbidden response come before the proxy pipeline, which turns the status code pages off only for the services.
 app.UseAuthentication();
@@ -41,18 +54,8 @@ app.MapDefaultEndpoints();
 
 app.MapReverseProxy(proxy =>
 {
-    // The responses of the services pass through as they are, empty error responses included, so the status code
-    // pages above only ever describe the gateway's own errors. Over HTTP/1.1 the Content-Length: 0 of an empty response
-    // already keeps them away, but over HTTP/2 (negotiated over TLS) an empty response may come without that header.
-    proxy.Use((context, next) =>
-    {
-        if (context.Features.Get<IStatusCodePagesFeature>() is { } statusCodePages)
-        {
-            statusCodePages.Enabled = false;
-        }
-
-        return next(context);
-    });
+    proxy.UseServiceResponsesAsIs();
+    proxy.UseForwarderErrorProblemDetails();
 
     // A custom proxy pipeline replaces the default one, so its steps are added back.
     proxy.UseSessionAffinity();

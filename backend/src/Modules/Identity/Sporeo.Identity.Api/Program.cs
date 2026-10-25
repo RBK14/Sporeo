@@ -1,4 +1,3 @@
-using Sporeo.BuildingBlocks.Api.Cors;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.BuildingBlocks.Api.Exceptions;
 using Sporeo.BuildingBlocks.Api.OpenApi;
@@ -88,11 +87,6 @@ if (cli.Command is not null)
 app.UseForwardedHeaders();
 
 app.UseExceptionHandler();
-
-if (app.Environment.IsDevelopment())
-{
-    app.UseAllowAllCors();
-}
 
 // Before authentication, so the limit also counts token requests that OpenIddict rejects on its own.
 app.UseIdentityRateLimiter();

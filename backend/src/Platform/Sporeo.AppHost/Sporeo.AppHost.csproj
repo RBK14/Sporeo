@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <UserSecretsId>a53a389f-d4ca-4c2d-8761-2cc0e9aee6f2</UserSecretsId>
+    <!-- DCP and the dashboard come from the NuGet packages, so the Aspire CLI bundle is not used. -->
+    <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
