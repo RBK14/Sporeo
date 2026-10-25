@@ -6,15 +6,17 @@ namespace Sporeo.Gateway.Errors;
 internal static class GatewayProblems
 {
     /// <summary>
-    /// Answers <paramref name="context"/> with <paramref name="statusCode"/> and a ProblemDetails body. The body
-    /// carries only the status and its title; the cause is logged by the component that failed.
+    /// Answers <paramref name="context"/> with <paramref name="statusCode"/> and, when the client accepts JSON,
+    /// a ProblemDetails body that carries only the status and its title. A client that accepts no JSON gets the status
+    /// alone, which the status code pages describe in plain text outside the proxy pipeline. The cause is logged by
+    /// the component that failed.
     /// </summary>
     public static async Task WriteAsync(HttpContext context, int statusCode)
     {
         context.Response.StatusCode = statusCode;
 
         var problemDetails = context.RequestServices.GetRequiredService<IProblemDetailsService>();
-        await problemDetails.WriteAsync(new ProblemDetailsContext
+        await problemDetails.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = context,
             ProblemDetails = { Status = statusCode }
