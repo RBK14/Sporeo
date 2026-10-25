@@ -11,11 +11,14 @@ using OpenIddict.Server;
 using OpenIddict.Validation;
 using OpenIddict.Validation.AspNetCore;
 using Sporeo.BuildingBlocks.Infrastructure;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging;
 using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Administrators.Abstractions;
+using Sporeo.Identity.Core.EmailConfirmation.Abstractions;
 using Sporeo.Identity.Core.Passwords.Abstractions;
 using Sporeo.Identity.Core.Sessions.Abstractions;
 using Sporeo.Identity.Infrastructure.Accounts;
+using Sporeo.Identity.Infrastructure.Accounts.Messaging;
 using Sporeo.Identity.Infrastructure.Configuration;
 using Sporeo.Identity.Infrastructure.Email;
 using Sporeo.Identity.Infrastructure.Persistence;
@@ -98,6 +101,7 @@ public static class DependencyInjection
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">
     /// The application configuration containing the <c>Identity:Accounts</c> and <c>Identity:Seed</c> sections.
+    /// <c>Identity:Accounts:EmailConfirmation:Required</c> decides whether sign-in requires a confirmed address.
     /// </param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     public static IServiceCollection AddAccounts(
@@ -117,6 +121,11 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<EmailConfirmationOptions>()
+            .Bind(configuration.GetSection(EmailConfirmationOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         services.AddOptions<IdentitySeedOptions>()
             .Bind(configuration.GetSection(IdentitySeedOptions.SectionName))
             .ValidateDataAnnotations()
@@ -125,7 +134,8 @@ public static class DependencyInjection
             ServiceDescriptor.Singleton<IValidateOptions<IdentitySeedOptions>, IdentitySeedOptionsValidator>());
 
         services.AddOptions<IdentityOptions>()
-            .Configure<IOptions<AccountPasswordOptions>, IOptions<AccountLockoutOptions>>(ConfigureIdentity);
+            .Configure<IOptions<AccountPasswordOptions>, IOptions<AccountLockoutOptions>, IOptions<EmailConfirmationOptions>>(
+                ConfigureIdentity);
 
         services.AddIdentityCore<User>()
             .AddRoles<IdentityRole<Guid>>()
@@ -252,7 +262,8 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Adds the one-time account tokens: password reset links now, e-mail confirmation links later. The tokens are
+    /// Adds the one-time account tokens: password reset and e-mail confirmation links, each with its own lifespan and
+    /// Data Protection purpose, and <see cref="IPasswordResetService"/> and <see cref="IEmailConfirmationService"/>. The tokens are
     /// protected with Data Protection keys kept in <see cref="IdentityDbContext"/>, so a restart or another instance
     /// still accepts the links already sent; outside Development the keys are encrypted with the encryption
     /// certificate of the token server. Needed by the API and the administrator CLI; <c>--migrate</c> issues no tokens.
@@ -260,7 +271,8 @@ public static class DependencyInjection
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">
-    /// The application configuration containing the <c>Identity:Accounts:PasswordReset</c> and, outside Development,
+    /// The application configuration containing the <c>Identity:Accounts:PasswordReset</c> and
+    /// <c>Identity:Accounts:EmailConfirmation</c> sections and, outside Development,
     /// the <c>Identity:Tokens:Certificates:Encryption</c> sections.
     /// </param>
     /// <param name="environment">The host environment; Development keeps the keys unencrypted.</param>
@@ -279,10 +291,18 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         // AddIdentityCore registers no token providers; the default one protects its tokens with Data Protection.
-        new IdentityBuilder(typeof(User), typeof(IdentityRole<Guid>), services).AddDefaultTokenProviders();
+        // The confirmation links get a provider of their own, because the default one has a single lifespan.
+        new IdentityBuilder(typeof(User), typeof(IdentityRole<Guid>), services)
+            .AddDefaultTokenProviders()
+            .AddTokenProvider<EmailConfirmationTokenProvider>(EmailConfirmationTokenProvider.ProviderName);
         services.AddOptions<DataProtectionTokenProviderOptions>()
             .Configure<IOptions<PasswordResetOptions>>(
                 (tokens, passwordReset) => tokens.TokenLifespan = passwordReset.Value.TokenLifespan);
+        services.AddOptions<EmailConfirmationTokenProviderOptions>()
+            .Configure<IOptions<EmailConfirmationOptions>>(
+                (tokens, emailConfirmation) => tokens.TokenLifespan = emailConfirmation.Value.TokenLifespan);
+        services.Configure<IdentityOptions>(
+            identity => identity.Tokens.EmailConfirmationTokenProvider = EmailConfirmationTokenProvider.ProviderName);
 
         var dataProtection = services.AddDataProtection()
             .PersistKeysToDbContext<IdentityDbContext>()
@@ -293,9 +313,20 @@ public static class DependencyInjection
         }
 
         services.AddScoped<IPasswordResetService, PasswordResetService>();
+        services.AddScoped<IEmailConfirmationService, EmailConfirmationService>();
 
         return services;
     }
+
+    /// <summary>
+    /// Adds the consumers of the accounts: the one that e-mails the confirmation link after sign-up. It needs the
+    /// MediatR handlers of <c>AddCore</c>, <see cref="AddAccountTokens"/> and <c>AddEmail</c>, so only the API
+    /// registers it, never <c>--migrate</c> or the administrator CLI.
+    /// </summary>
+    /// <param name="bus">The bus registration to configure.</param>
+    public static void AddAccountConsumers(this IBusRegistrationConfigurator bus) =>
+        // No inbox: the consumer writes nothing, so an event delivered again only sends another valid link.
+        bus.AddConsumer<EmailConfirmationConsumer, EventBusConsumerDefinition<EmailConfirmationConsumer>>();
 
     /// <summary>
     /// Adds everything <see cref="InitializeDatabaseAsync"/> needs apart from the event bus: the database,
@@ -340,7 +371,8 @@ public static class DependencyInjection
     private static void ConfigureIdentity(
         IdentityOptions identity,
         IOptions<AccountPasswordOptions> passwordOptions,
-        IOptions<AccountLockoutOptions> lockoutOptions)
+        IOptions<AccountLockoutOptions> lockoutOptions,
+        IOptions<EmailConfirmationOptions> emailConfirmationOptions)
     {
         // TODO: Administrators share these rules with every account for now. The target is an own
         // IPasswordValidator<User> registered next to them that asks more of accounts in the Admin role (e.g. at least
@@ -361,5 +393,9 @@ public static class DependencyInjection
 
         // The e-mail address is also the user name, so it has to be unique.
         identity.User.RequireUniqueEmail = true;
+
+        // Read by the sign-in, which then accepts only a confirmed address, and by the password reset, which then
+        // sends no link to an unconfirmed one.
+        identity.SignIn.RequireConfirmedEmail = emailConfirmationOptions.Value.Required;
     }
 }
