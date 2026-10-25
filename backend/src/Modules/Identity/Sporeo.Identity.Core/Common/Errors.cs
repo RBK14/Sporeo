@@ -40,6 +40,14 @@ public static class Errors
             "The password reset link is invalid or has expired. Ask for a new one.");
 
         /// <summary>
+        /// Returned when an e-mail confirmation link is malformed, has expired, was spent by a change of the security
+        /// stamp or belongs to no account. The cases share the message, so it does not tell which accounts exist.
+        /// </summary>
+        public static readonly Error InvalidConfirmationToken = new(
+            "Account.InvalidConfirmationToken",
+            "The confirmation link is invalid or has expired. Ask for a new one.");
+
+        /// <summary>
         /// Returned when no account uses the e-mail address. Only the administrator CLI returns it: an HTTP answer
         /// would tell which addresses have an account.
         /// </summary>
