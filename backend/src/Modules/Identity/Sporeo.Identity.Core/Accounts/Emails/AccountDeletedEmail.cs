@@ -28,7 +28,7 @@ public static class AccountDeletedEmail
 
         string[] paragraphs =
         [
-            "Your Sporeo account and the data tied to it were just deleted, and every device was signed out.",
+            "Your Sporeo account was deleted and every device was signed out. The data tied to it is being removed.",
             "You can sign up again with the same e-mail address at any time; it starts a new, empty account."
         ];
 
