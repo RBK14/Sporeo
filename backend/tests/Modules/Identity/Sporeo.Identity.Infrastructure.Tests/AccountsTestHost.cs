@@ -50,6 +50,11 @@ internal static class AccountsTestHost
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }
 
+    public static Dictionary<string, string?> EmailConfirmationRequired() => new()
+    {
+        ["Identity:Accounts:EmailConfirmation:Required"] = "true"
+    };
+
     public static Dictionary<string, string?> SeedEnabled(string? password = AdminPassword) => new()
     {
         ["Identity:Seed:Enabled"] = "true",

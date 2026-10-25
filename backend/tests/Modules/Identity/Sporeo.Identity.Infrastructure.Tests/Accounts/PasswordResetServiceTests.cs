@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Core.Accounts;
 using Sporeo.Identity.Core.Accounts.Abstractions;
@@ -49,10 +48,8 @@ public sealed class PasswordResetServiceTests : IAsyncLifetime
     public async Task CreateTokenAsync_WhenConfirmationIsRequiredAndTheAddressIsNot_ShouldReturnNull()
     {
         await _provider.DisposeAsync();
-        _provider = AccountsTestHost.Create(withAccountTokens: true);
+        _provider = AccountsTestHost.Create(AccountsTestHost.EmailConfirmationRequired(), withAccountTokens: true);
         await CreateAccountAsync(emailConfirmed: false);
-        // The flag of the optional confirmation flow has no setting yet; UserManager reads this singleton.
-        _provider.GetRequiredService<IOptions<IdentityOptions>>().Value.SignIn.RequireConfirmedEmail = true;
 
         (await CreateTokenAsync(Email)).Should().BeNull();
     }
