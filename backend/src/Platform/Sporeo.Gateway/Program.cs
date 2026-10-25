@@ -3,6 +3,7 @@ using Sporeo.BuildingBlocks.Api.Proxies;
 using Sporeo.Gateway.Cors;
 using Sporeo.Gateway.Limits;
 using Sporeo.Gateway.Proxy;
+using Sporeo.Gateway.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +15,7 @@ builder.Services.AddBuildingBlocksForwardedHeaders(builder.Configuration);
 // Browsers reach only the gateway, so it alone answers CORS, for the origins of the Cors section.
 builder.Services.AddGatewayCors(builder.Configuration);
 builder.Services.AddRequestLimits(builder.Configuration);
+builder.Services.AddGatewayRateLimiting(builder.Configuration);
 
 // The gateway validates the access tokens like the services do and rejects the requests a route's policy refuses
 // before they reach a service. The services still validate the token themselves: it is forwarded unchanged, and the
@@ -45,9 +47,14 @@ app.UseCors(GatewayCorsExtensions.PolicyName);
 // A body over the limit is refused before anything is forwarded; the timeout covers the service's response.
 app.UseRequestLimits();
 
+app.UseAuthentication();
+
+// After the authentication, which names the user of a valid token, and before the authorization, so refused requests
+// count too. After CORS, so a browser can read the 429 and its Retry-After, while a preflight uses up no permit.
+app.UseRateLimiter();
+
 // Each route names its policy in the ReverseProxy section (anonymous, default or Admin). The challenge and the
 // forbidden response come before the proxy pipeline, which turns the status code pages off only for the services.
-app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapDefaultEndpoints();

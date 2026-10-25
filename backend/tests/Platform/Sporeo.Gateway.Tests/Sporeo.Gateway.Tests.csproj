@@ -26,4 +26,14 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- The limits of the services, which the limits of the gateway must stay above (RateLimitConfigurationTests). -->
+  <ItemGroup>
+    <None Include="..\..\..\src\Modules\Identity\Sporeo.Identity.Api\appsettings.json"
+          Link="ServiceSettings\identity.appsettings.json"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\src\Modules\Location\Sporeo.Location.Api\appsettings.json"
+          Link="ServiceSettings\location.appsettings.json"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
