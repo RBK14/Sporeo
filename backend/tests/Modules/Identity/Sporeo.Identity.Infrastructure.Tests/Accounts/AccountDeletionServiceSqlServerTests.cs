@@ -1,7 +1,9 @@
 using FluentAssertions;
 using MassTransit.EntityFrameworkCoreIntegration;
 using Microsoft.AspNetCore.Identity;
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -37,6 +39,7 @@ public sealed class AccountDeletionServiceSqlServerTests : IAsyncLifetime
     private const int MaxFailedAccessAttempts = 3;
 
     private readonly FailOnOutboxSaveInterceptor _interceptor = new();
+    private readonly TokenEntryDeleteCollector _tokenEntryDeletes = new();
     private ServiceProvider _provider = null!;
 
     public async Task InitializeAsync()
@@ -60,7 +63,7 @@ public sealed class AccountDeletionServiceSqlServerTests : IAsyncLifetime
         services.AddLogging();
         services.AddSingleton(environment);
         services.AddDatabaseInitialization(configuration).AddEventBus(configuration);
-        services.ConfigureDbContext<IdentityDbContext>(options => options.AddInterceptors(_interceptor));
+        services.ConfigureDbContext<IdentityDbContext>(options => options.AddInterceptors(_interceptor, _tokenEntryDeletes));
 
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
@@ -121,9 +124,10 @@ public sealed class AccountDeletionServiceSqlServerTests : IAsyncLifetime
     {
         var (userId, email) = await CreateAccountAsync(Roles.User);
         var (otherId, _) = await CreateAccountAsync(Roles.User);
+        // Both kinds of token: one with a subject of its own, one tied to the account only by its authorization.
+        await CreateSessionAsync(userId, tokenHasSubject: true);
         await CreateSessionAsync(userId);
-        await CreateSessionAsync(userId);
-        await CreateSessionAsync(otherId);
+        await CreateSessionAsync(otherId, tokenHasSubject: true);
 
         var result = await DeleteAsync(userId);
 
@@ -139,6 +143,23 @@ public sealed class AccountDeletionServiceSqlServerTests : IAsyncLifetime
             message.MessageType.Contains(nameof(UserDeletedIntegrationEvent)) && message.Body.Contains(userId.ToString()));
         message.MessageId.Should().NotBe(userId, "the account id identifies the registration event");
         message.Body.Should().NotContain(email);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ShouldDeleteTheTokenEntriesWithIndexedPredicates()
+    {
+        // Under the serializable transaction a predicate no single index serves scans the table and range-locks every
+        // token until the commit, holding up the sign-ins of all accounts. A small test table cannot show the locks,
+        // so the shape of the statements is checked instead: no OR across a join.
+        var (userId, _) = await CreateAccountAsync(Roles.User);
+        await CreateSessionAsync(userId, tokenHasSubject: true);
+        _tokenEntryDeletes.Clear();
+
+        (await DeleteAsync(userId)).Value.Should().BeTrue();
+
+        _tokenEntryDeletes.Commands.Should().HaveCount(3).And.OnlyContain(command =>
+            !command.Contains(" OR ", StringComparison.OrdinalIgnoreCase) &&
+            !command.Contains("JOIN", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -249,9 +270,9 @@ public sealed class AccountDeletionServiceSqlServerTests : IAsyncLifetime
         return (result.Value, email);
     }
 
-    // One session as OpenIddict stores it: an ad-hoc authorization with a refresh token. The token carries no subject
-    // of its own, so only its authorization ties it to the account.
-    private async Task CreateSessionAsync(Guid userId)
+    // One session as OpenIddict stores it: an ad-hoc authorization with a refresh token. Unless asked otherwise the token
+    // carries no subject of its own, so only its authorization ties it to the account.
+    private async Task CreateSessionAsync(Guid userId, bool tokenHasSubject = false)
     {
         await using var scope = _provider.CreateAsyncScope();
         var authorizationManager = scope.ServiceProvider.GetRequiredService<IOpenIddictAuthorizationManager>();
@@ -268,6 +289,7 @@ public sealed class AccountDeletionServiceSqlServerTests : IAsyncLifetime
         await tokenManager.CreateAsync(new OpenIddictTokenDescriptor
         {
             AuthorizationId = await authorizationManager.GetIdAsync(authorization),
+            Subject = tokenHasSubject ? userId.ToString() : null,
             Status = Statuses.Valid,
             Type = TokenTypeHints.RefreshToken,
             CreationDate = DateTimeOffset.UtcNow,
@@ -350,5 +372,50 @@ public sealed class AccountDeletionServiceSqlServerTests : IAsyncLifetime
             .Set<OutboxMessage>()
             .AsNoTracking()
             .ToListAsync();
+    }
+
+    /// <summary>
+    /// Collects the bulk deletes of the OpenIddict token and authorization entries.
+    /// </summary>
+    private sealed class TokenEntryDeleteCollector : DbCommandInterceptor
+    {
+        private readonly List<string> _commands = [];
+
+        public IReadOnlyList<string> Commands
+        {
+            get
+            {
+                lock (_commands)
+                {
+                    return _commands.ToArray();
+                }
+            }
+        }
+
+        public void Clear()
+        {
+            lock (_commands)
+            {
+                _commands.Clear();
+            }
+        }
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("DELETE", StringComparison.OrdinalIgnoreCase) &&
+                command.CommandText.Contains("OpenIddict", StringComparison.Ordinal))
+            {
+                lock (_commands)
+                {
+                    _commands.Add(command.CommandText);
+                }
+            }
+
+            return base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
+        }
     }
 }
