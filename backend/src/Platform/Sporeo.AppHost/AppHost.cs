@@ -154,13 +154,17 @@ if (builder.ExecutionContext.IsRunMode)
     // container address, so there the target environment sets the public HTTPS address of the gateway instead.
     identityApi.WithEnvironment("Identity__Tokens__Issuer", gateway.GetEndpoint("http"));
 
-    // The authority is the issuer, so fixtures-api reads discovery and the signing keys through the gateway; the
-    // JwtBearer backchannel does not use service discovery. JwtBearer reads the document on the first authenticated
-    // request, so fixtures-api does not wait for the gateway. Locally the issuer is plain HTTP; a published manifest
-    // carries neither setting, so there the target environment sets the public HTTPS address of the gateway.
-    fixturesApi
-        .WithEnvironment("Authentication__Jwt__Authority", gateway.GetEndpoint("http"))
-        .WithEnvironment("Authentication__Jwt__RequireHttpsMetadata", "false");
+    // The authority is the issuer, so fixtures-api and the gateway itself read discovery and the signing keys through
+    // the gateway, whose /.well-known route sends them on to identity-api; the JwtBearer backchannel does not use
+    // service discovery. JwtBearer reads the document on the first authenticated request, so neither waits for the
+    // gateway. Locally the issuer is plain HTTP; a published manifest carries neither setting, so there the target
+    // environment sets the public HTTPS address of the gateway.
+    foreach (var resource in new[] { fixturesApi, gateway })
+    {
+        resource
+            .WithEnvironment("Authentication__Jwt__Authority", gateway.GetEndpoint("http"))
+            .WithEnvironment("Authentication__Jwt__RequireHttpsMetadata", "false");
+    }
 
     // Locally the gateway reaches the services from loopback, so the services trust its forwarded headers from there:
     // their rate limits then partition by the real client. A published manifest leaves the lists empty, so there the

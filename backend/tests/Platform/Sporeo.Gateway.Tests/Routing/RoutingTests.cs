@@ -12,6 +12,9 @@ public sealed class RoutingTests(GatewayApiFactory factory) : IClassFixture<Gate
 {
     private readonly HttpClient _client = factory.CreateClient();
 
+    // An administrator passes every route policy, so the routing is tested apart from the authorization.
+    private readonly HttpClient _adminClient = factory.CreateClient(factory.Tokens.Admin());
+
     [Theory]
     [InlineData("/.well-known/openid-configuration", GatewayApiFactory.IdentityApi)]
     [InlineData("/.well-known/jwks", GatewayApiFactory.IdentityApi)]
@@ -28,7 +31,7 @@ public sealed class RoutingTests(GatewayApiFactory factory) : IClassFixture<Gate
     [InlineData("/api/v1/admin/seasons/3fa85f64-5717-4562-b3fc-2c963f66afa6/set-current", GatewayApiFactory.FixturesApi)]
     public async Task Request_ShouldReachTheServiceOfItsPrefixWithThePathUnchanged(string path, string service)
     {
-        var echo = await _client.GetFromJsonAsync<EchoResponse>($"{path}?query=kraków&page=2");
+        var echo = await _adminClient.GetFromJsonAsync<EchoResponse>($"{path}?query=kraków&page=2");
 
         echo!.Service.Should().Be(service);
         echo.Method.Should().Be("GET");
@@ -79,7 +82,9 @@ public sealed class RoutingTests(GatewayApiFactory factory) : IClassFixture<Gate
     [Fact]
     public async Task EmptyErrorResponseOfAService_ShouldPassThroughWithoutProblemDetails()
     {
+        // The gateway accepts the token, but the service refuses it on its own, like a token of a revoked session.
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/me/sessions/revoke");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", factory.Tokens.User());
         request.Headers.Add(EchoBackend.RespondHeader, EchoBackend.EmptyUnauthorized);
 
         using var response = await _client.SendAsync(request);

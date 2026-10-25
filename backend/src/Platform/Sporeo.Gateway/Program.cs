@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics;
+using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Api.Proxies;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,6 +8,11 @@ builder.AddServiceDefaults();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddBuildingBlocksForwardedHeaders(builder.Configuration);
+
+// The gateway validates the access tokens like the services do and rejects the requests a route's policy refuses
+// before they reach a service. The services still validate the token themselves: it is forwarded unchanged, and the
+// gateway adds no identity headers.
+builder.Services.AddBuildingBlocksJwtAuthentication(builder.Configuration);
 
 // The routes and clusters live in the ReverseProxy section. The clusters name Aspire resources (http://identity-api),
 // which service discovery resolves, so the gateway holds no service addresses.
@@ -22,8 +28,14 @@ app.UseForwardedHeaders();
 
 app.UseExceptionHandler();
 
-// Errors of the gateway itself, such as the 404 of a path no route matches, answer ProblemDetails like the services.
+// Errors of the gateway itself, such as the 404 of a path no route matches or the 401 and 403 of the authorization
+// below, answer ProblemDetails like the services.
 app.UseStatusCodePages();
+
+// Each route names its policy in the ReverseProxy section (anonymous, default or Admin). The challenge and the
+// forbidden response come before the proxy pipeline, which turns the status code pages off only for the services.
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapDefaultEndpoints();
 
