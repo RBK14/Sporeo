@@ -270,7 +270,7 @@ curl -X POST http://localhost:5026/connect/token \
 curl http://localhost:5026/api/v1/admin/providers -H "Authorization: Bearer <access_token>"
 ```
 
-In the Scalar reference of the Fixtures API, paste the access token into `BearerAuth`.
+In the API reference of the gateway (`http://localhost:5026/scalar`, document Fixtures), paste the access token into `BearerAuth`.
 
 ## Gateway
 
@@ -283,6 +283,7 @@ In the Scalar reference of the Fixtures API, paste the access token into `Bearer
 | `/api/v1/locations/*` | `location-api` | anonymous |
 | `/api/v1/sports/*`, `/api/v1/leagues/*`, `/api/v1/fixtures/*`, `/api/v1/venues/*` | `fixtures-api` | anonymous |
 | `/api/v1/admin/*` | `fixtures-api` | `Admin` policy |
+| `/openapi/{identity,fixtures,location}.json` | `/openapi/v1.json` of the service | like `/scalar` (see [API reference](#api-reference)) |
 
 - The routes and clusters live in the `ReverseProxy` section of its `appsettings.json`. Paths are forwarded unchanged. The clusters name Aspire resources (`http://identity-api`), which service discovery resolves from the `services__*` variables the AppHost sets, so the gateway holds no service addresses.
 - Routes are explicit: a path that no prefix matches answers `404` with ProblemDetails from the gateway and reaches no service. A new endpoint outside the existing prefixes needs a new route.
@@ -290,7 +291,17 @@ In the Scalar reference of the Fixtures API, paste the access token into `Bearer
 - Each route names its access in `AuthorizationPolicy` (`anonymous`, `default` for a signed-in user, or `Admin`); a new route must declare one, which a test checks. The gateway validates the access tokens with `AddBuildingBlocksJwtAuthentication` and the same `Authentication:Jwt` settings as the resource services (see [Authentication in resource services](#authentication-in-resource-services)), and answers a missing or invalid token with `401` and a missing role with `403`, both ProblemDetails, before the request reaches a service. An invalid token on an anonymous route is ignored, so a client with an expired access token still refreshes it and signs out.
 - Defense in depth: the token is forwarded unchanged and the gateway adds no identity headers, so the services still validate it themselves.
 - When the AppHost runs locally it sets the `Authentication:Jwt:Authority` of the gateway to its own endpoint, whose `/.well-known/*` route leads to `identity-api`. A published deployment sets the public HTTPS address of the gateway; without it the gateway does not start.
-- The gateway has its own `/health`, `/alive` and `/health/bus`; those of the services are not routed.
+- The gateway has its own `/health`, `/alive` and `/health/bus`; those of the services are not routed (see [Health and observability](#health-and-observability)).
+
+### API reference
+
+The gateway serves one Scalar reference for all the services at `/scalar`, the "API Reference" link of the gateway in the Aspire dashboard. The services serve only their OpenAPI documents (`/openapi/v1.json`, also read by Orval), no Scalar of their own.
+
+- `ApiReference:Documents` lists a document per service: its `Name`, the `Title` Scalar shows and the `ClusterId` of the `ReverseProxy` section. For each one the gateway adds a route `/openapi/{Name}.json` to `/openapi/v1.json` of that cluster, in code (`ApiReferenceProxyConfigProvider`), so the list of documents and their routes cannot drift apart. A malformed entry stops the gateway at start.
+- `ApiReference:Enabled` exposes the reference and the routes of the documents; when not set, only in Development, like the documents of the services. Otherwise neither exists, so the paths answer the gateway's `404` and reach no service. `ApiReference:RequireAuthorization` asks for a signed-in user, on the reference and on the documents.
+- A service shows in the reference only when its own document is exposed too (`ApiDocumentation:Enabled` of the service); otherwise its `404` passes through.
+- The documents list the gateway as their server (`ApiDocumentation:Servers` of the services), so "Try it" sends the requests through the gateway and its policies, from the same origin, without CORS. The AppHost sets it to the gateway endpoint when it runs locally; a published deployment sets `ApiDocumentation__Servers__0__Url` of each service to the public address of the gateway.
+- `/connect/*` is not in the document of Identity, so sign in with `curl` (see [Authentication in resource services](#authentication-in-resource-services)) and paste the access token into `BearerAuth`.
 
 ### CORS and limits
 

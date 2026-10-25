@@ -62,11 +62,6 @@ var identityApi = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-api
     .WithReference(identityDb)
     .WithReference(rabbitMq)
     .WaitFor(rabbitMq)
-    .WithUrlForEndpoint("http", url =>
-    {
-        url.DisplayText = "API Reference";
-        url.Url = "/scalar/v1";
-    })
     .WaitForCompletion(identityMigrationTask);
 
 // The Vite dev server of the web app: the frontend address in the e-mails and the origin the gateway allows.
@@ -115,11 +110,6 @@ var locationApi = builder.AddProject<Projects.Sporeo_Location_Api>("location-api
     .WithReference(rabbitMq)
     .WithEnvironment("Geocoding__Google__ApiKey", googleGeocodingApiKey)
     .WithEnvironment("Search__Google__ApiKey", googlePlacesApiKey)
-    .WithUrlForEndpoint("http", url =>
-    {
-        url.DisplayText = "API Reference";
-        url.Url = "/scalar/v1";
-    })
     .WaitFor(redis)
     .WaitFor(rabbitMq)
     .WaitForCompletion(locationMigrationTask);
@@ -129,11 +119,6 @@ var fixturesApi = builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api
     .WithReference(redis)
     .WithReference(rabbitMq)
     .WithEnvironment("ExternalProviders__TheSportsDb__ApiKey", theSportsDbApiKey)
-    .WithUrlForEndpoint("http", url =>
-    {
-        url.DisplayText = "API Reference";
-        url.Url = "/scalar/v1";
-    })
     .WaitFor(redis)
     .WaitFor(rabbitMq)
     .WaitForCompletion(migrationTask);
@@ -145,6 +130,15 @@ var gateway = builder.AddProject<Projects.Sporeo_Gateway>("gateway")
     .WithReference(fixturesApi)
     .WithReference(locationApi)
     .WithExternalHttpEndpoints()
+    // One Scalar reference for all the services: the gateway shows the OpenAPI document of each of them.
+    .WithUrlForEndpoint("http", url =>
+    {
+        url.DisplayText = "API Reference";
+        url.Url = "/scalar";
+    })
+    // The readiness of the gateway itself. A service down behind it leaves /health Degraded, still 200, so it never
+    // takes the gateway out.
+    .WithHttpHealthCheck("/health")
     .WaitFor(identityApi)
     .WaitFor(fixturesApi)
     .WaitFor(locationApi);
@@ -172,6 +166,15 @@ if (builder.ExecutionContext.IsRunMode)
     // The local web app calls the backend through the gateway. A published manifest allows no origin, so there the
     // target environment lists the address of its web app.
     gateway.WithEnvironment("Cors__AllowedOrigins__0", localWebOrigin);
+
+    // The documents of the services list the gateway as their server, so the requests sent from its Scalar reference
+    // go through the gateway and its policies. A published manifest leaves the servers to the target environment.
+    foreach (var service in new[] { identityApi, fixturesApi, locationApi })
+    {
+        service
+            .WithEnvironment("ApiDocumentation__Servers__0__Url", gateway.GetEndpoint("http"))
+            .WithEnvironment("ApiDocumentation__Servers__0__Description", "Sporeo Gateway");
+    }
 
     // Locally the gateway reaches the services from loopback, so the services trust its forwarded headers from there:
     // their rate limits then partition by the real client. A published manifest leaves the lists empty, so there the

@@ -1,5 +1,6 @@
 using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Api.Proxies;
+using Sporeo.Gateway.ApiReference;
 using Sporeo.Gateway.Cors;
 using Sporeo.Gateway.Limits;
 using Sporeo.Gateway.Proxy;
@@ -23,7 +24,8 @@ builder.Services.AddGatewayRateLimiting(builder.Configuration);
 builder.Services.AddBuildingBlocksJwtAuthentication(builder.Configuration);
 
 // The routes and clusters live in the ReverseProxy section. The clusters name Aspire resources (http://identity-api),
-// which service discovery resolves, so the gateway holds no service addresses.
+// which service discovery resolves, so the gateway holds no service addresses. The routes of the OpenAPI documents
+// come from the ApiReference section and exist only while the reference is exposed.
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddServiceDiscoveryDestinationResolver();
@@ -36,6 +38,7 @@ app.UseForwardedHeaders();
 
 app.UseExceptionHandler();
 
+    .AddApiReference(builder.Configuration)
 // Errors of the gateway itself, such as the 404 of a path no route matches or the 401 and 403 of the authorization
 // below, answer ProblemDetails like the services.
 app.UseStatusCodePages();
@@ -72,4 +75,5 @@ app.MapReverseProxy(proxy =>
 
 await app.RunAsync();
 
+app.MapApiReference();
 public partial class Program;
