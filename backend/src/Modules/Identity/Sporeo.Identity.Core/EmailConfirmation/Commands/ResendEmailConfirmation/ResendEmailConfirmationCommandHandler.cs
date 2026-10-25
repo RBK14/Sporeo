@@ -39,7 +39,7 @@ internal sealed class ResendEmailConfirmationCommandHandler(
         catch (EmailDeliveryException exception)
         {
             // The message of the exception names the kind of e-mail and the user id only.
-            logger.LogWarning(exception, "The e-mail confirmation e-mail to user {UserId} was not sent.", ticket.UserId);
+            logger.LogWarning(exception, "The confirmation e-mail to user {UserId} was not sent.", ticket.UserId);
         }
 
         return Result.Success();
