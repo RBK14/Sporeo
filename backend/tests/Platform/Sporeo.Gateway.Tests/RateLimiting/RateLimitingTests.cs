@@ -46,6 +46,28 @@ public sealed class RateLimitingTests(RateLimitingTests.SmallLimitGatewayFactory
     }
 
     [Fact]
+    public async Task ClientsInOneIpv6Network_ShouldShareALimit()
+    {
+        // An IPv6 client may send each request from another address of its /64 network.
+        var network = NewIpv6Network();
+        await UseUpTheLimitAsync($"{network}::1");
+
+        using var response = await _client.SendAsync(Get("/api/v1/sports", $"{network}:ffff:ffff:ffff:ffff"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
+    public async Task ClientsInDifferentIpv6Networks_ShouldHaveSeparateLimits()
+    {
+        await UseUpTheLimitAsync($"{NewIpv6Network()}::1");
+
+        using var response = await _client.SendAsync(Get("/api/v1/sports", $"{NewIpv6Network()}::1"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task UsersBehindOneAddress_ShouldHaveLimitsOfTheirOwn()
     {
         // Carrier-grade NAT: many signed-in users share one address.
@@ -181,6 +203,10 @@ public sealed class RateLimitingTests(RateLimitingTests.SmallLimitGatewayFactory
 
         return $"10.20.{next / 250}.{next % 250 + 1}";
     }
+
+    // The first four groups of an address: a /64 network of its own.
+    private static string NewIpv6Network() =>
+        $"2001:db8:20:{Interlocked.Increment(ref _lastAddress):x}";
 
     private async Task UseUpTheLimitAsync(string address, string? token = null)
     {
