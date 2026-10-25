@@ -11,7 +11,8 @@ namespace Sporeo.Gateway.Tests.Infrastructure;
 /// A stand-in for one service behind the gateway: a real Kestrel server on a free loopback port, because YARP
 /// forwards over sockets and cannot reach an in-memory test server. It records every request and answers with an
 /// <see cref="EchoResponse"/>, or with the canned response that <see cref="RespondHeader"/> asks for, after the delay
-/// that <see cref="DelayHeader"/> asks for.
+/// that <see cref="DelayHeader"/> asks for. The probes of the gateway's active health checks are counted apart, in
+/// <see cref="HealthProbes"/>, and answered as <see cref="Healthy"/> says.
 /// </summary>
 public sealed class EchoBackend : IAsyncDisposable
 {
@@ -35,6 +36,7 @@ public sealed class EchoBackend : IAsyncDisposable
 
     private readonly WebApplication _app;
     private readonly ConcurrentQueue<EchoResponse> _requests = new();
+    private int _healthProbes;
 
     private EchoBackend(string service, WebApplication app)
     {
@@ -57,6 +59,16 @@ public sealed class EchoBackend : IAsyncDisposable
     /// </summary>
     public IReadOnlyCollection<EchoResponse> Requests => _requests;
 
+    /// <summary>
+    /// Gets or sets whether the backend answers its health endpoint with 200 rather than 503.
+    /// </summary>
+    public bool Healthy { get; set; } = true;
+
+    /// <summary>
+    /// Gets the number of probes of the health endpoint the backend received.
+    /// </summary>
+    public int HealthProbes => Volatile.Read(ref _healthProbes);
+
     public static async Task<EchoBackend> StartAsync(string service)
     {
         var builder = WebApplication.CreateSlimBuilder();
@@ -74,6 +86,13 @@ public sealed class EchoBackend : IAsyncDisposable
 
     private async Task HandleAsync(HttpContext context)
     {
+        if (context.Request.Path == "/health")
+        {
+            Interlocked.Increment(ref _healthProbes);
+            context.Response.StatusCode = Healthy ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable;
+            return;
+        }
+
         using var reader = new StreamReader(context.Request.Body, Encoding.UTF8);
         var echo = new EchoResponse(
             Service,

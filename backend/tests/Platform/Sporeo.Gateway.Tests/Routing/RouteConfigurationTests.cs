@@ -57,6 +57,27 @@ public sealed class RouteConfigurationTests(GatewayApiFactory factory) : IClassF
     }
 
     [Fact]
+    public void EveryCluster_ShouldCheckTheHealthOfItsServiceAndRefuseTrafficWithoutAHealthyDestination()
+    {
+        // A new cluster fails here until it has health checks: without them a service that is down would hold every
+        // request until the connection fails or the timeout passes.
+        var proxy = factory.Services.GetRequiredService<IProxyStateLookup>();
+
+        proxy.GetClusters().Should().AllSatisfy(cluster =>
+        {
+            var healthCheck = cluster.Model.Config.HealthCheck;
+            var because = $"cluster {cluster.ClusterId} must check the health of its service";
+
+            healthCheck.Should().NotBeNull(because);
+            healthCheck!.AvailableDestinationsPolicy.Should().Be("HealthyAndUnknown", because);
+            healthCheck.Active!.Enabled.Should().BeTrue(because);
+            // Readiness of the service, which does not depend on the broker or on the external providers.
+            healthCheck.Active.Path.Should().Be("/health", because);
+            healthCheck.Passive!.Enabled.Should().BeTrue(because);
+        });
+    }
+
+    [Fact]
     public void EveryRoute_ShouldKeepItsTimeoutWithinTheProxyLimit()
     {
         // Past 100 seconds YARP gives up on a silent service anyway (ActivityTimeout), so a longer route timeout would

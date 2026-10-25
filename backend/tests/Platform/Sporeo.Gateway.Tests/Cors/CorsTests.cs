@@ -55,7 +55,7 @@ public sealed class CorsTests(CorsTests.WebAppGatewayFactory factory) : IClassFi
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Headers.GetValues("Access-Control-Allow-Origin").Should().Equal(WebApp);
-        response.Headers.GetValues("Access-Control-Expose-Headers").Should().Equal("Retry-After,Location");
+        response.Headers.GetValues("Access-Control-Expose-Headers").Should().Equal("Retry-After,Location,X-Correlation-ID");
         response.Headers.Contains("Access-Control-Allow-Credentials").Should().BeFalse();
         var echo = await response.Content.ReadFromJsonAsync<EchoResponse>();
         echo!.Service.Should().Be(GatewayApiFactory.FixturesApi);
