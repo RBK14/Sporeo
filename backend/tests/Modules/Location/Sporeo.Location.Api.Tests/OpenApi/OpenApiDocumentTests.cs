@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
@@ -64,12 +65,13 @@ public sealed class OpenApiDocumentTests : IClassFixture<WebApplicationFactory<P
     }
 
     [Fact]
-    public async Task ScalarReference_ShouldBeServed()
+    public async Task ScalarReference_ShouldNotBeServed()
     {
+        // The Scalar reference lives in the gateway; the service serves only its document.
         var client = _factory.CreateClient();
 
         var response = await client.GetAsync("/scalar/v1");
 
-        response.EnsureSuccessStatusCode();
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }

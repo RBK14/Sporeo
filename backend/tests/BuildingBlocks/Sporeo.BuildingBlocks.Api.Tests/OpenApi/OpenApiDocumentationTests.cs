@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Builder;
@@ -137,7 +138,7 @@ public class OpenApiDocumentationTests
     }
 
     [Fact]
-    public async Task MapOpenApiDocumentation_ShouldExposeDocumentAndScalarUi()
+    public async Task MapOpenApiDocumentation_ShouldExposeDocumentWithoutScalarUi()
     {
         await using var app = await CreateDocumentationHostAsync(environmentName: Environments.Production, enabled: true);
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
@@ -157,10 +158,9 @@ public class OpenApiDocumentationTests
             .GetString()
             .Should().Be("bearer");
 
+        // The Scalar reference lives in the gateway, which shows the documents of all the services.
         using var scalarResponse = await client.GetAsync("/scalar/v1");
-        scalarResponse.EnsureSuccessStatusCode();
-        var scalarHtml = await scalarResponse.Content.ReadAsStringAsync();
-        scalarHtml.Should().Contain("scalar", because: "Scalar UI should be served");
+        scalarResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]
