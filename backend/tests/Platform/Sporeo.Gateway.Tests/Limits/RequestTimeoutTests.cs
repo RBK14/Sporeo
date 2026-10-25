@@ -2,11 +2,14 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Sporeo.Gateway.Errors;
 using Sporeo.Gateway.Tests.Infrastructure;
 
 namespace Sporeo.Gateway.Tests.Limits;
@@ -19,14 +22,21 @@ public sealed class RequestTimeoutTests(RequestTimeoutTests.ShortTimeoutGatewayF
     private readonly HttpClient _client = factory.CreateClient();
 
     [Fact]
-    public async Task ServiceThatAnswersTooLate_ShouldReturnGatewayTimeout()
+    public async Task ServiceThatAnswersTooLate_ShouldReturnGatewayTimeoutAndLogIt()
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/sports");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/sports?secret=1");
         request.Headers.Add(EchoBackend.DelayHeader, "30000");
 
         using var response = await _client.SendAsync(request);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.GatewayTimeout);
+        // YARP takes the timeout for a cancelled request and logs it below Warning, so the gateway logs it itself.
+        var entry = TimeoutEntries("/api/v1/sports").Should().ContainSingle().Subject;
+        entry.Level.Should().Be(LogLevel.Warning);
+        entry.Message.Should().Contain("fixtures-sports")
+            .And.Contain("GET /api/v1/sports")
+            .And.Contain(factory.Backend(GatewayApiFactory.FixturesApi).Address)
+            .And.NotContain("secret");
     }
 
     [Fact]
@@ -43,11 +53,14 @@ public sealed class RequestTimeoutTests(RequestTimeoutTests.ShortTimeoutGatewayF
     }
 
     [Fact]
-    public async Task TimeoutBeforeTheProxy_ShouldBeDescribedWithProblemDetails()
+    public async Task TimeoutBeforeTheProxy_ShouldBeDescribedWithProblemDetailsAndLogged()
     {
         // A timeout outside the proxy, e.g. while JwtBearer reads discovery, is written by the policy itself.
         var policy = factory.Services.GetRequiredService<IOptions<RequestTimeoutOptions>>().Value.DefaultPolicy!;
         var context = new DefaultHttpContext { RequestServices = factory.Services };
+        context.Request.Method = "GET";
+        context.Request.Path = "/api/v1/me/profile";
+        context.Request.QueryString = new QueryString("?secret=1");
         context.Request.Headers.Accept = "application/json";
         context.Response.Body = new MemoryStream();
 
@@ -60,10 +73,26 @@ public sealed class RequestTimeoutTests(RequestTimeoutTests.ShortTimeoutGatewayF
             context.Response.Body,
             JsonSerializerOptions.Web);
         problem!.Status.Should().Be(StatusCodes.Status504GatewayTimeout);
+        var entry = TimeoutEntries("/api/v1/me/profile").Should().ContainSingle().Subject;
+        entry.Level.Should().Be(LogLevel.Warning);
+        entry.Message.Should().Be("GET /api/v1/me/profile timed out before it was forwarded.");
     }
+
+    // The factory is shared by the tests of the class, so each one picks the entries of its own path.
+    private IEnumerable<LogEntry> TimeoutEntries(string path) =>
+        factory.Logs.Entries.Where(entry =>
+            entry.Category == GatewayLog.TimeoutsCategory && entry.Message.Contains(path));
 
     public sealed class ShortTimeoutGatewayFactory : GatewayApiFactory
     {
+        public CapturingLoggerProvider Logs { get; } = new();
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.ConfigureLogging(logging => logging.AddProvider(Logs));
+        }
+
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
         {
             ["Limits:RequestTimeout"] = "00:00:01",
