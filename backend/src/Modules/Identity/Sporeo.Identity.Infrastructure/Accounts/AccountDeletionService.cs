@@ -27,6 +27,9 @@ internal sealed partial class AccountDeletionService(
     TimeProvider timeProvider,
     ILogger<AccountDeletionService> logger) : IAccountDeletionService
 {
+    // The foreign key of a token to its authorization, a shadow property of the OpenIddict mapping.
+    private const string AuthorizationIdProperty = "AuthorizationId";
+
     /// <inheritdoc />
     public async Task<Result<AccountSummary?>> VerifyPasswordAsync(
         Guid userId,
@@ -132,21 +135,30 @@ internal sealed partial class AccountDeletionService(
         return true;
     }
 
-    // The entries are deleted rather than revoked, because they may hold the claims of the account. Bulk deletes,
-    // which the subject indexes serve: the tokens first, those of the authorizations included, as they reference them.
+    // The entries are deleted rather than revoked, because they may hold the claims of the account. The tokens go
+    // first, those of the authorizations included, as they reference them. Each bulk delete has a predicate one index
+    // serves: under the serializable transaction a scan would range-lock the whole token table until the commit and
+    // hold up every sign-in and refresh, so the predicates stay apart rather than joined with OR.
     private static async Task DeleteTokenEntriesAsync(
         IdentityDbContext context,
         string subject,
         CancellationToken cancellationToken)
     {
-        await context.Set<OpenIddictEntityFrameworkCoreToken<Guid>>()
-            .Where(token => token.Subject == subject ||
-                            (token.Authorization != null && token.Authorization.Subject == subject))
+        var tokens = context.Set<OpenIddictEntityFrameworkCoreToken<Guid>>();
+        var authorizations = context.Set<OpenIddictEntityFrameworkCoreAuthorization<Guid>>()
+            .Where(authorization => authorization.Subject == subject);
+
+        await tokens
+            .Where(token => token.Subject == subject)
             .ExecuteDeleteAsync(cancellationToken);
 
-        await context.Set<OpenIddictEntityFrameworkCoreAuthorization<Guid>>()
-            .Where(authorization => authorization.Subject == subject)
+        // The tokens of the authorizations that carry no subject of their own.
+        var authorizationIds = authorizations.Select(authorization => (Guid?)authorization.Id);
+        await tokens
+            .Where(token => authorizationIds.Contains(EF.Property<Guid?>(token, AuthorizationIdProperty)))
             .ExecuteDeleteAsync(cancellationToken);
+
+        await authorizations.ExecuteDeleteAsync(cancellationToken);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Deleted account {UserId}.")]
