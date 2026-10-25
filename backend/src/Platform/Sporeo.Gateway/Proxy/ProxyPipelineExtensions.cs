@@ -33,11 +33,15 @@ internal static class ProxyPipelineExtensions
     /// <summary>
     /// Describes a request the gateway could not forward with ProblemDetails: 502 when the service cannot be
     /// reached, 504 when it answers too late, or the status YARP chose for a broken client request. YARP sets only
-    /// the status, and the status code pages are off for proxied requests.
+    /// the status, and the status code pages are off for proxied requests. YARP logs the other errors; a timeout,
+    /// which it takes for a cancelled request, is logged here.
     /// </summary>
     public static IReverseProxyApplicationBuilder UseForwarderErrorProblemDetails(
         this IReverseProxyApplicationBuilder proxy)
     {
+        var timeouts = proxy.ApplicationServices.GetRequiredService<ILoggerFactory>()
+            .CreateLogger(GatewayLog.TimeoutsCategory);
+
         proxy.Use(async (context, next) =>
         {
             await next(context);
@@ -51,6 +55,16 @@ internal static class ProxyPipelineExtensions
             // the two apart; the timeout's own token can.
             var timedOut = context.Features.Get<IHttpRequestTimeoutFeature>()?.RequestTimeoutToken
                 .IsCancellationRequested == true;
+
+            if (timedOut)
+            {
+                var proxyFeature = context.GetReverseProxyFeature();
+                timeouts.LogServiceTimedOut(
+                    proxyFeature.Route.Config.RouteId,
+                    context.Request.Method,
+                    context.Request.Path,
+                    proxyFeature.ProxiedDestination?.Model.Config.Address);
+            }
 
             await GatewayProblems.WriteAsync(
                 context,

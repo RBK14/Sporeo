@@ -63,8 +63,17 @@ internal static class RequestLimitsExtensions
             {
                 Timeout = limits.Value.RequestTimeout,
                 TimeoutStatusCode = StatusCodes.Status504GatewayTimeout,
-                WriteTimeoutResponse = context =>
-                    GatewayProblems.WriteAsync(context, StatusCodes.Status504GatewayTimeout)
+                WriteTimeoutResponse = WriteTimeoutResponseAsync
             };
+
+        // Inside the proxy pipeline the forwarder reports a timeout itself; this one came before it.
+        private static Task WriteTimeoutResponseAsync(HttpContext context)
+        {
+            context.RequestServices.GetRequiredService<ILoggerFactory>()
+                .CreateLogger(GatewayLog.TimeoutsCategory)
+                .LogRequestTimedOutBeforeProxy(context.Request.Method, context.Request.Path);
+
+            return GatewayProblems.WriteAsync(context, StatusCodes.Status504GatewayTimeout);
+        }
     }
 }
