@@ -2,26 +2,16 @@ using System.Net;
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Sporeo.Fixtures.Api.Tests.Endpoints;
 
-public sealed class FixtureEndpointsTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class FixtureEndpointsTests : IClassFixture<FixturesApiFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly FixturesApiFactory _factory;
 
-    public FixtureEndpointsTests(WebApplicationFactory<Program> factory)
+    public FixtureEndpointsTests(FixturesApiFactory factory)
     {
-        _factory = factory.WithWebHostBuilder(builder =>
-        {
-            builder.UseSetting("ConnectionStrings:fixtures-db", "Server=127.0.0.1,1433;Database=fixtures;User ID=sa;Password=placeholder;TrustServerCertificate=true");
-            builder.UseSetting("ConnectionStrings:redis", "localhost:6379");
-            builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
-            builder.UseSetting("ExternalProviders:TheSportsDb:BaseUrl", "https://www.thesportsdb.com/api/v1/json/");
-            builder.UseSetting("ExternalProviders:TheSportsDb:ApiKey", "test-api-key");
-            builder.UseSetting("ExternalProviders:TheSportsDb:RequestsPerMinute", "30");
-            builder.UseSetting("ApiDocumentation:Enabled", "false");
-        });
+        _factory = factory;
     }
 
     // Minimal APIs only throw on binding failures in Development by default – Production must answer the same way.
