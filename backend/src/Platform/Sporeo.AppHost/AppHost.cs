@@ -69,14 +69,6 @@ var identityApi = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-api
     })
     .WaitForCompletion(identityMigrationTask);
 
-// The issuer is set explicitly: every token must carry the same iss, whichever address a client used to sign in.
-// Locally that is the endpoint of identity-api. A published manifest would resolve the endpoint to the internal
-// container address, so there the target environment sets the public HTTPS address instead.
-if (builder.ExecutionContext.IsRunMode)
-{
-    identityApi.WithEnvironment("Identity__Tokens__Issuer", identityApi.GetEndpoint("http"));
-}
-
 // E-mails go to MailPit when the AppHost runs locally; its web UI shows them. A published manifest carries neither
 // MailPit nor these settings, so there the target environment sets the real SMTP server and the frontend address.
 if (builder.ExecutionContext.IsRunMode)
@@ -115,7 +107,7 @@ if (builder.ExecutionContext.IsRunMode)
     UseLocalEmail(identityAdminCli);
 }
 
-builder.AddProject<Projects.Sporeo_Location_Api>("location-api")
+var locationApi = builder.AddProject<Projects.Sporeo_Location_Api>("location-api")
     .WithReference(locationDb)
     .WithReference(redis)
     .WithReference(rabbitMq)
@@ -144,16 +136,41 @@ var fixturesApi = builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api
     .WaitFor(rabbitMq)
     .WaitForCompletion(migrationTask);
 
-// The authority is the issuer of identity-api, not an internal address: the discovery document lists the signing
-// keys under the issuer, and the JwtBearer backchannel does not use service discovery. JwtBearer reads the document
-// on the first authenticated request, so fixtures-api does not wait for identity-api. Locally the issuer is plain
-// HTTP; a published manifest carries neither setting, so there the target environment sets the public HTTPS address
-// of the Identity service, which the fixtures-api container must reach.
+// The only public entry point: it routes each path prefix to its service, found through service discovery.
+var gateway = builder.AddProject<Projects.Sporeo_Gateway>("gateway")
+    .WithReference(identityApi)
+    .WithReference(fixturesApi)
+    .WithReference(locationApi)
+    .WithExternalHttpEndpoints()
+    .WaitFor(identityApi)
+    .WaitFor(fixturesApi)
+    .WaitFor(locationApi);
+
 if (builder.ExecutionContext.IsRunMode)
 {
+    // The issuer is set explicitly: every token carries the address of the gateway, the only one the clients know,
+    // whichever address a client used to sign in. The discovery document lists its endpoints, JWKS among them, under
+    // the issuer, so they point at the gateway too. A published manifest would resolve the endpoint to the internal
+    // container address, so there the target environment sets the public HTTPS address of the gateway instead.
+    identityApi.WithEnvironment("Identity__Tokens__Issuer", gateway.GetEndpoint("http"));
+
+    // The authority is the issuer, so fixtures-api reads discovery and the signing keys through the gateway; the
+    // JwtBearer backchannel does not use service discovery. JwtBearer reads the document on the first authenticated
+    // request, so fixtures-api does not wait for the gateway. Locally the issuer is plain HTTP; a published manifest
+    // carries neither setting, so there the target environment sets the public HTTPS address of the gateway.
     fixturesApi
-        .WithEnvironment("Authentication__Jwt__Authority", identityApi.GetEndpoint("http"))
+        .WithEnvironment("Authentication__Jwt__Authority", gateway.GetEndpoint("http"))
         .WithEnvironment("Authentication__Jwt__RequireHttpsMetadata", "false");
+
+    // Locally the gateway reaches the services from loopback, so the services trust its forwarded headers from there:
+    // their rate limits then partition by the real client. A published manifest leaves the lists empty, so there the
+    // target environment names the network of its gateway.
+    foreach (var service in new[] { identityApi, locationApi })
+    {
+        service
+            .WithEnvironment("ForwardedHeaders__KnownNetworks__0", "127.0.0.0/8")
+            .WithEnvironment("ForwardedHeaders__KnownNetworks__1", "::1/128");
+    }
 }
 
 builder.AddProject<Projects.Sporeo_Fixtures_Worker>("fixtures-worker")

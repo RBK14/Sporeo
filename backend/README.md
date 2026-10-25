@@ -8,7 +8,7 @@ Modular .NET 10 backend for Sporeo fixtures: catalog administration, fixture que
 - `src/Modules/Fixtures` — Fixtures bounded context (Api, Application, Domain, Contracts, Infrastructure, Worker)
 - `src/Modules/Location` — Location service: geocoding through Nominatim with a fallback to the Google Geocoding API when Nominatim cannot locate a venue, and one Redis cache shared by both providers (Api, Core, Infrastructure, Messaging.Contracts). The Fixtures Worker sends it `GeocodeVenueIntegrationCommand` over RabbitMQ (MassTransit) and receives the outcome as an integration event. Those messages live in `Sporeo.Location.Messaging.Contracts`, the only Location project other services may reference; the Location inbox and outbox live in the `Location` database.
 - `src/Modules/Identity` — Identity service: user accounts and the tokens other services trust (Api, Contracts, Core, Infrastructure, Messaging.Contracts). Its tables live in the `identity` schema of the `Identity` database, together with their own EF migrations history. The user profiles, kept apart to move to a future users service, live in the `profile` schema of the same database with a migrations history of their own (`ProfileDbContext`), so every `dotnet ef` command in `Sporeo.Identity.Infrastructure` names its context: `--context IdentityDbContext` or `--context ProfileDbContext`. `Sporeo.Identity.Messaging.Contracts` is the only Identity project other services may reference.
-- `src/Platform` — Aspire AppHost and ServiceDefaults
+- `src/Platform` — Aspire AppHost, ServiceDefaults and the API gateway (`Sporeo.Gateway`, see [Gateway](#gateway))
 - `tests` — unit and integration tests mirroring the source layout
 
 ## Prerequisites
@@ -41,7 +41,7 @@ cd backend/src/Platform/Sporeo.AppHost
 dotnet run
 ```
 
-The AppHost starts SQL Server, Redis, RabbitMQ, MailPit, the one-shot Fixtures, Location and Identity migration tasks (`--migrate`), then the Identity API, the Location API and the Fixtures API and Worker. The `identity-admin-cli` resource stays stopped until started from the dashboard; see [Administrators](#administrators).
+The AppHost starts SQL Server, Redis, RabbitMQ, MailPit, the one-shot Fixtures, Location and Identity migration tasks (`--migrate`), then the Identity API, the Location API and the Fixtures API and Worker, and last the gateway at `http://localhost:5026`, the address the clients use. The `identity-admin-cli` resource stays stopped until started from the dashboard; see [Administrators](#administrators).
 
 ## Configuration
 
@@ -54,6 +54,7 @@ Secrets and connection strings belong in user secrets or environment variables (
 - `Identity:Tokens:Issuer` and, outside Development, `Identity:Tokens:Certificates:*` — see [Identity tokens](#identity-tokens).
 - `Authentication:Jwt:Authority` — required by the Fixtures API, see [Authentication in resource services](#authentication-in-resource-services).
 - `Email:Smtp:*` and `Identity:Frontend:BaseUrl` — see [E-mail](#e-mail).
+- `ForwardedHeaders:KnownProxies` and `ForwardedHeaders:KnownNetworks` — the trusted proxies of the gateway and of the Identity and Location APIs, see [Forwarded headers](#forwarded-headers).
 - `ConnectionStrings:redis`
 - `ConnectionStrings:rabbitmq`
 - `ExternalProviders:TheSportsDb:ApiKey`
@@ -61,7 +62,7 @@ Secrets and connection strings belong in user secrets or environment variables (
 - `Parameters:identity-admin-password` (AppHost user secret) — password of the development administrator `admin@sporeo.local`, seeded by `identity-migration-task`. It must meet the password rules (`Identity:Accounts:Password`, by default at least 8 characters with a digit, a lowercase and an uppercase letter), or the migration task fails: `dotnet user-secrets set Parameters:identity-admin-password "<password>" --project src/Platform/Sporeo.AppHost`.
 - `Search:Google:ApiKey` — required: the Location API does not start without it. The AppHost passes the `google-places-apikey` secret parameter. The key needs Places API (New) enabled; restrict it to that API and set a daily quota in Google Cloud, because every location search request is billed.
 
-The location search endpoints (`api/v1/locations/*`) are public, so each client IP is limited separately (`Search:RateLimiting`, by default 30 suggestion requests per 10 seconds and 10 details requests per minute) and gets `429` with `Retry-After` above the limit. Behind a reverse proxy, forwarded headers must be configured first, or all clients share one limit.
+The location search endpoints (`api/v1/locations/*`) are public, so each client IP is limited separately (`Search:RateLimiting`, by default 30 suggestion requests per 10 seconds and 10 details requests per minute) and gets `429` with `Retry-After` above the limit. Behind the gateway the limit counts the real client only when the gateway is a trusted proxy of the service (see [Forwarded headers](#forwarded-headers)); otherwise all clients share one limit.
 
 Identity `--migrate` always seeds the `Admin` and `User` roles. The administrator account (`Identity:Seed`, display name `Identity:Seed:AdminDisplayName`, by default `Administrator`) is seeded only when the AppHost runs locally; an existing account is never changed, so its password and roles survive later migrations. The service refuses to start with `Identity:Seed:Enabled` outside Development: on other environments the first administrator is created with the [administrator CLI](#administrators). Failed sign-ins lock an account for 15 minutes after 5 attempts (`Identity:Accounts:Lockout`).
 
@@ -71,30 +72,30 @@ Identity `--migrate` always seeds the `Admin` and `User` roles. The administrato
 
 ```bash
 # Sign in; offline_access asks for a refresh token.
-curl -X POST http://localhost:5056/connect/token \
+curl -X POST http://localhost:5026/connect/token \
   -d grant_type=password -d client_id=sporeo-web -d scope=offline_access \
   -d username=admin@sporeo.local -d "password=<identity-admin-password>"
 
 # Renew the session; the response carries a new refresh token, the old one is spent.
-curl -X POST http://localhost:5056/connect/token \
+curl -X POST http://localhost:5026/connect/token \
   -d grant_type=refresh_token -d client_id=sporeo-web -d "refresh_token=<refresh_token>"
 ```
 
 - The access token is a signed, unencrypted JWT with `sub`, `email`, `role` and `aud=sporeo-api`; resource services validate it with JwtBearer against the Identity issuer. The `Admin` role is issued only to `sporeo-web`, the client of the administration panel: tokens of `sporeo-mobile` carry `User` at most, also for administrators.
 - Lifetimes (`Identity:Tokens`): the access token lasts 10 minutes, the refresh token 14 days (1 day when it carries `Admin`). Each refresh issues a new refresh token with the full lifetime, so an active session does not expire. A spent refresh token used again after 30 seconds (`RefreshTokenReuseLeeway`, for concurrent refreshes) revokes the whole session. Every refresh checks that the account still exists and has not ended its sessions (its security stamp is unchanged), and reads its roles again. A lockout after failed sign-ins only stops new sign-ins and does not end existing sessions, so nobody can sign another user out by guessing their password.
-- `Identity:Tokens:Issuer` is required and must be the public address of the service. The AppHost sets it from the `identity-api` endpoint only when it runs locally; a published deployment sets `Identity__Tokens__Issuer` to the public HTTPS address itself.
-- Development uses the OpenIddict development certificates and allows plain HTTP. Other environments need a signing and an encryption certificate, shared by all instances, as base64 PFX files with their passwords (secrets): `Identity__Tokens__Certificates__Signing__Base64`, `..__Signing__Password`, `..__Encryption__Base64`, `..__Encryption__Password`. Behind a reverse proxy that terminates TLS, forwarded headers must be configured first, or OpenIddict rejects the requests as not secure.
-- `/connect/token` is limited per client IP and answers `429` with `Retry-After` above the limit. Sign-ins (`Identity:RateLimiting:Password`, by default 10 requests per minute) and refreshes (`Identity:RateLimiting:Refresh`, by default 300 per minute) are counted apart: behind carrier-grade NAT many users share one address and each refreshes every few minutes, so a sign-in limit would end their sessions.
+- `Identity:Tokens:Issuer` is required and must be the public address of the gateway, the only address the clients know, so the discovery document lists its endpoints (`token_endpoint`, `jwks_uri`) under the gateway too. The AppHost sets it from the `gateway` endpoint only when it runs locally; a published deployment sets `Identity__Tokens__Issuer` to the public HTTPS address of the gateway itself. Requests sent to `identity-api` directly still get tokens with the same `iss`.
+- Development uses the OpenIddict development certificates and allows plain HTTP. Other environments need a signing and an encryption certificate, shared by all instances, as base64 PFX files with their passwords (secrets): `Identity__Tokens__Certificates__Signing__Base64`, `..__Signing__Password`, `..__Encryption__Base64`, `..__Encryption__Password`. Behind the gateway TLS ends before the service, so OpenIddict accepts a request only when `X-Forwarded-Proto: https` comes from a trusted proxy (see [Forwarded headers](#forwarded-headers)); otherwise it answers `invalid_request` (ID2083).
+- `/connect/token` is limited per client IP (behind the gateway, the address from its forwarded headers) and answers `429` with `Retry-After` above the limit. Sign-ins (`Identity:RateLimiting:Password`, by default 10 requests per minute) and refreshes (`Identity:RateLimiting:Refresh`, by default 300 per minute) are counted apart: behind carrier-grade NAT many users share one address and each refreshes every few minutes, so a sign-in limit would end their sessions.
 
 #### Signing out
 
 ```bash
 # Sign one device out: revoke its refresh token (RFC 7009); answers 200.
-curl -X POST http://localhost:5056/connect/revoke \
+curl -X POST http://localhost:5026/connect/revoke \
   -d client_id=sporeo-web -d token_type_hint=refresh_token -d "token=<refresh_token>"
 
 # Sign out of every device: revokes all refresh tokens of the user and changes its security stamp.
-curl -X POST http://localhost:5056/api/v1/me/sessions/revoke -H "Authorization: Bearer <access_token>"
+curl -X POST http://localhost:5026/api/v1/me/sessions/revoke -H "Authorization: Bearer <access_token>"
 ```
 
 - `/connect/revoke` is answered by OpenIddict itself, in the OAuth format and without OpenAPI. A client revokes only its own tokens: a token received by another client stays valid.
@@ -105,7 +106,7 @@ curl -X POST http://localhost:5056/api/v1/me/sessions/revoke -H "Authorization: 
 
 ```bash
 # Create an account; answers 201 with {"userId": "..."} and no tokens. Sign in through /connect/token afterwards.
-curl -X POST http://localhost:5056/api/v1/auth/register -H "Content-Type: application/json" \
+curl -X POST http://localhost:5026/api/v1/auth/register -H "Content-Type: application/json" \
   -d '{"email":"player@sporeo.local","password":"Player123","displayName":"Player"}'
 ```
 
@@ -117,11 +118,11 @@ curl -X POST http://localhost:5056/api/v1/auth/register -H "Content-Type: applic
 
 ```bash
 # Ask for a link; answers 202 whether the address has an account or not.
-curl -X POST http://localhost:5056/api/v1/auth/forgot-password -H "Content-Type: application/json" \
+curl -X POST http://localhost:5026/api/v1/auth/forgot-password -H "Content-Type: application/json" \
   -d '{"email":"player@sporeo.local"}'
 
 # Set the new password with the userId and token query parameters of the link; answers 204.
-curl -X POST http://localhost:5056/api/v1/auth/reset-password -H "Content-Type: application/json" \
+curl -X POST http://localhost:5026/api/v1/auth/reset-password -H "Content-Type: application/json" \
   -d '{"userId":"<userId>","token":"<token>","newPassword":"NewPlayer123"}'
 ```
 
@@ -136,11 +137,11 @@ curl -X POST http://localhost:5056/api/v1/auth/reset-password -H "Content-Type: 
 
 ```bash
 # Confirm the address with the userId and token query parameters of the link; answers 204.
-curl -X POST http://localhost:5056/api/v1/auth/confirm-email -H "Content-Type: application/json" \
+curl -X POST http://localhost:5026/api/v1/auth/confirm-email -H "Content-Type: application/json" \
   -d '{"userId":"<userId>","token":"<token>"}'
 
 # Ask for a new link; answers 202 whether the address has an unconfirmed account or not.
-curl -X POST http://localhost:5056/api/v1/auth/resend-confirmation -H "Content-Type: application/json" \
+curl -X POST http://localhost:5026/api/v1/auth/resend-confirmation -H "Content-Type: application/json" \
   -d '{"email":"player@sporeo.local"}'
 ```
 
@@ -192,7 +193,7 @@ Keep one break-glass administrator account whose credentials live only in the pa
 
 ```bash
 # Delete the account of the signed-in user for good, confirmed with its current password; answers 204.
-curl -X POST http://localhost:5056/api/v1/me/deletion -H "Authorization: Bearer <access_token>"   -H "Content-Type: application/json" -d '{"password":"Player123"}'
+curl -X POST http://localhost:5026/api/v1/me/deletion -H "Authorization: Bearer <access_token>"   -H "Content-Type: application/json" -d '{"password":"Player123"}'
 ```
 
 - Users delete only their own account (GDPR art. 17, App Store 5.1.1(v), Google Play), at once and for good: no grace period and no soft delete. The address can sign up again later as a new account with a new id. `POST` rather than `DELETE /me`, because some proxies and HTTP clients drop the body of a `DELETE`.
@@ -208,10 +209,10 @@ curl -X POST http://localhost:5056/api/v1/me/deletion -H "Authorization: Bearer 
 
 ```bash
 # Read the profile of the signed-in user.
-curl http://localhost:5056/api/v1/me/profile -H "Authorization: Bearer <access_token>"
+curl http://localhost:5026/api/v1/me/profile -H "Authorization: Bearer <access_token>"
 
 # Change the display name; answers 200 with the changed profile.
-curl -X PUT http://localhost:5056/api/v1/me/profile -H "Authorization: Bearer <access_token>"   -H "Content-Type: application/json" -d '{"displayName":"Player One"}'
+curl -X PUT http://localhost:5026/api/v1/me/profile -H "Authorization: Bearer <access_token>"   -H "Content-Type: application/json" -d '{"displayName":"Player One"}'
 ```
 
 - The profile (`profile.UserProfiles`: user id, display name, creation and update time) is created by the Identity consumer of `UserRegisteredIntegrationEvent` on the `identity-user-registered` queue, moments after the account. Until then both endpoints answer `404` (`Profile.NotFound`), so a client that reads the profile right after sign-up retries briefly. Both answer `401` without a valid access token; `PUT` answers `400` with the field at fault for a display name that is not 2–50 characters after trimming.
@@ -249,7 +250,7 @@ The Identity service sends its e-mails (password reset, administrator invitation
 
 A module API validates the Identity access tokens with `AddBuildingBlocksJwtAuthentication(configuration)` and reads the current user through `IUserContext` after `AddBuildingBlocksUserContext()`; it adds `UseAuthentication()` and then `UseAuthorization()` to its pipeline.
 
-- `Authentication:Jwt:Authority` (required) is the public address of the Identity service, the same as `Identity:Tokens:Issuer`. JwtBearer reads the discovery document from it, but OpenIddict builds the endpoints of that document, the signing keys (`jwks_uri`) among them, from the issuer, so the resource service must reach the public address in every environment; locally both are the `identity-api` endpoint of the AppHost. `Authentication:Jwt:RequireHttpsMetadata` defaults to `true` and is turned off only for a plain-HTTP authority in local development.
+- `Authentication:Jwt:Authority` (required) is the issuer, the public address of the gateway, the same as `Identity:Tokens:Issuer`. JwtBearer reads the discovery document from it through the gateway, and OpenIddict builds the endpoints of that document, the signing keys (`jwks_uri`) among them, from the issuer, so the resource service must reach the public address of the gateway in every environment; locally both are the `gateway` endpoint of the AppHost. `Authentication:Jwt:RequireHttpsMetadata` defaults to `true` and is turned off only for a plain-HTTP authority in local development.
 - `Authentication:Jwt:Audience` defaults to `sporeo-api`; `Authentication:Jwt:ClockSkew` to 1 minute, instead of the JwtBearer default of 5, which is half the lifetime of an access token.
 - Only access tokens (`typ` `at+jwt`) are accepted. The claims keep their names (`sub`, `email`, `role`, see `SporeoClaimTypes`): the inbound claim mapping is off.
 - Administration endpoints use `.RequireAuthorization(AuthorizationPolicies.Admin)`, which requires the `Admin` role. A module with another scheme, such as the Identity service with its own token validation, registers the policy with `AddBuildingBlocksAuthorization()`.
@@ -259,17 +260,42 @@ A module API validates the Identity access tokens with `AddBuildingBlocksJwtAuth
 
 Every `api/v1/admin/*` endpoint of the Fixtures API requires an access token with the `Admin` role, which only the `sporeo-web` client receives: an administrator signed in through `sporeo-mobile` gets `403`. The public endpoints (`api/v1/sports`, `leagues`, `fixtures`, `venues`) need no token. `401` and `403` answer ProblemDetails, as the OpenAPI document describes them.
 
-When the AppHost runs locally it sets `Authentication:Jwt:Authority` to the `identity-api` endpoint and turns `RequireHttpsMetadata` off. A published manifest carries neither, so the target environment sets the public HTTPS address of the Identity service; without it the Fixtures API does not start.
+When the AppHost runs locally it sets `Authentication:Jwt:Authority` to the `gateway` endpoint and turns `RequireHttpsMetadata` off. A published manifest carries neither, so the target environment sets the public HTTPS address of the gateway; without it the Fixtures API does not start.
 
 ```bash
 # Sign in as the development administrator through the web client, then call an admin endpoint with the access token.
-curl -X POST http://localhost:5056/connect/token \
+curl -X POST http://localhost:5026/connect/token \
   -d grant_type=password -d client_id=sporeo-web \
   -d username=admin@sporeo.local -d "password=<identity-admin-password>"
-curl http://localhost:5036/api/v1/admin/providers -H "Authorization: Bearer <access_token>"
+curl http://localhost:5026/api/v1/admin/providers -H "Authorization: Bearer <access_token>"
 ```
 
 In the Scalar reference of the Fixtures API, paste the access token into `BearerAuth`.
+
+## Gateway
+
+`src/Platform/Sporeo.Gateway` is the only public entry point of the backend: a YARP reverse proxy without business logic or a database. Locally it listens on `http://localhost:5026`; the services stay reachable on their own ports, but clients go through the gateway.
+
+| Prefix | Service |
+|---|---|
+| `/connect/*`, `/.well-known/*`, `/api/v1/auth/*`, `/api/v1/me/*` | `identity-api` |
+| `/api/v1/locations/*` | `location-api` |
+| `/api/v1/sports/*`, `/api/v1/leagues/*`, `/api/v1/fixtures/*`, `/api/v1/venues/*`, `/api/v1/admin/*` | `fixtures-api` |
+
+- The routes and clusters live in the `ReverseProxy` section of its `appsettings.json`. Paths are forwarded unchanged. The clusters name Aspire resources (`http://identity-api`), which service discovery resolves from the `services__*` variables the AppHost sets, so the gateway holds no service addresses.
+- Routes are explicit: a path that no prefix matches answers `404` with ProblemDetails from the gateway and reaches no service. A new endpoint outside the existing prefixes needs a new route.
+- The responses of the services pass through unchanged, OAuth errors of `/connect/*` and empty `401` responses included.
+- The gateway has its own `/health`, `/alive` and `/health/bus`; those of the services are not routed.
+
+### Forwarded headers
+
+The gateway forwards `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host` to the services, replacing whatever the client sent. The Identity and Location APIs and the gateway itself accept `X-Forwarded-For` and `X-Forwarded-Proto` only from the proxies listed in `ForwardedHeaders:KnownProxies` (addresses) and `ForwardedHeaders:KnownNetworks` (CIDR), through `AddBuildingBlocksForwardedHeaders` and `UseForwardedHeaders`, first in the pipeline. Nothing is trusted by default, not even loopback, and `X-Forwarded-Host` is ignored.
+
+- The Identity and Location APIs list the address or network of the gateway. Their rate limits then count the real client, and OpenIddict outside Development accepts requests that reached the gateway over HTTPS. Locally the AppHost lists loopback (`127.0.0.0/8`, `::1/128`) for both.
+- The gateway lists the TLS terminator in front of it (load balancer, App Service front end), if there is one. It then forwards the original client address and `https` to the services.
+- A wrong entry stops the host at start.
+
+The resource services read discovery and the signing keys from the public address of the gateway (`Authentication:Jwt:Authority` = issuer), so on every environment they must reach that address. An internal metadata address would keep this traffic inside the network, but the discovery document lists the keys under the issuer anyway; that change waits until the services run in a network without outbound access.
 
 ## Health endpoints
 
@@ -279,4 +305,4 @@ In the Scalar reference of the Fixtures API, paste the access token into `Bearer
 
 ## Docker
 
-See Dockerfiles under `src/Modules/Fixtures/Sporeo.Fixtures.Api`, `src/Modules/Fixtures/Sporeo.Fixtures.Worker`, `src/Modules/Location/Sporeo.Location.Api` and `src/Modules/Identity/Sporeo.Identity.Api`.
+See Dockerfiles under `src/Platform/Sporeo.Gateway`, `src/Modules/Fixtures/Sporeo.Fixtures.Api`, `src/Modules/Fixtures/Sporeo.Fixtures.Worker`, `src/Modules/Location/Sporeo.Location.Api` and `src/Modules/Identity/Sporeo.Identity.Api`.

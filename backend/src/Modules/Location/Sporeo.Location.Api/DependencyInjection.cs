@@ -3,6 +3,7 @@ using MapsterMapper;
 using Sporeo.BuildingBlocks.Api.Cors;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.BuildingBlocks.Api.OpenApi;
+using Sporeo.BuildingBlocks.Api.Proxies;
 using Sporeo.Location.Api.RateLimiting;
 using System.Reflection;
 
@@ -19,6 +20,7 @@ public static class DependencyInjection
         services.AddOpenApiDocumentation(configuration)
             .AddOpenApi(OpenApiDocumentationExtensions.DocumentName, options => options.AddDocumentationTransformers());
         services.AddAllowAllCors();
+        services.AddBuildingBlocksForwardedHeaders(configuration);
         services.AddSearchRateLimiting(configuration);
 
         return services;

@@ -113,8 +113,8 @@ internal static class IdentityRateLimiting
     private static RateLimitPartition<string> CreateResendConfirmationPartition(HttpContext context) =>
         CreateClientPartition(context, "resend-confirmation", GetOptions(context).ResendConfirmation);
 
-    // TODO: behind a reverse proxy RemoteIpAddress is the proxy's address, so every client would share one partition.
-    // Add UseForwardedHeaders with the known proxies before deploying behind one.
+    // Behind the gateway RemoteIpAddress is the client address that UseForwardedHeaders takes from the trusted proxies
+    // (ForwardedHeaders section); a request that comes straight from a client keeps its own address.
     private static RateLimitPartition<string> CreateClientPartition(
         HttpContext context,
         string kind,

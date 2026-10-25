@@ -83,6 +83,10 @@ if (cli.Command is not null)
     return exitCode;
 }
 
+// First: behind the gateway the client address and the scheme come from its headers. The rate limiter partitions
+// by that address, and OpenIddict outside Development accepts only requests that arrived over HTTPS.
+app.UseForwardedHeaders();
+
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())

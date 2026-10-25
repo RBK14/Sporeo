@@ -13,6 +13,7 @@
     <ProjectReference Include="..\..\Modules\Fixtures\Sporeo.Fixtures.Worker\Sporeo.Fixtures.Worker.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Sporeo.Identity.Api\Sporeo.Identity.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Location\Sporeo.Location.Api\Sporeo.Location.Api.csproj" />
+    <ProjectReference Include="..\Sporeo.Gateway\Sporeo.Gateway.csproj" />
   </ItemGroup>
 
   <ItemGroup>

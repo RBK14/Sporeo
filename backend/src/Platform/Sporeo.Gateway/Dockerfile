@@ -1,0 +1,18 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+COPY Sporeo.slnx Directory.Packages.props Directory.Build.props ./
+COPY .editorconfig ./
+COPY src/BuildingBlocks ./src/BuildingBlocks
+COPY src/Platform/Sporeo.Gateway ./src/Platform/Sporeo.Gateway
+COPY src/Platform/Sporeo.ServiceDefaults ./src/Platform/Sporeo.ServiceDefaults
+
+RUN dotnet restore src/Platform/Sporeo.Gateway/Sporeo.Gateway.csproj
+RUN dotnet publish src/Platform/Sporeo.Gateway/Sporeo.Gateway.csproj -c Release -o /app/publish --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+WORKDIR /app
+COPY --from=build /app/publish .
+ENV ASPNETCORE_URLS=http://+:8080
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "Sporeo.Gateway.dll"]

@@ -10,6 +10,7 @@ using Microsoft.Extensions.Hosting;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Location.Core.Model;
 using Sporeo.Location.Core.Search.Abstractions;
+using Sporeo.Testing.AspNetCore;
 using Errors = Sporeo.Location.Core.Common.Errors;
 
 namespace Sporeo.Location.Api.Tests.Endpoints;
@@ -17,6 +18,7 @@ namespace Sporeo.Location.Api.Tests.Endpoints;
 public sealed class LocationSearchEndpointsTests : IClassFixture<WebApplicationFactory<Program>>
 {
     private const string SessionToken = "6f1c2c1e-6c0a-4d8e-9b8a-1f2e3d4c5b6a";
+    private const string Gateway = "10.0.0.4";
 
     private readonly WebApplicationFactory<Program> _baseFactory;
     private readonly WebApplicationFactory<Program> _factory;
@@ -40,6 +42,7 @@ public sealed class LocationSearchEndpointsTests : IClassFixture<WebApplicationF
             builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
             builder.UseSetting("Geocoding:Google:ApiKey", "google-test-key");
             builder.UseSetting("Search:Google:ApiKey", "places-test-key");
+            builder.UseSetting("ForwardedHeaders:KnownProxies:0", Gateway);
 
             builder.ConfigureTestServices(services =>
             {
@@ -47,6 +50,7 @@ public sealed class LocationSearchEndpointsTests : IClassFixture<WebApplicationF
                 services.RemoveAll<IHostedService>();
                 services.RemoveAll<ISearchService>();
                 services.AddSingleton<ISearchService>(_searchService);
+                services.AddTestRemoteIpAddress();
             });
         });
 
@@ -65,6 +69,28 @@ public sealed class LocationSearchEndpointsTests : IClassFixture<WebApplicationF
         response.Headers.RetryAfter.Should().NotBeNull();
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         body.RootElement.GetProperty("code").GetString().Should().Be("Search.TooManyRequests");
+    }
+
+    [Fact]
+    public async Task Autocomplete_BehindTheTrustedProxy_ShouldLimitEachClientSeparately()
+    {
+        using var factory = CreateFactory(autocompleteLimit: 1, detailsLimit: 1000);
+        var client = factory.CreateClient();
+
+        (await AutocompleteAsync(client, Gateway, forwardedFor: "203.0.113.1")).Should().Be(HttpStatusCode.OK);
+        (await AutocompleteAsync(client, Gateway, forwardedFor: "203.0.113.1")).Should().Be(HttpStatusCode.TooManyRequests);
+        (await AutocompleteAsync(client, Gateway, forwardedFor: "203.0.113.2")).Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Autocomplete_FromAnUntrustedSender_ShouldIgnoreItsForwardedFor()
+    {
+        using var factory = CreateFactory(autocompleteLimit: 1, detailsLimit: 1000);
+        var client = factory.CreateClient();
+
+        (await AutocompleteAsync(client, "198.51.100.7", forwardedFor: "203.0.113.1")).Should().Be(HttpStatusCode.OK);
+        (await AutocompleteAsync(client, "198.51.100.7", forwardedFor: "203.0.113.2"))
+            .Should().Be(HttpStatusCode.TooManyRequests);
     }
 
     [Fact]
@@ -172,6 +198,18 @@ public sealed class LocationSearchEndpointsTests : IClassFixture<WebApplicationF
             .Select(code => code.GetString())
             .Should().Contain("Search.InvalidPlaceId");
         _searchService.LastSessionToken.Should().BeNull();
+    }
+
+    private static async Task<HttpStatusCode> AutocompleteAsync(HttpClient client, string sender, string forwardedFor)
+    {
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/api/v1/locations/autocomplete?input=Krak&sessionToken={SessionToken}").From(sender);
+        request.Headers.Add("X-Forwarded-For", forwardedFor);
+
+        using var response = await client.SendAsync(request);
+
+        return response.StatusCode;
     }
 
     private sealed class FakeSearchService : ISearchService

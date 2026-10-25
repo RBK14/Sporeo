@@ -225,8 +225,8 @@ public static class DependencyInjection
                     aspNetCore.DisableTransportSecurityRequirement();
                 }
 
-                // TODO: behind a reverse proxy that terminates TLS the request arrives over HTTP and OpenIddict rejects it.
-                // Add UseForwardedHeaders with the known proxies before deploying behind one.
+                // Outside Development OpenIddict accepts only HTTPS requests. Behind the gateway, where TLS ends before
+                // the service, the API takes the scheme from X-Forwarded-Proto of the trusted proxies (UseForwardedHeaders).
             });
 
         // Issuer, lifetimes and the certificates outside Development come from the validated options.
