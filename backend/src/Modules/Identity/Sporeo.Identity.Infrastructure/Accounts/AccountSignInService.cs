@@ -57,11 +57,13 @@ internal sealed class AccountSignInService(UserManager<User> userManager, Accoun
             return Result.Failure<SignedInAccount>(Errors.SignIn.SessionExpired);
         }
 
-        return await ToSignedInAccountAsync(user);
+        // A session that began before confirmed addresses were required ends here, at its next refresh.
+        return await ToConfirmedAccountAsync(user);
     }
 
-    // Checked only after the right password, so a caller who does not know it cannot learn that the address has an
-    // unconfirmed account; a wrong password is answered and counted the same way for every account.
+    // On sign-in checked only after the right password, so a caller who does not know it cannot learn that the address
+    // has an unconfirmed account; a wrong password is answered and counted the same way for every account. On refresh
+    // the caller holds the session of the account already, so the answer tells them nothing new.
     private async Task<Result<SignedInAccount>> ToConfirmedAccountAsync(User user)
     {
         if (userManager.Options.SignIn.RequireConfirmedEmail && !await userManager.IsEmailConfirmedAsync(user))
