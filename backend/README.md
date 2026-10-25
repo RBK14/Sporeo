@@ -67,7 +67,7 @@ Identity `--migrate` always seeds the `Admin` and `User` roles. The administrato
 
 ### Identity tokens
 
-`POST /connect/token` (OpenIddict) signs in with the `password` grant and renews sessions with the `refresh_token` grant. It answers errors in the OAuth format (`error`, `error_description`) and is described by discovery (`/.well-known/openid-configuration`, keys at `/.well-known/jwks`), not by OpenAPI. The clients are public and keep no secret: `sporeo-web` and `sporeo-mobile`; `--migrate` creates or updates them.
+`POST /connect/token` (OpenIddict) signs in with the `password` grant and renews sessions with the `refresh_token` grant. It answers errors in the OAuth format (`error`, `error_description`); a failed sign-in or refresh is always `invalid_grant`, so it also carries `error_code` with the stable code of the case (`SignIn.InvalidCredentials`, `SignIn.LockedOut`, `SignIn.EmailNotConfirmed`, `SignIn.SessionExpired`), which clients should tell the cases apart by rather than by the description. It is described by discovery (`/.well-known/openid-configuration`, keys at `/.well-known/jwks`), not by OpenAPI. The clients are public and keep no secret: `sporeo-web` and `sporeo-mobile`; `--migrate` creates or updates them.
 
 ```bash
 # Sign in; offline_access asks for a refresh token.
@@ -131,6 +131,26 @@ curl -X POST http://localhost:5056/api/v1/auth/reset-password -H "Content-Type: 
 - Limits per client IP: `Identity:RateLimiting:ForgotPassword` (10 requests per 15 minutes) and `Identity:RateLimiting:ResetPassword` (20 per 10 minutes), then `429` with `Retry-After`. Nothing yet limits the e-mails to one address requested from many IPs; a limit per account is planned after the MVP.
 - The tokens are protected with ASP.NET Core Data Protection, whose key ring is kept in `identity.DataProtectionKeys`, so a restart or another instance still accepts the links already sent. Outside Development the keys are encrypted with the encryption certificate of the token server (`Identity__Tokens__Certificates__Encryption__*`); `identity-api` does not start without it. Keys written with a certificate are readable only with it, so after rotating that certificate, links sent before stop working, and the key ring must be re-created if the old certificate is gone.
 - The frontend page must keep the token private as described under [E-mail](#e-mail).
+
+#### E-mail confirmation
+
+```bash
+# Confirm the address with the userId and token query parameters of the link; answers 204.
+curl -X POST http://localhost:5056/api/v1/auth/confirm-email -H "Content-Type: application/json" \
+  -d '{"userId":"<userId>","token":"<token>"}'
+
+# Ask for a new link; answers 202 whether the address has an unconfirmed account or not.
+curl -X POST http://localhost:5056/api/v1/auth/resend-confirmation -H "Content-Type: application/json" \
+  -d '{"email":"player@sporeo.local"}'
+```
+
+- After every sign-up the Identity consumer of `UserRegisteredIntegrationEvent` on the `identity-email-confirmation` queue e-mails a link to the `confirm-email` page of the frontend (`Identity:Frontend`). The consumer creates the token only when it sends the e-mail, so the token is never in the event, the outbox or the broker. Accounts created confirmed (the development seed, `--create-admin`) and accounts deleted meanwhile get no e-mail. A failed delivery is retried (`EventBus:Retry`) and then lands in `identity-email-confirmation_error`, which holds the e-mail address like the other `_error` queues of the event; sign-up never waits for the mail server. An event delivered again after the e-mail went out sends a second, equally valid link.
+- `Identity:Accounts:EmailConfirmation:Required` (default `false`) decides whether the address must be confirmed: while it is on, `/connect/token` answers `invalid_grant` with `error_code` `SignIn.EmailNotConfirmed` to a sign-in of an unconfirmed account with the right password and to a refresh of its session, so the apps can offer a new link. A wrong password is answered as for any account, so the answer tells nothing to someone who does not know it. `forgot-password` sends no link to an unconfirmed address either. The confirmation e-mail goes out with the flag off as well.
+- Before turning the flag on in an environment with existing accounts: accounts registered while it was off are unconfirmed and can no longer sign in until they confirm through `resend-confirmation`; their open sessions end at the next refresh, so within the lifetime of an access token (10 minutes).
+- The link is valid for 1 day (`Identity:Accounts:EmailConfirmation:TokenLifespan`, 1 hour to 7 days) and is protected with the same Data Protection keys as the password reset links, under a purpose of its own, so neither kind of link passes as the other. A change of the security stamp (a password reset, signing out of every device, revoking the `Admin` role) spends links sent before. `confirm-email` answers `204` again for a link used already, and `400` with `Account.InvalidConfirmationToken` for a link that is malformed, expired, spent or meant for another account.
+- `resend-confirmation` sends the e-mail while the request waits, like `forgot-password`, and answers `202` whether the address has an unconfirmed account, a confirmed one or none; a malformed address gets `400`. Its timing may tell that an unconfirmed account exists, as with `forgot-password`.
+- Limits per client IP: `Identity:RateLimiting:ConfirmEmail` (20 requests per 10 minutes) and `Identity:RateLimiting:ResendConfirmation` (10 per 15 minutes), then `429` with `Retry-After`.
+- To require confirmation locally, set `Identity__Accounts__EmailConfirmation__Required=true` on `identity-api`. The frontend page must keep the token private as described under [E-mail](#e-mail).
 
 #### Administrators
 
@@ -216,7 +236,7 @@ The bus health check is not part of readiness: `/health` of a service stays heal
 
 ### E-mail
 
-The Identity service sends its e-mails (password reset and later the administrator, account deletion and confirmation e-mails) over SMTP with MailKit, through the `IEmailSender` port of Identity Core. `identity-api` does not start without the settings below; `--migrate` sends no e-mails and does not need them.
+The Identity service sends its e-mails (password reset, administrator invitation, account deletion and e-mail confirmation) over SMTP with MailKit, through the `IEmailSender` port of Identity Core. `identity-api` does not start without the settings below; `--migrate` sends no e-mails and does not need them.
 
 - `Email:Smtp:Host` (required), `Port` (default `587`), `Security` (`StartTls` by default, `SslOnConnect` for port 465; `None` is accepted only in Development), `FromAddress` (default `no-reply@sporeo.app`), `FromName` and `Timeout` (default 10 seconds, because some e-mails are sent while a request waits). `User` and `Password` are set together or not at all; the password is a secret.
 - `Identity:Frontend:BaseUrl` (required) is the address of the web app: absolute, `https` outside Development, without a query or fragment. The e-mails link to its pages (`ResetPasswordPath`, by default `reset-password`, and `ConfirmEmailPath`, by default `confirm-email`) with the `userId` and `token` query parameters, never to the API.

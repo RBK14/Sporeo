@@ -42,7 +42,11 @@ else
     builder.Services
         .AddCore()
         .AddDatabaseInitialization(builder.Configuration)
-        .AddEventBus(builder.Configuration, bus => bus.AddProfileConsumers())
+        .AddEventBus(builder.Configuration, bus =>
+        {
+            bus.AddProfileConsumers();
+            bus.AddAccountConsumers();
+        })
         .AddTokenServer(builder.Configuration, builder.Environment)
         .AddTokenValidation()
         .AddAccountTokens(builder.Configuration, builder.Environment)

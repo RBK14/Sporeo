@@ -108,7 +108,8 @@ internal static class TokenRequests
             GetString(root, "access_token"),
             GetString(root, "refresh_token"),
             GetString(root, "error"),
-            GetString(root, "error_description"));
+            GetString(root, "error_description"),
+            GetString(root, "error_code"));
     }
 
     private static void AddOptional(Dictionary<string, string> parameters, string name, string? value)
@@ -128,7 +129,8 @@ internal sealed record TokenResponse(
     string? AccessToken,
     string? RefreshToken,
     string? Error,
-    string? ErrorDescription)
+    string? ErrorDescription,
+    string? ErrorCode)
 {
     public JsonWebToken ReadAccessToken() => new JsonWebTokenHandler().ReadJsonWebToken(AccessToken!);
 

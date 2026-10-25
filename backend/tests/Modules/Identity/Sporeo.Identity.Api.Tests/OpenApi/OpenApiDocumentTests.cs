@@ -48,7 +48,9 @@ public sealed class OpenApiDocumentTests(IdentityApiFactory factory) : IClassFix
     [Theory]
     [InlineData("/api/v1/auth/forgot-password", "RequestPasswordReset", new[] { "202", "400", "429" })]
     [InlineData("/api/v1/auth/reset-password", "ResetPassword", new[] { "204", "400", "429" })]
-    public async Task OpenApiDocument_ShouldDescribePasswordResetWithoutSecurity(
+    [InlineData("/api/v1/auth/confirm-email", "ConfirmEmail", new[] { "204", "400", "429" })]
+    [InlineData("/api/v1/auth/resend-confirmation", "ResendEmailConfirmation", new[] { "202", "400", "429" })]
+    public async Task OpenApiDocument_ShouldDescribeTheEmailLinkEndpointsWithoutSecurity(
         string path,
         string operationId,
         string[] statuses)

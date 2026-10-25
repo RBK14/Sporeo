@@ -10,6 +10,7 @@ using Sporeo.Identity.Core.Accounts;
 using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Accounts.Model;
 using Sporeo.Identity.Core.Email.Abstractions;
+using Sporeo.Identity.Core.EmailConfirmation.Commands.SendEmailConfirmation;
 using Sporeo.Identity.Core.Profiles.Abstractions;
 using Sporeo.Identity.Core.Profiles.Commands.DeleteUserProfile;
 using Sporeo.Identity.Core.Profiles.Model;
@@ -52,7 +53,9 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
         ["Identity:RateLimiting:Register:PermitLimit"] = "10000",
         ["Identity:RateLimiting:ForgotPassword:PermitLimit"] = "10000",
         ["Identity:RateLimiting:ResetPassword:PermitLimit"] = "10000",
-        ["Identity:RateLimiting:DeleteAccount:PermitLimit"] = "10000"
+        ["Identity:RateLimiting:DeleteAccount:PermitLimit"] = "10000",
+        ["Identity:RateLimiting:ConfirmEmail:PermitLimit"] = "10000",
+        ["Identity:RateLimiting:ResendConfirmation:PermitLimit"] = "10000"
     };
 
     public async Task InitializeAsync()
@@ -76,6 +79,31 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
             .CreateAsync(new NewAccount(email, UserPassword, roles.Length == 0 ? [Roles.User] : roles, EmailConfirmed: true, "Player"));
 
         return (result.Value, email);
+    }
+
+    /// <summary>
+    /// Creates an account whose e-mail address is not confirmed yet, as sign-up does.
+    /// </summary>
+    public async Task<(Guid Id, string Email)> CreateUnconfirmedUserAsync()
+    {
+        var email = $"user-{Guid.NewGuid():N}@sporeo.local";
+
+        await using var scope = Services.CreateAsyncScope();
+        var result = await scope.ServiceProvider.GetRequiredService<IAccountService>()
+            .CreateAsync(new NewAccount(email, UserPassword, [Roles.User], EmailConfirmed: false, "Player"));
+
+        return (result.Value, email);
+    }
+
+    /// <summary>
+    /// Sends the confirmation e-mail of an account the way the registration consumer does; the bus is stopped in tests.
+    /// </summary>
+    public async Task SendEmailConfirmationAsync(Guid userId)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new SendEmailConfirmationCommand(userId));
+
+        result.IsSuccess.Should().BeTrue();
     }
 
     /// <summary>

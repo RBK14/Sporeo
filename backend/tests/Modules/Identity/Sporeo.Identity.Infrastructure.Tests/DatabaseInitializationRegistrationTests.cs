@@ -4,7 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NSubstitute;
 using Sporeo.Identity.Core;
+using Sporeo.Identity.Core.EmailConfirmation.Abstractions;
 using Sporeo.Identity.Core.Passwords.Abstractions;
+using Sporeo.Identity.Infrastructure.Accounts.Messaging;
 using Sporeo.Identity.Infrastructure.Email;
 using Sporeo.Identity.Infrastructure.Profiles;
 using Sporeo.Identity.Infrastructure.Profiles.Messaging;
@@ -38,6 +40,7 @@ public sealed class DatabaseInitializationRegistrationTests
 
         services.Should().NotContain(descriptor => descriptor.ServiceType == typeof(UserRegisteredConsumer));
         services.Should().NotContain(descriptor => descriptor.ServiceType == typeof(UserDeletedConsumer));
+        services.Should().NotContain(descriptor => descriptor.ServiceType == typeof(EmailConfirmationConsumer));
     }
 
     // The one-time account tokens and their Data Protection keys are for the API and the CLI only.
@@ -47,10 +50,12 @@ public sealed class DatabaseInitializationRegistrationTests
         var services = CreateMigrateComposition();
 
         services.Should().NotContain(descriptor => descriptor.ServiceType == typeof(IPasswordResetService));
+        services.Should().NotContain(descriptor => descriptor.ServiceType == typeof(IEmailConfirmationService));
     }
 
     // The API composes the bus with the consumers, which resolve their handlers through MediatR, and the handlers
-    // of the password reset and the account deletion need the account tokens and the e-mail delivery.
+    // of the password reset, the account deletion and the e-mail confirmation need the account tokens and the e-mail
+    // delivery.
     [Fact]
     public void ApiComposition_ShouldRegisterAndResolveTheConsumers()
     {
@@ -58,7 +63,11 @@ public sealed class DatabaseInitializationRegistrationTests
         var services = CreateBaseServices()
             .AddCore()
             .AddDatabaseInitialization(configuration)
-            .AddEventBus(configuration, bus => bus.AddProfileConsumers())
+            .AddEventBus(configuration, bus =>
+            {
+                bus.AddProfileConsumers();
+                bus.AddAccountConsumers();
+            })
             .AddAccountTokens(configuration, CreateEnvironment())
             .AddEmail(configuration);
 
@@ -71,6 +80,7 @@ public sealed class DatabaseInitializationRegistrationTests
         build.Should().NotThrow();
         services.Should().Contain(descriptor => descriptor.ServiceType == typeof(UserRegisteredConsumer));
         services.Should().Contain(descriptor => descriptor.ServiceType == typeof(UserDeletedConsumer));
+        services.Should().Contain(descriptor => descriptor.ServiceType == typeof(EmailConfirmationConsumer));
     }
 
     private static IServiceCollection CreateMigrateComposition()

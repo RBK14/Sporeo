@@ -55,6 +55,20 @@ public sealed class IdentityRateLimitOptions
     /// </summary>
     [Required]
     public SlidingWindowLimit DeleteAccount { get; init; } = new() { PermitLimit = 10, Window = TimeSpan.FromMinutes(15) };
+
+    /// <summary>
+    /// Gets the limit of e-mail confirmations. Guessing a token is hopeless anyway; the limit keeps a client from
+    /// hammering the endpoint.
+    /// </summary>
+    [Required]
+    public SlidingWindowLimit ConfirmEmail { get; init; } = new() { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) };
+
+    /// <summary>
+    /// Gets the limit of requests for a new confirmation link. Each one may send an e-mail, so it slows down flooding
+    /// mailboxes from one address, like <see cref="ForgotPassword"/>.
+    /// </summary>
+    [Required]
+    public SlidingWindowLimit ResendConfirmation { get; init; } = new() { PermitLimit = 10, Window = TimeSpan.FromMinutes(15) };
 }
 
 /// <summary>
