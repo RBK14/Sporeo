@@ -248,7 +248,7 @@ The Identity service sends its e-mails (password reset, administrator invitation
 
 ### Authentication in resource services
 
-A module API validates the Identity access tokens with `AddBuildingBlocksJwtAuthentication(configuration)` and reads the current user through `IUserContext` after `AddBuildingBlocksUserContext()`; it adds `UseAuthentication()` and then `UseAuthorization()` to its pipeline.
+A module API validates the Identity access tokens with `AddBuildingBlocksJwtAuthentication(configuration)` and reads the current user through `IUserContext` after `AddBuildingBlocksUserContext()`; it adds `UseAuthentication()` and then `UseAuthorization()` to its pipeline. The gateway validates the same tokens the same way (see [Gateway](#gateway)).
 
 - `Authentication:Jwt:Authority` (required) is the issuer, the public address of the gateway, the same as `Identity:Tokens:Issuer`. JwtBearer reads the discovery document from it through the gateway, and OpenIddict builds the endpoints of that document, the signing keys (`jwks_uri`) among them, from the issuer, so the resource service must reach the public address of the gateway in every environment; locally both are the `gateway` endpoint of the AppHost. `Authentication:Jwt:RequireHttpsMetadata` defaults to `true` and is turned off only for a plain-HTTP authority in local development.
 - `Authentication:Jwt:Audience` defaults to `sporeo-api`; `Authentication:Jwt:ClockSkew` to 1 minute, instead of the JwtBearer default of 5, which is half the lifetime of an access token.
@@ -276,15 +276,20 @@ In the Scalar reference of the Fixtures API, paste the access token into `Bearer
 
 `src/Platform/Sporeo.Gateway` is the only public entry point of the backend: a YARP reverse proxy without business logic or a database. Locally it listens on `http://localhost:5026`; the services stay reachable on their own ports, but clients go through the gateway.
 
-| Prefix | Service |
-|---|---|
-| `/connect/*`, `/.well-known/*`, `/api/v1/auth/*`, `/api/v1/me/*` | `identity-api` |
-| `/api/v1/locations/*` | `location-api` |
-| `/api/v1/sports/*`, `/api/v1/leagues/*`, `/api/v1/fixtures/*`, `/api/v1/venues/*`, `/api/v1/admin/*` | `fixtures-api` |
+| Prefix | Service | Access |
+|---|---|---|
+| `/connect/*`, `/.well-known/*`, `/api/v1/auth/*` | `identity-api` | anonymous |
+| `/api/v1/me/*` | `identity-api` | signed-in user |
+| `/api/v1/locations/*` | `location-api` | anonymous |
+| `/api/v1/sports/*`, `/api/v1/leagues/*`, `/api/v1/fixtures/*`, `/api/v1/venues/*` | `fixtures-api` | anonymous |
+| `/api/v1/admin/*` | `fixtures-api` | `Admin` policy |
 
 - The routes and clusters live in the `ReverseProxy` section of its `appsettings.json`. Paths are forwarded unchanged. The clusters name Aspire resources (`http://identity-api`), which service discovery resolves from the `services__*` variables the AppHost sets, so the gateway holds no service addresses.
 - Routes are explicit: a path that no prefix matches answers `404` with ProblemDetails from the gateway and reaches no service. A new endpoint outside the existing prefixes needs a new route.
 - The responses of the services pass through unchanged, OAuth errors of `/connect/*` and empty `401` responses included.
+- Each route names its access in `AuthorizationPolicy` (`anonymous`, `default` for a signed-in user, or `Admin`); a new route must declare one, which a test checks. The gateway validates the access tokens with `AddBuildingBlocksJwtAuthentication` and the same `Authentication:Jwt` settings as the resource services (see [Authentication in resource services](#authentication-in-resource-services)), and answers a missing or invalid token with `401` and a missing role with `403`, both ProblemDetails, before the request reaches a service. An invalid token on an anonymous route is ignored, so a client with an expired access token still refreshes it and signs out.
+- Defense in depth: the token is forwarded unchanged and the gateway adds no identity headers, so the services still validate it themselves.
+- When the AppHost runs locally it sets the `Authentication:Jwt:Authority` of the gateway to its own endpoint, whose `/.well-known/*` route leads to `identity-api`. A published deployment sets the public HTTPS address of the gateway; without it the gateway does not start.
 - The gateway has its own `/health`, `/alive` and `/health/bus`; those of the services are not routed.
 
 ### Forwarded headers
