@@ -23,7 +23,9 @@ public sealed class RegistrationEndpoints : IEndpoint
             .WithSummary("Creates an account.")
             .WithDescription(
                 "Creates an account with the User role and returns its identifier without tokens; sign in through " +
-                "the OAuth token endpoint afterwards. An address that already has an account is answered with 409.")
+                "the OAuth token endpoint afterwards. An address that already has an account is answered with 409. " +
+                "Moments later an e-mail with a link that confirms the address goes out; while confirmed addresses " +
+                "are required, signing in waits for that confirmation.")
             .RequireRateLimiting(IdentityRateLimiting.RegisterPolicy)
             .Produces<RegisteredUserResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem()

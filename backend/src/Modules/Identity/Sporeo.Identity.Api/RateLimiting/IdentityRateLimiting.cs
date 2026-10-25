@@ -21,6 +21,8 @@ internal static class IdentityRateLimiting
     public const string ForgotPasswordPolicy = "identity-forgot-password";
     public const string ResetPasswordPolicy = "identity-reset-password";
     public const string DeleteAccountPolicy = "identity-delete-account";
+    public const string ConfirmEmailPolicy = "identity-confirm-email";
+    public const string ResendConfirmationPolicy = "identity-resend-confirmation";
 
     private const string TokenPath = "/connect/token";
 
@@ -34,7 +36,8 @@ internal static class IdentityRateLimiting
             .Validate(
                 options => IsValid(options.Password) && IsValid(options.Refresh) && IsValid(options.Register) &&
                            IsValid(options.ForgotPassword) && IsValid(options.ResetPassword) &&
-                           IsValid(options.DeleteAccount),
+                           IsValid(options.DeleteAccount) && IsValid(options.ConfirmEmail) &&
+                           IsValid(options.ResendConfirmation),
                 "Identity:RateLimiting limits require a PermitLimit of 1-10000, a positive Window and 1-100 SegmentsPerWindow.")
             .ValidateOnStart();
 
@@ -46,6 +49,8 @@ internal static class IdentityRateLimiting
             limiter.AddPolicy(ForgotPasswordPolicy, CreateForgotPasswordPartition);
             limiter.AddPolicy(ResetPasswordPolicy, CreateResetPasswordPartition);
             limiter.AddPolicy(DeleteAccountPolicy, CreateDeleteAccountPartition);
+            limiter.AddPolicy(ConfirmEmailPolicy, CreateConfirmEmailPartition);
+            limiter.AddPolicy(ResendConfirmationPolicy, CreateResendConfirmationPartition);
             limiter.OnRejected = WriteRejectionAsync;
         });
 
@@ -101,6 +106,12 @@ internal static class IdentityRateLimiting
 
     private static RateLimitPartition<string> CreateDeleteAccountPartition(HttpContext context) =>
         CreateClientPartition(context, "delete-account", GetOptions(context).DeleteAccount);
+
+    private static RateLimitPartition<string> CreateConfirmEmailPartition(HttpContext context) =>
+        CreateClientPartition(context, "confirm-email", GetOptions(context).ConfirmEmail);
+
+    private static RateLimitPartition<string> CreateResendConfirmationPartition(HttpContext context) =>
+        CreateClientPartition(context, "resend-confirmation", GetOptions(context).ResendConfirmation);
 
     // TODO: behind a reverse proxy RemoteIpAddress is the proxy's address, so every client would share one partition.
     // Add UseForwardedHeaders with the known proxies before deploying behind one.
@@ -177,6 +188,8 @@ internal static class IdentityRateLimiting
             ForgotPasswordPolicy => GetOptions(httpContext).ForgotPassword,
             ResetPasswordPolicy => GetOptions(httpContext).ResetPassword,
             DeleteAccountPolicy => GetOptions(httpContext).DeleteAccount,
+            ConfirmEmailPolicy => GetOptions(httpContext).ConfirmEmail,
+            ResendConfirmationPolicy => GetOptions(httpContext).ResendConfirmation,
             _ => null
         };
 
