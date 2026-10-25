@@ -82,6 +82,11 @@ public static class Extensions
                     //.AddGrpcClientInstrumentation()
                     .AddHttpClientInstrumentation(options =>
                     {
+                        // Exclude the probes a service sends to the health endpoints of others, such as the active
+                        // health checks of the gateway: the probed side does not trace them either.
+                        options.FilterHttpRequestMessage = static request =>
+                            request.RequestUri is not { } uri || !IsHealthEndpoint(uri.AbsolutePath);
+
                         options.EnrichWithHttpRequestMessage = static (activity, request) =>
                         {
                             if (request.RequestUri is null)
@@ -99,6 +104,9 @@ public static class Extensions
 
         return builder;
     }
+
+    private static bool IsHealthEndpoint(string path) =>
+        path is HealthEndpointPath or AlivenessEndpointPath;
 
     private static TBuilder AddOpenTelemetryExporters<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {

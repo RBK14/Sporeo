@@ -320,6 +320,15 @@ The gateway serves one Scalar reference for all the services at `/scalar`, the "
 - The token is validated before the limiter, which needs its `sub`, so a request over the limit still costs the check of its signature. That is accepted for the MVP; should it matter, a cheap, high limit per address before the authentication would cap it.
 - The counters live in memory, which holds for a single gateway instance; a shared limiter in Redis is a backlog item.
 
+### Health and observability
+
+- Each cluster checks its service: actively, `GET /health` every 10 seconds (out after 2 failures in a row, a probe timing out after 5 seconds), and passively, from the transport failures of the forwarded requests (out for 30 seconds above the default failure rate). A cluster left without a healthy destination answers `503` with ProblemDetails at once (`AvailableDestinationsPolicy: HealthyAndUnknown`) instead of waiting for a connection error or the timeout. Each cluster sets this in its `HealthCheck` section, which a test checks for every cluster.
+- `/health` of a service does not depend on the broker, and its checks of TheSportsDB and Nominatim report `Degraded` (still `200`) and reuse their result for 60 seconds, so a broker or provider outage does not take the service out and the probes add no traffic to those APIs. Errors `5xx` of a service do not take it out: they may be errors of its domain. A timeout does not either (YARP takes it for a cancelled request); a service that hangs fails the active probe.
+- `/health` of the gateway calls no service: it reads the destinations the checks left (`ClusterAvailabilityHealthCheck`) and is `Degraded`, still `200`, while a cluster has none, so a service down never restarts the gateway, and the probes of the orchestrator, which are not rate limited, make no traffic behind it. The response carries the status only.
+- Every trace starts in the gateway: the `traceparent`, `tracestate` and `baggage` of a client are ignored (`UntrustedTraceContextPropagator`, and the trace context propagator for OpenTelemetry), and each forwarded request carries the gateway's own context, so a request shows as one trace in the Aspire dashboard, from the gateway through its HTTP call to the service.
+- The id of that trace is the correlation id. Every response, the gateway's own errors included, returns it in `X-Correlation-ID` (exposed to the browser by CORS), and the ProblemDetails of the gateway carry it in `traceId` too. An `X-Correlation-ID` sent by a client replaces nothing and is not forwarded; a well-formed one (up to 64 characters of letters, digits, `.`, `_`, `:` and `-`) is kept on the gateway's span (`sporeo.client_correlation_id`) and in the scope of its logs.
+- The gateway logs one line per request (category `Microsoft.AspNetCore.HttpLogging.HttpLoggingMiddleware`): the method, the path, the status and the duration, with the trace id from the scope; never the query, the headers or the body. The probes of `/health` and `/alive` are neither logged nor traced, and the active health checks of the gateway are not traced as HTTP calls either.
+
 ### Forwarded headers
 
 The gateway forwards `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host` to the services, replacing whatever the client sent. The Identity and Location APIs and the gateway itself accept `X-Forwarded-For` and `X-Forwarded-Proto` only from the proxies listed in `ForwardedHeaders:KnownProxies` (addresses) and `ForwardedHeaders:KnownNetworks` (CIDR), through `AddBuildingBlocksForwardedHeaders` and `UseForwardedHeaders`, first in the pipeline. Nothing is trusted by default, not even loopback, and `X-Forwarded-Host` is ignored.
@@ -335,6 +344,8 @@ The resource services read discovery and the signing keys from the public addres
 - `GET /alive` — liveness (self check)
 - `GET /health` — readiness (includes the TheSportsDB check when Fixtures Integration is registered and the Nominatim check when Location Infrastructure is registered; each upstream check reuses its last result for 60 seconds, so frequent probes do not add traffic to the rate-limited APIs)
 - `GET /health/bus` — connection to the message broker, outside readiness; a service without a bus reports healthy
+
+The gateway probes `/health` of each service; its own `/health` reports the clusters without an available destination (see [Health and observability](#health-and-observability)).
 
 ## Docker
 

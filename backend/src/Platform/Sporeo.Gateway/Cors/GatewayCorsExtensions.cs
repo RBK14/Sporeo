@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Sporeo.Gateway.Observability;
 
 namespace Sporeo.Gateway.Cors;
 
@@ -42,8 +43,9 @@ internal static class GatewayCorsExtensions
                 .AllowAnyMethod()
                 .AllowAnyHeader()
                 // The clients send bearer tokens, not cookies, so no credentials. The 429 of the rate limits carries
-                // Retry-After and a created resource its Location; scripts read only the headers listed here.
-                .WithExposedHeaders("Retry-After", "Location")
+                // Retry-After, a created resource its Location and every response its correlation id; scripts read only
+                // the headers listed here.
+                .WithExposedHeaders("Retry-After", "Location", CorrelationIdExtensions.HeaderName)
                 .SetPreflightMaxAge(PreflightMaxAge));
     }
 }

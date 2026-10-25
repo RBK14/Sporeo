@@ -2,7 +2,9 @@ using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Api.Proxies;
 using Sporeo.Gateway.ApiReference;
 using Sporeo.Gateway.Cors;
+using Sporeo.Gateway.Health;
 using Sporeo.Gateway.Limits;
+using Sporeo.Gateway.Observability;
 using Sporeo.Gateway.Proxy;
 using Sporeo.Gateway.RateLimiting;
 
@@ -11,6 +13,14 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 
 builder.Services.AddProblemDetails();
+
+// Every trace starts in the gateway, and its id is the correlation id returned to the client.
+builder.Services.AddCorrelationId();
+builder.Services.AddRequestLogging();
+
+// /health stays cheap: it reads the destinations the cluster health checks left, without calling the services.
+builder.Services.AddHealthChecks()
+    .AddCheck<ClusterAvailabilityHealthCheck>(ClusterAvailabilityHealthCheck.Name, tags: ["ready"]);
 builder.Services.AddBuildingBlocksForwardedHeaders(builder.Configuration);
 
 // Browsers reach only the gateway, so it alone answers CORS, for the origins of the Cors section.
@@ -28,6 +38,7 @@ builder.Services.AddBuildingBlocksJwtAuthentication(builder.Configuration);
 // come from the ApiReference section and exist only while the reference is exposed.
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
+    .AddApiReference(builder.Configuration)
     .AddServiceDiscoveryDestinationResolver();
 
 var app = builder.Build();
@@ -36,9 +47,12 @@ var app = builder.Build();
 // to the services in X-Forwarded-For and X-Forwarded-Proto, replacing whatever the client sent.
 app.UseForwardedHeaders();
 
+// Before the exception handler, so its 500 carries the correlation id and is logged with the final status too.
+app.UseCorrelationId();
+app.UseRequestLogging();
+
 app.UseExceptionHandler();
 
-    .AddApiReference(builder.Configuration)
 // Errors of the gateway itself, such as the 404 of a path no route matches or the 401 and 403 of the authorization
 // below, answer ProblemDetails like the services.
 app.UseStatusCodePages();
@@ -61,13 +75,16 @@ app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapDefaultEndpoints();
+app.MapApiReference();
 
 app.MapReverseProxy(proxy =>
 {
     proxy.UseServiceResponsesAsIs();
     proxy.UseForwarderErrorProblemDetails();
 
-    // A custom proxy pipeline replaces the default one, so its steps are added back.
+    // A custom proxy pipeline replaces the default one, so its steps are added back. The active health checks run
+    // on their own, as the HealthCheck section of each cluster sets them; a cluster left without a healthy
+    // destination answers 503 at once (HealthyAndUnknown), described by the step above.
     proxy.UseSessionAffinity();
     proxy.UseLoadBalancing();
     proxy.UsePassiveHealthChecks();
@@ -75,5 +92,4 @@ app.MapReverseProxy(proxy =>
 
 await app.RunAsync();
 
-app.MapApiReference();
 public partial class Program;
