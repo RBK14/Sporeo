@@ -88,9 +88,12 @@ public static class DependencyInjection
 
     /// <summary>
     /// Adds the account store: ASP.NET Core Identity without cookies or UI, the account rules,
-    /// <see cref="IAccountService"/>, <see cref="IAdministratorRoleService"/> and the database seed.
+    /// <see cref="IAccountService"/>, <see cref="IAdministratorRoleService"/>, <see cref="IAccountDeletionService"/>
+    /// and the database seed.
     /// Requires <see cref="AddDatabase"/> so the store can resolve <see cref="IdentityDbContext"/>, and
-    /// <see cref="AddEventBus"/>, because creating an account publishes <c>UserRegisteredIntegrationEvent</c>.
+    /// <see cref="AddEventBus"/>, because creating and deleting an account publish <c>UserRegisteredIntegrationEvent</c>
+    /// and <c>UserDeletedIntegrationEvent</c>. The deletion also removes the OpenIddict entries, whose entities
+    /// <see cref="IdentityDbContext"/> maps on its own.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">
@@ -129,8 +132,10 @@ public static class DependencyInjection
             .AddEntityFrameworkStores<IdentityDbContext>();
 
         services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<AccountPasswordVerifier>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IAccountSignInService, AccountSignInService>();
+        services.AddScoped<IAccountDeletionService, AccountDeletionService>();
         services.AddScoped<IAdministratorRoleService, AdministratorRoleService>();
         services.AddScoped<IdentityDatabaseSeeder>();
 

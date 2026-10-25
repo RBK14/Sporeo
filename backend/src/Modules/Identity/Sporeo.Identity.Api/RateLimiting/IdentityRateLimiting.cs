@@ -11,7 +11,8 @@ using Errors = Sporeo.Identity.Core.Common.Errors;
 namespace Sporeo.Identity.Api.RateLimiting;
 
 /// <summary>
-/// Per-client rate limiting of the endpoints that accept requests without an access token.
+/// Per-client rate limiting of the endpoints that accept requests without an access token, and of the account
+/// deletion, which checks a password. The limiter runs before authentication, so every policy partitions by address.
 /// </summary>
 internal static class IdentityRateLimiting
 {
@@ -19,6 +20,7 @@ internal static class IdentityRateLimiting
     public const string RegisterPolicy = "identity-register";
     public const string ForgotPasswordPolicy = "identity-forgot-password";
     public const string ResetPasswordPolicy = "identity-reset-password";
+    public const string DeleteAccountPolicy = "identity-delete-account";
 
     private const string TokenPath = "/connect/token";
 
@@ -31,7 +33,8 @@ internal static class IdentityRateLimiting
             .ValidateDataAnnotations()
             .Validate(
                 options => IsValid(options.Password) && IsValid(options.Refresh) && IsValid(options.Register) &&
-                           IsValid(options.ForgotPassword) && IsValid(options.ResetPassword),
+                           IsValid(options.ForgotPassword) && IsValid(options.ResetPassword) &&
+                           IsValid(options.DeleteAccount),
                 "Identity:RateLimiting limits require a PermitLimit of 1-10000, a positive Window and 1-100 SegmentsPerWindow.")
             .ValidateOnStart();
 
@@ -42,6 +45,7 @@ internal static class IdentityRateLimiting
             limiter.AddPolicy(RegisterPolicy, CreateRegisterPartition);
             limiter.AddPolicy(ForgotPasswordPolicy, CreateForgotPasswordPartition);
             limiter.AddPolicy(ResetPasswordPolicy, CreateResetPasswordPartition);
+            limiter.AddPolicy(DeleteAccountPolicy, CreateDeleteAccountPartition);
             limiter.OnRejected = WriteRejectionAsync;
         });
 
@@ -94,6 +98,9 @@ internal static class IdentityRateLimiting
 
     private static RateLimitPartition<string> CreateResetPasswordPartition(HttpContext context) =>
         CreateClientPartition(context, "reset-password", GetOptions(context).ResetPassword);
+
+    private static RateLimitPartition<string> CreateDeleteAccountPartition(HttpContext context) =>
+        CreateClientPartition(context, "delete-account", GetOptions(context).DeleteAccount);
 
     // TODO: behind a reverse proxy RemoteIpAddress is the proxy's address, so every client would share one partition.
     // Add UseForwardedHeaders with the known proxies before deploying behind one.
@@ -169,6 +176,7 @@ internal static class IdentityRateLimiting
             RegisterPolicy => GetOptions(httpContext).Register,
             ForgotPasswordPolicy => GetOptions(httpContext).ForgotPassword,
             ResetPasswordPolicy => GetOptions(httpContext).ResetPassword,
+            DeleteAccountPolicy => GetOptions(httpContext).DeleteAccount,
             _ => null
         };
 

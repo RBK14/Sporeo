@@ -37,6 +37,7 @@ public sealed class DatabaseInitializationRegistrationTests
         var services = CreateMigrateComposition();
 
         services.Should().NotContain(descriptor => descriptor.ServiceType == typeof(UserRegisteredConsumer));
+        services.Should().NotContain(descriptor => descriptor.ServiceType == typeof(UserDeletedConsumer));
     }
 
     // The one-time account tokens and their Data Protection keys are for the API and the CLI only.
@@ -49,7 +50,7 @@ public sealed class DatabaseInitializationRegistrationTests
     }
 
     // The API composes the bus with the consumers, which resolve their handlers through MediatR, and the handlers
-    // of the password reset need the account tokens and the e-mail delivery.
+    // of the password reset and the account deletion need the account tokens and the e-mail delivery.
     [Fact]
     public void ApiComposition_ShouldRegisterAndResolveTheConsumers()
     {
@@ -69,6 +70,7 @@ public sealed class DatabaseInitializationRegistrationTests
 
         build.Should().NotThrow();
         services.Should().Contain(descriptor => descriptor.ServiceType == typeof(UserRegisteredConsumer));
+        services.Should().Contain(descriptor => descriptor.ServiceType == typeof(UserDeletedConsumer));
     }
 
     private static IServiceCollection CreateMigrateComposition()

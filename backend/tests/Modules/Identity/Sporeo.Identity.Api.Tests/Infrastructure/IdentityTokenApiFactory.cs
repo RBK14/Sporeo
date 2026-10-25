@@ -1,3 +1,5 @@
+using FluentAssertions;
+using MediatR;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -9,6 +11,7 @@ using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Accounts.Model;
 using Sporeo.Identity.Core.Email.Abstractions;
 using Sporeo.Identity.Core.Profiles.Abstractions;
+using Sporeo.Identity.Core.Profiles.Commands.DeleteUserProfile;
 using Sporeo.Identity.Core.Profiles.Model;
 using Sporeo.Identity.Infrastructure;
 using Sporeo.Identity.Infrastructure.Persistence;
@@ -48,7 +51,8 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
         ["Identity:RateLimiting:Refresh:PermitLimit"] = "10000",
         ["Identity:RateLimiting:Register:PermitLimit"] = "10000",
         ["Identity:RateLimiting:ForgotPassword:PermitLimit"] = "10000",
-        ["Identity:RateLimiting:ResetPassword:PermitLimit"] = "10000"
+        ["Identity:RateLimiting:ResetPassword:PermitLimit"] = "10000",
+        ["Identity:RateLimiting:DeleteAccount:PermitLimit"] = "10000"
     };
 
     public async Task InitializeAsync()
@@ -91,6 +95,17 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
         });
     }
 
+    /// <summary>
+    /// Deletes the profile of a deleted account the way the deletion consumer does; the bus is stopped in tests.
+    /// </summary>
+    public async Task DeleteProfileAsync(Guid userId)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new DeleteUserProfileCommand(userId));
+
+        result.IsSuccess.Should().BeTrue();
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(Environments.Development);
@@ -129,5 +144,17 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
         return await OutboxMessages.ReadAsync<UserRegisteredIntegrationEvent>(
             scope.ServiceProvider.GetRequiredService<IdentityDbContext>(),
             userId);
+    }
+
+    /// <summary>
+    /// Reads the deletion events of the account that wait in the outbox.
+    /// </summary>
+    public async Task<IReadOnlyList<UserDeletedIntegrationEvent>> GetOutboxDeletionsAsync(Guid userId)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var deletions = await OutboxMessages.ReadAsync<UserDeletedIntegrationEvent>(
+            scope.ServiceProvider.GetRequiredService<IdentityDbContext>());
+
+        return deletions.Where(deletion => deletion.UserId == userId).ToArray();
     }
 }

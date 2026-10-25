@@ -14,6 +14,9 @@ public sealed class ResultExtensionsTests
     {
         { Errors.Account.EmailTaken.Code, StatusCodes.Status409Conflict },
         { Errors.Profile.NotFound.Code, StatusCodes.Status404NotFound },
+        { Errors.Account.IncorrectPassword.Code, StatusCodes.Status400BadRequest },
+        { Errors.Account.LastAdministrator.Code, StatusCodes.Status409Conflict },
+        { Errors.SignIn.LockedOut.Code, StatusCodes.Status403Forbidden },
         { "Unknown.Error", StatusCodes.Status500InternalServerError }
     };
 

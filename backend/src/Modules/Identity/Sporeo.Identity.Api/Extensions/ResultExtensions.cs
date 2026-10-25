@@ -19,6 +19,9 @@ internal static class ResultExtensions
         {
             var code when code == Errors.Account.EmailTaken.Code => StatusCodes.Status409Conflict,
             var code when code == Errors.Account.InvalidResetToken.Code => StatusCodes.Status400BadRequest,
+            var code when code == Errors.Account.IncorrectPassword.Code => StatusCodes.Status400BadRequest,
+            var code when code == Errors.Account.LastAdministrator.Code => StatusCodes.Status409Conflict,
+            var code when code == Errors.SignIn.LockedOut.Code => StatusCodes.Status403Forbidden,
             var code when code == Errors.Profile.NotFound.Code => StatusCodes.Status404NotFound,
             _ => StatusCodes.Status500InternalServerError
         };

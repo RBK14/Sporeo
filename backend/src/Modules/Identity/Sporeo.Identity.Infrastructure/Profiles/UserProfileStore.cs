@@ -61,4 +61,10 @@ internal sealed class UserProfileStore(ProfileDbContext dbContext) : IUserProfil
 
         return profile;
     }
+
+    /// <inheritdoc />
+    public async Task<bool> DeleteAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        await dbContext.UserProfiles
+            .Where(profile => profile.UserId == userId)
+            .ExecuteDeleteAsync(cancellationToken) > 0;
 }

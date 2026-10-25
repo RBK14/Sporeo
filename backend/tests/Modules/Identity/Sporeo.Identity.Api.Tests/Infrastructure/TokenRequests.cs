@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.IdentityModel.JsonWebTokens;
+using Sporeo.Identity.Contracts.Accounts;
 using Sporeo.Identity.Core.Sessions;
 
 namespace Sporeo.Identity.Api.Tests.Infrastructure;
@@ -74,6 +76,23 @@ internal static class TokenRequests
         using var response = await client.SendAsync(request);
 
         return response.StatusCode;
+    }
+
+    /// <summary>
+    /// Deletes the account of the access token, confirmed with its password.
+    /// </summary>
+    public static Task<HttpResponseMessage> DeleteAccountAsync(HttpClient client, string? accessToken, string password)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/me/deletion")
+        {
+            Content = JsonContent.Create(new DeleteAccountRequest(password))
+        };
+        if (accessToken is not null)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        }
+
+        return client.SendAsync(request);
     }
 
     public static async Task<TokenResponse> SendAsync(HttpClient client, Dictionary<string, string> parameters)
