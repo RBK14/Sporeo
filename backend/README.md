@@ -274,7 +274,7 @@ In the Scalar reference of the Fixtures API, paste the access token into `Bearer
 
 ## Gateway
 
-`src/Platform/Sporeo.Gateway` is the only public entry point of the backend: a YARP reverse proxy without business logic or a database. Locally it listens on `http://localhost:5026`; the services stay reachable on their own ports, but clients go through the gateway.
+`src/Platform/Sporeo.Gateway` is the only public entry point of the backend: a YARP reverse proxy without business logic or a database. Locally it listens on `http://localhost:5026`; the services stay reachable on their own ports, but clients go through the gateway. Only the gateway has external endpoints in the AppHost, and only the gateway answers CORS, so a browser cannot call a service directly.
 
 | Prefix | Service | Access |
 |---|---|---|
