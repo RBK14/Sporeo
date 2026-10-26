@@ -33,7 +33,8 @@ public sealed class ApiReferenceTests(GatewayApiFactory factory) : IClassFixture
         // Scalar resolves the document addresses against its own path, /scalar/, so they lead to /openapi/*.json.
         html.Should().Contain("""{"title":"Identity","url":"openapi/identity.json"}""")
             .And.Contain("""{"title":"Fixtures","url":"openapi/fixtures.json"}""")
-            .And.Contain("""{"title":"Location","url":"openapi/location.json"}""");
+            .And.Contain("""{"title":"Location","url":"openapi/location.json"}""")
+            .And.Contain("""{"title":"Gateway","url":"openapi/gateway.json"}""");
     }
 
     [Fact]
@@ -43,7 +44,7 @@ public sealed class ApiReferenceTests(GatewayApiFactory factory) : IClassFixture
 
         using var response = await _client.GetAsync(path);
 
-        await response.ShouldBeProblemAsync(HttpStatusCode.NotFound);
+        await response.ShouldBeProblemAsync(HttpStatusCode.NotFound, "Gateway.RouteNotFound");
         factory.ReceivedRequests.Should().NotContain(request => request.Path == path);
     }
 }

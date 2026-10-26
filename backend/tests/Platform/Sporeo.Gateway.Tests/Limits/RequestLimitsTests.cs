@@ -36,7 +36,7 @@ public sealed class RequestLimitsTests(RequestLimitsTests.SmallBodyGatewayFactor
 
         using var response = await _client.PostAsync("/api/v1/auth/register", content);
 
-        await response.ShouldBeProblemAsync(HttpStatusCode.RequestEntityTooLarge);
+        await response.ShouldBeProblemAsync(HttpStatusCode.RequestEntityTooLarge, "Gateway.PayloadTooLarge");
         factory.ReceivedRequests.Should().NotContain(request => request.Path == "/api/v1/auth/register");
     }
 

@@ -15,7 +15,7 @@ public sealed class ForwarderErrorTests(ForwarderErrorTests.UnreachableLocationG
     {
         using var response = await factory.CreateClient().GetAsync(UnreachablePath);
 
-        await response.ShouldBeProblemAsync(HttpStatusCode.BadGateway);
+        await response.ShouldBeProblemAsync(HttpStatusCode.BadGateway, "Gateway.BadGateway");
     }
 
     [Fact]

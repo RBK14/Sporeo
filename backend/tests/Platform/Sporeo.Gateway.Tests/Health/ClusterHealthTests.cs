@@ -45,7 +45,7 @@ public sealed class ClusterHealthTests(ClusterHealthTests.FastProbingGatewayFact
             using var response = await _client.GetAsync(path);
             stopwatch.Stop();
 
-            await response.ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable);
+            await response.ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "Gateway.ServiceUnavailable");
             stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(1), "nothing is forwarded, so nothing times out");
             factory.ReceivedRequests.Should().NotContain(request => request.Path == path);
         }

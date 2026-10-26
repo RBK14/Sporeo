@@ -28,7 +28,7 @@ public sealed class RateLimitingTests(RateLimitingTests.SmallLimitGatewayFactory
 
         using var response = await _client.SendAsync(Get(path, address));
 
-        await response.ShouldBeProblemAsync(HttpStatusCode.TooManyRequests);
+        await response.ShouldBeProblemAsync(HttpStatusCode.TooManyRequests, "RateLimit.Exceeded");
         // The window of one hour is one segment, whose permits come back once it has passed.
         response.Headers.RetryAfter!.Delta.Should().Be(TimeSpan.FromHours(1));
         factory.ReceivedRequests.Should().NotContain(request => request.Path == path);

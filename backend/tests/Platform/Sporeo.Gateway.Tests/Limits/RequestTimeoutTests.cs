@@ -29,7 +29,7 @@ public sealed class RequestTimeoutTests(RequestTimeoutTests.ShortTimeoutGatewayF
 
         using var response = await _client.SendAsync(request);
 
-        await response.ShouldBeProblemAsync(HttpStatusCode.GatewayTimeout);
+        await response.ShouldBeProblemAsync(HttpStatusCode.GatewayTimeout, "Gateway.Timeout");
         // YARP takes the timeout for a cancelled request and logs it below Warning, so the gateway logs it itself.
         var entry = TimeoutEntries("/api/v1/sports").Should().ContainSingle().Subject;
         entry.Level.Should().Be(LogLevel.Warning);
