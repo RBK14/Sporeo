@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Sporeo.BuildingBlocks.Infrastructure.Http;
@@ -12,6 +13,12 @@ public static class HttpClientBuilderExtensions
     /// <summary>
     /// Adds an <see cref="ApiKeyHandler"/> that reads the key from <typeparamref name="TOptions"/> on every request.
     /// </summary>
+    /// <remarks>
+    /// The factory logs each request twice: outside the handlers of the client, before the key is set, and once more
+    /// right before sending, with the key in the URI or the headers. The inner log of the client is turned off, so only
+    /// the outer one, without the key, remains. Only a rule for the very same category
+    /// (<c>System.Net.Http.HttpClient.{name}.ClientHandler</c>) turns it back on.
+    /// </remarks>
     /// <typeparam name="TOptions">The options type holding the key.</typeparam>
     /// <param name="builder">The HTTP client builder.</param>
     /// <param name="apiKeySelector">Selects the key from the current options value.</param>
@@ -28,6 +35,9 @@ public static class HttpClientBuilderExtensions
         ArgumentNullException.ThrowIfNull(apiKeySelector);
         ArgumentNullException.ThrowIfNull(placement);
         ArgumentException.ThrowIfNullOrWhiteSpace(providerName);
+
+        builder.Services.Configure<LoggerFilterOptions>(options =>
+            options.AddFilter($"System.Net.Http.HttpClient.{builder.Name}.ClientHandler", LogLevel.None));
 
         return builder.AddHttpMessageHandler(sp =>
         {
