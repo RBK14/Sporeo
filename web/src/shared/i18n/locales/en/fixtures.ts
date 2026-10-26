@@ -71,6 +71,8 @@ export default {
     season: 'Season',
     none: 'None',
     save: 'Add',
+    selectionGone:
+      'The selected sport, league, season or venue no longer exists or does not match the others. Choose again.',
   },
   edit: {
     title: 'Edit fixture',

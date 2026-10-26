@@ -72,6 +72,8 @@ const fixtures: Translation['fixtures'] = {
     season: 'Sezon',
     none: 'Brak',
     save: 'Dodaj',
+    selectionGone:
+      'Wybrany sport, liga, sezon lub obiekt już nie istnieje albo nie pasuje do pozostałych. Wybierz ponownie.',
   },
   edit: {
     title: 'Edycja wydarzenia',

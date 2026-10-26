@@ -22,6 +22,9 @@ export const FixtureCreateDialog = ({ onClose, onCreated }: FixtureCreateDialogP
   const vm = useFixtureCreateViewModel(onCreated)
   const { control } = vm.form
 
+  // Without a known code, a missing record or a conflict concerns the selected sport, league, season or venue – the
+  // fixture does not exist yet.
+  const selectionGone = t('fixtures.create.selectionGone')
   const close = () => {
     if (!vm.isSaving) {
       onClose()
@@ -35,7 +38,7 @@ export const FixtureCreateDialog = ({ onClose, onCreated }: FixtureCreateDialogP
         <DialogContent>
           {vm.saveError && (
             <FormAlert severity="error" sx={{ mb: 2 }}>
-              {getErrorMessage(t, vm.saveError)}
+              {getErrorMessage(t, vm.saveError, { notFound: selectionGone, conflict: selectionGone })}
             </FormAlert>
           )}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>

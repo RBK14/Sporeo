@@ -43,7 +43,6 @@ export const LeagueFormDialog = ({ league, onClose, onSaved }: LeagueFormDialogP
     }
   }
 
-
   return (
     <Dialog open onClose={close} maxWidth="xs" fullWidth>
       <Box component="form" noValidate onSubmit={(event: FormEvent) => void vm.save(event)}>
