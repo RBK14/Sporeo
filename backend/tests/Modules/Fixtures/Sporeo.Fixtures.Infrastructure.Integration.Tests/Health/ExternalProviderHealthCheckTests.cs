@@ -73,7 +73,10 @@ public sealed class ExternalProviderHealthCheckTests
         {
             if (logs is not null)
             {
-                logging.SetMinimumLevel(LogLevel.Trace).AddProvider(logs);
+                // With a rule of the provider itself, which overrides every rule without a provider.
+                logging.SetMinimumLevel(LogLevel.Trace)
+                    .AddProvider(logs)
+                    .AddFilter<CapturingLoggerProvider>(null, LogLevel.Trace);
             }
         });
         services.AddIntegration(configuration);
