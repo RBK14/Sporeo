@@ -5,10 +5,13 @@ namespace Sporeo.Gateway.ApiReference;
 
 /// <summary>
 /// Rejects a document that would not make a route, so a typo stops the host instead of leaving a service out of the
-/// reference.
+/// reference. YARP accepts a route to an unknown cluster and answers it with 503, so the cluster is checked here.
 /// </summary>
-internal sealed partial class ApiReferenceOptionsValidator : IValidateOptions<ApiReferenceOptions>
+internal sealed partial class ApiReferenceOptionsValidator(IConfiguration configuration)
+    : IValidateOptions<ApiReferenceOptions>
 {
+    private const string ClustersSection = "ReverseProxy:Clusters";
+
     /// <inheritdoc />
     public ValidateOptionsResult Validate(string? name, ApiReferenceOptions options)
     {
@@ -24,6 +27,11 @@ internal sealed partial class ApiReferenceOptionsValidator : IValidateOptions<Ap
         {
             failures.Add($"{section}:SecuritySchemeName is required.");
         }
+
+        // YARP matches cluster ids regardless of case.
+        var clusters = configuration.GetSection(ClustersSection).GetChildren()
+            .Select(cluster => cluster.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         foreach (var document in options.Documents)
         {
@@ -42,6 +50,12 @@ internal sealed partial class ApiReferenceOptionsValidator : IValidateOptions<Ap
             if (string.IsNullOrWhiteSpace(document.ClusterId))
             {
                 failures.Add($"{section}:Documents entry '{document.Name}' requires a ClusterId.");
+            }
+            else if (!clusters.Contains(document.ClusterId))
+            {
+                failures.Add(
+                    $"{section}:Documents entry '{document.Name}' names the cluster '{document.ClusterId}', which " +
+                    $"{ClustersSection} does not define. Known clusters: {string.Join(", ", clusters.Order())}.");
             }
         }
 
