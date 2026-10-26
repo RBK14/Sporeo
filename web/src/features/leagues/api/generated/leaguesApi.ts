@@ -35,8 +35,8 @@ import type {
   UpdateLeagueMetadataRequest
 } from './models';
 
-import { adminApiInstance } from '../../../../shared/api/adminApi';
-import type { ErrorType , BodyType } from '../../../../shared/api/adminApi';
+import { apiInstance } from '../../../../shared/api/apiClient';
+import type { ErrorType , BodyType } from '../../../../shared/api/apiClient';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
@@ -62,11 +62,11 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  */
 export const getAdminLeagues = (
     params?: GetAdminLeaguesParams,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<PagedResponseOfAdminLeagueListItemResponse>(
+      return apiInstance<PagedResponseOfAdminLeagueListItemResponse>(
       {url: `/api/v1/admin/leagues`, method: 'GET',
         params, signal
     },
@@ -83,7 +83,7 @@ export const getGetAdminLeaguesQueryKey = (params?: GetAdminLeaguesParams,) => {
     }
 
 
-export const getGetAdminLeaguesQueryOptions = <TData = Awaited<ReturnType<typeof getAdminLeagues>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(params?: GetAdminLeaguesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLeagues>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+export const getGetAdminLeaguesQueryOptions = <TData = Awaited<ReturnType<typeof getAdminLeagues>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(params?: GetAdminLeaguesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLeagues>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -112,7 +112,7 @@ export function useGetAdminLeagues<TData = Awaited<ReturnType<typeof getAdminLea
           TError,
           Awaited<ReturnType<typeof getAdminLeagues>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminLeagues<TData = Awaited<ReturnType<typeof getAdminLeagues>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
@@ -122,11 +122,11 @@ export function useGetAdminLeagues<TData = Awaited<ReturnType<typeof getAdminLea
           TError,
           Awaited<ReturnType<typeof getAdminLeagues>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminLeagues<TData = Awaited<ReturnType<typeof getAdminLeagues>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
- params?: GetAdminLeaguesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLeagues>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ params?: GetAdminLeaguesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLeagues>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -134,7 +134,7 @@ export function useGetAdminLeagues<TData = Awaited<ReturnType<typeof getAdminLea
  */
 
 export function useGetAdminLeagues<TData = Awaited<ReturnType<typeof getAdminLeagues>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
- params?: GetAdminLeaguesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLeagues>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ params?: GetAdminLeaguesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLeagues>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -157,11 +157,11 @@ export function useGetAdminLeagues<TData = Awaited<ReturnType<typeof getAdminLea
  */
 export const createLeague = (
     createLeagueRequest: BodyType<CreateLeagueRequest>,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<CreateLeagueResponse>(
+      return apiInstance<CreateLeagueResponse>(
       {url: `/api/v1/admin/leagues`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createLeagueRequest, signal
@@ -175,7 +175,7 @@ export const createLeague = (
 export const getCreateLeagueMutationKey = () => ['createLeague'] as const;
 
 export const getCreateLeagueMutationOptions = <TError = ErrorType<FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLeague>>, TError,CreateLeagueMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLeague>>, TError,CreateLeagueMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createLeague>>, TError,CreateLeagueMutationVariables, TContext> => {
 
 const mutationKey = getCreateLeagueMutationKey();
@@ -210,7 +210,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Creates a new league.
  */
 export const useCreateLeague = <TError = ErrorType<FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLeague>>, TError,CreateLeagueMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLeague>>, TError,CreateLeagueMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createLeague>>,
         TError,
@@ -226,11 +226,11 @@ export const useCreateLeague = <TError = ErrorType<FixturesProblem>,
  */
 export const getAdminLeagueDetails = (
     leagueId: string,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<AdminLeagueDetailsResponse>(
+      return apiInstance<AdminLeagueDetailsResponse>(
       {url: `/api/v1/admin/leagues/${leagueId}`, method: 'GET', signal
     },
       options);
@@ -246,7 +246,7 @@ export const getGetAdminLeagueDetailsQueryKey = (leagueId: string,) => {
     }
 
 
-export const getGetAdminLeagueDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminLeagueDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(leagueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLeagueDetails>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+export const getGetAdminLeagueDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminLeagueDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(leagueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLeagueDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -275,7 +275,7 @@ export function useGetAdminLeagueDetails<TData = Awaited<ReturnType<typeof getAd
           TError,
           Awaited<ReturnType<typeof getAdminLeagueDetails>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminLeagueDetails<TData = Awaited<ReturnType<typeof getAdminLeagueDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
@@ -285,11 +285,11 @@ export function useGetAdminLeagueDetails<TData = Awaited<ReturnType<typeof getAd
           TError,
           Awaited<ReturnType<typeof getAdminLeagueDetails>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminLeagueDetails<TData = Awaited<ReturnType<typeof getAdminLeagueDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
- leagueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLeagueDetails>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ leagueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLeagueDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -297,7 +297,7 @@ export function useGetAdminLeagueDetails<TData = Awaited<ReturnType<typeof getAd
  */
 
 export function useGetAdminLeagueDetails<TData = Awaited<ReturnType<typeof getAdminLeagueDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
- leagueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLeagueDetails>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ leagueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLeagueDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -320,11 +320,11 @@ export function useGetAdminLeagueDetails<TData = Awaited<ReturnType<typeof getAd
  */
 export const deleteLeague = (
     leagueId: string,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<void>(
+      return apiInstance<void>(
       {url: `/api/v1/admin/leagues/${leagueId}`, method: 'DELETE', signal
     },
       options);
@@ -336,7 +336,7 @@ export const deleteLeague = (
 export const getDeleteLeagueMutationKey = () => ['deleteLeague'] as const;
 
 export const getDeleteLeagueMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteLeague>>, TError,DeleteLeagueMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteLeague>>, TError,DeleteLeagueMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteLeague>>, TError,DeleteLeagueMutationVariables, TContext> => {
 
 const mutationKey = getDeleteLeagueMutationKey();
@@ -371,7 +371,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Soft-deletes a league.
  */
 export const useDeleteLeague = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteLeague>>, TError,DeleteLeagueMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteLeague>>, TError,DeleteLeagueMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteLeague>>,
         TError,
@@ -388,11 +388,11 @@ export const useDeleteLeague = <TError = ErrorType<FixturesValidationProblem | F
 export const updateLeagueMetadata = (
     leagueId: string,
     updateLeagueMetadataRequest: BodyType<UpdateLeagueMetadataRequest>,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<void>(
+      return apiInstance<void>(
       {url: `/api/v1/admin/leagues/${leagueId}`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: updateLeagueMetadataRequest, signal
@@ -406,7 +406,7 @@ export const updateLeagueMetadata = (
 export const getUpdateLeagueMetadataMutationKey = () => ['updateLeagueMetadata'] as const;
 
 export const getUpdateLeagueMetadataMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLeagueMetadata>>, TError,UpdateLeagueMetadataMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLeagueMetadata>>, TError,UpdateLeagueMetadataMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateLeagueMetadata>>, TError,UpdateLeagueMetadataMutationVariables, TContext> => {
 
 const mutationKey = getUpdateLeagueMetadataMutationKey();
@@ -441,7 +441,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Manually corrects a league.
  */
 export const useUpdateLeagueMetadata = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLeagueMetadata>>, TError,UpdateLeagueMetadataMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLeagueMetadata>>, TError,UpdateLeagueMetadataMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateLeagueMetadata>>,
         TError,
@@ -457,11 +457,11 @@ export const useUpdateLeagueMetadata = <TError = ErrorType<FixturesValidationPro
  */
 export const enableLeagueMonitoring = (
     leagueId: string,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<void>(
+      return apiInstance<void>(
       {url: `/api/v1/admin/leagues/${leagueId}/monitoring/enable`, method: 'POST', signal
     },
       options);
@@ -473,7 +473,7 @@ export const enableLeagueMonitoring = (
 export const getEnableLeagueMonitoringMutationKey = () => ['enableLeagueMonitoring'] as const;
 
 export const getEnableLeagueMonitoringMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof enableLeagueMonitoring>>, TError,EnableLeagueMonitoringMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof enableLeagueMonitoring>>, TError,EnableLeagueMonitoringMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof enableLeagueMonitoring>>, TError,EnableLeagueMonitoringMutationVariables, TContext> => {
 
 const mutationKey = getEnableLeagueMonitoringMutationKey();
@@ -508,7 +508,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Starts synchronizing fixtures of a league.
  */
 export const useEnableLeagueMonitoring = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof enableLeagueMonitoring>>, TError,EnableLeagueMonitoringMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof enableLeagueMonitoring>>, TError,EnableLeagueMonitoringMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof enableLeagueMonitoring>>,
         TError,
@@ -524,11 +524,11 @@ export const useEnableLeagueMonitoring = <TError = ErrorType<FixturesValidationP
  */
 export const disableLeagueMonitoring = (
     leagueId: string,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<void>(
+      return apiInstance<void>(
       {url: `/api/v1/admin/leagues/${leagueId}/monitoring/disable`, method: 'POST', signal
     },
       options);
@@ -540,7 +540,7 @@ export const disableLeagueMonitoring = (
 export const getDisableLeagueMonitoringMutationKey = () => ['disableLeagueMonitoring'] as const;
 
 export const getDisableLeagueMonitoringMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disableLeagueMonitoring>>, TError,DisableLeagueMonitoringMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disableLeagueMonitoring>>, TError,DisableLeagueMonitoringMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof disableLeagueMonitoring>>, TError,DisableLeagueMonitoringMutationVariables, TContext> => {
 
 const mutationKey = getDisableLeagueMonitoringMutationKey();
@@ -575,7 +575,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Stops synchronizing fixtures of a league.
  */
 export const useDisableLeagueMonitoring = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disableLeagueMonitoring>>, TError,DisableLeagueMonitoringMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disableLeagueMonitoring>>, TError,DisableLeagueMonitoringMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof disableLeagueMonitoring>>,
         TError,
@@ -591,11 +591,11 @@ export const useDisableLeagueMonitoring = <TError = ErrorType<FixturesValidation
  */
 export const unlockLeagueForSync = (
     leagueId: string,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<void>(
+      return apiInstance<void>(
       {url: `/api/v1/admin/leagues/${leagueId}/unlock-sync`, method: 'POST', signal
     },
       options);
@@ -607,7 +607,7 @@ export const unlockLeagueForSync = (
 export const getUnlockLeagueForSyncMutationKey = () => ['unlockLeagueForSync'] as const;
 
 export const getUnlockLeagueForSyncMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlockLeagueForSync>>, TError,UnlockLeagueForSyncMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlockLeagueForSync>>, TError,UnlockLeagueForSyncMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof unlockLeagueForSync>>, TError,UnlockLeagueForSyncMutationVariables, TContext> => {
 
 const mutationKey = getUnlockLeagueForSyncMutationKey();
@@ -642,7 +642,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Returns a manually edited league to synchronization.
  */
 export const useUnlockLeagueForSync = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlockLeagueForSync>>, TError,UnlockLeagueForSyncMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlockLeagueForSync>>, TError,UnlockLeagueForSyncMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof unlockLeagueForSync>>,
         TError,

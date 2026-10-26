@@ -54,8 +54,8 @@ const createFeatureProject = (tag: string, feature: string): Options => ({
     clean: true,
     override: {
       mutator: {
-        path: 'src/shared/api/adminApi.ts',
-        name: 'adminApiInstance',
+        path: 'src/shared/api/apiClient.ts',
+        name: 'apiInstance',
       },
     },
   },

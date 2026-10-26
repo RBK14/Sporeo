@@ -35,8 +35,8 @@ import type {
   UpdateSportRequest
 } from './models';
 
-import { adminApiInstance } from '../../../../shared/api/adminApi';
-import type { ErrorType , BodyType } from '../../../../shared/api/adminApi';
+import { apiInstance } from '../../../../shared/api/apiClient';
+import type { ErrorType , BodyType } from '../../../../shared/api/apiClient';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
@@ -62,11 +62,11 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  */
 export const getAdminSports = (
     params?: GetAdminSportsParams,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<PagedResponseOfAdminSportListItemResponse>(
+      return apiInstance<PagedResponseOfAdminSportListItemResponse>(
       {url: `/api/v1/admin/sports`, method: 'GET',
         params, signal
     },
@@ -83,7 +83,7 @@ export const getGetAdminSportsQueryKey = (params?: GetAdminSportsParams,) => {
     }
 
 
-export const getGetAdminSportsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSports>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(params?: GetAdminSportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSports>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+export const getGetAdminSportsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSports>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(params?: GetAdminSportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSports>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -112,7 +112,7 @@ export function useGetAdminSports<TData = Awaited<ReturnType<typeof getAdminSpor
           TError,
           Awaited<ReturnType<typeof getAdminSports>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminSports<TData = Awaited<ReturnType<typeof getAdminSports>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
@@ -122,11 +122,11 @@ export function useGetAdminSports<TData = Awaited<ReturnType<typeof getAdminSpor
           TError,
           Awaited<ReturnType<typeof getAdminSports>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminSports<TData = Awaited<ReturnType<typeof getAdminSports>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
- params?: GetAdminSportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSports>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ params?: GetAdminSportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSports>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -134,7 +134,7 @@ export function useGetAdminSports<TData = Awaited<ReturnType<typeof getAdminSpor
  */
 
 export function useGetAdminSports<TData = Awaited<ReturnType<typeof getAdminSports>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
- params?: GetAdminSportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSports>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ params?: GetAdminSportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSports>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -157,11 +157,11 @@ export function useGetAdminSports<TData = Awaited<ReturnType<typeof getAdminSpor
  */
 export const createSport = (
     createSportRequest: BodyType<CreateSportRequest>,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<CreateSportResponse>(
+      return apiInstance<CreateSportResponse>(
       {url: `/api/v1/admin/sports`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createSportRequest, signal
@@ -175,7 +175,7 @@ export const createSport = (
 export const getCreateSportMutationKey = () => ['createSport'] as const;
 
 export const getCreateSportMutationOptions = <TError = ErrorType<FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSport>>, TError,CreateSportMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSport>>, TError,CreateSportMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createSport>>, TError,CreateSportMutationVariables, TContext> => {
 
 const mutationKey = getCreateSportMutationKey();
@@ -210,7 +210,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Creates a new sport.
  */
 export const useCreateSport = <TError = ErrorType<FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSport>>, TError,CreateSportMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSport>>, TError,CreateSportMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createSport>>,
         TError,
@@ -226,11 +226,11 @@ export const useCreateSport = <TError = ErrorType<FixturesProblem>,
  */
 export const getAdminSportDetails = (
     sportId: string,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<AdminSportDetailsResponse>(
+      return apiInstance<AdminSportDetailsResponse>(
       {url: `/api/v1/admin/sports/${sportId}`, method: 'GET', signal
     },
       options);
@@ -246,7 +246,7 @@ export const getGetAdminSportDetailsQueryKey = (sportId: string,) => {
     }
 
 
-export const getGetAdminSportDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSportDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(sportId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSportDetails>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+export const getGetAdminSportDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSportDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(sportId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSportDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -275,7 +275,7 @@ export function useGetAdminSportDetails<TData = Awaited<ReturnType<typeof getAdm
           TError,
           Awaited<ReturnType<typeof getAdminSportDetails>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminSportDetails<TData = Awaited<ReturnType<typeof getAdminSportDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
@@ -285,11 +285,11 @@ export function useGetAdminSportDetails<TData = Awaited<ReturnType<typeof getAdm
           TError,
           Awaited<ReturnType<typeof getAdminSportDetails>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminSportDetails<TData = Awaited<ReturnType<typeof getAdminSportDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
- sportId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSportDetails>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ sportId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSportDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -297,7 +297,7 @@ export function useGetAdminSportDetails<TData = Awaited<ReturnType<typeof getAdm
  */
 
 export function useGetAdminSportDetails<TData = Awaited<ReturnType<typeof getAdminSportDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
- sportId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSportDetails>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ sportId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSportDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -320,11 +320,11 @@ export function useGetAdminSportDetails<TData = Awaited<ReturnType<typeof getAdm
  */
 export const deleteSport = (
     sportId: string,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<void>(
+      return apiInstance<void>(
       {url: `/api/v1/admin/sports/${sportId}`, method: 'DELETE', signal
     },
       options);
@@ -336,7 +336,7 @@ export const deleteSport = (
 export const getDeleteSportMutationKey = () => ['deleteSport'] as const;
 
 export const getDeleteSportMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSport>>, TError,DeleteSportMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSport>>, TError,DeleteSportMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteSport>>, TError,DeleteSportMutationVariables, TContext> => {
 
 const mutationKey = getDeleteSportMutationKey();
@@ -371,7 +371,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Soft-deletes a sport.
  */
 export const useDeleteSport = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSport>>, TError,DeleteSportMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSport>>, TError,DeleteSportMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteSport>>,
         TError,
@@ -388,11 +388,11 @@ export const useDeleteSport = <TError = ErrorType<FixturesValidationProblem | Fi
 export const updateSport = (
     sportId: string,
     updateSportRequest: BodyType<UpdateSportRequest>,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<void>(
+      return apiInstance<void>(
       {url: `/api/v1/admin/sports/${sportId}`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: updateSportRequest, signal
@@ -406,7 +406,7 @@ export const updateSport = (
 export const getUpdateSportMutationKey = () => ['updateSport'] as const;
 
 export const getUpdateSportMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSport>>, TError,UpdateSportMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSport>>, TError,UpdateSportMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateSport>>, TError,UpdateSportMutationVariables, TContext> => {
 
 const mutationKey = getUpdateSportMutationKey();
@@ -441,7 +441,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Corrects the name of a sport.
  */
 export const useUpdateSport = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSport>>, TError,UpdateSportMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSport>>, TError,UpdateSportMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateSport>>,
         TError,

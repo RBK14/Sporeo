@@ -21,7 +21,7 @@ AdminApi.interceptors.request.use((config) => {
 
 // Orval mutator – every generated request goes through AdminApi instead of the default axios instance.
 // Caller options extend the generated headers and params instead of replacing them.
-export const adminApiInstance = <T>(
+export const apiInstance = <T>(
   config: AxiosRequestConfig,
   options?: AxiosRequestConfig,
 ): Promise<T> =>

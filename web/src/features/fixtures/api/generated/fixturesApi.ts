@@ -36,8 +36,8 @@ import type {
   UpdateFixtureMetadataRequest
 } from './models';
 
-import { adminApiInstance } from '../../../../shared/api/adminApi';
-import type { ErrorType , BodyType } from '../../../../shared/api/adminApi';
+import { apiInstance } from '../../../../shared/api/apiClient';
+import type { ErrorType , BodyType } from '../../../../shared/api/apiClient';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
@@ -63,11 +63,11 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  */
 export const getAdminFixtures = (
     params?: GetAdminFixturesParams,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<PagedResponseOfAdminFixtureListItemResponse>(
+      return apiInstance<PagedResponseOfAdminFixtureListItemResponse>(
       {url: `/api/v1/admin/fixtures`, method: 'GET',
         params, signal
     },
@@ -84,7 +84,7 @@ export const getGetAdminFixturesQueryKey = (params?: GetAdminFixturesParams,) =>
     }
 
 
-export const getGetAdminFixturesQueryOptions = <TData = Awaited<ReturnType<typeof getAdminFixtures>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(params?: GetAdminFixturesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFixtures>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+export const getGetAdminFixturesQueryOptions = <TData = Awaited<ReturnType<typeof getAdminFixtures>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(params?: GetAdminFixturesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFixtures>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -113,7 +113,7 @@ export function useGetAdminFixtures<TData = Awaited<ReturnType<typeof getAdminFi
           TError,
           Awaited<ReturnType<typeof getAdminFixtures>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminFixtures<TData = Awaited<ReturnType<typeof getAdminFixtures>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
@@ -123,11 +123,11 @@ export function useGetAdminFixtures<TData = Awaited<ReturnType<typeof getAdminFi
           TError,
           Awaited<ReturnType<typeof getAdminFixtures>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminFixtures<TData = Awaited<ReturnType<typeof getAdminFixtures>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
- params?: GetAdminFixturesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFixtures>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ params?: GetAdminFixturesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFixtures>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -135,7 +135,7 @@ export function useGetAdminFixtures<TData = Awaited<ReturnType<typeof getAdminFi
  */
 
 export function useGetAdminFixtures<TData = Awaited<ReturnType<typeof getAdminFixtures>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
- params?: GetAdminFixturesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFixtures>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ params?: GetAdminFixturesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFixtures>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -158,11 +158,11 @@ export function useGetAdminFixtures<TData = Awaited<ReturnType<typeof getAdminFi
  */
 export const createFixture = (
     createFixtureRequest: BodyType<CreateFixtureRequest>,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<CreateFixtureResponse>(
+      return apiInstance<CreateFixtureResponse>(
       {url: `/api/v1/admin/fixtures`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createFixtureRequest, signal
@@ -176,7 +176,7 @@ export const createFixture = (
 export const getCreateFixtureMutationKey = () => ['createFixture'] as const;
 
 export const getCreateFixtureMutationOptions = <TError = ErrorType<FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFixture>>, TError,CreateFixtureMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFixture>>, TError,CreateFixtureMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createFixture>>, TError,CreateFixtureMutationVariables, TContext> => {
 
 const mutationKey = getCreateFixtureMutationKey();
@@ -211,7 +211,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Creates a fixture manually.
  */
 export const useCreateFixture = <TError = ErrorType<FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFixture>>, TError,CreateFixtureMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFixture>>, TError,CreateFixtureMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createFixture>>,
         TError,
@@ -227,11 +227,11 @@ export const useCreateFixture = <TError = ErrorType<FixturesProblem>,
  */
 export const getAdminFixtureDetails = (
     fixtureId: string,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<AdminFixtureDetailsResponse>(
+      return apiInstance<AdminFixtureDetailsResponse>(
       {url: `/api/v1/admin/fixtures/${fixtureId}`, method: 'GET', signal
     },
       options);
@@ -247,7 +247,7 @@ export const getGetAdminFixtureDetailsQueryKey = (fixtureId: string,) => {
     }
 
 
-export const getGetAdminFixtureDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminFixtureDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(fixtureId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFixtureDetails>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+export const getGetAdminFixtureDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminFixtureDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(fixtureId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFixtureDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -276,7 +276,7 @@ export function useGetAdminFixtureDetails<TData = Awaited<ReturnType<typeof getA
           TError,
           Awaited<ReturnType<typeof getAdminFixtureDetails>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminFixtureDetails<TData = Awaited<ReturnType<typeof getAdminFixtureDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
@@ -286,11 +286,11 @@ export function useGetAdminFixtureDetails<TData = Awaited<ReturnType<typeof getA
           TError,
           Awaited<ReturnType<typeof getAdminFixtureDetails>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminFixtureDetails<TData = Awaited<ReturnType<typeof getAdminFixtureDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
- fixtureId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFixtureDetails>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ fixtureId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFixtureDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -298,7 +298,7 @@ export function useGetAdminFixtureDetails<TData = Awaited<ReturnType<typeof getA
  */
 
 export function useGetAdminFixtureDetails<TData = Awaited<ReturnType<typeof getAdminFixtureDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
- fixtureId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFixtureDetails>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ fixtureId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFixtureDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -321,11 +321,11 @@ export function useGetAdminFixtureDetails<TData = Awaited<ReturnType<typeof getA
  */
 export const deleteFixture = (
     fixtureId: string,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<void>(
+      return apiInstance<void>(
       {url: `/api/v1/admin/fixtures/${fixtureId}`, method: 'DELETE', signal
     },
       options);
@@ -337,7 +337,7 @@ export const deleteFixture = (
 export const getDeleteFixtureMutationKey = () => ['deleteFixture'] as const;
 
 export const getDeleteFixtureMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteFixture>>, TError,DeleteFixtureMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteFixture>>, TError,DeleteFixtureMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteFixture>>, TError,DeleteFixtureMutationVariables, TContext> => {
 
 const mutationKey = getDeleteFixtureMutationKey();
@@ -372,7 +372,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Soft-deletes a fixture.
  */
 export const useDeleteFixture = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteFixture>>, TError,DeleteFixtureMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteFixture>>, TError,DeleteFixtureMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteFixture>>,
         TError,
@@ -389,11 +389,11 @@ export const useDeleteFixture = <TError = ErrorType<FixturesValidationProblem | 
 export const updateFixtureMetadata = (
     fixtureId: string,
     updateFixtureMetadataRequest: BodyType<UpdateFixtureMetadataRequest>,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<void>(
+      return apiInstance<void>(
       {url: `/api/v1/admin/fixtures/${fixtureId}`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: updateFixtureMetadataRequest, signal
@@ -407,7 +407,7 @@ export const updateFixtureMetadata = (
 export const getUpdateFixtureMetadataMutationKey = () => ['updateFixtureMetadata'] as const;
 
 export const getUpdateFixtureMetadataMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateFixtureMetadata>>, TError,UpdateFixtureMetadataMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateFixtureMetadata>>, TError,UpdateFixtureMetadataMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateFixtureMetadata>>, TError,UpdateFixtureMetadataMutationVariables, TContext> => {
 
 const mutationKey = getUpdateFixtureMetadataMutationKey();
@@ -442,7 +442,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Manually corrects a fixture.
  */
 export const useUpdateFixtureMetadata = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateFixtureMetadata>>, TError,UpdateFixtureMetadataMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateFixtureMetadata>>, TError,UpdateFixtureMetadataMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateFixtureMetadata>>,
         TError,
@@ -459,11 +459,11 @@ export const useUpdateFixtureMetadata = <TError = ErrorType<FixturesValidationPr
 export const changeFixtureStatus = (
     fixtureId: string,
     changeFixtureStatusRequest: BodyType<ChangeFixtureStatusRequest>,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<void>(
+      return apiInstance<void>(
       {url: `/api/v1/admin/fixtures/${fixtureId}/status`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: changeFixtureStatusRequest, signal
@@ -477,7 +477,7 @@ export const changeFixtureStatus = (
 export const getChangeFixtureStatusMutationKey = () => ['changeFixtureStatus'] as const;
 
 export const getChangeFixtureStatusMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeFixtureStatus>>, TError,ChangeFixtureStatusMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeFixtureStatus>>, TError,ChangeFixtureStatusMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof changeFixtureStatus>>, TError,ChangeFixtureStatusMutationVariables, TContext> => {
 
 const mutationKey = getChangeFixtureStatusMutationKey();
@@ -512,7 +512,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Changes the status of a fixture regardless of provider data.
  */
 export const useChangeFixtureStatus = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeFixtureStatus>>, TError,ChangeFixtureStatusMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeFixtureStatus>>, TError,ChangeFixtureStatusMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof changeFixtureStatus>>,
         TError,
@@ -528,11 +528,11 @@ export const useChangeFixtureStatus = <TError = ErrorType<FixturesValidationProb
  */
 export const unlockFixtureForSync = (
     fixtureId: string,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<void>(
+      return apiInstance<void>(
       {url: `/api/v1/admin/fixtures/${fixtureId}/unlock-sync`, method: 'POST', signal
     },
       options);
@@ -544,7 +544,7 @@ export const unlockFixtureForSync = (
 export const getUnlockFixtureForSyncMutationKey = () => ['unlockFixtureForSync'] as const;
 
 export const getUnlockFixtureForSyncMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlockFixtureForSync>>, TError,UnlockFixtureForSyncMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlockFixtureForSync>>, TError,UnlockFixtureForSyncMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof unlockFixtureForSync>>, TError,UnlockFixtureForSyncMutationVariables, TContext> => {
 
 const mutationKey = getUnlockFixtureForSyncMutationKey();
@@ -579,7 +579,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Returns a manually edited fixture to synchronization.
  */
 export const useUnlockFixtureForSync = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlockFixtureForSync>>, TError,UnlockFixtureForSyncMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlockFixtureForSync>>, TError,UnlockFixtureForSyncMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof unlockFixtureForSync>>,
         TError,
