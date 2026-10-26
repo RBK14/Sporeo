@@ -6,9 +6,9 @@ import { defineConfig, loadEnv } from 'vite'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
-  // Without it every AdminApi request silently goes to the dev server's own origin.
-  if (!env.VITE_FIXTURES_API_URL) {
-    throw new Error('VITE_FIXTURES_API_URL is not set. Define it in .env or .env.local.')
+  // Without it every Api request silently goes to the dev server's own origin.
+  if (!env.VITE_API_URL) {
+    throw new Error('VITE_API_URL is not set. Define it in .env or .env.local.')
   }
 
   return {
