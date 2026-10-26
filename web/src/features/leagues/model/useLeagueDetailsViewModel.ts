@@ -10,7 +10,7 @@ import { fromLeagueDetails, toLeagueDetails } from './mapLeagues'
 import { useLeagueDialogs } from './useLeagueDialogs'
 import { useLeagueSeasonDialogs } from './useLeagueSeasonDialogs'
 
-const leagueDetailsRoute = getRouteApi('/leagues/$leagueId')
+const leagueDetailsRoute = getRouteApi('/_app/leagues/$leagueId')
 
 // ViewModel of the league details page. Owns:
 //  - server state via React Query: the league with all of its seasons (soft-deleted ones included, so a deleted

@@ -139,3 +139,70 @@ for (const dir of featureModelDirs) {
 console.log(
   `[hoistSharedModels] ${sharedNames.length} shared model(s) moved to ${path.relative(process.cwd(), SHARED_MODELS_DIR)}: ${sharedNames.join(', ')}`,
 )
+
+// Second pass: a feature model generated identically by an errors project (src/shared/api/generated/errors/<api>/models,
+// e.g. IdentityProblem in both the auth feature and identityErrors) is removed and pointed at that copy, so the error
+// contract of a service has a single source.
+const ERRORS_DIR = path.resolve('src/shared/api/generated/errors')
+const ERRORS_IMPORT = '@/shared/api/generated/errors'
+
+// Model file name → the api folder and contents of its copy in an errors project.
+const errorModels = new Map<string, { api: string; content: string }>()
+
+if (fs.existsSync(ERRORS_DIR)) {
+  for (const api of fs.readdirSync(ERRORS_DIR)) {
+    const dir = path.join(ERRORS_DIR, api, 'models')
+
+    if (!fs.existsSync(dir)) {
+      continue
+    }
+
+    for (const file of fs.readdirSync(dir)) {
+      if (file.endsWith('.ts') && file !== INDEX_FILE) {
+        errorModels.set(file, { api, content: fs.readFileSync(path.join(dir, file), 'utf8') })
+      }
+    }
+  }
+}
+
+const reusedErrorModels: string[] = []
+
+for (const dir of featureModelDirs) {
+  // Model name (without .ts) → api folder of the errors copy it now points at.
+  const reused = new Map<string, string>()
+
+  for (const file of fs.readdirSync(dir)) {
+    const errorModel = errorModels.get(file)
+
+    if (errorModel && fs.readFileSync(path.join(dir, file), 'utf8') === errorModel.content) {
+      fs.rmSync(path.join(dir, file))
+      reused.set(file.replace(/\.ts$/, ''), errorModel.api)
+    }
+  }
+
+  if (reused.size === 0) {
+    continue
+  }
+
+  reusedErrorModels.push(...reused.keys())
+
+  // The errors copy imports its own dependencies, so only the imports of the remaining feature models change.
+  const reusedImportPattern = new RegExp(`from '\\./(${[...reused.keys()].map(escapeRegExp).join('|')})'`, 'g')
+
+  for (const file of fs.readdirSync(dir)) {
+    const filePath = path.join(dir, file)
+    const content = fs.readFileSync(filePath, 'utf8')
+    const rewritten = content.replace(
+      reusedImportPattern,
+      (_, name: string) => `from '${ERRORS_IMPORT}/${reused.get(name)}/models/${name}'`,
+    )
+
+    if (rewritten !== content) {
+      fs.writeFileSync(filePath, rewritten)
+    }
+  }
+}
+
+console.log(
+  `[hoistSharedModels] ${reusedErrorModels.length} feature model(s) pointed at the errors projects: ${reusedErrorModels.join(', ')}`,
+)

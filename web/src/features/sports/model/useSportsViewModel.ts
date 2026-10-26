@@ -12,7 +12,7 @@ import { type SportsFilters } from './sportsSearch'
 import { toSportsParams } from './toSportsParams'
 import { useSportDialogs } from './useSportDialogs'
 
-const sportsRoute = getRouteApi('/sports/')
+const sportsRoute = getRouteApi('/_app/sports/')
 
 // ViewModel of the sports page. Owns:
 //  - server state via React Query (every change is a single mutation followed by invalidation – no draft),

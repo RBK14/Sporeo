@@ -20,7 +20,7 @@ import {
 // The catalog comes from a provider cache on the API side, so it rarely changes within a minute.
 const CATALOG_STALE_TIME_MS = 60_000
 
-const catalogRoute = getRouteApi('/catalog')
+const catalogRoute = getRouteApi('/_app/catalog')
 
 export type SaveErrorKind = 'conflict' | 'unknown'
 

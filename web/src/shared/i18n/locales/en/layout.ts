@@ -7,7 +7,16 @@ export default {
   expandSidebar: 'Expand sidebar',
   logout: 'Log out',
   user: {
-    placeholderName: 'Administrator',
+    menu: 'Account menu',
+    signOutEverywhere: 'Log out of all devices',
+    signOutEverywhereDialog: {
+      title: 'Log out of all devices?',
+      message: 'Every device signed in to your account, this one included, will have to sign in again.',
+      note: 'Pages already open elsewhere keep working for up to 10 minutes.',
+      back: 'Cancel',
+      confirm: 'Log out everywhere',
+      error: 'The sessions could not be ended. Please try again.',
+    },
   },
   nav: {
     dashboard: 'Dashboard',

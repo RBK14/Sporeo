@@ -9,7 +9,7 @@ import { getGetAdminVenueDetailsQueryKey, useGetAdminVenueDetails } from '../api
 import { fromVenueDetails, toVenueDetails } from './mapVenues'
 import { useVenueDialogs } from './useVenueDialogs'
 
-const venueDetailsRoute = getRouteApi('/venues/$venueId')
+const venueDetailsRoute = getRouteApi('/_app/venues/$venueId')
 
 // ViewModel of the venue details page. Owns:
 //  - server state via React Query: the venue (a soft-deleted one included, so it stays on the page in its deleted

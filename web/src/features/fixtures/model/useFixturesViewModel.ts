@@ -14,7 +14,7 @@ import { useFixtureDialogs } from './useFixtureDialogs'
 import { useFixtureFilterOptions } from './useFixtureFilterOptions'
 import { useVenueOptions } from './useVenueOptions'
 
-const fixturesRoute = getRouteApi('/fixtures/')
+const fixturesRoute = getRouteApi('/_app/fixtures/')
 
 // ViewModel of the fixtures page. Owns:
 //  - server state via React Query (every change is a single mutation followed by invalidation – no draft),

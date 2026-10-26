@@ -9,7 +9,16 @@ const layout: Translation['layout'] = {
   expandSidebar: 'Rozwiń menu',
   logout: 'Wyloguj',
   user: {
-    placeholderName: 'Administrator',
+    menu: 'Menu konta',
+    signOutEverywhere: 'Wyloguj ze wszystkich urządzeń',
+    signOutEverywhereDialog: {
+      title: 'Wylogować ze wszystkich urządzeń?',
+      message: 'Każde urządzenie zalogowane na Twoje konto, także to, będzie wymagało ponownego logowania.',
+      note: 'Strony otwarte już gdzie indziej działają jeszcze do 10 minut.',
+      back: 'Anuluj',
+      confirm: 'Wyloguj wszędzie',
+      error: 'Nie udało się zakończyć sesji. Spróbuj ponownie.',
+    },
   },
   nav: {
     dashboard: 'Dashboard',

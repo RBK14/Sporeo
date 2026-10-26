@@ -25,8 +25,8 @@ import type {
   FixturesProblem
 } from './models';
 
-import { adminApiInstance } from '../../../../shared/api/adminApi';
-import type { ErrorType } from '../../../../shared/api/adminApi';
+import { apiInstance } from '../../../../shared/api/apiClient';
+import type { ErrorType } from '../../../../shared/api/apiClient';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
@@ -52,11 +52,11 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  */
 export const getExternalProviders = (
 
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<ExternalProviderInfoResponse[]>(
+      return apiInstance<ExternalProviderInfoResponse[]>(
       {url: `/api/v1/admin/providers`, method: 'GET', signal
     },
       options);
@@ -72,7 +72,7 @@ export const getGetExternalProvidersQueryKey = () => {
     }
 
 
-export const getGetExternalProvidersQueryOptions = <TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<FixturesProblem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+export const getGetExternalProvidersQueryOptions = <TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<FixturesProblem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -101,7 +101,7 @@ export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExt
           TError,
           Awaited<ReturnType<typeof getExternalProviders>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<FixturesProblem>>(
@@ -111,11 +111,11 @@ export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExt
           TError,
           Awaited<ReturnType<typeof getExternalProviders>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<FixturesProblem>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -123,7 +123,7 @@ export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExt
  */
 
 export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<FixturesProblem>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 

@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ThemeProvider, CssBaseline } from '@mui/material';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 
 import '@fontsource/roboto/300.css';
 import '@fontsource/roboto/400.css';
@@ -11,9 +11,9 @@ import '@fontsource/roboto/700.css';
 import '@/shared/i18n';
 import { theme } from '@/shared/themes';
 
-import App from './App.tsx';
+import { queryClient } from '@/app/queryClient';
 
-const queryClient = new QueryClient();
+import App from './App.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

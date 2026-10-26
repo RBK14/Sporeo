@@ -38,8 +38,8 @@ import type {
   UpdateVenueMetadataRequest
 } from './models';
 
-import { adminApiInstance } from '../../../../shared/api/adminApi';
-import type { ErrorType , BodyType } from '../../../../shared/api/adminApi';
+import { apiInstance } from '../../../../shared/api/apiClient';
+import type { ErrorType , BodyType } from '../../../../shared/api/apiClient';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
@@ -65,11 +65,11 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  */
 export const getAdminVenues = (
     params?: GetAdminVenuesParams,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<PagedResponseOfAdminVenueListItemResponse>(
+      return apiInstance<PagedResponseOfAdminVenueListItemResponse>(
       {url: `/api/v1/admin/venues`, method: 'GET',
         params, signal
     },
@@ -86,7 +86,7 @@ export const getGetAdminVenuesQueryKey = (params?: GetAdminVenuesParams,) => {
     }
 
 
-export const getGetAdminVenuesQueryOptions = <TData = Awaited<ReturnType<typeof getAdminVenues>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(params?: GetAdminVenuesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminVenues>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+export const getGetAdminVenuesQueryOptions = <TData = Awaited<ReturnType<typeof getAdminVenues>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(params?: GetAdminVenuesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminVenues>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -115,7 +115,7 @@ export function useGetAdminVenues<TData = Awaited<ReturnType<typeof getAdminVenu
           TError,
           Awaited<ReturnType<typeof getAdminVenues>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminVenues<TData = Awaited<ReturnType<typeof getAdminVenues>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
@@ -125,11 +125,11 @@ export function useGetAdminVenues<TData = Awaited<ReturnType<typeof getAdminVenu
           TError,
           Awaited<ReturnType<typeof getAdminVenues>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminVenues<TData = Awaited<ReturnType<typeof getAdminVenues>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
- params?: GetAdminVenuesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminVenues>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ params?: GetAdminVenuesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminVenues>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -137,7 +137,7 @@ export function useGetAdminVenues<TData = Awaited<ReturnType<typeof getAdminVenu
  */
 
 export function useGetAdminVenues<TData = Awaited<ReturnType<typeof getAdminVenues>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
- params?: GetAdminVenuesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminVenues>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ params?: GetAdminVenuesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminVenues>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -160,11 +160,11 @@ export function useGetAdminVenues<TData = Awaited<ReturnType<typeof getAdminVenu
  */
 export const createVenue = (
     createVenueRequest: BodyType<CreateVenueRequest>,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<CreateVenueResponse>(
+      return apiInstance<CreateVenueResponse>(
       {url: `/api/v1/admin/venues`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createVenueRequest, signal
@@ -178,7 +178,7 @@ export const createVenue = (
 export const getCreateVenueMutationKey = () => ['createVenue'] as const;
 
 export const getCreateVenueMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createVenue>>, TError,CreateVenueMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createVenue>>, TError,CreateVenueMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createVenue>>, TError,CreateVenueMutationVariables, TContext> => {
 
 const mutationKey = getCreateVenueMutationKey();
@@ -213,7 +213,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Creates a venue manually.
  */
 export const useCreateVenue = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createVenue>>, TError,CreateVenueMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createVenue>>, TError,CreateVenueMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createVenue>>,
         TError,
@@ -229,11 +229,11 @@ export const useCreateVenue = <TError = ErrorType<FixturesValidationProblem | Fi
  */
 export const getAdminVenueDetails = (
     venueId: string,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<AdminVenueDetailsResponse>(
+      return apiInstance<AdminVenueDetailsResponse>(
       {url: `/api/v1/admin/venues/${venueId}`, method: 'GET', signal
     },
       options);
@@ -249,7 +249,7 @@ export const getGetAdminVenueDetailsQueryKey = (venueId: string,) => {
     }
 
 
-export const getGetAdminVenueDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminVenueDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminVenueDetails>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+export const getGetAdminVenueDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminVenueDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminVenueDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -278,7 +278,7 @@ export function useGetAdminVenueDetails<TData = Awaited<ReturnType<typeof getAdm
           TError,
           Awaited<ReturnType<typeof getAdminVenueDetails>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminVenueDetails<TData = Awaited<ReturnType<typeof getAdminVenueDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
@@ -288,11 +288,11 @@ export function useGetAdminVenueDetails<TData = Awaited<ReturnType<typeof getAdm
           TError,
           Awaited<ReturnType<typeof getAdminVenueDetails>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminVenueDetails<TData = Awaited<ReturnType<typeof getAdminVenueDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
- venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminVenueDetails>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminVenueDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -300,7 +300,7 @@ export function useGetAdminVenueDetails<TData = Awaited<ReturnType<typeof getAdm
  */
 
 export function useGetAdminVenueDetails<TData = Awaited<ReturnType<typeof getAdminVenueDetails>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
- venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminVenueDetails>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminVenueDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -324,11 +324,11 @@ export function useGetAdminVenueDetails<TData = Awaited<ReturnType<typeof getAdm
 export const updateVenueMetadata = (
     venueId: string,
     updateVenueMetadataRequest: BodyType<UpdateVenueMetadataRequest>,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<void>(
+      return apiInstance<void>(
       {url: `/api/v1/admin/venues/${venueId}`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: updateVenueMetadataRequest, signal
@@ -342,7 +342,7 @@ export const updateVenueMetadata = (
 export const getUpdateVenueMetadataMutationKey = () => ['updateVenueMetadata'] as const;
 
 export const getUpdateVenueMetadataMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVenueMetadata>>, TError,UpdateVenueMetadataMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVenueMetadata>>, TError,UpdateVenueMetadataMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateVenueMetadata>>, TError,UpdateVenueMetadataMutationVariables, TContext> => {
 
 const mutationKey = getUpdateVenueMetadataMutationKey();
@@ -377,7 +377,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Manually corrects a venue.
  */
 export const useUpdateVenueMetadata = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVenueMetadata>>, TError,UpdateVenueMetadataMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVenueMetadata>>, TError,UpdateVenueMetadataMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateVenueMetadata>>,
         TError,
@@ -393,11 +393,11 @@ export const useUpdateVenueMetadata = <TError = ErrorType<FixturesValidationProb
  */
 export const deleteVenue = (
     venueId: string,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<void>(
+      return apiInstance<void>(
       {url: `/api/v1/admin/venues/${venueId}`, method: 'DELETE', signal
     },
       options);
@@ -409,7 +409,7 @@ export const deleteVenue = (
 export const getDeleteVenueMutationKey = () => ['deleteVenue'] as const;
 
 export const getDeleteVenueMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteVenue>>, TError,DeleteVenueMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteVenue>>, TError,DeleteVenueMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteVenue>>, TError,DeleteVenueMutationVariables, TContext> => {
 
 const mutationKey = getDeleteVenueMutationKey();
@@ -444,7 +444,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Soft-deletes a venue.
  */
 export const useDeleteVenue = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteVenue>>, TError,DeleteVenueMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteVenue>>, TError,DeleteVenueMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteVenue>>,
         TError,
@@ -461,11 +461,11 @@ export const useDeleteVenue = <TError = ErrorType<FixturesValidationProblem | Fi
 export const updateVenueCoordinates = (
     venueId: string,
     updateVenueCoordinatesRequest: BodyType<UpdateVenueCoordinatesRequest>,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<void>(
+      return apiInstance<void>(
       {url: `/api/v1/admin/venues/${venueId}/location`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: updateVenueCoordinatesRequest, signal
@@ -479,7 +479,7 @@ export const updateVenueCoordinates = (
 export const getUpdateVenueCoordinatesMutationKey = () => ['updateVenueCoordinates'] as const;
 
 export const getUpdateVenueCoordinatesMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVenueCoordinates>>, TError,UpdateVenueCoordinatesMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVenueCoordinates>>, TError,UpdateVenueCoordinatesMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateVenueCoordinates>>, TError,UpdateVenueCoordinatesMutationVariables, TContext> => {
 
 const mutationKey = getUpdateVenueCoordinatesMutationKey();
@@ -514,7 +514,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Manually sets the location of a venue.
  */
 export const useUpdateVenueCoordinates = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVenueCoordinates>>, TError,UpdateVenueCoordinatesMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVenueCoordinates>>, TError,UpdateVenueCoordinatesMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateVenueCoordinates>>,
         TError,
@@ -530,11 +530,11 @@ export const useUpdateVenueCoordinates = <TError = ErrorType<FixturesValidationP
  */
 export const retryVenueGeocoding = (
     retryVenueGeocodingRequest: BodyType<RetryVenueGeocodingRequest>,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<RetryVenueGeocodingResponse>(
+      return apiInstance<RetryVenueGeocodingResponse>(
       {url: `/api/v1/admin/venues/geocoding/retry`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: retryVenueGeocodingRequest, signal
@@ -548,7 +548,7 @@ export const retryVenueGeocoding = (
 export const getRetryVenueGeocodingMutationKey = () => ['retryVenueGeocoding'] as const;
 
 export const getRetryVenueGeocodingMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryVenueGeocoding>>, TError,RetryVenueGeocodingMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryVenueGeocoding>>, TError,RetryVenueGeocodingMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof retryVenueGeocoding>>, TError,RetryVenueGeocodingMutationVariables, TContext> => {
 
 const mutationKey = getRetryVenueGeocodingMutationKey();
@@ -583,7 +583,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Queues venues for another geocoding attempt.
  */
 export const useRetryVenueGeocoding = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryVenueGeocoding>>, TError,RetryVenueGeocodingMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryVenueGeocoding>>, TError,RetryVenueGeocodingMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof retryVenueGeocoding>>,
         TError,
@@ -599,11 +599,11 @@ export const useRetryVenueGeocoding = <TError = ErrorType<FixturesValidationProb
  */
 export const unlockVenueForSync = (
     venueId: string,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<void>(
+      return apiInstance<void>(
       {url: `/api/v1/admin/venues/${venueId}/unlock-sync`, method: 'POST', signal
     },
       options);
@@ -615,7 +615,7 @@ export const unlockVenueForSync = (
 export const getUnlockVenueForSyncMutationKey = () => ['unlockVenueForSync'] as const;
 
 export const getUnlockVenueForSyncMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlockVenueForSync>>, TError,UnlockVenueForSyncMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlockVenueForSync>>, TError,UnlockVenueForSyncMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof unlockVenueForSync>>, TError,UnlockVenueForSyncMutationVariables, TContext> => {
 
 const mutationKey = getUnlockVenueForSyncMutationKey();
@@ -650,7 +650,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Returns a manually edited venue to synchronization.
  */
 export const useUnlockVenueForSync = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlockVenueForSync>>, TError,UnlockVenueForSyncMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlockVenueForSync>>, TError,UnlockVenueForSyncMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof unlockVenueForSync>>,
         TError,

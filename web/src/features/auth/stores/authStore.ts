@@ -1,14 +1,28 @@
 import { create } from 'zustand'
 
+import { type SessionUser } from '../session/accessToken'
+
+// 'initializing' until the stored session has been restored (or found missing).
+export type AuthStatus = 'initializing' | 'authenticated' | 'anonymous'
+
+// Why the last session ended without the user signing out, shown on the sign-in page.
+export type SessionEndReason = 'expired' | 'forbidden' | 'unavailable'
+
 interface AuthState {
+  status: AuthStatus
+  // In memory only – never persisted.
   accessToken: string | null
-  setAccessToken: (accessToken: string) => void
-  clearAccessToken: () => void
+  // Epoch milliseconds.
+  expiresAt: number | null
+  user: SessionUser | null
+  endReason: SessionEndReason | null
 }
 
-// TODO: Replace the mocked token with the real sign-in flow once Identity is available.
-export const useAuthStore = create<AuthState>()((set) => ({
-  accessToken: 'mock-access-token',
-  setAccessToken: (accessToken) => set({ accessToken }),
-  clearAccessToken: () => set({ accessToken: null }),
+// Read-only for the UI: only session/authSession.ts changes it.
+export const useAuthStore = create<AuthState>()(() => ({
+  status: 'initializing',
+  accessToken: null,
+  expiresAt: null,
+  user: null,
+  endReason: null,
 }))

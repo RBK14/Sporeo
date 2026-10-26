@@ -32,8 +32,8 @@ import type {
   UpdateMonitoringRequest
 } from './models';
 
-import { adminApiInstance } from '../../../../shared/api/adminApi';
-import type { ErrorType , BodyType } from '../../../../shared/api/adminApi';
+import { apiInstance } from '../../../../shared/api/apiClient';
+import type { ErrorType , BodyType } from '../../../../shared/api/apiClient';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
@@ -59,11 +59,11 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  */
 export const getCatalog = (
     params?: GetCatalogParams,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<PagedResponseOfCatalogSportResponse>(
+      return apiInstance<PagedResponseOfCatalogSportResponse>(
       {url: `/api/v1/admin/catalogs`, method: 'GET',
         params, signal
     },
@@ -80,7 +80,7 @@ export const getGetCatalogQueryKey = (params?: GetCatalogParams,) => {
     }
 
 
-export const getGetCatalogQueryOptions = <TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(params?: GetCatalogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+export const getGetCatalogQueryOptions = <TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(params?: GetCatalogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -109,7 +109,7 @@ export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TE
           TError,
           Awaited<ReturnType<typeof getCatalog>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
@@ -119,11 +119,11 @@ export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TE
           TError,
           Awaited<ReturnType<typeof getCatalog>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof adminApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
- params?: GetCatalogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ params?: GetCatalogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -131,7 +131,7 @@ export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TE
  */
 
 export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
- params?: GetCatalogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+ params?: GetCatalogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -154,11 +154,11 @@ export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TE
  */
 export const updateMonitoring = (
     updateMonitoringRequest: BodyType<UpdateMonitoringRequest>,
- options?: SecondParameter<typeof adminApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return adminApiInstance<void>(
+      return apiInstance<void>(
       {url: `/api/v1/admin/catalogs/monitoring`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: updateMonitoringRequest, signal
@@ -172,7 +172,7 @@ export const updateMonitoring = (
 export const getUpdateMonitoringMutationKey = () => ['updateMonitoring'] as const;
 
 export const getUpdateMonitoringMutationOptions = <TError = ErrorType<FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMonitoring>>, TError,UpdateMonitoringMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMonitoring>>, TError,UpdateMonitoringMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateMonitoring>>, TError,UpdateMonitoringMutationVariables, TContext> => {
 
 const mutationKey = getUpdateMonitoringMutationKey();
@@ -207,7 +207,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Updates monitoring status for sports and leagues.
  */
 export const useUpdateMonitoring = <TError = ErrorType<FixturesProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMonitoring>>, TError,UpdateMonitoringMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMonitoring>>, TError,UpdateMonitoringMutationVariables, TContext>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateMonitoring>>,
         TError,
