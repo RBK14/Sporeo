@@ -1,6 +1,12 @@
 import axios, { type AxiosError, type AxiosRequestConfig } from 'axios'
 
-import { endSession, getAccessToken, recheckRoles, refreshSession } from '@/features/auth/session/authSession'
+import {
+  endSession,
+  getAccessToken,
+  recheckRoles,
+  refreshSession,
+  SessionEndedError,
+} from '@/features/auth/session/authSession'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { GatewayErrorCode, type GatewayProblem } from '@/shared/api/generated/errors/gateway/models'
 
@@ -57,8 +63,10 @@ Api.interceptors.response.use(undefined, async (error: AxiosError<Partial<Gatewa
 
     try {
       await refreshSession()
-    } catch {
-      return Promise.reject(error)
+    } catch (refreshError) {
+      // A session that has ended is shown by the sign-in page, so the 401 stays. A refresh that failed for a transient
+      // reason (network, 5xx, 429) keeps the session: the request failed for that reason, not for the token.
+      return Promise.reject(refreshError instanceof SessionEndedError ? error : toApiError(refreshError))
     }
 
     // The request interceptor sets the new token.
