@@ -25,8 +25,6 @@ export default {
   discard: 'Discard',
   save: 'Save',
   saved: 'Monitoring changes saved.',
-  saveError: 'The changes could not be saved. Please try again.',
-  saveConflict: 'The catalog has changed meanwhile and has been reloaded. Check your changes and save again.',
   staleData: 'The catalog could not be reloaded – the data shown may be out of date.',
   retry: 'Try again',
   firstPage: 'Go to first page',

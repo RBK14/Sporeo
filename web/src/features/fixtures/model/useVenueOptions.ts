@@ -1,6 +1,7 @@
 import { keepPreviousData } from '@tanstack/react-query'
 
 import { useGetAdminVenues } from '@/features/venues/api/generated/venuesApi'
+import { SNACKBAR_ERRORS } from '@/shared/api/apiError'
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
 import { MAX_FILTER_TEXT_LENGTH } from '@/shared/model/filterSearch'
 import { LOOKUP_STALE_TIME_MS } from '@/shared/model/lookup'
@@ -23,6 +24,7 @@ export const useVenueOptions = (inputText: string, isEnabled: boolean) => {
         select: (response): VenueOption[] => response.items.map(({ id, name, city }) => ({ id, name, city })),
         placeholderData: keepPreviousData,
         staleTime: LOOKUP_STALE_TIME_MS,
+        meta: SNACKBAR_ERRORS,
       },
     },
   )

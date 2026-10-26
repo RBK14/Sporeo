@@ -5,7 +5,6 @@ import { Alert, Box, Button } from '@mui/material'
 import { DescriptionPlaceholderCard } from '@/shared/components/details/DescriptionPlaceholderCard'
 import { GalleryPlaceholderCard } from '@/shared/components/details/GalleryPlaceholderCard'
 import { ErrorState } from '@/shared/components/ErrorState'
-import { FeedbackSnackbar } from '@/shared/components/FeedbackSnackbar'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { usePageTitle } from '@/shared/layout/usePageTitle'
 import { formatDateTime } from '@/shared/utils/formatters'
@@ -52,7 +51,7 @@ export const SportDetailsPage = () => {
       {vm.isLoadError && !vm.isNotFound && (
         <ErrorState
           title={t('common.states.errorTitle')}
-          message={t('common.states.errorMessage')}
+          error={vm.loadError}
           action={
             <>
               {backButton}
@@ -108,7 +107,6 @@ export const SportDetailsPage = () => {
       )}
 
       <SportDialogs dialogs={vm.dialogs} />
-      <FeedbackSnackbar feedback={vm.feedback} />
     </Box>
   )
 }

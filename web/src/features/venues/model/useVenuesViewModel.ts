@@ -3,7 +3,6 @@ import { getRouteApi } from '@tanstack/react-router'
 import { keepPreviousData } from '@tanstack/react-query'
 
 import { hasActiveFilters } from '@/shared/model/filterSearch'
-import { useFeedbackSnackbar } from '@/shared/hooks/useFeedbackSnackbar'
 
 import { useGetAdminVenues } from '../api/generated/venuesApi'
 import { mapVenues } from './mapVenues'
@@ -16,16 +15,14 @@ const venuesRoute = getRouteApi('/_app/venues/')
 // ViewModel of the venues page. Owns:
 //  - server state via React Query (every change is a single mutation followed by invalidation – no draft),
 //  - paging and filters via URL search params,
-//  - the open dialog via useVenueDialogs (shared with the details page) and its success messages via
-//    useFeedbackSnackbar.
+//  - the open dialog via useVenueDialogs (shared with the details page).
 // The create, edit and location forms have their own ViewModels, mounted only while open.
 export const useVenuesViewModel = () => {
   const navigate = venuesRoute.useNavigate()
   const search = venuesRoute.useSearch()
-  const feedback = useFeedbackSnackbar()
-  const dialogs = useVenueDialogs(feedback.show)
+  const dialogs = useVenueDialogs()
 
-  const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetAdminVenues(
+  const { data, error, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetAdminVenues(
     toVenuesParams(search),
     { query: { select: mapVenues, placeholderData: keepPreviousData } },
   )
@@ -50,6 +47,7 @@ export const useVenuesViewModel = () => {
     isLoading,
     // The requested page cannot be shown (previous page data is only a placeholder while the next page loads).
     isLoadError: isError && (!data || isPlaceholderData),
+    loadError: error ?? undefined,
     // A background refetch (e.g. after a change) failed – the loaded data stays visible but may be outdated.
     isStale: isError && !!data && !isPlaceholderData,
     // Shown in the toolbar; unknown while the previous filters' page is only a placeholder, so their count is not
@@ -69,6 +67,5 @@ export const useVenuesViewModel = () => {
     retry: () => void refetch(),
 
     dialogs,
-    feedback,
   }
 }

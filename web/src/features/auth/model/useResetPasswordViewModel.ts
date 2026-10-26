@@ -1,15 +1,16 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
+import { type ApiErrorCode, getErrorCodes } from '@/shared/api/apiError'
+import { getFormError, showFieldErrors } from '@/shared/api/formErrors'
 import { IdentityErrorCode } from '@/shared/api/generated/errors/identity/models'
 
 import { useResetPassword } from '../api/generated/authApi'
-import { getAccountRequestFailure, getIdentityErrorCodes } from '../api/identityProblem'
 import { type ResetPasswordFormValues, resetPasswordFormSchema } from './authForms'
 import { type EmailLinkSearch, useEmailLink } from './emailLink'
 
 // Codes that mean the link itself is unusable, not the new password.
-const INVALID_LINK_CODES: readonly IdentityErrorCode[] = [
+const INVALID_LINK_CODES: readonly ApiErrorCode[] = [
   IdentityErrorCode.AccountInvalidResetToken,
   IdentityErrorCode.AccountUserIdRequired,
   IdentityErrorCode.AccountTokenRequired,
@@ -26,20 +27,10 @@ export const useResetPasswordViewModel = (search: EmailLinkSearch, clearSearch: 
     defaultValues: { newPassword: '', confirmPassword: '' },
   })
 
-  const mutation = useResetPassword({
-    mutation: {
-      // A password the API rejects although it passed the rules mirrored here (e.g. the rules have changed).
-      onError: (error) => {
-        if (getIdentityErrorCodes(error).includes(IdentityErrorCode.AccountInvalidPassword)) {
-          form.setError('newPassword', { message: 'passwordRules' })
-        }
-      },
-    },
-  })
+  const mutation = useResetPassword()
 
-  const codes = getIdentityErrorCodes(mutation.error)
+  const codes = mutation.error ? getErrorCodes(mutation.error) : []
   const isInvalidLink = !link || codes.some((code) => INVALID_LINK_CODES.includes(code))
-  const isPasswordRejected = codes.includes(IdentityErrorCode.AccountInvalidPassword)
 
   const step: ResetPasswordStep = isInvalidLink ? 'invalidLink' : mutation.isSuccess ? 'done' : 'form'
 
@@ -47,10 +38,12 @@ export const useResetPasswordViewModel = (search: EmailLinkSearch, clearSearch: 
     form,
     step,
     isSaving: mutation.isPending,
-    failure: mutation.error && !isPasswordRejected ? getAccountRequestFailure(mutation.error) : undefined,
+    failure: getFormError(form, mutation.error),
     save: form.handleSubmit(({ newPassword }) => {
       if (link) {
-        mutation.mutate({ data: { ...link, newPassword } })
+        // A password the API rejects although it passed the rules mirrored here (e.g. the rules have changed) comes
+        // as a field error of newPassword, shown under the field.
+        mutation.mutate({ data: { ...link, newPassword } }, showFieldErrors(form))
       }
     }),
   }

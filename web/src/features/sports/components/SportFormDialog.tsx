@@ -1,9 +1,13 @@
 import { type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Controller } from 'react-hook-form'
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from '@mui/material'
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from '@mui/material'
 
-import { SPORT_NAME_MAX_LENGTH, type SportFormErrorKey } from '../model/sportForm'
+import { FormAlert } from '@/shared/components/FormAlert'
+import { getErrorMessage } from '@/shared/i18n/errorMessage'
+import { fieldErrorText } from '@/shared/utils/fieldErrorText'
+
+import { SPORT_NAME_MAX_LENGTH } from '../model/sportForm'
 import { type Sport } from '../model/sports.types'
 import { useSportFormViewModel } from '../model/useSportFormViewModel'
 
@@ -32,6 +36,11 @@ export const SportFormDialog = ({ sport, onClose, onSaved }: SportFormDialogProp
           {vm.isEdit ? t('sports.edit.title') : t('sports.create.title')}
         </DialogTitle>
         <DialogContent>
+          {vm.saveError && (
+            <FormAlert severity="error" sx={{ mb: 2 }}>
+              {getErrorMessage(t, vm.saveError)}
+            </FormAlert>
+          )}
           <Controller
             name="name"
             control={vm.form.control}
@@ -45,8 +54,7 @@ export const SportFormDialog = ({ sport, onClose, onSaved }: SportFormDialogProp
                 required
                 error={!!fieldState.error}
                 helperText={
-                  fieldState.error?.message &&
-                  t(`sports.form.errors.${fieldState.error.message as SportFormErrorKey}`)
+                  fieldErrorText(t, fieldState.error?.message)
                 }
                 slotProps={{ htmlInput: { maxLength: SPORT_NAME_MAX_LENGTH } }}
                 sx={{ mt: 1 }}
@@ -57,12 +65,6 @@ export const SportFormDialog = ({ sport, onClose, onSaved }: SportFormDialogProp
             <Typography variant="caption" component="p" sx={{ mt: 1, color: 'text.disabled' }}>
               {t('sports.form.importHint')}
             </Typography>
-          )}
-
-          {vm.saveError && (
-            <Alert severity="error" sx={{ mt: 2 }}>
-              {t(`sports.problems.${vm.saveError}`)}
-            </Alert>
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>

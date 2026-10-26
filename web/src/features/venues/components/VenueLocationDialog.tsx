@@ -2,7 +2,9 @@ import { type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material'
 
+import { FormAlert } from '@/shared/components/FormAlert'
 import { LoadingState } from '@/shared/components/LoadingState'
+import { getErrorMessage } from '@/shared/i18n/errorMessage'
 
 import { type VenueDialogTarget } from '../model/venues.types'
 import { useVenueLocationViewModel } from '../model/useVenueLocationViewModel'
@@ -37,6 +39,11 @@ export const VenueLocationDialog = ({ venue, onClose, onSaved }: VenueLocationDi
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {vm.isLoading && <LoadingState label={t('common.states.loading')} />}
           {vm.isLoadError && <Alert severity="error">{t('venues.location.loadError')}</Alert>}
+          {vm.saveError && (
+            <FormAlert severity="error">
+              {getErrorMessage(t, vm.saveError)}
+            </FormAlert>
+          )}
 
           {!vm.isLoading && !vm.isLoadError && (
             <>
@@ -53,8 +60,6 @@ export const VenueLocationDialog = ({ venue, onClose, onSaved }: VenueLocationDi
               )}
             </>
           )}
-
-          {vm.saveError && <Alert severity="error">{t(`venues.problems.${vm.saveError}`)}</Alert>}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button color="inherit" onClick={close} disabled={vm.isSaving}>

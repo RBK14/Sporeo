@@ -1,9 +1,9 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { type AxiosError } from 'axios'
 
-import { getProblemKind } from '@/shared/api/problemKind'
+import { type ApiError } from '@/shared/api/apiError'
+import { getFormError, showFieldErrors } from '@/shared/api/formErrors'
 
 import { createSport, updateSport } from '../api/generated/sportsApi'
 import { type SportFormValues, sportFormSchema } from './sportForm'
@@ -27,7 +27,7 @@ export const useSportFormViewModel = (sport: Sport | undefined, onSaved: () => v
   })
 
   // One mutation for both modes; the generated request functions are picked by the presence of the sport.
-  const mutation = useMutation<unknown, AxiosError, SportSave>({
+  const mutation = useMutation<unknown, ApiError, SportSave>({
     mutationFn: ({ sportId, name }) => (sportId ? updateSport(sportId, { name }) : createSport({ name })),
     ...mutationCallbacks(onSaved),
   })
@@ -36,7 +36,7 @@ export const useSportFormViewModel = (sport: Sport | undefined, onSaved: () => v
     form,
     isEdit: sport !== undefined,
     isSaving: mutation.isPending,
-    saveError: mutation.error ? getProblemKind(mutation.error) : undefined,
-    save: form.handleSubmit(({ name }) => mutation.mutate({ sportId: sport?.id, name })),
+    saveError: getFormError(form, mutation.error),
+    save: form.handleSubmit(({ name }) => mutation.mutate({ sportId: sport?.id, name }, showFieldErrors(form))),
   }
 }

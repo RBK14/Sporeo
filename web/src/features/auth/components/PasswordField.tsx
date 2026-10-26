@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { type Control, Controller, type FieldValues, type Path } from 'react-hook-form'
 import { TextField } from '@mui/material'
 
-import { type AuthFormErrorKey } from '../model/authForms'
+import { fieldErrorText } from '@/shared/utils/fieldErrorText'
 
 interface PasswordFieldProps<TValues extends FieldValues> {
   control: Control<TValues>
@@ -36,9 +36,7 @@ export const PasswordField = <TValues extends FieldValues>({
           required
           error={!!fieldState.error}
           helperText={
-            fieldState.error?.message
-              ? t(`auth.form.errors.${fieldState.error.message as AuthFormErrorKey}`)
-              : helperText
+            fieldErrorText(t, fieldState.error?.message) ?? helperText
           }
         />
       )}

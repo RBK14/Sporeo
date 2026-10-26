@@ -1,8 +1,16 @@
 import axios, { type AxiosError, type AxiosRequestConfig } from 'axios'
 
-import { endSession, getAccessToken, recheckRoles, refreshSession } from '@/features/auth/session/authSession'
+import {
+  endSession,
+  getAccessToken,
+  recheckRoles,
+  refreshSession,
+  SessionEndedError,
+} from '@/features/auth/session/authSession'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { GatewayErrorCode, type GatewayProblem } from '@/shared/api/generated/errors/gateway/models'
+
+import { type ApiError, toApiError } from './apiError'
 
 declare module 'axios' {
   interface AxiosRequestConfig {
@@ -55,8 +63,10 @@ Api.interceptors.response.use(undefined, async (error: AxiosError<Partial<Gatewa
 
     try {
       await refreshSession()
-    } catch {
-      return Promise.reject(error)
+    } catch (refreshError) {
+      // A session that has ended is shown by the sign-in page, so the 401 stays. A refresh that failed for a transient
+      // reason (network, 5xx, 429) keeps the session: the request failed for that reason, not for the token.
+      return Promise.reject(refreshError instanceof SessionEndedError ? error : toApiError(refreshError))
     }
 
     // The request interceptor sets the new token.
@@ -71,7 +81,8 @@ Api.interceptors.response.use(undefined, async (error: AxiosError<Partial<Gatewa
 })
 
 // Orval mutator – every generated request goes through Api instead of the default axios instance.
-// Caller options extend the generated headers and params instead of replacing them.
+// Caller options extend the generated headers and params instead of replacing them. A failure is rejected as ApiError,
+// after the interceptor above has handled the session.
 export const apiInstance = <T>(
   config: AxiosRequestConfig,
   options?: AxiosRequestConfig,
@@ -82,8 +93,13 @@ export const apiInstance = <T>(
     headers: { ...config.headers, ...options?.headers },
     // Axios types params as `any`; Orval always passes plain objects.
     params: { ...(config.params as object | undefined), ...(options?.params as object | undefined) },
-  }).then(({ data }) => data)
+  }).then(
+    ({ data }) => data,
+    (error: unknown) => Promise.reject(toApiError(error)),
+  )
 
-export type ErrorType<Error> = AxiosError<Error>
+// The error type of the generated hooks. The problem types Orval passes describe the body, which ApiError has already
+// read, so they are not used.
+export type ErrorType<_Problem> = ApiError
 
 export type BodyType<BodyData> = BodyData

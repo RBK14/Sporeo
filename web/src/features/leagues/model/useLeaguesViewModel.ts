@@ -4,7 +4,6 @@ import { keepPreviousData } from '@tanstack/react-query'
 
 import { useProviderFilter } from '@/features/providers/model/useProviderFilter'
 import { hasActiveFilters } from '@/shared/model/filterSearch'
-import { useFeedbackSnackbar } from '@/shared/hooks/useFeedbackSnackbar'
 
 import { useGetAdminLeagues } from '../api/generated/leaguesApi'
 import { type LeaguesFilters } from './leaguesSearch'
@@ -18,18 +17,16 @@ const leaguesRoute = getRouteApi('/_app/leagues/')
 // ViewModel of the leagues page. Owns:
 //  - server state via React Query (every change is a single mutation followed by invalidation – no draft),
 //  - paging and filters via URL search params,
-//  - the open dialog via useLeagueDialogs (shared with the details page) and its success messages via
-//    useFeedbackSnackbar.
+//  - the open dialog via useLeagueDialogs (shared with the details page).
 // The create and edit forms have their own ViewModel (useLeagueFormViewModel), mounted only while open.
 export const useLeaguesViewModel = () => {
   const navigate = leaguesRoute.useNavigate()
   const search = leaguesRoute.useSearch()
-  const feedback = useFeedbackSnackbar()
-  const dialogs = useLeagueDialogs(feedback.show)
+  const dialogs = useLeagueDialogs()
   const sportOptions = useSportOptions({ selectedSportId: search.sportId })
   const providerFilter = useProviderFilter(search.provider)
 
-  const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetAdminLeagues(
+  const { data, error, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetAdminLeagues(
     toLeaguesParams({ ...search, provider: providerFilter.providerKey }),
     { query: { enabled: providerFilter.isReady, select: mapLeagues, placeholderData: keepPreviousData } },
   )
@@ -60,6 +57,7 @@ export const useLeaguesViewModel = () => {
     isLoading: isLoading || !providerFilter.isReady,
     // The requested page cannot be shown (previous page data is only a placeholder while the next page loads).
     isLoadError: isError && (!data || isPlaceholderData),
+    loadError: error ?? undefined,
     // A background refetch (e.g. after a change) failed – the loaded data stays visible but may be outdated.
     isStale: isError && !!data && !isPlaceholderData,
     // Shown in the toolbar; unknown while the previous filters' page is only a placeholder, so their count is not
@@ -78,6 +76,5 @@ export const useLeaguesViewModel = () => {
     retry: () => void refetch(),
 
     dialogs,
-    feedback,
   }
 }

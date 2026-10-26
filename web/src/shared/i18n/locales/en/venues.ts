@@ -177,11 +177,4 @@ export default {
       deletedOn: 'Deleted',
     },
   },
-  problems: {
-    validation: 'The data was rejected. Check the values and try again.',
-    notFound: 'The venue no longer exists. The data has been reloaded.',
-    conflict: 'The venue has changed meanwhile (e.g. it has been deleted). The data has been reloaded.',
-    unavailable: 'The venue is being updated right now (e.g. by synchronization). Try again in a moment.',
-    unknown: 'The change could not be saved. Please try again.',
-  },
 } as const

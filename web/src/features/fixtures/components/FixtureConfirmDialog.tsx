@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
-import { type ProblemKind } from '@/shared/api/problemKind'
+import { type ApiError } from '@/shared/api/apiError'
+import { getErrorMessage } from '@/shared/i18n/errorMessage'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 
 import { type FixtureCommand, type FixtureDialogTarget } from '../model/fixtures.types'
@@ -9,7 +10,7 @@ interface FixtureConfirmDialogProps {
   command: FixtureCommand
   fixture: FixtureDialogTarget
   isPending: boolean
-  error?: ProblemKind
+  error?: ApiError
   onClose: () => void
   onConfirm: () => void
 }
@@ -26,7 +27,7 @@ export const FixtureConfirmDialog = ({ command, fixture, isPending, error, onClo
       consequences={isDelete && fixture.externalProvider ? [t('fixtures.confirm.delete.syncWontRestore')] : []}
       note={isDelete ? t('fixtures.confirm.delete.softDelete') : undefined}
       color={isDelete ? 'error' : 'warning'}
-      errorMessage={error && t(`fixtures.problems.${error}`)}
+      errorMessage={error && getErrorMessage(t, error)}
       backLabel={t('fixtures.confirm.back')}
       confirmLabel={t(`fixtures.confirm.${command}.confirm`)}
       isPending={isPending}

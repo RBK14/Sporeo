@@ -16,12 +16,6 @@ const auth: Translation['auth'] = {
       passwordsDoNotMatch: 'Hasła nie są takie same.',
     },
   },
-  requestFailures: {
-    validation: 'Dane zostały odrzucone. Sprawdź wartości i spróbuj ponownie.',
-    rateLimited: 'Zbyt wiele prób. Spróbuj ponownie później.',
-    network: 'Brak połączenia z serwerem. Sprawdź połączenie i spróbuj ponownie.',
-    unknown: 'Coś poszło nie tak. Spróbuj ponownie.',
-  },
   signIn: {
     title: 'Logowanie',
     subtitle: 'Zaloguj się kontem administratora.',
@@ -29,16 +23,6 @@ const auth: Translation['auth'] = {
     forgotPassword: 'Nie pamiętasz hasła?',
     resendConfirmation: 'Wyślij nowy link potwierdzający',
     confirmationSent: 'Jeśli konto wymaga potwierdzenia, nowy link jest już w drodze do Twojej skrzynki.',
-    failures: {
-      invalidCredentials: 'Nieprawidłowy adres e-mail lub hasło.',
-      lockedOut: 'Konto jest tymczasowo zablokowane po zbyt wielu nieudanych próbach. Spróbuj ponownie później.',
-      emailNotConfirmed: 'Potwierdź adres e-mail przed zalogowaniem.',
-      sessionExpired: 'Sesja wygasła. Zaloguj się ponownie.',
-      rateLimited: 'Zbyt wiele prób logowania.',
-      network: 'Brak połączenia z serwerem. Sprawdź połączenie i spróbuj ponownie.',
-      unknown: 'Nie udało się zalogować. Spróbuj ponownie.',
-      forbidden: 'To konto nie ma dostępu do panelu administratora.',
-    },
     ended: {
       expired: 'Twoja sesja wygasła. Zaloguj się ponownie.',
       forbidden: 'To konto nie ma dostępu do panelu administratora.',

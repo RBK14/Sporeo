@@ -1,9 +1,13 @@
 import { type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Controller } from 'react-hook-form'
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from '@mui/material'
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from '@mui/material'
 
-import { VENUE_NAME_MAX_LENGTH, type VenueFormErrorKey } from '../model/venueForm'
+import { FormAlert } from '@/shared/components/FormAlert'
+import { getErrorMessage } from '@/shared/i18n/errorMessage'
+import { fieldErrorText } from '@/shared/utils/fieldErrorText'
+
+import { VENUE_NAME_MAX_LENGTH } from '../model/venueForm'
 import { type VenueDialogTarget } from '../model/venues.types'
 import { useVenueEditViewModel } from '../model/useVenueEditViewModel'
 
@@ -24,14 +28,17 @@ export const VenueEditDialog = ({ venue, onClose, onSaved }: VenueEditDialogProp
     }
   }
 
-  const errorText = (message: string | undefined) =>
-    message && t(`venues.form.errors.${message as VenueFormErrorKey}`)
 
   return (
     <Dialog open onClose={close} maxWidth="xs" fullWidth>
       <Box component="form" noValidate onSubmit={(event: FormEvent) => void vm.save(event)}>
         <DialogTitle sx={{ fontWeight: 'fontWeightBold' }}>{t('venues.edit.title')}</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {vm.saveError && (
+            <FormAlert severity="error">
+              {getErrorMessage(t, vm.saveError)}
+            </FormAlert>
+          )}
           <Controller
             name="name"
             control={vm.form.control}
@@ -44,7 +51,7 @@ export const VenueEditDialog = ({ venue, onClose, onSaved }: VenueEditDialogProp
                 label={t('venues.form.name')}
                 required
                 error={!!fieldState.error}
-                helperText={errorText(fieldState.error?.message)}
+                helperText={fieldErrorText(t, fieldState.error?.message)}
                 slotProps={{ htmlInput: { maxLength: VENUE_NAME_MAX_LENGTH } }}
                 sx={{ mt: 1 }}
               />
@@ -59,8 +66,6 @@ export const VenueEditDialog = ({ venue, onClose, onSaved }: VenueEditDialogProp
               {t('venues.form.lockHint', { provider: venue.externalProvider.displayName })}
             </Typography>
           )}
-
-          {vm.saveError && <Alert severity="error">{t(`venues.problems.${vm.saveError}`)}</Alert>}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button color="inherit" onClick={close} disabled={vm.isSaving}>

@@ -213,19 +213,5 @@ export default {
       setCurrent: 'Current season changed.',
       delete: 'Season deleted.',
     },
-    problems: {
-      validation: 'The data was rejected. Check the values and try again.',
-      notFound: 'The season or its league no longer exists. The data has been reloaded.',
-      conflict: 'The season has changed meanwhile (e.g. it has been deleted). The data has been reloaded.',
-      unavailable: 'The league is being updated right now. Try again in a moment.',
-      unknown: 'The change could not be saved. Please try again.',
-    },
-  },
-  problems: {
-    validation: 'The data was rejected. Check the values and try again.',
-    notFound: 'The league or its sport no longer exists. The data has been reloaded.',
-    conflict: 'The league has changed meanwhile (e.g. it has been deleted). The data has been reloaded.',
-    unavailable: 'The league is being updated right now. Try again in a moment.',
-    unknown: 'The change could not be saved. Please try again.',
   },
 } as const

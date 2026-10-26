@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { getProblemKind, retryUnlessMissing } from '@/shared/api/problemKind'
+import { getFormError, showFieldErrors } from '@/shared/api/formErrors'
 
 import { useGetAdminVenueDetails, useUpdateVenueCoordinates } from '../api/generated/venuesApi'
 import {
@@ -20,7 +20,7 @@ import { useVenueMutationCallbacks } from './useVenueMutationCallbacks'
 export const useVenueLocationViewModel = (venueId: string, onSaved: () => void) => {
   const mutationCallbacks = useVenueMutationCallbacks()
 
-  const details = useGetAdminVenueDetails(venueId, { query: { retry: retryUnlessMissing } })
+  const details = useGetAdminVenueDetails(venueId)
 
   const values = useMemo(() => details.data && toVenueLocationValues(details.data), [details.data])
   const form = useForm<VenueLocationValues>({
@@ -38,7 +38,9 @@ export const useVenueLocationViewModel = (venueId: string, onSaved: () => void) 
     isLoading: details.isLoading,
     isLoadError: details.isError && !details.data,
     isSaving: update.isPending,
-    saveError: update.error ? getProblemKind(update.error) : undefined,
-    save: form.handleSubmit((values) => update.mutate({ venueId, data: toUpdateVenueCoordinatesRequest(values) })),
+    saveError: getFormError(form, update.error),
+    save: form.handleSubmit((values) =>
+      update.mutate({ venueId, data: toUpdateVenueCoordinatesRequest(values) }, showFieldErrors(form)),
+    ),
   }
 }

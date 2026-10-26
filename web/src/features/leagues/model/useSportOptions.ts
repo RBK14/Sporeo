@@ -1,4 +1,5 @@
 import { useGetAdminSportDetails, useGetAdminSports } from '@/features/sports/api/generated/sportsApi'
+import { SNACKBAR_ERRORS } from '@/shared/api/apiError'
 import { LOOKUP_PAGE_SIZE, LOOKUP_STALE_TIME_MS, type LookupOption, toLookupOptions } from '@/shared/model/lookup'
 
 // Sports offered by the sport filter of the leagues list and the sport picker of the create form. Deleted sports are
@@ -10,7 +11,7 @@ export const useSportOptions = ({
 }: { isEnabled?: boolean; selectedSportId?: string } = {}): LookupOption[] => {
   const { data: sports } = useGetAdminSports(
     { PageSize: LOOKUP_PAGE_SIZE },
-    { query: { enabled: isEnabled, select: toLookupOptions, staleTime: LOOKUP_STALE_TIME_MS } },
+    { query: { enabled: isEnabled, select: toLookupOptions, staleTime: LOOKUP_STALE_TIME_MS, meta: SNACKBAR_ERRORS } },
   )
 
   const isSelectedListed = !!sports?.some((sport) => sport.id === selectedSportId)

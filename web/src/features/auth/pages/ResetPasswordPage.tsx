@@ -1,7 +1,10 @@
 import { type FormEvent, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getRouteApi } from '@tanstack/react-router'
-import { Alert, Box, Button, Stack } from '@mui/material'
+import { Box, Button, Stack } from '@mui/material'
+
+import { FormAlert } from '@/shared/components/FormAlert'
+import { getErrorMessage } from '@/shared/i18n/errorMessage'
 
 import { AuthLink } from '../components/AuthLink'
 import { AuthPageHeader } from '../components/AuthPageHeader'
@@ -26,28 +29,33 @@ export const ResetPasswordPage = () => {
       />
 
       {vm.step === 'invalidLink' && (
-        <Alert
+        <FormAlert
           severity="warning"
           sx={{ mt: 3 }}
           action={
-            <AuthLink to="/forgot-password" variant="body2" color="inherit">
+            <AuthLink
+              to="/forgot-password"
+              variant="body2"
+              color="inherit"
+              sx={{ ml: 1, fontWeight: 'fontWeightMedium' }}
+            >
               {t('auth.resetPassword.requestNew')}
             </AuthLink>
           }
         >
           {t('auth.resetPassword.invalidLink')}
-        </Alert>
+        </FormAlert>
       )}
 
       {vm.step === 'done' && (
-        <Alert severity="success" sx={{ mt: 3 }}>
+        <FormAlert severity="success" sx={{ mt: 3 }}>
           {t('auth.resetPassword.success')}
-        </Alert>
+        </FormAlert>
       )}
 
       {vm.step === 'form' && (
         <Stack component="form" noValidate spacing={2} sx={{ mt: 3 }} onSubmit={(event: FormEvent) => void vm.save(event)}>
-          {vm.failure && <Alert severity="error">{t(`auth.requestFailures.${vm.failure}`)}</Alert>}
+          {vm.failure && <FormAlert severity="error">{getErrorMessage(t, vm.failure)}</FormAlert>}
           <PasswordField
             control={vm.form.control}
             name="newPassword"

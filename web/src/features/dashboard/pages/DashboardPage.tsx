@@ -27,7 +27,7 @@ export const DashboardPage = () => {
   //  - the dashboard is prefetched (router loader, link hover) or updated via setQueryData → shared query options,
   //  - the params or staleTime have to be repeated in more than one place → a single definition.
   // Invalidation after mutations does not need it: invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() }).
-  const { data, isLoading, isError } = useGetAdminDashboard(
+  const { data, error, isLoading, isError } = useGetAdminDashboard(
     { RecentFixturesLimit: RECENT_FIXTURES_LIMIT },
     { query: { staleTime: DASHBOARD_STALE_TIME_MS, select: mapDashboard } },
   )
@@ -43,7 +43,7 @@ export const DashboardPage = () => {
 
       {/* A failed background refetch keeps the cached data, so the error replaces content only without data. */}
       {isError && !data && (
-        <ErrorState title={t('common.states.errorTitle')} message={t('common.states.errorMessage')} />
+        <ErrorState title={t('common.states.errorTitle')} error={error ?? undefined} />
       )}
 
       {data && (

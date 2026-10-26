@@ -1,6 +1,9 @@
 import { type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Box, Button, Stack } from '@mui/material'
+import { Box, Button, Stack } from '@mui/material'
+
+import { FormAlert } from '@/shared/components/FormAlert'
+import { getErrorMessage } from '@/shared/i18n/errorMessage'
 
 import { AuthLink } from '../components/AuthLink'
 import { AuthPageHeader } from '../components/AuthPageHeader'
@@ -17,12 +20,12 @@ export const ForgotPasswordPage = () => {
       <AuthPageHeader title={t('auth.forgotPassword.title')} description={t('auth.forgotPassword.description')} />
 
       {vm.isSent ? (
-        <Alert severity="success" sx={{ mt: 3 }}>
+        <FormAlert severity="success" sx={{ mt: 3 }}>
           {t('auth.forgotPassword.sent')}
-        </Alert>
+        </FormAlert>
       ) : (
         <Stack component="form" noValidate spacing={2} sx={{ mt: 3 }} onSubmit={(event: FormEvent) => void vm.send(event)}>
-          {vm.failure && <Alert severity="error">{t(`auth.requestFailures.${vm.failure}`)}</Alert>}
+          {vm.failure && <FormAlert severity="error">{getErrorMessage(t, vm.failure)}</FormAlert>}
           <EmailField control={vm.form.control} name="email" autoFocus />
           <Button type="submit" variant="contained" size="large" disableElevation loading={vm.isSending}>
             {t('auth.forgotPassword.submit')}

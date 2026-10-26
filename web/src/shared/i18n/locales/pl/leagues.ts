@@ -213,20 +213,6 @@ const leagues: Translation['leagues'] = {
       setCurrent: 'Zmieniono bieżący sezon.',
       delete: 'Usunięto sezon.',
     },
-    problems: {
-      validation: 'Dane zostały odrzucone. Sprawdź wartości i spróbuj ponownie.',
-      notFound: 'Sezon lub jego liga już nie istnieje. Dane zostały odświeżone.',
-      conflict: 'Sezon zmienił się w międzyczasie (np. został usunięty). Dane zostały odświeżone.',
-      unavailable: 'Liga jest właśnie aktualizowana. Spróbuj ponownie za chwilę.',
-      unknown: 'Nie udało się zapisać zmiany. Spróbuj ponownie.',
-    },
-  },
-  problems: {
-    validation: 'Dane zostały odrzucone. Sprawdź wartości i spróbuj ponownie.',
-    notFound: 'Liga lub jej sport już nie istnieje. Dane zostały odświeżone.',
-    conflict: 'Liga zmieniła się w międzyczasie (np. została usunięta). Dane zostały odświeżone.',
-    unavailable: 'Liga jest właśnie aktualizowana. Spróbuj ponownie za chwilę.',
-    unknown: 'Nie udało się zapisać zmiany. Spróbuj ponownie.',
   },
 }
 

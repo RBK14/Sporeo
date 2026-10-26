@@ -1,18 +1,19 @@
 import { useTranslation } from 'react-i18next'
 import { Alert, Box, Button, Typography } from '@mui/material'
 
-import { type SaveErrorKind } from '../model/useCatalogViewModel'
+import { type ApiError } from '@/shared/api/apiError'
+import { getErrorMessage } from '@/shared/i18n/errorMessage'
 
 interface MonitoringChangesBarProps {
   count: number
   isSaving: boolean
-  errorKind?: SaveErrorKind
+  error?: ApiError
   onDiscard: () => void
   onSave: () => void
 }
 
 // Sticks to the bottom of the scrolling content, so it never overlaps the sidebar.
-export const MonitoringChangesBar = ({ count, isSaving, errorKind, onDiscard, onSave }: MonitoringChangesBarProps) => {
+export const MonitoringChangesBar = ({ count, isSaving, error, onDiscard, onSave }: MonitoringChangesBarProps) => {
   const { t } = useTranslation()
 
   return (
@@ -37,9 +38,9 @@ export const MonitoringChangesBar = ({ count, isSaving, errorKind, onDiscard, on
       }}
     >
       <Typography sx={{ fontWeight: 'fontWeightBold', flex: 1 }}>{t('catalog.changes', { count })}</Typography>
-      {errorKind && (
+      {error && (
         <Alert severity="error" variant="filled" sx={{ py: 0 }}>
-          {t(errorKind === 'conflict' ? 'catalog.saveConflict' : 'catalog.saveError')}
+          {getErrorMessage(t, error)}
         </Alert>
       )}
       <Button color="inherit" onClick={onDiscard} disabled={isSaving}>

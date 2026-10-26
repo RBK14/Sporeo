@@ -2,7 +2,8 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
 import { useCreateSeason } from '@/features/seasons/api/generated/seasonsApi'
-import { getProblemKind } from '@/shared/api/problemKind'
+
+import { getFormError, showFieldErrors } from '@/shared/api/formErrors'
 
 import { type SeasonFormValues, seasonFormSchema } from './seasonForm'
 import { useSeasonMutationCallbacks } from './useLeagueMutationCallbacks'
@@ -21,7 +22,7 @@ export const useSeasonCreateViewModel = (leagueId: string, onCreated: () => void
   return {
     form,
     isSaving: creation.isPending,
-    saveError: creation.error ? getProblemKind(creation.error) : undefined,
-    save: form.handleSubmit(({ name }) => creation.mutate({ data: { leagueId, name } })),
+    saveError: getFormError(form, creation.error),
+    save: form.handleSubmit(({ name }) => creation.mutate({ data: { leagueId, name } }, showFieldErrors(form))),
   }
 }

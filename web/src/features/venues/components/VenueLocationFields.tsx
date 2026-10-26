@@ -2,11 +2,12 @@ import { useTranslation } from 'react-i18next'
 import { type Control, Controller, type FieldValues, type Path } from 'react-hook-form'
 import { Box, TextField } from '@mui/material'
 
+import { fieldErrorText } from '@/shared/utils/fieldErrorText'
+
 import {
   VENUE_CITY_MAX_LENGTH,
   VENUE_COUNTRY_MAX_LENGTH,
   VENUE_STREET_MAX_LENGTH,
-  type VenueFormErrorKey,
   type VenueLocationValues,
 } from '../model/venueForm'
 
@@ -57,9 +58,8 @@ export const VenueLocationFields = <T extends FieldValues & VenueLocationValues>
               required={!!spec.coordinate && requireCoordinates}
               error={!!fieldState.error}
               helperText={
-                fieldState.error?.message
-                  ? t(`venues.form.errors.${fieldState.error.message as VenueFormErrorKey}`)
-                  : spec.coordinate && t(`venues.form.${spec.coordinate.hint}`)
+                fieldErrorText(t, fieldState.error?.message) ??
+                (spec.coordinate && t(`venues.form.${spec.coordinate.hint}`))
               }
               slotProps={{ htmlInput: { maxLength: spec.maxLength, inputMode: spec.coordinate ? 'decimal' : undefined } }}
               sx={spec.fullRow ? { gridColumn: '1 / -1' } : undefined}

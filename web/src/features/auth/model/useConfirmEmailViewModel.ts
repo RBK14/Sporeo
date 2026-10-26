@@ -2,8 +2,9 @@ import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
+import { getFormError, showFieldErrors } from '@/shared/api/formErrors'
+
 import { useConfirmEmail, useResendEmailConfirmation } from '../api/generated/authApi'
-import { getAccountRequestFailure, getRetryAfterSeconds } from '../api/identityProblem'
 import { type EmailFormValues, emailFormSchema } from './authForms'
 import { type EmailLinkSearch, useEmailLink } from './emailLink'
 import { useRetryCountdown } from './useRetryCountdown'
@@ -18,9 +19,9 @@ export const useConfirmEmailViewModel = (search: EmailLinkSearch, clearSearch: (
 
   const confirmation = useConfirmEmail({
     mutation: {
-      onError: (error) => {
-        if (getAccountRequestFailure(error) === 'rateLimited') {
-          retryCountdown.start(getRetryAfterSeconds(error))
+      onError: ({ retryAfterSeconds }) => {
+        if (retryAfterSeconds) {
+          retryCountdown.start(retryAfterSeconds)
         }
       },
     },
@@ -37,11 +38,11 @@ export const useConfirmEmailViewModel = (search: EmailLinkSearch, clearSearch: (
     }
   }, [link, confirm])
 
-  const confirmationFailure = confirmation.error ? getAccountRequestFailure(confirmation.error) : undefined
+  const confirmationFailure = confirmation.error ?? undefined
 
   // A 400 means an invalid or expired link (Account.InvalidConfirmationToken) or a broken one.
   const step: ConfirmEmailStep =
-    !link || confirmationFailure === 'validation'
+    !link || confirmationFailure?.kind === 'validation'
       ? 'invalidLink'
       : confirmation.isSuccess
         ? 'confirmed'
@@ -69,7 +70,9 @@ export const useConfirmEmailViewModel = (search: EmailLinkSearch, clearSearch: (
     resendForm,
     isResending: resend.isPending,
     isResent: resend.isSuccess,
-    resendFailure: resend.error ? getAccountRequestFailure(resend.error) : undefined,
-    resend: resendForm.handleSubmit((data) => resend.mutate({ data })),
+    resendFailure: getFormError(resendForm, resend.error),
+    resend: resendForm.handleSubmit((data) =>
+      resend.mutate({ data }, showFieldErrors(resendForm)),
+    ),
   }
 }

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { Controller } from 'react-hook-form'
 import { createLink } from '@tanstack/react-router'
 import {
-  Alert,
   Box,
   Button,
   Dialog,
@@ -16,7 +15,11 @@ import {
   Typography,
 } from '@mui/material'
 
-import { LEAGUE_COUNTRY_MAX_LENGTH, LEAGUE_NAME_MAX_LENGTH, type LeagueFormErrorKey } from '../model/leagueForm'
+import { FormAlert } from '@/shared/components/FormAlert'
+import { getErrorMessage } from '@/shared/i18n/errorMessage'
+import { fieldErrorText } from '@/shared/utils/fieldErrorText'
+
+import { LEAGUE_COUNTRY_MAX_LENGTH, LEAGUE_NAME_MAX_LENGTH } from '../model/leagueForm'
 import { type LeagueDialogTarget } from '../model/leagues.types'
 import { useLeagueFormViewModel } from '../model/useLeagueFormViewModel'
 
@@ -40,9 +43,6 @@ export const LeagueFormDialog = ({ league, onClose, onSaved }: LeagueFormDialogP
     }
   }
 
-  const errorText = (message: string | undefined) =>
-    message && t(`leagues.form.errors.${message as LeagueFormErrorKey}`)
-
   return (
     <Dialog open onClose={close} maxWidth="xs" fullWidth>
       <Box component="form" noValidate onSubmit={(event: FormEvent) => void vm.save(event)}>
@@ -50,6 +50,11 @@ export const LeagueFormDialog = ({ league, onClose, onSaved }: LeagueFormDialogP
           {vm.isEdit ? t('leagues.edit.title') : t('leagues.create.title')}
         </DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {vm.saveError && (
+            <FormAlert severity="error">
+              {getErrorMessage(t, vm.saveError)}
+            </FormAlert>
+          )}
           {league ? (
             // The API keeps the sport of a league.
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
@@ -69,7 +74,7 @@ export const LeagueFormDialog = ({ league, onClose, onSaved }: LeagueFormDialogP
                   label={t('leagues.form.sport')}
                   required
                   error={!!fieldState.error}
-                  helperText={errorText(fieldState.error?.message)}
+                  helperText={fieldErrorText(t, fieldState.error?.message)}
                   sx={{ mt: 1 }}
                 >
                   {vm.sportOptions.map((sport) => (
@@ -93,7 +98,7 @@ export const LeagueFormDialog = ({ league, onClose, onSaved }: LeagueFormDialogP
                 label={t('leagues.form.name')}
                 required
                 error={!!fieldState.error}
-                helperText={errorText(fieldState.error?.message)}
+                helperText={fieldErrorText(t, fieldState.error?.message)}
                 slotProps={{ htmlInput: { maxLength: LEAGUE_NAME_MAX_LENGTH } }}
               />
             )}
@@ -108,7 +113,7 @@ export const LeagueFormDialog = ({ league, onClose, onSaved }: LeagueFormDialogP
                 size="small"
                 label={t('leagues.form.country')}
                 error={!!fieldState.error}
-                helperText={errorText(fieldState.error?.message)}
+                helperText={fieldErrorText(t, fieldState.error?.message)}
                 slotProps={{ htmlInput: { maxLength: LEAGUE_COUNTRY_MAX_LENGTH } }}
               />
             )}
@@ -127,8 +132,6 @@ export const LeagueFormDialog = ({ league, onClose, onSaved }: LeagueFormDialogP
               </RouterLink>
             </Typography>
           )}
-
-          {vm.saveError && <Alert severity="error">{t(`leagues.problems.${vm.saveError}`)}</Alert>}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button color="inherit" onClick={close} disabled={vm.isSaving}>

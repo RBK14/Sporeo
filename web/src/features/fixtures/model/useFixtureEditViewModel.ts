@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { getProblemKind, retryUnlessMissing } from '@/shared/api/problemKind'
+import { getFormError, showFieldErrors } from '@/shared/api/formErrors'
 
 import { useGetAdminFixtureDetails, useUpdateFixtureMetadata } from '../api/generated/fixturesApi'
 import {
@@ -14,6 +14,9 @@ import {
 import { useFixtureMutationCallbacks } from './useFixtureMutationCallbacks'
 import { useVenueOptions } from './useVenueOptions'
 
+// The venue is picked as an option, but sent as its id.
+const FIELD_RENAMES = { venueId: 'venue' } as const
+
 const emptyValues: FixtureEditValues = { name: '', startDate: '', venue: null }
 
 // ViewModel of the fixture edit dialog. The list item lacks the venue id, so the form is filled from the fixture
@@ -24,7 +27,7 @@ export const useFixtureEditViewModel = (fixtureId: string, onSaved: () => void) 
   // Never reset, so reopening the picker shows the cached options right away.
   const [isVenuePickerOpen, setVenuePickerOpen] = useState(false)
 
-  const details = useGetAdminFixtureDetails(fixtureId, { query: { retry: retryUnlessMissing } })
+  const details = useGetAdminFixtureDetails(fixtureId)
   const { venueOptions, isLoading: isVenuesLoading } = useVenueOptions(venueInput, isVenuePickerOpen)
 
   const values = useMemo(() => details.data && toFixtureEditValues(details.data), [details.data])
@@ -44,14 +47,17 @@ export const useFixtureEditViewModel = (fixtureId: string, onSaved: () => void) 
     isLoading: details.isLoading,
     isLoadError: details.isError && !details.data,
     isSaving: update.isPending,
-    saveError: update.error ? getProblemKind(update.error) : undefined,
+    saveError: getFormError(form, update.error, FIELD_RENAMES),
     venueOptions,
     isVenuesLoading,
     changeVenueInput: setVenueInput,
     openVenuePicker: () => setVenuePickerOpen(true),
     save: form.handleSubmit((values) => {
       if (details.data) {
-        update.mutate({ fixtureId, data: toUpdateFixtureMetadataRequest(values, details.data) })
+        update.mutate(
+          { fixtureId, data: toUpdateFixtureMetadataRequest(values, details.data) },
+          showFieldErrors(form, FIELD_RENAMES),
+        )
       }
     }),
   }

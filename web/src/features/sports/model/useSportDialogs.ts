@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
-import { getProblemKind } from '@/shared/api/problemKind'
-import { type Notify } from '@/shared/hooks/useFeedbackSnackbar'
+import { notify } from '@/shared/notifications/notificationStore'
 
 import { useDeleteSport } from '../api/generated/sportsApi'
 import { type SportDialog } from './sports.types'
@@ -11,9 +10,9 @@ import { useSportMutationCallbacks } from './useSportMutationCallbacks'
 export type SportFeedback = 'create' | 'edit' | 'delete'
 
 // Dialogs of the sports page: create, rename and delete. Owns the open dialog and the delete mutation sent straight
-// from its dialog; a success is reported through notify (the page's feedback snackbar). The create and rename dialogs
+// from its dialog; a success is reported through notify (the snackbar of the panel). The create and rename dialogs
 // own their mutations (useSportFormViewModel).
-export const useSportDialogs = (notify: Notify) => {
+export const useSportDialogs = () => {
   const mutationCallbacks = useSportMutationCallbacks()
 
   const [dialog, setDialog] = useState<SportDialog | null>(null)
@@ -22,7 +21,7 @@ export const useSportDialogs = (notify: Notify) => {
   const complete = (done: SportFeedback) => {
     setDialog(null)
     setCreateOpen(false)
-    notify(`sports.feedback.${done}`)
+    notify.success(`sports.feedback.${done}`)
   }
 
   const deletion = useDeleteSport({ mutation: mutationCallbacks(() => complete('delete')) })
@@ -30,7 +29,7 @@ export const useSportDialogs = (notify: Notify) => {
   return {
     dialog,
     isDeletePending: deletion.isPending,
-    deleteError: deletion.error ? getProblemKind(deletion.error) : undefined,
+    deleteError: deletion.error ?? undefined,
     openDialog: (next: SportDialog) => {
       // An error belongs to the dialog it happened in.
       deletion.reset()

@@ -1,3 +1,4 @@
+import { type ParseKeys } from 'i18next'
 import { z } from 'zod'
 
 import {
@@ -13,7 +14,7 @@ export const VENUE_STREET_MAX_LENGTH = 200
 export const VENUE_CITY_MAX_LENGTH = 100
 export const VENUE_COUNTRY_MAX_LENGTH = 100
 
-// Messages are keys of venues.form.errors.
+// Keys of venues.form.errors; the messages are the full i18n keys (see fieldErrorText).
 export type VenueFormErrorKey =
   | 'nameRequired'
   | 'nameTooLong'
@@ -26,7 +27,7 @@ export type VenueFormErrorKey =
   | 'latitudeRequired'
   | 'longitudeRequired'
 
-const formError = (key: VenueFormErrorKey) => ({ message: key })
+const formError = (key: VenueFormErrorKey) => ({ message: `venues.form.errors.${key}` satisfies ParseKeys })
 
 const nameSchema = z
   .string()

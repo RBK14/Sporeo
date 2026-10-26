@@ -71,10 +71,8 @@ export default {
     season: 'Season',
     none: 'None',
     save: 'Add',
-    problems: {
-      notFound: 'The selected sport, league, season or venue no longer exists. Choose again.',
-      conflict: 'The selected sport, league, season or venue has been deleted or does not match the others. Choose again.',
-    },
+    selectionGone:
+      'The selected sport, league, season or venue no longer exists or does not match the others. Choose again.',
   },
   edit: {
     title: 'Edit fixture',
@@ -161,12 +159,5 @@ export default {
         venue: 'Fixtures at this venue',
       },
     },
-  },
-  problems: {
-    validation: 'The data was rejected. Check the values and try again.',
-    notFound: 'The fixture or the selected venue no longer exists. The data has been reloaded.',
-    conflict: 'The fixture has changed meanwhile (e.g. it has finished or been deleted). The data has been reloaded.',
-    unavailable: 'The fixture is being updated right now. Try again in a moment.',
-    unknown: 'The change could not be saved. Please try again.',
   },
 } as const

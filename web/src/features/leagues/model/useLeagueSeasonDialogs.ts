@@ -1,8 +1,7 @@
 import { useState } from 'react'
 
 import { useDeleteSeason, useSetCurrentSeason } from '@/features/seasons/api/generated/seasonsApi'
-import { getProblemKind } from '@/shared/api/problemKind'
-import { type Notify } from '@/shared/hooks/useFeedbackSnackbar'
+import { notify } from '@/shared/notifications/notificationStore'
 
 import { type SeasonCommand, type SeasonDialog } from './leagues.types'
 import { useSeasonMutationCallbacks } from './useLeagueMutationCallbacks'
@@ -12,9 +11,9 @@ export type SeasonFeedback = 'create' | SeasonCommand
 
 // Season management on the league details page (there is no separate seasons page): add, set current and delete.
 // Owns the open dialog and the commands sent straight from the confirm dialog; a success is reported through notify
-// (the page's feedback snackbar, shared with the league dialogs). The add dialog owns its mutation
+// (the snackbar of the panel). The add dialog owns its mutation
 // (useSeasonCreateViewModel).
-export const useLeagueSeasonDialogs = (leagueId: string, notify: Notify) => {
+export const useLeagueSeasonDialogs = (leagueId: string) => {
   const mutationCallbacks = useSeasonMutationCallbacks(leagueId)
 
   const [dialog, setDialog] = useState<SeasonDialog | null>(null)
@@ -23,7 +22,7 @@ export const useLeagueSeasonDialogs = (leagueId: string, notify: Notify) => {
   const complete = (done: SeasonFeedback) => {
     setDialog(null)
     setCreateOpen(false)
-    notify(`leagues.seasons.feedback.${done}`)
+    notify.success(`leagues.seasons.feedback.${done}`)
   }
 
   const commandOptions = (done: SeasonFeedback) => ({ mutation: mutationCallbacks(() => complete(done)) })
@@ -38,7 +37,7 @@ export const useLeagueSeasonDialogs = (leagueId: string, notify: Notify) => {
   return {
     dialog,
     isCommandPending: activeCommand?.isPending ?? false,
-    commandError: activeCommand?.error ? getProblemKind(activeCommand.error) : undefined,
+    commandError: activeCommand?.error ?? undefined,
     openDialog: (next: SeasonDialog) => {
       // An error belongs to the dialog it happened in.
       Object.values(commands).forEach((command) => command.reset())

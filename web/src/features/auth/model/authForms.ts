@@ -1,9 +1,10 @@
+import { type ParseKeys } from 'i18next'
 import { z } from 'zod'
 
-// Messages are keys of auth.form.errors.
+// Keys of auth.form.errors; the messages are the full i18n keys (see fieldErrorText).
 export type AuthFormErrorKey = 'emailRequired' | 'emailInvalid' | 'passwordRequired' | 'passwordRules' | 'passwordsDoNotMatch'
 
-const formError = (key: AuthFormErrorKey) => ({ message: key })
+const formError = (key: AuthFormErrorKey) => ({ message: `auth.form.errors.${key}` satisfies ParseKeys })
 
 // Mirrors the Identity password rules (Identity:Accounts:Password); the API stays the source of truth.
 const PASSWORD_MIN_LENGTH = 8

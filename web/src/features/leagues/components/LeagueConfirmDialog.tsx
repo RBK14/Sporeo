@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
-import { type ProblemKind } from '@/shared/api/problemKind'
+import { type ApiError } from '@/shared/api/apiError'
+import { getErrorMessage } from '@/shared/i18n/errorMessage'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 
 import { type LeagueCommand, type LeagueDialogTarget } from '../model/leagues.types'
@@ -17,7 +18,7 @@ interface LeagueConfirmDialogProps {
   command: LeagueCommand
   league: LeagueDialogTarget
   isPending: boolean
-  error?: ProblemKind
+  error?: ApiError
   onClose: () => void
   onConfirm: () => void
 }
@@ -43,7 +44,7 @@ export const LeagueConfirmDialog = ({ command, league, isPending, error, onClose
       consequences={consequences}
       note={isDelete ? t('leagues.confirm.delete.softDelete') : undefined}
       color={colorByCommand[command]}
-      errorMessage={error && t(`leagues.problems.${error}`)}
+      errorMessage={error && getErrorMessage(t, error)}
       backLabel={t('leagues.confirm.back')}
       confirmLabel={t(`leagues.confirm.${command}.confirm`)}
       isPending={isPending}
