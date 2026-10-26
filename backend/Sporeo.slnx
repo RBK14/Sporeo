@@ -62,6 +62,7 @@
     <Project Path="tests/Modules/Location/Sporeo.Location.Infrastructure.Tests/Sporeo.Location.Infrastructure.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Platform/">
+    <Project Path="tests/Platform/Sporeo.AppHost.Tests/Sporeo.AppHost.Tests.csproj" />
     <Project Path="tests/Platform/Sporeo.Gateway.Tests/Sporeo.Gateway.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Shared/">
