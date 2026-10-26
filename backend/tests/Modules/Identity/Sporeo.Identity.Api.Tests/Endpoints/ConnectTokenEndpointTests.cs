@@ -69,6 +69,7 @@ public sealed class ConnectTokenEndpointTests(IdentityTokenApiFactory factory)
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         response.Error.Should().Be("invalid_grant");
+        response.ErrorCode.Should().Be("SignIn.InvalidCredentials");
         response.AccessToken.Should().BeNull();
     }
 
@@ -84,6 +85,7 @@ public sealed class ConnectTokenEndpointTests(IdentityTokenApiFactory factory)
         var response = await TokenRequests.PasswordAsync(_client, email, UserPassword);
 
         response.Error.Should().Be("invalid_grant");
+        response.ErrorCode.Should().Be("SignIn.LockedOut");
         response.ErrorDescription.Should().Contain("locked");
     }
 
