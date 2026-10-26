@@ -12,7 +12,7 @@ import { toSport } from './mapSports'
 import { SPORT_LEAGUES_PAGE_SIZE } from './sportDetailsSearch'
 import { useSportDialogs } from './useSportDialogs'
 
-const sportDetailsRoute = getRouteApi('/sports/$sportId')
+const sportDetailsRoute = getRouteApi('/_app/sports/$sportId')
 
 // ViewModel of the sport details page. Owns:
 //  - server state via React Query: the sport (soft-deleted sports included, so a deleted sport stays on the page in

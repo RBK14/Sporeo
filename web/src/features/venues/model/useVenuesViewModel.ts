@@ -11,7 +11,7 @@ import { toVenuesParams } from './toVenuesParams'
 import { useVenueDialogs } from './useVenueDialogs'
 import { isNeedsReviewFilter, NEEDS_REVIEW_STATUSES, type VenuesFilters } from './venuesSearch'
 
-const venuesRoute = getRouteApi('/venues/')
+const venuesRoute = getRouteApi('/_app/venues/')
 
 // ViewModel of the venues page. Owns:
 //  - server state via React Query (every change is a single mutation followed by invalidation – no draft),

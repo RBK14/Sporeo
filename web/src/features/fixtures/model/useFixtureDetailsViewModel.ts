@@ -9,7 +9,7 @@ import { getGetAdminFixtureDetailsQueryKey, useGetAdminFixtureDetails } from '..
 import { mapFixtureDetails } from './mapFixtureDetails'
 import { useFixtureDialogs } from './useFixtureDialogs'
 
-const fixtureDetailsRoute = getRouteApi('/fixtures/$fixtureId')
+const fixtureDetailsRoute = getRouteApi('/_app/fixtures/$fixtureId')
 
 // ViewModel of the fixture details page. Owns:
 //  - server state via React Query (the details include soft-deleted fixtures, so a deleted fixture stays on the

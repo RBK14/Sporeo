@@ -1,6 +1,18 @@
 import { type ParseKeys } from 'i18next'
-import { createRootRoute, createRoute, createRouter, stripSearchParams } from '@tanstack/react-router'
+import { createRootRoute, createRoute, createRouter, redirect, stripSearchParams } from '@tanstack/react-router'
+import { z } from 'zod'
 
+import { AuthLayout } from '@/features/auth/components/AuthLayout'
+import { NotFoundRoute } from '@/features/auth/components/NotFoundRoute'
+import { SessionPendingState } from '@/features/auth/components/SessionPendingState'
+import { emailLinkSearchSchema } from '@/features/auth/model/emailLink'
+import { safeRedirect } from '@/features/auth/model/safeRedirect'
+import { ConfirmEmailPage } from '@/features/auth/pages/ConfirmEmailPage'
+import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage'
+import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage'
+import { SignInPage } from '@/features/auth/pages/SignInPage'
+import { bootstrapSession } from '@/features/auth/session/authSession'
+import { useAuthStore } from '@/features/auth/stores/authStore'
 import { catalogSearchDefaults, catalogSearchSchema } from '@/features/catalogs/model/catalogSearch'
 import { CatalogPage } from '@/features/catalogs/pages/CatalogPage'
 import { DashboardPage } from '@/features/dashboard/pages/DashboardPage'
@@ -18,7 +30,6 @@ import { venuesSearchDefaults, venuesSearchSchema } from '@/features/venues/mode
 import { VenueDetailsPage } from '@/features/venues/pages/VenueDetailsPage'
 import { VenuesPage } from '@/features/venues/pages/VenuesPage'
 import { ComingSoonPage } from '@/shared/components/ComingSoonPage'
-import { NotFoundPage } from '@/shared/components/NotFoundPage'
 import { AppLayout } from '@/shared/layout/AppLayout'
 
 declare module '@tanstack/react-router' {
@@ -32,17 +43,77 @@ declare module '@tanstack/react-router' {
   }
 }
 
-const rootRoute = createRootRoute({ component: AppLayout, notFoundComponent: NotFoundPage })
+const rootRoute = createRootRoute({
+  // Also for an unknown URL, so its not-found page knows whether to show the panel or the sign-in page.
+  beforeLoad: () => bootstrapSession(),
+  notFoundComponent: NotFoundRoute,
+})
+
+const isAuthenticated = () => useAuthStore.getState().status === 'authenticated'
+
+// The pages open without a session: sign-in and the pages the account e-mails link to.
+const publicRoute = createRoute({ getParentRoute: () => rootRoute, id: '_public', component: AuthLayout })
+
+const signInRoute = createRoute({
+  getParentRoute: () => publicRoute,
+  path: '/login',
+  // The page to return to after signing in; checked by safeRedirect before it is used.
+  validateSearch: z.object({ redirect: z.string().optional().catch(undefined) }),
+  // Also runs after a successful sign-in: the session change invalidates the router (see below).
+  beforeLoad: async ({ search }) => {
+    await bootstrapSession()
+
+    if (isAuthenticated()) {
+      redirect({ href: safeRedirect(search.redirect), replace: true, throw: true })
+    }
+  },
+  component: SignInPage,
+})
+
+const forgotPasswordRoute = createRoute({
+  getParentRoute: () => publicRoute,
+  path: '/forgot-password',
+  component: ForgotPasswordPage,
+})
+
+// Open with or without a session: the links reach every account, not only administrators.
+const resetPasswordRoute = createRoute({
+  getParentRoute: () => publicRoute,
+  path: '/reset-password',
+  validateSearch: emailLinkSearchSchema,
+  component: ResetPasswordPage,
+})
+
+const confirmEmailRoute = createRoute({
+  getParentRoute: () => publicRoute,
+  path: '/confirm-email',
+  validateSearch: emailLinkSearchSchema,
+  component: ConfirmEmailPage,
+})
+
+// The admin panel: every page below needs a session of an administrator.
+const appRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: '_app',
+  component: AppLayout,
+  beforeLoad: async ({ location }) => {
+    await bootstrapSession()
+
+    if (!isAuthenticated()) {
+      redirect({ to: '/login', search: { redirect: location.href }, replace: true, throw: true })
+    }
+  },
+})
 
 const dashboardRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appRoute,
   path: '/',
   component: DashboardPage,
   staticData: { titleKey: 'layout.nav.dashboard' },
 })
 
 const catalogRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appRoute,
   path: '/catalog',
   component: CatalogPage,
   validateSearch: catalogSearchSchema,
@@ -53,7 +124,7 @@ const catalogRoute = createRoute({
 
 // Layout route without a component (renders its child): gives the details page the "Fixtures" breadcrumb.
 const fixturesRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appRoute,
   path: '/fixtures',
   staticData: { titleKey: 'layout.nav.fixtures' },
 })
@@ -77,12 +148,12 @@ const fixtureDetailsRoute = createRoute({
 
 // TODO: Replace ComingSoonPage with the feature pages as they are built.
 const createPlaceholderRoute = <TPath extends string>(path: TPath, titleKey: ParseKeys) =>
-  createRoute({ getParentRoute: () => rootRoute, path, component: ComingSoonPage, staticData: { titleKey } })
+  createRoute({ getParentRoute: () => appRoute, path, component: ComingSoonPage, staticData: { titleKey } })
 
 // Lists with a details page; each details page gets its list as the breadcrumb. There is no seasons page – seasons
 // are managed on the details page of their league.
 const sportsRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appRoute,
   path: '/sports',
   staticData: { titleKey: 'layout.nav.sports' },
 })
@@ -106,7 +177,7 @@ const sportDetailsRoute = createRoute({
 })
 
 const leaguesRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appRoute,
   path: '/leagues',
   staticData: { titleKey: 'layout.nav.leagues' },
 })
@@ -127,7 +198,7 @@ const leagueDetailsRoute = createRoute({
 })
 
 const venuesRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appRoute,
   path: '/venues',
   staticData: { titleKey: 'layout.nav.venues' },
 })
@@ -150,13 +221,27 @@ const venueDetailsRoute = createRoute({
 const settingsRoute = createPlaceholderRoute('/settings', 'layout.nav.settings')
 
 const routeTree = rootRoute.addChildren([
-  dashboardRoute,
-  fixturesRoute.addChildren([fixturesIndexRoute, fixtureDetailsRoute]),
-  sportsRoute.addChildren([sportsIndexRoute, sportDetailsRoute]),
-  leaguesRoute.addChildren([leaguesIndexRoute, leagueDetailsRoute]),
-  venuesRoute.addChildren([venuesIndexRoute, venueDetailsRoute]),
-  catalogRoute,
-  settingsRoute,
+  publicRoute.addChildren([signInRoute, forgotPasswordRoute, resetPasswordRoute, confirmEmailRoute]),
+  appRoute.addChildren([
+    dashboardRoute,
+    fixturesRoute.addChildren([fixturesIndexRoute, fixtureDetailsRoute]),
+    sportsRoute.addChildren([sportsIndexRoute, sportDetailsRoute]),
+    leaguesRoute.addChildren([leaguesIndexRoute, leagueDetailsRoute]),
+    venuesRoute.addChildren([venuesIndexRoute, venueDetailsRoute]),
+    catalogRoute,
+    settingsRoute,
+  ]),
 ])
 
-export const router = createRouter({ routeTree })
+export const router = createRouter({ routeTree, defaultPendingComponent: SessionPendingState })
+
+// A session that starts or ends while the app is open (sign-in, expiry, a sign-out in another tab) re-runs the
+// guards, which open the requested page or the sign-in page.
+const unsubscribeFromSession = useAuthStore.subscribe((state, previous) => {
+  if (previous.status !== 'initializing' && state.status !== previous.status) {
+    void router.invalidate()
+  }
+})
+
+// A hot update replaces the router – the old one must stop following the session.
+import.meta.hot?.dispose(unsubscribeFromSession)

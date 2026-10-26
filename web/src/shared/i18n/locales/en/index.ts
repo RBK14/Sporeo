@@ -1,3 +1,4 @@
+import auth from './auth'
 import catalog from './catalog'
 import common from './common'
 import dashboard from './dashboard'
@@ -7,7 +8,7 @@ import leagues from './leagues'
 import sports from './sports'
 import venues from './venues'
 
-const en = { catalog, common, dashboard, fixtures, layout, leagues, sports, venues }
+const en = { auth, catalog, common, dashboard, fixtures, layout, leagues, sports, venues }
 
 export default en
 

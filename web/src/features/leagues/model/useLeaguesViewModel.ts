@@ -13,7 +13,7 @@ import { toLeaguesParams } from './toLeaguesParams'
 import { useLeagueDialogs } from './useLeagueDialogs'
 import { useSportOptions } from './useSportOptions'
 
-const leaguesRoute = getRouteApi('/leagues/')
+const leaguesRoute = getRouteApi('/_app/leagues/')
 
 // ViewModel of the leagues page. Owns:
 //  - server state via React Query (every change is a single mutation followed by invalidation – no draft),
