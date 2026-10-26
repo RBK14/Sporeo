@@ -7,7 +7,6 @@
 USE [enter_db_name_here];
 GO
 
--- Sporeo: set to 0 so the migration task never drops an existing Quartz schema (the only change to the official script).
 DECLARE @DropDb BIT = 0; -- Set this to 0 to skip DROP statements, 1 to include them
 
 IF @DropDb = 1
@@ -306,7 +305,6 @@ CREATE TABLE [dbo].[QRTZ_TRIGGERS] (
   [PAUSED_BY] nvarchar(200) NULL,
   [PAUSED_AT] bigint NULL,
   [MISFIRE_THRESHOLD] bigint NULL,
-  [FIXED_DELAY] bit NULL,
   [JOB_DATA] varbinary(max) NULL
 );
 GO
