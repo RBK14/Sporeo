@@ -29,7 +29,6 @@ public sealed class AccountDeletionEndpoints : IEndpoint
                 "(SignIn.LockedOut), the last administrator with 409 (Account.LastAdministrator).")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
-            .Produces(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status429TooManyRequests)

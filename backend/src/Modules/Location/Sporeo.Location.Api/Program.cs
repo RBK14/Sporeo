@@ -1,6 +1,7 @@
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.BuildingBlocks.Api.Exceptions;
 using Sporeo.BuildingBlocks.Api.OpenApi;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.Location.Api;
 using Sporeo.Location.Core;
@@ -48,7 +49,7 @@ if (isMigrate)
 // First: behind the gateway the client address comes from its headers, and the search limits partition by it.
 app.UseForwardedHeaders();
 
-app.UseExceptionHandler();
+app.UseProblemResponses();
 
 app.UseRateLimiter();
 

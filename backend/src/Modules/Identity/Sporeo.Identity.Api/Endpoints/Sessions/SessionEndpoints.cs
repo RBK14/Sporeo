@@ -23,7 +23,6 @@ public sealed class SessionEndpoints : IEndpoint
             .WithDescription(
                 "Revokes every refresh token of the user. Access tokens already issued stay valid until they expire.")
             .Produces(StatusCodes.Status204NoContent)
-            .Produces(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
     }
 
