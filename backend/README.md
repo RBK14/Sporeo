@@ -43,6 +43,8 @@ dotnet run
 
 The AppHost starts SQL Server, Redis, RabbitMQ, MailPit, the one-shot Fixtures, Location and Identity migration tasks (`--migrate`), then the Identity API, the Location API and the Fixtures API and Worker, and last the gateway at `http://localhost:5026`, the address the clients use. The `identity-admin-cli` resource stays stopped until started from the dashboard; see [Administrators](#administrators).
 
+The migration tasks and `identity-admin-cli` run the projects of the services, so they start with the launch profile `tasks`, which has no endpoints. With the default profile a task would get the fixed ports of its API: Aspire puts a proxy on those ports for both resources, and when a finished task takes them first, every request to the API hangs, so the gateway and the dashboard see it as down. `Sporeo.AppHost.Tests` checks that no two resources share a port. The tasks are to move to projects of their own (see `ISSUES.md`).
+
 ## Configuration
 
 Secrets and connection strings belong in user secrets or environment variables (not committed). Typical keys:
@@ -270,7 +272,7 @@ curl -X POST http://localhost:5026/connect/token \
 curl http://localhost:5026/api/v1/admin/providers -H "Authorization: Bearer <access_token>"
 ```
 
-In the Scalar reference of the Fixtures API, paste the access token into `BearerAuth`.
+In the API reference of the gateway (`http://localhost:5026/scalar`, document Fixtures), paste the access token into `BearerAuth`.
 
 ## Gateway
 
@@ -283,6 +285,7 @@ In the Scalar reference of the Fixtures API, paste the access token into `Bearer
 | `/api/v1/locations/*` | `location-api` | anonymous |
 | `/api/v1/sports/*`, `/api/v1/leagues/*`, `/api/v1/fixtures/*`, `/api/v1/venues/*` | `fixtures-api` | anonymous |
 | `/api/v1/admin/*` | `fixtures-api` | `Admin` policy |
+| `/openapi/{identity,fixtures,location}.json` | `/openapi/v1.json` of the service | like `/scalar` (see [API reference](#api-reference)) |
 
 - The routes and clusters live in the `ReverseProxy` section of its `appsettings.json`. Paths are forwarded unchanged. The clusters name Aspire resources (`http://identity-api`), which service discovery resolves from the `services__*` variables the AppHost sets, so the gateway holds no service addresses.
 - Routes are explicit: a path that no prefix matches answers `404` with ProblemDetails from the gateway and reaches no service. A new endpoint outside the existing prefixes needs a new route.
@@ -290,7 +293,17 @@ In the Scalar reference of the Fixtures API, paste the access token into `Bearer
 - Each route names its access in `AuthorizationPolicy` (`anonymous`, `default` for a signed-in user, or `Admin`); a new route must declare one, which a test checks. The gateway validates the access tokens with `AddBuildingBlocksJwtAuthentication` and the same `Authentication:Jwt` settings as the resource services (see [Authentication in resource services](#authentication-in-resource-services)), and answers a missing or invalid token with `401` and a missing role with `403`, both ProblemDetails, before the request reaches a service. An invalid token on an anonymous route is ignored, so a client with an expired access token still refreshes it and signs out.
 - Defense in depth: the token is forwarded unchanged and the gateway adds no identity headers, so the services still validate it themselves.
 - When the AppHost runs locally it sets the `Authentication:Jwt:Authority` of the gateway to its own endpoint, whose `/.well-known/*` route leads to `identity-api`. A published deployment sets the public HTTPS address of the gateway; without it the gateway does not start.
-- The gateway has its own `/health`, `/alive` and `/health/bus`; those of the services are not routed.
+- The gateway has its own `/health`, `/alive` and `/health/bus`; those of the services are not routed (see [Health and observability](#health-and-observability)).
+
+### API reference
+
+The gateway serves one Scalar reference for all the services at `/scalar`, the "API Reference" link of the gateway in the Aspire dashboard. The services serve only their OpenAPI documents (`/openapi/v1.json`, also read by Orval), no Scalar of their own.
+
+- `ApiReference:Documents` lists a document per service: its `Name`, the `Title` Scalar shows and the `ClusterId` of the `ReverseProxy` section. For each one the gateway adds a route `/openapi/{Name}.json` to `/openapi/v1.json` of that cluster, in code (`ApiReferenceProxyConfigProvider`), so the list of documents and their routes cannot drift apart. A malformed entry, a `ClusterId` the `ReverseProxy` section does not define included, stops the gateway at start.
+- `ApiReference:Enabled` exposes the reference and the routes of the documents; when not set, only in Development, like the documents of the services. Otherwise neither exists, so the paths answer the gateway's `404` and reach no service. `ApiReference:RequireAuthorization` asks for a signed-in user, on the reference and on the documents.
+- A service shows in the reference only when its own document is exposed too (`ApiDocumentation:Enabled` of the service); otherwise its `404` passes through.
+- The documents list the gateway as their server (`ApiDocumentation:Servers` of the services), so "Try it" sends the requests through the gateway and its policies, from the same origin, without CORS. The AppHost sets it to the gateway endpoint when it runs locally; a published deployment sets `ApiDocumentation__Servers__0__Url` of each service to the public address of the gateway.
+- `/connect/*` is not in the document of Identity, so sign in with `curl` (see [Authentication in resource services](#authentication-in-resource-services)) and paste the access token into `BearerAuth`.
 
 ### CORS and limits
 
@@ -309,6 +322,18 @@ In the Scalar reference of the Fixtures API, paste the access token into `Bearer
 - The token is validated before the limiter, which needs its `sub`, so a request over the limit still costs the check of its signature. That is accepted for the MVP; should it matter, a cheap, high limit per address before the authentication would cap it.
 - The counters live in memory, which holds for a single gateway instance; a shared limiter in Redis is a backlog item.
 
+### Health and observability
+
+- Each cluster checks its service with `GET /health` every 15 seconds; a probe times out after 10 seconds, and 2 failures in a row take the service out until a probe succeeds again. A cluster left without a healthy destination answers `503` with ProblemDetails at once (`AvailableDestinationsPolicy: HealthyAndUnknown`) instead of waiting for a connection error or the timeout. A stopped service is out within about 30 seconds and back within 15 seconds of its start. Each cluster sets this in its `HealthCheck` section, which a test checks for every cluster.
+- No passive health check: each cluster has one destination, so taking it out on the failures of forwarded requests would keep a service out for a fixed period after it is back, which a successful probe cannot undo. Errors `5xx` of a service do not take it out either: they may be errors of its domain.
+- `/health` of a service does not depend on the broker, and its checks of TheSportsDB and Nominatim report `Degraded` (still `200`), time out after 5 seconds and reuse their result for 60 seconds. The probe waits longer than those checks, so a broker or provider outage does not take the service out, and the probes add no traffic to those APIs.
+- The AppHost starts the gateway once every API answers its `/health`, so its first probes do not hit services still starting.
+- A `503` for every path of one service means the gateway took it out. Its log says why: `Probing destination … failed` with the cause (a `TaskCanceledException` is a probe that timed out), then `Active health state of destination … is set to 'Unhealthy'`. A service stopped at a breakpoint for longer than two probes is taken out the same way, until the next probe after it resumes.
+- `/health` of the gateway calls no service: it reads the destinations the checks left (`ClusterAvailabilityHealthCheck`) and is `Degraded`, still `200`, while a cluster has none, so a service down never restarts the gateway, and the probes of the orchestrator, which are not rate limited, make no traffic behind it. The response carries the status only.
+- Every trace starts in the gateway: the `traceparent`, `tracestate` and `baggage` of a client are ignored (`UntrustedTraceContextPropagator`, and the trace context propagator for OpenTelemetry), and each forwarded request carries the gateway's own context, so a request shows as one trace in the Aspire dashboard, from the gateway through its HTTP call to the service.
+- The id of that trace is the correlation id. Every response, the gateway's own errors included, returns it in `X-Correlation-ID` (exposed to the browser by CORS), and the ProblemDetails of the gateway carry it in `traceId` too. An `X-Correlation-ID` sent by a client replaces nothing and is not forwarded; a well-formed one (up to 64 characters of letters, digits, `.`, `_`, `:` and `-`) is kept on the gateway's span (`sporeo.client_correlation_id`) and in the scope of its logs.
+- The gateway logs one line per request (category `Microsoft.AspNetCore.HttpLogging.HttpLoggingMiddleware`): the method, the path, the status and the duration, with the trace id from the scope; never the query, the headers or the body. The probes of `/health` and `/alive` are neither logged nor traced, and the active health checks of the gateway are not traced as HTTP calls either.
+
 ### Forwarded headers
 
 The gateway forwards `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host` to the services, replacing whatever the client sent. The Identity and Location APIs and the gateway itself accept `X-Forwarded-For` and `X-Forwarded-Proto` only from the proxies listed in `ForwardedHeaders:KnownProxies` (addresses) and `ForwardedHeaders:KnownNetworks` (CIDR), through `AddBuildingBlocksForwardedHeaders` and `UseForwardedHeaders`, first in the pipeline. Nothing is trusted by default, not even loopback, and `X-Forwarded-Host` is ignored.
@@ -322,8 +347,10 @@ The resource services read discovery and the signing keys from the public addres
 ## Health endpoints
 
 - `GET /alive` — liveness (self check)
-- `GET /health` — readiness (includes the TheSportsDB check when Fixtures Integration is registered and the Nominatim check when Location Infrastructure is registered; each upstream check reuses its last result for 60 seconds, so frequent probes do not add traffic to the rate-limited APIs)
+- `GET /health` — readiness (includes the TheSportsDB check when Fixtures Integration is registered and the Nominatim check when Location Infrastructure is registered; each upstream check reuses its last result for 60 seconds, so frequent probes do not add traffic to the rate-limited APIs). The TheSportsDB check requests `all_sports.php` with the configured key, so `Degraded` means that TheSportsDB is down or rejects the key (`403`). The old test key `3` no longer works; use `123` or a premium key.
 - `GET /health/bus` — connection to the message broker, outside readiness; a service without a bus reports healthy
+
+The gateway probes `/health` of each service; its own `/health` reports the clusters without an available destination (see [Health and observability](#health-and-observability)).
 
 ## Docker
 

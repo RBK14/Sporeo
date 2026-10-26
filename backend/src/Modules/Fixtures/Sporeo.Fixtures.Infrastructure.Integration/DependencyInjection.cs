@@ -40,18 +40,30 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers the readiness health check for the upstream TheSportsDB endpoint.
+    /// Registers the readiness health check for TheSportsDB. It requests a small public endpoint with the configured
+    /// key, so it reports both whether TheSportsDB is reachable and whether it accepts the key: the base URL alone
+    /// always answers 403.
     /// </summary>
     public static IServiceCollection AddExternalProviderHealthChecks(this IServiceCollection services)
     {
+        const string name = "thesportsdb";
+
         services.AddHealthChecks()
             .AddHttpEndpoint(
-                "thesportsdb",
+                name,
                 "TheSportsDB",
                 sp => new Uri(
-                    sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value.BaseUrl.TrimEnd('/') + "/",
+                    $"{sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value.BaseUrl.TrimEnd('/')}/" +
+                    $"{ApiKeyPlacement.DefaultPathPlaceholder}/all_sports.php",
                     UriKind.Absolute),
                 tags: ["ready"]);
+
+        // The key replaces the placeholder right before sending, and AddApiKey logs the request before that, so the
+        // logs show the placeholder.
+        // The check skips the rate limiter of the typed client: its result is cached for a minute, so it sends
+        // about one request a minute per process.
+        services.AddHttpClient(HttpEndpointHealthCheck.HttpClientName(name))
+            .AddTheSportsDbApiKey();
 
         return services;
     }
@@ -83,7 +95,7 @@ public static class DependencyInjection
                 var options = sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value;
                 var baseUrl = options.BaseUrl.TrimEnd('/') + "/";
 
-                client.BaseAddress = new Uri($"{baseUrl}[API_KEY]/", UriKind.Absolute);
+                client.BaseAddress = new Uri($"{baseUrl}{ApiKeyPlacement.DefaultPathPlaceholder}/", UriKind.Absolute);
 
                 // Polly owns both timeout scopes; HttpClient.Timeout must not compete with them.
                 client.Timeout = Timeout.InfiniteTimeSpan;
@@ -149,11 +161,7 @@ public static class DependencyInjection
                 .AddTimeout(AttemptTimeout);
         });
 
-        theSportsDbClient
-            .AddApiKey<TheSportsDbOptions>(
-                options => options.ApiKey,
-                ApiKeyPlacement.PathPlaceholder(),
-                "TheSportsDB");
+        theSportsDbClient.AddTheSportsDbApiKey();
 
         // Typed HttpClient is TheSportsDbApi; the facade resolves through it so BaseAddress
         // and the API key handler are applied.
@@ -165,6 +173,13 @@ public static class DependencyInjection
 
         return services;
     }
+
+    // TheSportsDB takes the key as a path segment, in place of the placeholder in the URL of every request.
+    private static IHttpClientBuilder AddTheSportsDbApiKey(this IHttpClientBuilder client) =>
+        client.AddApiKey<TheSportsDbOptions>(
+            options => options.ApiKey,
+            ApiKeyPlacement.PathPlaceholder(),
+            "TheSportsDB");
 
     private static PredicateBuilder<HttpResponseMessage> CreateTransientHttpPredicate() =>
         new PredicateBuilder<HttpResponseMessage>()

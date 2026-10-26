@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Sporeo.BuildingBlocks.Api.OpenApi;
 
 /// <summary>
-/// Settings of the OpenAPI document and the Scalar reference, bound from the <c>ApiDocumentation</c> section.
+/// Settings of the OpenAPI document, bound from the <c>ApiDocumentation</c> section.
 /// </summary>
 public sealed class ApiDocumentationOptions
 {
@@ -18,12 +18,12 @@ public sealed class ApiDocumentationOptions
     public bool? Enabled { get; init; }
 
     /// <summary>
-    /// Whether the document and the Scalar reference require an authenticated user.
+    /// Whether the document requires an authenticated user.
     /// </summary>
     public bool RequireAuthorization { get; init; }
 
     /// <summary>
-    /// The title of the API, shown in the document and in the Scalar reference.
+    /// The title of the API, shown in the document and in the Scalar reference of the gateway.
     /// </summary>
     [Required]
     [MinLength(1)]

@@ -23,9 +23,16 @@ var quartzDb = sqlServer.AddDatabase("quartz-db", "Quartz");
 var locationDb = sqlServer.AddDatabase("location-db", "Location");
 var identityDb = sqlServer.AddDatabase("identity-db", "Identity");
 
+// The tasks run the projects of the services in another role, so they use the launch profile "tasks", which has no
+// endpoints. With the default profile a task would get the fixed ports of its service: Aspire then puts a proxy on the
+// same port for both resources, and when a finished task takes the port first, the proxy holds every connection to the
+// service. Every task project defines the profile, the Worker as well, so a task never inherits an endpoint added to
+// its project later. The tasks belong in projects of their own (ISSUES.md, Platforma).
+const string taskLaunchProfile = "tasks";
+
 // The seeder records the events of the monitored leagues in the outbox. The task never starts the bus, so it needs
 // only the RabbitMQ connection string, not a running broker; fixtures-api and fixtures-worker deliver the events.
-var migrationTask = builder.AddProject<Projects.Sporeo_Fixtures_Worker>("fixtures-migration-task")
+var migrationTask = builder.AddProject<Projects.Sporeo_Fixtures_Worker>("fixtures-migration-task", taskLaunchProfile)
     .WithArgs("--migrate")
     .WithReference(fixturesDb)
     .WithReference(quartzDb)
@@ -33,14 +40,14 @@ var migrationTask = builder.AddProject<Projects.Sporeo_Fixtures_Worker>("fixture
     .WaitFor(fixturesDb)
     .WaitFor(quartzDb);
 
-var locationMigrationTask = builder.AddProject<Projects.Sporeo_Location_Api>("location-migration-task")
+var locationMigrationTask = builder.AddProject<Projects.Sporeo_Location_Api>("location-migration-task", taskLaunchProfile)
     .WithArgs("--migrate")
     .WithReference(locationDb)
     .WaitFor(locationDb);
 
 // The migration task records the seeded administrator's registration event in the outbox. It never starts the bus,
 // so it needs only the RabbitMQ connection string, not a running broker; identity-api delivers the event.
-var identityMigrationTask = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-migration-task")
+var identityMigrationTask = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-migration-task", taskLaunchProfile)
     .WithArgs("--migrate")
     .WithReference(identityDb)
     .WithReference(rabbitMq)
@@ -62,11 +69,7 @@ var identityApi = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-api
     .WithReference(identityDb)
     .WithReference(rabbitMq)
     .WaitFor(rabbitMq)
-    .WithUrlForEndpoint("http", url =>
-    {
-        url.DisplayText = "API Reference";
-        url.Url = "/scalar/v1";
-    })
+    .WithHttpHealthCheck("/health")
     .WaitForCompletion(identityMigrationTask);
 
 // The Vite dev server of the web app: the frontend address in the e-mails and the origin the gateway allows.
@@ -94,7 +97,7 @@ if (builder.ExecutionContext.IsRunMode)
     var adminCliCommand = builder.AddParameter("identity-admin-cli-command", "grant-admin");
     var adminCliEmail = builder.AddParameter("identity-admin-cli-email", "admin@sporeo.local");
 
-    var identityAdminCli = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-admin-cli")
+    var identityAdminCli = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-admin-cli", taskLaunchProfile)
         .WithArgs(context =>
         {
             context.Args.Add(ReferenceExpression.Create($"--{adminCliCommand}"));
@@ -115,13 +118,9 @@ var locationApi = builder.AddProject<Projects.Sporeo_Location_Api>("location-api
     .WithReference(rabbitMq)
     .WithEnvironment("Geocoding__Google__ApiKey", googleGeocodingApiKey)
     .WithEnvironment("Search__Google__ApiKey", googlePlacesApiKey)
-    .WithUrlForEndpoint("http", url =>
-    {
-        url.DisplayText = "API Reference";
-        url.Url = "/scalar/v1";
-    })
     .WaitFor(redis)
     .WaitFor(rabbitMq)
+    .WithHttpHealthCheck("/health")
     .WaitForCompletion(locationMigrationTask);
 
 var fixturesApi = builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api")
@@ -129,22 +128,30 @@ var fixturesApi = builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api
     .WithReference(redis)
     .WithReference(rabbitMq)
     .WithEnvironment("ExternalProviders__TheSportsDb__ApiKey", theSportsDbApiKey)
-    .WithUrlForEndpoint("http", url =>
-    {
-        url.DisplayText = "API Reference";
-        url.Url = "/scalar/v1";
-    })
     .WaitFor(redis)
     .WaitFor(rabbitMq)
+    .WithHttpHealthCheck("/health")
     .WaitForCompletion(migrationTask);
 
 // The only public entry point: it routes each path prefix to its service, found through service discovery. Only the
 // gateway has external endpoints; the APIs above stay internal and answer no CORS, so browsers go through the gateway.
+// It waits until each API answers its /health, not only until the process runs: otherwise its first probes hit
+// services still starting, and two failures in a row take one out of its cluster. That /health depends neither on the
+// broker nor on the external providers, whose checks report Degraded (200), so their outage does not hold it back.
 var gateway = builder.AddProject<Projects.Sporeo_Gateway>("gateway")
     .WithReference(identityApi)
     .WithReference(fixturesApi)
     .WithReference(locationApi)
     .WithExternalHttpEndpoints()
+    // One Scalar reference for all the services: the gateway shows the OpenAPI document of each of them.
+    .WithUrlForEndpoint("http", url =>
+    {
+        url.DisplayText = "API Reference";
+        url.Url = "/scalar";
+    })
+    // The readiness of the gateway itself. A service down behind it leaves /health Degraded, still 200, so it never
+    // takes the gateway out.
+    .WithHttpHealthCheck("/health")
     .WaitFor(identityApi)
     .WaitFor(fixturesApi)
     .WaitFor(locationApi);
@@ -172,6 +179,15 @@ if (builder.ExecutionContext.IsRunMode)
     // The local web app calls the backend through the gateway. A published manifest allows no origin, so there the
     // target environment lists the address of its web app.
     gateway.WithEnvironment("Cors__AllowedOrigins__0", localWebOrigin);
+
+    // The documents of the services list the gateway as their server, so the requests sent from its Scalar reference
+    // go through the gateway and its policies. A published manifest leaves the servers to the target environment.
+    foreach (var service in new[] { identityApi, fixturesApi, locationApi })
+    {
+        service
+            .WithEnvironment("ApiDocumentation__Servers__0__Url", gateway.GetEndpoint("http"))
+            .WithEnvironment("ApiDocumentation__Servers__0__Description", "Sporeo Gateway");
+    }
 
     // Locally the gateway reaches the services from loopback, so the services trust its forwarded headers from there:
     // their rate limits then partition by the real client. A published manifest leaves the lists empty, so there the

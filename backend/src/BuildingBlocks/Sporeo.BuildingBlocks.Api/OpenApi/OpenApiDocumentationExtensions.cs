@@ -5,13 +5,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Scalar.AspNetCore;
 using Sporeo.BuildingBlocks.Api.OpenApi.Transformers;
 
 namespace Sporeo.BuildingBlocks.Api.OpenApi;
 
 /// <summary>
-/// The OpenAPI document and the Scalar reference of a module API, configured by <see cref="ApiDocumentationOptions"/>.
+/// The OpenAPI document of a module API, configured by <see cref="ApiDocumentationOptions"/>. The Scalar reference
+/// lives in the gateway, which shows the documents of all the services.
 /// </summary>
 public static class OpenApiDocumentationExtensions
 {
@@ -74,8 +74,8 @@ public static class OpenApiDocumentationExtensions
     }
 
     /// <summary>
-    /// Maps the OpenAPI document at <c>/openapi/v1.json</c> and the Scalar reference at <c>/scalar/v1</c>
-    /// when the documentation is enabled, by default only in Development.
+    /// Maps the OpenAPI document at <c>/openapi/v1.json</c> when the documentation is enabled, by default only
+    /// in Development. The gateway reads it for its Scalar reference.
     /// </summary>
     /// <param name="app">The application.</param>
     /// <returns>The same <paramref name="app"/> instance for chaining.</returns>
@@ -92,19 +92,9 @@ public static class OpenApiDocumentationExtensions
         var openApi = app.MapOpenApi("/openapi/{documentName}.json")
             .ExcludeFromDescription();
 
-        var scalar = app.MapScalarApiReference("/scalar", options =>
-            {
-                options
-                    .WithTitle(settings.Title)
-                    .AddDocument(DocumentName)
-                    .AddPreferredSecuritySchemes(settings.Security.SchemeName);
-            })
-            .ExcludeFromDescription();
-
         if (settings.RequireAuthorization)
         {
             openApi.RequireAuthorization();
-            scalar.RequireAuthorization();
         }
 
         return app;

@@ -159,7 +159,7 @@ public sealed class RateLimitingTests(RateLimitingTests.SmallLimitGatewayFactory
 
         response.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
         response.Headers.GetValues("Access-Control-Allow-Origin").Should().Equal(WebApp);
-        response.Headers.GetValues("Access-Control-Expose-Headers").Should().Contain("Retry-After,Location");
+        response.Headers.GetValues("Access-Control-Expose-Headers").Should().Contain("Retry-After,Location,X-Correlation-ID");
     }
 
     [Fact]

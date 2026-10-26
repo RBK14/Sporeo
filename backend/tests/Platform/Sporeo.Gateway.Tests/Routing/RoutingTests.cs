@@ -67,7 +67,6 @@ public sealed class RoutingTests(GatewayApiFactory factory) : IClassFixture<Gate
     [InlineData("/api/v1")]
     [InlineData("/connections")]
     [InlineData("/openapi/v1.json")]
-    [InlineData("/scalar/v1")]
     public async Task UnknownPath_ShouldReturnNotFoundFromTheGatewayWithoutReachingAnyService(string path)
     {
         using var response = await _client.GetAsync(path);

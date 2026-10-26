@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Sporeo.BuildingBlocks.Infrastructure.Http;
@@ -12,6 +13,14 @@ public static class HttpClientBuilderExtensions
     /// <summary>
     /// Adds an <see cref="ApiKeyHandler"/> that reads the key from <typeparamref name="TOptions"/> on every request.
     /// </summary>
+    /// <remarks>
+    /// The default loggers of the factory are removed: one of them logs the request right before sending, with the key
+    /// in the URI or the headers, and a log filter cannot keep it out, since a rule of a single logging provider
+    /// overrides it. They are replaced by <see cref="ApiKeyHttpClientLogger"/>, which logs from outside the handlers of
+    /// the client, before the key is set, and leaves out the query; the logging configuration sets only its level
+    /// (category <c>System.Net.Http.HttpClient.{name}.LogicalHandler</c>). Loggers added to the client before this call
+    /// are removed too.
+    /// </remarks>
     /// <typeparam name="TOptions">The options type holding the key.</typeparam>
     /// <param name="builder">The HTTP client builder.</param>
     /// <param name="apiKeySelector">Selects the key from the current options value.</param>
@@ -29,12 +38,19 @@ public static class HttpClientBuilderExtensions
         ArgumentNullException.ThrowIfNull(placement);
         ArgumentException.ThrowIfNullOrWhiteSpace(providerName);
 
-        return builder.AddHttpMessageHandler(sp =>
-        {
-            var options = sp.GetRequiredService<IOptionsMonitor<TOptions>>();
+        var loggerCategory = $"System.Net.Http.HttpClient.{builder.Name}.LogicalHandler";
 
-            return new ApiKeyHandler(() => apiKeySelector(options.CurrentValue), placement, providerName);
-        });
+        return builder
+            .AddHttpMessageHandler(sp =>
+            {
+                var options = sp.GetRequiredService<IOptionsMonitor<TOptions>>();
+
+                return new ApiKeyHandler(() => apiKeySelector(options.CurrentValue), placement, providerName);
+            })
+            .RemoveAllLoggers()
+            .AddLogger(
+                sp => new ApiKeyHttpClientLogger(sp.GetRequiredService<ILoggerFactory>().CreateLogger(loggerCategory)),
+                wrapHandlersPipeline: true);
     }
 
     /// <summary>

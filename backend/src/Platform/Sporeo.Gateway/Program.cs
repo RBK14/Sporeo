@@ -1,7 +1,12 @@
+using OpenTelemetry;
+using OpenTelemetry.Context.Propagation;
 using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Api.Proxies;
+using Sporeo.Gateway.ApiReference;
 using Sporeo.Gateway.Cors;
+using Sporeo.Gateway.Health;
 using Sporeo.Gateway.Limits;
+using Sporeo.Gateway.Observability;
 using Sporeo.Gateway.Proxy;
 using Sporeo.Gateway.RateLimiting;
 
@@ -9,7 +14,22 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
+// For the whole process: the ASP.NET Core instrumentation of OpenTelemetry extracts the incoming context once more with
+// its own default propagator, trace context and baggage, and starts a child of the client's trace when it differs. It
+// leaves the extraction to ASP.NET Core, whose propagator AddCorrelationId replaces, only for the plain trace context
+// propagator. The gateway sends no baggage, and the HTTP clients inject the context with
+// DistributedContextPropagator.Current, not with this one.
+Sdk.SetDefaultTextMapPropagator(new TraceContextPropagator());
+
 builder.Services.AddProblemDetails();
+
+// Every trace starts in the gateway, and its id is the correlation id returned to the client.
+builder.Services.AddCorrelationId();
+builder.Services.AddRequestLogging();
+
+// /health stays cheap: it reads the destinations the cluster health checks left, without calling the services.
+builder.Services.AddHealthChecks()
+    .AddCheck<ClusterAvailabilityHealthCheck>(ClusterAvailabilityHealthCheck.Name, tags: ["ready"]);
 builder.Services.AddBuildingBlocksForwardedHeaders(builder.Configuration);
 
 // Browsers reach only the gateway, so it alone answers CORS, for the origins of the Cors section.
@@ -23,9 +43,11 @@ builder.Services.AddGatewayRateLimiting(builder.Configuration);
 builder.Services.AddBuildingBlocksJwtAuthentication(builder.Configuration);
 
 // The routes and clusters live in the ReverseProxy section. The clusters name Aspire resources (http://identity-api),
-// which service discovery resolves, so the gateway holds no service addresses.
+// which service discovery resolves, so the gateway holds no service addresses. The routes of the OpenAPI documents
+// come from the ApiReference section and exist only while the reference is exposed.
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
+    .AddApiReference(builder.Configuration)
     .AddServiceDiscoveryDestinationResolver();
 
 var app = builder.Build();
@@ -33,6 +55,10 @@ var app = builder.Build();
 // First: with a TLS terminator in front, the client address and https come from its headers. YARP forwards both
 // to the services in X-Forwarded-For and X-Forwarded-Proto, replacing whatever the client sent.
 app.UseForwardedHeaders();
+
+// Before the exception handler, so its 500 carries the correlation id and is logged with the final status too.
+app.UseCorrelationId();
+app.UseRequestLogging();
 
 app.UseExceptionHandler();
 
@@ -58,13 +84,18 @@ app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapDefaultEndpoints();
+app.MapApiReference();
 
 app.MapReverseProxy(proxy =>
 {
     proxy.UseServiceResponsesAsIs();
     proxy.UseForwarderErrorProblemDetails();
 
-    // A custom proxy pipeline replaces the default one, so its steps are added back.
+    // A custom proxy pipeline replaces the default one, so its steps are added back. The active health checks run
+    // on their own, as the HealthCheck section of each cluster sets them; a cluster left without a healthy
+    // destination answers 503 at once (HealthyAndUnknown), described by the step above. The clusters enable no
+    // passive health check: with one destination each, it would keep a service out for its reactivation period
+    // after the service is back, which a successful probe cannot undo, so the step below does nothing.
     proxy.UseSessionAffinity();
     proxy.UseLoadBalancing();
     proxy.UsePassiveHealthChecks();
