@@ -25,10 +25,10 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  FixturesProblem,
+  FixturesValidationProblem,
   GetCatalogParams,
-  HttpValidationProblemDetails,
   PagedResponseOfCatalogSportResponse,
-  ProblemDetails,
   UpdateMonitoringRequest
 } from './models';
 
@@ -80,7 +80,7 @@ export const getGetCatalogQueryKey = (params?: GetCatalogParams,) => {
     }
 
 
-export const getGetCatalogQueryOptions = <TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: GetCatalogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+export const getGetCatalogQueryOptions = <TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(params?: GetCatalogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -99,10 +99,10 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof getCatalog>>>
-export type GetCatalogQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+export type GetCatalogQueryError = ErrorType<FixturesValidationProblem | FixturesProblem>
 
 
-export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
  params: undefined |  GetCatalogParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getCatalog>>,
@@ -112,7 +112,7 @@ export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TE
       >, request?: SecondParameter<typeof adminApiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
  params?: GetCatalogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getCatalog>>,
@@ -122,7 +122,7 @@ export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TE
       >, request?: SecondParameter<typeof adminApiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
  params?: GetCatalogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -130,7 +130,7 @@ export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TE
  * @summary Gets a paged catalog of sports and leagues.
  */
 
-export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
  params?: GetCatalogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -149,7 +149,7 @@ export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TE
 
 
 /**
- * Creates or updates sports and leagues from the external provider catalog, applying the specified monitoring status. Triggers outbox domain events for newly enabled leagues.
+ * Creates or updates sports and leagues from the external provider catalog, applying the specified monitoring status. Raises domain events for newly enabled leagues, which start their synchronization.
  * @summary Updates monitoring status for sports and leagues.
  */
 export const updateMonitoring = (
@@ -171,7 +171,7 @@ export const updateMonitoring = (
 
 export const getUpdateMonitoringMutationKey = () => ['updateMonitoring'] as const;
 
-export const getUpdateMonitoringMutationOptions = <TError = ErrorType<ProblemDetails>,
+export const getUpdateMonitoringMutationOptions = <TError = ErrorType<FixturesProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMonitoring>>, TError,UpdateMonitoringMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateMonitoring>>, TError,UpdateMonitoringMutationVariables, TContext> => {
 
@@ -200,13 +200,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateMonitoringMutationResult = NonNullable<Awaited<ReturnType<typeof updateMonitoring>>>
     export type UpdateMonitoringMutationBody = BodyType<UpdateMonitoringRequest>
-    export type UpdateMonitoringMutationError = ErrorType<ProblemDetails>
+    export type UpdateMonitoringMutationError = ErrorType<FixturesProblem>
     export type UpdateMonitoringMutationVariables = {data: BodyType<UpdateMonitoringRequest>}
 
     /**
  * @summary Updates monitoring status for sports and leagues.
  */
-export const useUpdateMonitoring = <TError = ErrorType<ProblemDetails>,
+export const useUpdateMonitoring = <TError = ErrorType<FixturesProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMonitoring>>, TError,UpdateMonitoringMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateMonitoring>>,

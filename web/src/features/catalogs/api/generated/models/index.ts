@@ -8,11 +8,13 @@
 
 export * from './catalogLeagueResponse';
 export * from './catalogSportResponse';
+export * from '@/shared/api/generated/models/fixturesErrorCode';
+export * from '@/shared/api/generated/models/fixturesFieldError';
+export * from '@/shared/api/generated/models/fixturesProblem';
+export * from '@/shared/api/generated/models/fixturesValidationProblem';
+export * from '@/shared/api/generated/models/fixturesValidationProblemErrors';
 export * from './getCatalogParams';
-export * from '@/shared/api/generated/models/httpValidationProblemDetails';
-export * from '@/shared/api/generated/models/httpValidationProblemDetailsErrors';
 export * from './pagedResponseOfCatalogSportResponse';
-export * from '@/shared/api/generated/models/problemDetails';
 export * from './updateMonitoringLeagueRequest';
 export * from './updateMonitoringRequest';
 export * from './updateMonitoringSportRequest';

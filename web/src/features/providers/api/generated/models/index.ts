@@ -7,4 +7,5 @@
  */
 
 export * from './externalProviderInfoResponse';
-export * from '@/shared/api/generated/models/problemDetails';
+export * from '@/shared/api/generated/models/fixturesErrorCode';
+export * from '@/shared/api/generated/models/fixturesProblem';

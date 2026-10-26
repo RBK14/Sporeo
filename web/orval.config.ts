@@ -4,11 +4,20 @@ import { loadEnv } from 'vite'
 import { adminOnlyTransformer } from './orval/adminOnlyTransformer.ts'
 
 const env = loadEnv(process.env.NODE_ENV ?? 'development', process.cwd(), '')
-const openApiUrl = env.FIXTURES_API_OPENAPI_URL
 
-if (!openApiUrl) {
-  throw new Error('FIXTURES_API_OPENAPI_URL is not set. Define it in .env or .env.local.')
+const requireEnv = (name: string): string => {
+  const value = env[name]
+
+  if (!value) {
+    throw new Error(`${name} is not set. Define it in .env or .env.local.`)
+  }
+
+  return value
 }
+
+const openApiUrl = requireEnv('FIXTURES_API_OPENAPI_URL')
+const identityOpenApiUrl = requireEnv('IDENTITY_API_OPENAPI_URL')
+const gatewayOpenApiUrl = requireEnv('GATEWAY_OPENAPI_URL')
 
 // OpenAPI tag → feature folder under src/features.
 const featureByTag = {
@@ -52,11 +61,35 @@ const createFeatureProject = (tag: string, feature: string): Options => ({
   },
 })
 
-export default defineConfig(
-  Object.fromEntries(
+// The error types of an API whose endpoints the panel does not call yet: the problems, the field errors
+// and the union of the error codes, without any endpoint. They live outside src/features, so
+// orval/hoistSharedModels.ts leaves them alone.
+const createErrorModelsProject = (specUrl: string, api: string, schemas: (string | RegExp)[]): Options => ({
+  input: {
+    target: specUrl,
+    // No tag matches, so no endpoint is generated; the schema filter keeps the error types.
+    filters: {
+      tags: [/^$/],
+      schemas,
+    },
+  },
+  output: {
+    mode: 'single',
+    target: `src/shared/api/generated/errors/${api}/${api}Errors.ts`,
+    schemas: `src/shared/api/generated/errors/${api}/models`,
+    clean: true,
+  },
+})
+
+export default defineConfig({
+  ...Object.fromEntries(
     Object.entries(featureByTag).map(([tag, feature]) => [
       `fixtures${tag}`,
       createFeatureProject(tag, feature),
     ]),
   ),
-)
+  identityErrors: createErrorModelsProject(identityOpenApiUrl, 'identity', [
+    /^Identity(ErrorCode|Problem|ValidationProblem|FieldError|OAuthError)$/,
+  ]),
+  gatewayErrors: createErrorModelsProject(gatewayOpenApiUrl, 'gateway', [/^Gateway(ErrorCode|Problem)$/]),
+})

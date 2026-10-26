@@ -8,6 +8,8 @@
 
 export * from './createSeasonRequest';
 export * from './createSeasonResponse';
-export * from '@/shared/api/generated/models/httpValidationProblemDetails';
-export * from '@/shared/api/generated/models/httpValidationProblemDetailsErrors';
-export * from '@/shared/api/generated/models/problemDetails';
+export * from '@/shared/api/generated/models/fixturesErrorCode';
+export * from '@/shared/api/generated/models/fixturesFieldError';
+export * from '@/shared/api/generated/models/fixturesProblem';
+export * from '@/shared/api/generated/models/fixturesValidationProblem';
+export * from '@/shared/api/generated/models/fixturesValidationProblemErrors';
