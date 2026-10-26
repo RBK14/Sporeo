@@ -40,18 +40,32 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers the readiness health check for the upstream TheSportsDB endpoint.
+    /// Registers the readiness health check for TheSportsDB. It requests a small public endpoint with the configured
+    /// key, so it reports both whether TheSportsDB is reachable and whether it accepts the key: the base URL alone
+    /// always answers 403.
     /// </summary>
     public static IServiceCollection AddExternalProviderHealthChecks(this IServiceCollection services)
     {
+        const string name = "thesportsdb";
+
         services.AddHealthChecks()
             .AddHttpEndpoint(
-                "thesportsdb",
+                name,
                 "TheSportsDB",
                 sp => new Uri(
-                    sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value.BaseUrl.TrimEnd('/') + "/",
+                    $"{sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value.BaseUrl.TrimEnd('/')}/" +
+                    $"{ApiKeyPlacement.DefaultPathPlaceholder}/all_sports.php",
                     UriKind.Absolute),
                 tags: ["ready"]);
+
+        // The key replaces the placeholder right before sending, so the logs of the client show the placeholder.
+        // The check skips the rate limiter of the typed client: its result is cached for a minute, so it sends
+        // about one request a minute per process.
+        services.AddHttpClient(HttpEndpointHealthCheck.HttpClientName(name))
+            .AddApiKey<TheSportsDbOptions>(
+                options => options.ApiKey,
+                ApiKeyPlacement.PathPlaceholder(),
+                "TheSportsDB");
 
         return services;
     }

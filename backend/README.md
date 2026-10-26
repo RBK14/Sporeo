@@ -347,7 +347,7 @@ The resource services read discovery and the signing keys from the public addres
 ## Health endpoints
 
 - `GET /alive` — liveness (self check)
-- `GET /health` — readiness (includes the TheSportsDB check when Fixtures Integration is registered and the Nominatim check when Location Infrastructure is registered; each upstream check reuses its last result for 60 seconds, so frequent probes do not add traffic to the rate-limited APIs)
+- `GET /health` — readiness (includes the TheSportsDB check when Fixtures Integration is registered and the Nominatim check when Location Infrastructure is registered; each upstream check reuses its last result for 60 seconds, so frequent probes do not add traffic to the rate-limited APIs). The TheSportsDB check requests `all_sports.php` with the configured key, so `Degraded` means that TheSportsDB is down or rejects the key (`403`). The old test key `3` no longer works; use `123` or a premium key.
 - `GET /health/bus` — connection to the message broker, outside readiness; a service without a bus reports healthy
 
 The gateway probes `/health` of each service; its own `/health` reports the clusters without an available destination (see [Health and observability](#health-and-observability)).
