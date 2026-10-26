@@ -1,6 +1,7 @@
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.BuildingBlocks.Api.Exceptions;
 using Sporeo.BuildingBlocks.Api.OpenApi;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.Identity.Api;
 using Sporeo.Identity.Api.Cli;
 using Sporeo.Identity.Api.RateLimiting;
@@ -86,7 +87,7 @@ if (cli.Command is not null)
 // by that address, and OpenIddict outside Development accepts only requests that arrived over HTTPS.
 app.UseForwardedHeaders();
 
-app.UseExceptionHandler();
+app.UseProblemResponses();
 
 // Before authentication, so the limit also counts token requests that OpenIddict rejects on its own.
 app.UseIdentityRateLimiter();
