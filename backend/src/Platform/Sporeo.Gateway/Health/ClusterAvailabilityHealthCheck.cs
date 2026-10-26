@@ -4,9 +4,9 @@ using Yarp.ReverseProxy;
 namespace Sporeo.Gateway.Health;
 
 /// <summary>
-/// Reports the clusters that have no destination to forward to, as the active and passive health checks of YARP
-/// left them. It reads the state the proxy keeps in memory and calls no service, so a probe of <c>/health</c>, which is
-/// not rate limited, cannot make traffic to the services.
+/// Reports the clusters that have no destination to forward to, as the active health checks of YARP left them. It
+/// reads the state the proxy keeps in memory and calls no service, so a probe of <c>/health</c>, which is not rate
+/// limited, cannot make traffic to the services.
 /// </summary>
 /// <remarks>
 /// A cluster without destinations makes the gateway <see cref="HealthStatus.Degraded"/>, never unhealthy: a service
