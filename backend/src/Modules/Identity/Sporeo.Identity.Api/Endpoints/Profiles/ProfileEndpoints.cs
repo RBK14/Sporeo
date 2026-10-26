@@ -27,7 +27,6 @@ public sealed class ProfileEndpoints : IEndpoint
             .WithDescription(
                 "The profile is created from the registration event moments after sign-up; until then the answer is 404.")
             .Produces<UserProfileResponse>()
-            .Produces(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 
@@ -37,7 +36,6 @@ public sealed class ProfileEndpoints : IEndpoint
             .WithDescription("Sets the display name, trimmed and 2 to 50 characters long, and returns the changed profile.")
             .Produces<UserProfileResponse>()
             .ProducesValidationProblem()
-            .Produces(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
     }
