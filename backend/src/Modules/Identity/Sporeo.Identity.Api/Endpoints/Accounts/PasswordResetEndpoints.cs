@@ -1,5 +1,6 @@
 using MediatR;
 using Sporeo.BuildingBlocks.Api.Endpoints;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.Identity.Api.Extensions;
 using Sporeo.Identity.Api.RateLimiting;
 using Sporeo.Identity.Contracts.Accounts;
@@ -27,9 +28,9 @@ public sealed class PasswordResetEndpoints : IEndpoint
                 "whether such an account exists or not, so it does not tell which addresses have one.")
             .RequireRateLimiting(IdentityRateLimiting.ForgotPasswordPolicy)
             .Produces(StatusCodes.Status202Accepted)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status429TooManyRequests)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 
         group.MapPost("reset-password", ResetPasswordAsync)
             .WithName("ResetPassword")
@@ -40,9 +41,9 @@ public sealed class PasswordResetEndpoints : IEndpoint
                 "(Account.InvalidResetToken), a password that breaks the rules with 400 and the NewPassword field.")
             .RequireRateLimiting(IdentityRateLimiting.ResetPasswordPolicy)
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status429TooManyRequests)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
     }
 
     private static async Task<IResult> RequestPasswordResetAsync(

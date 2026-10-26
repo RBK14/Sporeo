@@ -1,5 +1,6 @@
 using MediatR;
 using Sporeo.BuildingBlocks.Api.Endpoints;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Application.Abstractions.Identity;
 using Sporeo.Identity.Api.Extensions;
 using Sporeo.Identity.Core.Sessions.Commands.RevokeAllSessions;
@@ -23,7 +24,7 @@ public sealed class SessionEndpoints : IEndpoint
             .WithDescription(
                 "Revokes every refresh token of the user. Access tokens already issued stay valid until they expire.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
     }
 
     private static async Task<IResult> RevokeAllAsync(

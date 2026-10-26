@@ -11,6 +11,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Sporeo.BuildingBlocks.Api.OpenApi;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Api.OpenApi.Transformers;
 
 namespace Sporeo.BuildingBlocks.Api.Tests.OpenApi;
@@ -208,7 +209,7 @@ public class OpenApiDocumentationTests
 
         builder.Configuration.AddInMemoryCollection(values);
         builder.Services.AddOpenApiDocumentation(builder.Configuration)
-            .AddOpenApi(OpenApiDocumentationExtensions.DocumentName, options => options.AddDocumentationTransformers());
+            .AddOpenApi(OpenApiDocumentationExtensions.DocumentName, options => options.AddDocumentationTransformers(ErrorCodeCatalog.Create("Test")));
 
         var app = builder.Build();
         app.MapOpenApiDocumentation();

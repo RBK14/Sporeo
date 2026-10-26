@@ -2,6 +2,7 @@ using MapsterMapper;
 using MediatR;
 using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Api.Endpoints;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Common.ExternalProviders.GetExternalProviders;
 using Sporeo.Fixtures.Contracts.Common;
@@ -22,7 +23,7 @@ public sealed class ProviderAdminEndpoints : IEndpoint
             .WithDescription("Lists the providers records can be synchronized from, with the key used by provider filters " +
                 "and the name shown to administrators.")
             .Produces<IReadOnlyList<ExternalProviderInfoResponse>>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
     }
 
     private static async Task<IResult> GetExternalProvidersAsync(

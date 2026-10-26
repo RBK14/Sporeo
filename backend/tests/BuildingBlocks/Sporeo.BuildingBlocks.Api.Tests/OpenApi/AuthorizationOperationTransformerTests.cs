@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Api.OpenApi;
+using Sporeo.BuildingBlocks.Api.Problems;
 
 namespace Sporeo.BuildingBlocks.Api.Tests.OpenApi;
 
@@ -78,7 +79,7 @@ public class AuthorizationOperationTransformerTests
 
         builder.Services.AddBuildingBlocksAuthorization();
         builder.Services.AddOpenApiDocumentation(builder.Configuration)
-            .AddOpenApi(OpenApiDocumentationExtensions.DocumentName, options => options.AddDocumentationTransformers());
+            .AddOpenApi(OpenApiDocumentationExtensions.DocumentName, options => options.AddDocumentationTransformers(ErrorCodeCatalog.Create("Test")));
 
         var app = builder.Build();
         app.MapOpenApiDocumentation();

@@ -1,5 +1,6 @@
 using MediatR;
 using Sporeo.BuildingBlocks.Api.Endpoints;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Application.Abstractions.Identity;
 using Sporeo.Identity.Api.Extensions;
 using Sporeo.Identity.Api.RateLimiting;
@@ -28,11 +29,11 @@ public sealed class AccountDeletionEndpoints : IEndpoint
                 "(Account.IncorrectPassword) and counts towards the lockout, a locked-out account with 403 " +
                 "(SignIn.LockedOut), the last administrator with 409 (Account.LastAdministrator).")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status403Forbidden)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status429TooManyRequests)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status403Forbidden)
+            .ProducesApiProblem(StatusCodes.Status409Conflict)
+            .ProducesApiProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
     }
 
     private static async Task<IResult> DeleteAsync(

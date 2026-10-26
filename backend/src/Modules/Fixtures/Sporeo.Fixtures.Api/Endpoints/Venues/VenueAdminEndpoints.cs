@@ -2,6 +2,7 @@ using MapsterMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Sporeo.BuildingBlocks.Api.Authentication;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.Fixtures.Api.Extensions;
@@ -37,8 +38,8 @@ public sealed class VenueAdminEndpoints : IEndpoint
                 "Supports filtering by coordinates presence, geocoding statuses, manual-edit flag, country, city, " +
                 "name search, and optionally includes soft-deleted venues.")
             .Produces<PagedResponse<AdminVenueListItemResponse>>(StatusCodes.Status200OK)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 
         group.MapGet("{venueId:guid}", GetAdminVenueDetailsAsync)
             .WithName("GetAdminVenueDetails")
@@ -46,9 +47,9 @@ public sealed class VenueAdminEndpoints : IEndpoint
             .WithDescription("Retrieves venue details used to verify address and geocoding data, including synchronization state, " +
                 "fixture statistics, and audit metadata. Soft-deleted venues are included.")
             .Produces<AdminVenueDetailsResponse>(StatusCodes.Status200OK)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 
         group.MapPost("", CreateVenueAsync)
             .WithName("CreateVenue")
@@ -57,8 +58,8 @@ public sealed class VenueAdminEndpoints : IEndpoint
                 "The address and coordinates are optional; a venue created without coordinates is geocoded in the background. " +
                 "Coordinates are given as a pair and the country is required when a street or city is given.")
             .Produces<CreateVenueResponse>(StatusCodes.Status201Created)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 
         group.MapPut("{venueId:guid}", UpdateVenueMetadataAsync)
             .WithName("UpdateVenueMetadata")
@@ -67,11 +68,11 @@ public sealed class VenueAdminEndpoints : IEndpoint
                 "The location is set with the location endpoint. Deleted venues cannot be changed. " +
                 "The operation is idempotent: repeating it with the same data returns 204 without further changes.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status409Conflict)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapDelete("{venueId:guid}", DeleteVenueAsync)
             .WithName("DeleteVenue")
@@ -79,10 +80,10 @@ public sealed class VenueAdminEndpoints : IEndpoint
             .WithDescription("Soft-deletes the venue and removes it from fixtures that have not taken place yet. Past fixtures keep the venue. " +
                 "The operation is idempotent: deleting an already deleted venue returns 204 as well.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapPut("{venueId:guid}/location", UpdateVenueCoordinatesAsync)
             .WithName("UpdateVenueCoordinates")
@@ -91,11 +92,11 @@ public sealed class VenueAdminEndpoints : IEndpoint
                 "and locks the venue from external synchronization. Omitting the country removes the address. " +
                 "The operation is idempotent: repeating it with the same data returns 204 without further changes.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status409Conflict)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapPost("geocoding/retry", RetryVenueGeocodingAsync)
             .WithName("RetryVenueGeocoding")
@@ -104,9 +105,9 @@ public sealed class VenueAdminEndpoints : IEndpoint
                 "Unknown, deleted and already geocoded venues are skipped, so the request can be safely repeated. " +
                 "Returns how many venues were queued and skipped.")
             .Produces<RetryVenueGeocodingResponse>(StatusCodes.Status202Accepted)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapPost("{venueId:guid}/unlock-sync", UnlockVenueForSyncAsync)
             .WithName("UnlockVenueForSync")
@@ -115,11 +116,11 @@ public sealed class VenueAdminEndpoints : IEndpoint
                 "Venues created manually or deleted cannot be unlocked. " +
                 "The operation is idempotent: unlocking a venue that is not locked returns 204 as well.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status409Conflict)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
     }
 
     private static async Task<IResult> GetAdminVenuesAsync(

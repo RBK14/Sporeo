@@ -1,6 +1,7 @@
 using MapsterMapper;
 using MediatR;
 using Sporeo.BuildingBlocks.Api.Endpoints;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Sports.Queries.GetActiveSports;
 using Sporeo.Fixtures.Contracts.Sports.Responses;
@@ -19,7 +20,7 @@ public sealed class SportEndpoints : IEndpoint
             .WithSummary("Gets sports that have monitored leagues.")
             .WithDescription("Retrieves sports that currently have at least one monitored league, ordered by name.")
             .Produces<IReadOnlyList<ActiveSportResponse>>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
     }
 
     private static async Task<IResult> GetActiveSportsAsync(

@@ -2,6 +2,7 @@ using MapsterMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Sporeo.BuildingBlocks.Api.Authentication;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.Fixtures.Api.Extensions;
@@ -31,8 +32,8 @@ public sealed class SportAdminEndpoints : IEndpoint
             .WithDescription("Retrieves a paginated list of sports with provider identity, league statistics, and audit metadata. " +
                 "Supports filtering by provider, name search, and optionally includes soft-deleted sports.")
             .Produces<PagedResponse<AdminSportListItemResponse>>(StatusCodes.Status200OK)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 
         group.MapGet("{sportId:guid}", GetAdminSportDetailsAsync)
             .WithName("GetAdminSportDetails")
@@ -40,18 +41,18 @@ public sealed class SportAdminEndpoints : IEndpoint
             .WithDescription("Retrieves sport details including provider identity, league statistics, and audit metadata. " +
                 "Soft-deleted sports are included.")
             .Produces<AdminSportDetailsResponse>(StatusCodes.Status200OK)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 
         group.MapPost("", CreateSportAsync)
             .WithName("CreateSport")
             .WithSummary("Creates a new sport.")
             .WithDescription("Creates a sport aggregate with the specified display name.")
             .Produces<CreateSportResponse>(StatusCodes.Status201Created)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status400BadRequest)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 
         group.MapDelete("{sportId:guid}", DeleteSportAsync)
             .WithName("DeleteSport")
@@ -59,10 +60,10 @@ public sealed class SportAdminEndpoints : IEndpoint
             .WithDescription("Soft-deletes the sport together with all of its leagues, seasons and fixtures. " +
                 "The operation is idempotent: deleting an already deleted sport returns 204 as well.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapPut("{sportId:guid}", UpdateSportAsync)
             .WithName("UpdateSport")
@@ -70,11 +71,11 @@ public sealed class SportAdminEndpoints : IEndpoint
             .WithDescription("Replaces the display name of a sport. Deleted sports cannot be changed. " +
                 "The operation is idempotent: repeating it with the same name returns 204 without further changes.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status409Conflict)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
     }
 
     private static async Task<IResult> GetAdminSportsAsync(
