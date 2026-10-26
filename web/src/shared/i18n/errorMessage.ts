@@ -1,6 +1,6 @@
-import { type TFunction } from 'i18next'
+import i18n, { type TFunction } from 'i18next'
 
-import { type ApiError, type ApiErrorCode } from '@/shared/api/apiError'
+import { type ApiError, type ApiErrorCode, type ApiErrorKind } from '@/shared/api/apiError'
 
 // 'Venue.Address.EmptyCity' → { Venue: { Address: { EmptyCity: string } } }
 type NestedMessage<TCode extends string> = TCode extends `${infer Head}.${infer Rest}`
@@ -20,9 +20,16 @@ export type ErrorCodeMessages = UnionToIntersection<NestedMessage<ApiErrorCode>>
 // The i18n key of a code (Venue.Address.EmptyCity is errors.codes.Venue.Address.EmptyCity).
 export const getErrorCodeKey = (code: ApiErrorCode) => `errors.codes.${code}` as const
 
-// The message of a failed request: by its code, or by its kind when the code is missing or unknown to this version of
-// the panel (e.g. a code the API added later).
-export const getErrorMessage = (t: TFunction, error: ApiError): string => {
-  const fallback = t(`errors.kinds.${error.kind}`)
-  return error.code ? t(getErrorCodeKey(error.code), { defaultValue: fallback }) : fallback
-}
+// False for a code this version of the panel does not know yet (e.g. one the API added later).
+export const hasErrorMessage = (code: ApiErrorCode): boolean => i18n.exists(getErrorCodeKey(code))
+
+// The message of a failed request: by its code, or by its kind when the code is missing or unknown. A screen may say
+// more than the kind does in its context (kindMessages, already translated).
+export const getErrorMessage = (
+  t: TFunction,
+  error: ApiError,
+  kindMessages: Partial<Record<ApiErrorKind, string>> = {},
+): string =>
+  error.code && hasErrorMessage(error.code)
+    ? t(getErrorCodeKey(error.code))
+    : (kindMessages[error.kind] ?? t(`errors.kinds.${error.kind}`))

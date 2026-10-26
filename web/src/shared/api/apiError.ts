@@ -84,25 +84,43 @@ const kindByStatus = (status: number): ApiErrorKind => {
 }
 
 // The body of a failed request: the ProblemDetails of the APIs (code, errors) or the OAuth error of /connect/token
-// and /connect/revoke (error, error_code).
-interface ErrorBody {
-  code?: ApiErrorCode
-  errors?: Record<string, { code: ApiErrorCode }[]>
-  error?: string
-  error_code?: ApiErrorCode
-}
+// and /connect/revoke (error, error_code). Read defensively: a proxy or a framework error may answer in another shape.
+type ErrorBody = Partial<Record<'code' | 'errors' | 'error' | 'error_code', unknown>>
+
+// The codes are not checked against the union: a code the API added later is still a code (see getErrorMessage).
+const asCode = (value: unknown): ApiErrorCode | undefined =>
+  typeof value === 'string' && value !== '' ? (value as ApiErrorCode) : undefined
 
 const readCode = (body: ErrorBody | undefined): ApiErrorCode | undefined => {
-  if (body?.code) {
-    return body.code
-  }
-
-  if (body?.error_code) {
-    return body.error_code
-  }
+  const code = asCode(body?.code) ?? asCode(body?.error_code)
 
   // OpenIddict writes some errors on its own (e.g. a revoked or expired refresh token): only `invalid_grant`, no code.
-  return body?.error === 'invalid_grant' ? IdentityErrorCode.SignInSessionExpired : undefined
+  return code ?? (body?.error === 'invalid_grant' ? IdentityErrorCode.SignInSessionExpired : undefined)
+}
+
+// The codes of the field errors. A field without any code (e.g. the default ASP.NET format, messages only) is left out,
+// so the error is shown as a whole instead of under a field.
+const readFieldErrors = (errors: unknown): Record<string, ApiErrorCode[]> => {
+  if (typeof errors !== 'object' || errors === null) {
+    return {}
+  }
+
+  return Object.fromEntries(
+    Object.entries(errors)
+      .map(([field, fieldErrors]): [string, ApiErrorCode[]] => [
+        field,
+        Array.isArray(fieldErrors)
+          ? fieldErrors.flatMap((fieldError: unknown) => {
+              const code =
+                typeof fieldError === 'object' && fieldError !== null && 'code' in fieldError
+                  ? asCode(fieldError.code)
+                  : undefined
+              return code ? [code] : []
+            })
+          : [],
+      ])
+      .filter(([, codes]) => codes.length > 0),
+  )
 }
 
 const readRetryAfterSeconds = (header: unknown): number => {
@@ -115,7 +133,7 @@ export const toApiError = (error: unknown): ApiError => {
     return error
   }
 
-  if (!isAxiosError<ErrorBody | undefined>(error)) {
+  if (!isAxiosError(error)) {
     return new ApiError('unknown', { cause: error })
   }
 
@@ -127,14 +145,12 @@ export const toApiError = (error: unknown): ApiError => {
   }
 
   const kind = kindByStatus(response.status)
-  const body = typeof response.data === 'object' && response.data !== null ? response.data : undefined
+  const body = typeof response.data === 'object' && response.data !== null ? (response.data as ErrorBody) : undefined
 
   return new ApiError(kind, {
     status: response.status,
     code: readCode(body),
-    fieldErrors: Object.fromEntries(
-      Object.entries(body?.errors ?? {}).map(([field, errors]) => [field, errors.map(({ code }) => code)]),
-    ),
+    fieldErrors: readFieldErrors(body?.errors),
     retryAfterSeconds: kind === 'rateLimited' ? readRetryAfterSeconds(response.headers['retry-after']) : undefined,
     cause: error,
   })

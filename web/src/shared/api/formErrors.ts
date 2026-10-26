@@ -1,8 +1,8 @@
 import { type FieldPath, type FieldValues, type UseFormReturn } from 'react-hook-form'
 
-import { getErrorCodeKey } from '@/shared/i18n/errorMessage'
+import { getErrorCodeKey, hasErrorMessage } from '@/shared/i18n/errorMessage'
 
-import { ApiError } from './apiError'
+import { ApiError, type ApiErrorCode } from './apiError'
 
 // Request fields named differently in the form, e.g. { venueId: 'venue' }.
 export type FieldRenames<TValues extends FieldValues> = Partial<Record<string, FieldPath<TValues>>>
@@ -15,6 +15,20 @@ const findField = <TValues extends FieldValues>(
 ): FieldPath<TValues> | undefined =>
   renames[key] ?? (key in form.getValues() ? (key as FieldPath<TValues>) : undefined)
 
+// The field showing a field error: its first code with a message goes under it. A code without a message (unknown to
+// this version of the panel) is left to the message above the form, which falls back to the kind.
+const findShownError = <TValues extends FieldValues>(
+  form: UseFormReturn<TValues>,
+  key: string,
+  codes: readonly ApiErrorCode[],
+  renames: FieldRenames<TValues>,
+) => {
+  const field = findField(form, key, renames)
+  const code = codes.find(hasErrorMessage)
+
+  return field && code ? { field, code } : undefined
+}
+
 // Shows the broken rules of a rejected request under the fields they belong to, like the rules checked by zod. The
 // message is the i18n key of the code (see fieldErrorText).
 export const applyFieldErrors = <TValues extends FieldValues>(
@@ -22,11 +36,11 @@ export const applyFieldErrors = <TValues extends FieldValues>(
   error: ApiError,
   renames: FieldRenames<TValues> = {},
 ) => {
-  for (const [key, [code]] of Object.entries(error.fieldErrors)) {
-    const field = findField(form, key, renames)
+  for (const [key, codes] of Object.entries(error.fieldErrors)) {
+    const shown = findShownError(form, key, codes, renames)
 
-    if (field && code) {
-      form.setError(field, { type: 'server', message: getErrorCodeKey(code) })
+    if (shown) {
+      form.setError(shown.field, { type: 'server', message: getErrorCodeKey(shown.code) })
     }
   }
 }
@@ -44,7 +58,9 @@ export const getFormError = <TValues extends FieldValues>(
     return error ?? undefined
   }
 
-  const [code] = entries.filter(([key]) => !findField(form, key, renames)).flatMap(([, codes]) => codes)
+  const [code] = entries
+    .filter(([key, codes]) => !findShownError(form, key, codes, renames))
+    .flatMap(([, codes]) => codes)
 
   return code ? new ApiError(error.kind, { status: error.status, code, cause: error }) : undefined
 }
