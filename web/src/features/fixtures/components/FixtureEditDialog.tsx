@@ -12,9 +12,12 @@ import {
   TextField,
 } from '@mui/material'
 
+import { FormAlert } from '@/shared/components/FormAlert'
 import { LoadingState } from '@/shared/components/LoadingState'
+import { getErrorMessage } from '@/shared/i18n/errorMessage'
+import { fieldErrorText } from '@/shared/utils/fieldErrorText'
 
-import { FIXTURE_NAME_MAX_LENGTH, type FixtureFormErrorKey } from '../model/fixtureEditForm'
+import { FIXTURE_NAME_MAX_LENGTH } from '../model/fixtureEditForm'
 import { useFixtureEditViewModel } from '../model/useFixtureEditViewModel'
 import { FixtureVenueField } from './FixtureVenueField'
 
@@ -30,7 +33,6 @@ export const FixtureEditDialog = ({ fixtureId, onClose, onSaved }: FixtureEditDi
   const vm = useFixtureEditViewModel(fixtureId, onSaved)
   const { control } = vm.form
 
-  const errorText = (message?: string) => message && t(`fixtures.form.errors.${message as FixtureFormErrorKey}`)
   const close = () => {
     if (!vm.isSaving) {
       onClose()
@@ -45,6 +47,11 @@ export const FixtureEditDialog = ({ fixtureId, onClose, onSaved }: FixtureEditDi
         {vm.isLoading && <LoadingState label={t('common.states.loading')} />}
 
         {vm.isLoadError && <Alert severity="error">{t('fixtures.edit.loadError')}</Alert>}
+        {vm.saveError && (
+          <FormAlert severity="error" sx={{ mb: 2 }}>
+            {getErrorMessage(t, vm.saveError)}
+          </FormAlert>
+        )}
 
         {vm.fixture && (
           <>
@@ -64,7 +71,7 @@ export const FixtureEditDialog = ({ fixtureId, onClose, onSaved }: FixtureEditDi
                     label={t('fixtures.form.name')}
                     required
                     error={!!fieldState.error}
-                    helperText={errorText(fieldState.error?.message)}
+                    helperText={fieldErrorText(t, fieldState.error?.message)}
                     slotProps={{ htmlInput: { maxLength: FIXTURE_NAME_MAX_LENGTH } }}
                   />
                 )}
@@ -80,7 +87,7 @@ export const FixtureEditDialog = ({ fixtureId, onClose, onSaved }: FixtureEditDi
                     label={t('fixtures.form.startDate')}
                     required
                     error={!!fieldState.error}
-                    helperText={errorText(fieldState.error?.message)}
+                    helperText={fieldErrorText(t, fieldState.error?.message)}
                     slotProps={{ inputLabel: { shrink: true } }}
                   />
                 )}
@@ -103,12 +110,6 @@ export const FixtureEditDialog = ({ fixtureId, onClose, onSaved }: FixtureEditDi
               />
             </Box>
           </>
-        )}
-
-        {vm.saveError && (
-          <Alert severity="error" sx={{ mt: 2 }}>
-            {t(`fixtures.problems.${vm.saveError}`)}
-          </Alert>
         )}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>

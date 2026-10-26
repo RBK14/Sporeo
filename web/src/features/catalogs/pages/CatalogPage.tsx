@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Alert, Box, Button, LinearProgress, Snackbar } from '@mui/material'
+import { Alert, Box, Button, LinearProgress } from '@mui/material'
 
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -29,7 +29,7 @@ export const CatalogPage = () => {
       {vm.isLoadError && (
         <ErrorState
           title={t('common.states.errorTitle')}
-          message={t('common.states.errorMessage')}
+          error={vm.loadError}
           action={
             <>
               {vm.page > 1 && (
@@ -101,22 +101,11 @@ export const CatalogPage = () => {
         <MonitoringChangesBar
           count={vm.changesCount}
           isSaving={vm.isSaving}
-          errorKind={vm.saveErrorKind}
+          error={vm.saveError}
           onDiscard={vm.discardChanges}
           onSave={vm.saveChanges}
         />
       )}
-
-      <Snackbar
-        open={vm.isSaveSuccessVisible}
-        autoHideDuration={4000}
-        onClose={vm.dismissSaveSuccess}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert severity="success" variant="filled" onClose={vm.dismissSaveSuccess}>
-          {t('catalog.saved')}
-        </Alert>
-      </Snackbar>
     </Box>
   )
 }

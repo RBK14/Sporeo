@@ -1,12 +1,13 @@
+import { type ParseKeys } from 'i18next'
 import { z } from 'zod'
 
 // Mirrors the API validation (FieldLengths.SeasonName).
 export const SEASON_NAME_MAX_LENGTH = 100
 
-// Messages are keys of leagues.seasons.form.errors.
+// Keys of leagues.seasons.form.errors; the messages are the full i18n keys (see fieldErrorText).
 export type SeasonFormErrorKey = 'nameRequired' | 'nameTooLong'
 
-const formError = (key: SeasonFormErrorKey) => ({ message: key })
+const formError = (key: SeasonFormErrorKey) => ({ message: `leagues.seasons.form.errors.${key}` satisfies ParseKeys })
 
 export const seasonFormSchema = z.object({
   name: z.string().trim().min(1, formError('nameRequired')).max(SEASON_NAME_MAX_LENGTH, formError('nameTooLong')),

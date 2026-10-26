@@ -2,8 +2,7 @@ import { useEffect } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 
-import { isMissingRecord, retryUnlessMissing } from '@/shared/api/problemKind'
-import { useFeedbackSnackbar } from '@/shared/hooks/useFeedbackSnackbar'
+import { INLINE_ERRORS, isMissingRecord } from '@/shared/api/apiError'
 
 import { getGetAdminVenueDetailsQueryKey, useGetAdminVenueDetails } from '../api/generated/venuesApi'
 import { fromVenueDetails, toVenueDetails } from './mapVenues'
@@ -19,11 +18,10 @@ export const useVenueDetailsViewModel = () => {
   const { venueId } = venueDetailsRoute.useParams()
   const navigate = venueDetailsRoute.useNavigate()
   const queryClient = useQueryClient()
-  const feedback = useFeedbackSnackbar()
-  const dialogs = useVenueDialogs(feedback.show)
+  const dialogs = useVenueDialogs()
 
   const { data, error, isLoading, isError, isFetching, refetch } = useGetAdminVenueDetails(venueId, {
-    query: { select: toVenueDetails, retry: retryUnlessMissing },
+    query: { select: toVenueDetails, meta: INLINE_ERRORS },
   })
 
   // The API resolves an id regardless of its letter case, but the queries are keyed by the URL – a non-canonical id
@@ -47,12 +45,12 @@ export const useVenueDetailsViewModel = () => {
     isNotFound: !data && !!error && isMissingRecord(error),
     // The venue cannot be shown at all.
     isLoadError: isError && !data,
+    loadError: error ?? undefined,
     // A background refetch (e.g. after a change) failed – the loaded data stays visible but may be outdated.
     isStale: isError && !!data,
     isFetching,
     retry: () => void refetch(),
 
     dialogs,
-    feedback,
   }
 }

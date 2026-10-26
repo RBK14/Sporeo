@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { getProblemKind } from '@/shared/api/problemKind'
+import { INLINE_ERRORS } from '@/shared/api/apiError'
+import { getFormError, showFieldErrors } from '@/shared/api/formErrors'
 
 import { useCreateFixture } from '../api/generated/fixturesApi'
 import {
@@ -14,6 +15,9 @@ import {
 import { useFixtureFilterOptions } from './useFixtureFilterOptions'
 import { useInvalidateFixtureQueries } from './useInvalidateFixtureQueries'
 import { useVenueOptions } from './useVenueOptions'
+
+// The venue is picked as an option, but sent as its id.
+const FIELD_RENAMES = { venueId: 'venue' } as const
 
 // ViewModel of the create fixture dialog. Lives only while the dialog is open, so every opening starts empty.
 // The created fixture has no provider, so synchronization never changes it.
@@ -38,6 +42,7 @@ export const useFixtureCreateViewModel = (onCreated: () => void) => {
 
   const create = useCreateFixture({
     mutation: {
+      meta: INLINE_ERRORS,
       onSuccess: async () => {
         await invalidateFixtures()
         onCreated()
@@ -53,7 +58,7 @@ export const useFixtureCreateViewModel = (onCreated: () => void) => {
     isLeagueEnabled: sportId !== '',
     isSeasonEnabled: leagueId !== '',
     isSaving: create.isPending,
-    saveError: create.error ? getProblemKind(create.error) : undefined,
+    saveError: getFormError(form, create.error, FIELD_RENAMES),
     venueOptions,
     isVenuesLoading,
     changeVenueInput: setVenueInput,
@@ -68,6 +73,8 @@ export const useFixtureCreateViewModel = (onCreated: () => void) => {
       form.setValue('leagueId', value)
       form.setValue('seasonId', '')
     },
-    save: form.handleSubmit((values) => create.mutate({ data: toCreateFixtureRequest(values) })),
+    save: form.handleSubmit((values) =>
+      create.mutate({ data: toCreateFixtureRequest(values) }, showFieldErrors(form, FIELD_RENAMES)),
+    ),
   }
 }

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
-import { getProblemKind } from '@/shared/api/problemKind'
-import { type Notify } from '@/shared/hooks/useFeedbackSnackbar'
+import { notify } from '@/shared/notifications/notificationStore'
 import { toCount } from '@/shared/utils/toCount'
 
 import { type RetryVenueGeocodingResponse } from '../api/generated/models'
@@ -15,9 +14,9 @@ export type VenueFeedback = 'create' | 'edit' | 'location' | 'retryGeocodingSkip
 
 // Dialogs of the venue actions (edit, location, geocoding retry, unlock, delete) shared by the venues list and the
 // details page, plus the create dialog of the list. Owns the open dialog and the commands sent straight from a
-// dialog; a success is reported through notify (the page's feedback snackbar). The create, edit and location dialogs
+// dialog; a success is reported through notify (the snackbar of the panel). The create, edit and location dialogs
 // own their mutation (useVenueCreateViewModel, useVenueEditViewModel, useVenueLocationViewModel).
-export const useVenueDialogs = (notify: Notify) => {
+export const useVenueDialogs = () => {
   const mutationCallbacks = useVenueMutationCallbacks()
   const retryCallbacks = useVenueGeocodingRetryCallbacks()
 
@@ -27,7 +26,7 @@ export const useVenueDialogs = (notify: Notify) => {
   const complete = (done: VenueFeedback) => {
     setDialog(null)
     setCreateOpen(false)
-    notify(`venues.feedback.${done}`)
+    notify.success(`venues.feedback.${done}`)
   }
 
   const commands = {
@@ -47,7 +46,7 @@ export const useVenueDialogs = (notify: Notify) => {
   return {
     dialog,
     isCommandPending: activeCommand?.isPending ?? false,
-    commandError: activeCommand?.error ? getProblemKind(activeCommand.error) : undefined,
+    commandError: activeCommand?.error ?? undefined,
     openDialog: (next: VenueDialog) => {
       // An error belongs to the dialog it happened in.
       Object.values(commands).forEach((command) => command.reset())

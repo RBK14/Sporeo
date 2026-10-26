@@ -2,9 +2,9 @@ import { useEffect } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { keepPreviousData } from '@tanstack/react-query'
 
+import { INLINE_ERRORS } from '@/shared/api/apiError'
 import { useProviderFilter } from '@/features/providers/model/useProviderFilter'
 import { hasActiveFilters } from '@/shared/model/filterSearch'
-import { useFeedbackSnackbar } from '@/shared/hooks/useFeedbackSnackbar'
 
 import { useGetAdminSports } from '../api/generated/sportsApi'
 import { mapSports } from './mapSports'
@@ -17,18 +17,24 @@ const sportsRoute = getRouteApi('/_app/sports/')
 // ViewModel of the sports page. Owns:
 //  - server state via React Query (every change is a single mutation followed by invalidation – no draft),
 //  - paging and filters via URL search params,
-//  - the open dialog via useSportDialogs and its success messages via useFeedbackSnackbar.
+//  - the open dialog via useSportDialogs.
 // The create and rename forms have their own ViewModel (useSportFormViewModel), mounted only while open.
 export const useSportsViewModel = () => {
   const navigate = sportsRoute.useNavigate()
   const search = sportsRoute.useSearch()
-  const feedback = useFeedbackSnackbar()
-  const dialogs = useSportDialogs(feedback.show)
+  const dialogs = useSportDialogs()
   const providerFilter = useProviderFilter(search.provider)
 
-  const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetAdminSports(
+  const { data, error, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetAdminSports(
     toSportsParams({ ...search, provider: providerFilter.providerKey }),
-    { query: { enabled: providerFilter.isReady, select: mapSports, placeholderData: keepPreviousData } },
+    {
+      query: {
+        enabled: providerFilter.isReady,
+        select: mapSports,
+        placeholderData: keepPreviousData,
+        meta: INLINE_ERRORS,
+      },
+    },
   )
 
   const lastPage = data ? Math.max(1, Math.ceil(data.totalCount / search.pageSize)) : undefined
@@ -57,6 +63,7 @@ export const useSportsViewModel = () => {
     isLoading: isLoading || !providerFilter.isReady,
     // The requested page cannot be shown (previous page data is only a placeholder while the next page loads).
     isLoadError: isError && (!data || isPlaceholderData),
+    loadError: error ?? undefined,
     // A background refetch (e.g. after a change) failed – the loaded data stays visible but may be outdated.
     isStale: isError && !!data && !isPlaceholderData,
     // Shown in the toolbar; unknown while the previous filters' page is only a placeholder, so their count is not
@@ -74,6 +81,5 @@ export const useSportsViewModel = () => {
     retry: () => void refetch(),
 
     dialogs,
-    feedback,
   }
 }

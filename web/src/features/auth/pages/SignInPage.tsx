@@ -1,6 +1,9 @@
 import { type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Box, Button, Stack } from '@mui/material'
+import { Box, Button, Stack } from '@mui/material'
+
+import { FormAlert } from '@/shared/components/FormAlert'
+import { getErrorMessage } from '@/shared/i18n/errorMessage'
 
 import { AuthLink } from '../components/AuthLink'
 import { AuthPageHeader } from '../components/AuthPageHeader'
@@ -18,11 +21,12 @@ export const SignInPage = () => {
       <AuthPageHeader title={t('auth.signIn.title')} description={t('auth.signIn.subtitle')} />
 
       <Stack component="form" noValidate spacing={2} sx={{ mt: 3 }} onSubmit={(event: FormEvent) => void vm.signIn(event)}>
-        {vm.endReason && <Alert severity="info">{t(`auth.signIn.ended.${vm.endReason}`)}</Alert>}
+        {vm.endReason && <FormAlert severity="info">{t(`auth.signIn.ended.${vm.endReason}`)}</FormAlert>}
 
         {vm.failure && (
-          <Alert
+          <FormAlert
             severity="error"
+            hint={vm.retrySecondsLeft > 0 && t('auth.retryIn', { seconds: vm.retrySecondsLeft })}
             action={
               vm.canResendConfirmation && (
                 <Button color="inherit" size="small" onClick={vm.resendConfirmation} loading={vm.isResending}>
@@ -31,13 +35,12 @@ export const SignInPage = () => {
               )
             }
           >
-            {t(`auth.signIn.failures.${vm.failure}`)}
-            {vm.retrySecondsLeft > 0 && ` ${t('auth.retryIn', { seconds: vm.retrySecondsLeft })}`}
-          </Alert>
+            {vm.failure === 'forbidden' ? t('auth.signIn.ended.forbidden') : getErrorMessage(t, vm.failure)}
+          </FormAlert>
         )}
 
-        {vm.isConfirmationResent && <Alert severity="success">{t('auth.signIn.confirmationSent')}</Alert>}
-        {vm.resendFailure && <Alert severity="error">{t(`auth.requestFailures.${vm.resendFailure}`)}</Alert>}
+        {vm.isConfirmationResent && <FormAlert severity="success">{t('auth.signIn.confirmationSent')}</FormAlert>}
+        {vm.resendFailure && <FormAlert severity="error">{getErrorMessage(t, vm.resendFailure)}</FormAlert>}
 
         <EmailField control={vm.form.control} name="email" autoFocus />
         <PasswordField

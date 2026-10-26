@@ -1,9 +1,13 @@
 import { type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Controller } from 'react-hook-form'
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField } from '@mui/material'
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField } from '@mui/material'
 
-import { FIXTURE_NAME_MAX_LENGTH, type FixtureFormErrorKey } from '../model/fixtureEditForm'
+import { FormAlert } from '@/shared/components/FormAlert'
+import { getErrorMessage } from '@/shared/i18n/errorMessage'
+import { fieldErrorText } from '@/shared/utils/fieldErrorText'
+
+import { FIXTURE_NAME_MAX_LENGTH } from '../model/fixtureEditForm'
 import { useFixtureCreateViewModel } from '../model/useFixtureCreateViewModel'
 import { FixtureVenueField } from './FixtureVenueField'
 
@@ -18,12 +22,6 @@ export const FixtureCreateDialog = ({ onClose, onCreated }: FixtureCreateDialogP
   const vm = useFixtureCreateViewModel(onCreated)
   const { control } = vm.form
 
-  const errorText = (message?: string) => message && t(`fixtures.form.errors.${message as FixtureFormErrorKey}`)
-  // Not found and conflict concern the selected sport, league, season or venue – the fixture does not exist yet.
-  const saveErrorText =
-    vm.saveError === 'notFound' || vm.saveError === 'conflict'
-      ? t(`fixtures.create.problems.${vm.saveError}`)
-      : vm.saveError && t(`fixtures.problems.${vm.saveError}`)
   const close = () => {
     if (!vm.isSaving) {
       onClose()
@@ -35,6 +33,11 @@ export const FixtureCreateDialog = ({ onClose, onCreated }: FixtureCreateDialogP
       <Box component="form" noValidate onSubmit={(event: FormEvent) => void vm.save(event)}>
         <DialogTitle sx={{ fontWeight: 'fontWeightBold' }}>{t('fixtures.create.title')}</DialogTitle>
         <DialogContent>
+          {vm.saveError && (
+            <FormAlert severity="error" sx={{ mb: 2 }}>
+              {getErrorMessage(t, vm.saveError)}
+            </FormAlert>
+          )}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
             <Controller
               name="sportId"
@@ -49,7 +52,7 @@ export const FixtureCreateDialog = ({ onClose, onCreated }: FixtureCreateDialogP
                   onChange={(event) => vm.changeSport(event.target.value)}
                   onBlur={field.onBlur}
                   error={!!fieldState.error}
-                  helperText={errorText(fieldState.error?.message)}
+                  helperText={fieldErrorText(t, fieldState.error?.message)}
                 >
                   {vm.sports.map((sport) => (
                     <MenuItem key={sport.id} value={sport.id}>
@@ -113,7 +116,7 @@ export const FixtureCreateDialog = ({ onClose, onCreated }: FixtureCreateDialogP
                   label={t('fixtures.form.name')}
                   required
                   error={!!fieldState.error}
-                  helperText={errorText(fieldState.error?.message)}
+                  helperText={fieldErrorText(t, fieldState.error?.message)}
                   slotProps={{ htmlInput: { maxLength: FIXTURE_NAME_MAX_LENGTH } }}
                 />
               )}
@@ -129,7 +132,7 @@ export const FixtureCreateDialog = ({ onClose, onCreated }: FixtureCreateDialogP
                   label={t('fixtures.form.startDate')}
                   required
                   error={!!fieldState.error}
-                  helperText={errorText(fieldState.error?.message)}
+                  helperText={fieldErrorText(t, fieldState.error?.message)}
                   slotProps={{ inputLabel: { shrink: true } }}
                 />
               )}
@@ -150,12 +153,6 @@ export const FixtureCreateDialog = ({ onClose, onCreated }: FixtureCreateDialogP
               )}
             />
           </Box>
-
-          {saveErrorText && (
-            <Alert severity="error" sx={{ mt: 2 }}>
-              {saveErrorText}
-            </Alert>
-          )}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button color="inherit" onClick={close} disabled={vm.isSaving}>

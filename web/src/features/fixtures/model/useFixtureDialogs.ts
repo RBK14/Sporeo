@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
-import { getProblemKind } from '@/shared/api/problemKind'
-import { type Notify } from '@/shared/hooks/useFeedbackSnackbar'
+import { notify } from '@/shared/notifications/notificationStore'
 
 import { useChangeFixtureStatus, useDeleteFixture, useUnlockFixtureForSync } from '../api/generated/fixturesApi'
 import { type FixtureCommand, type FixtureDialog } from './fixtures.types'
@@ -12,9 +11,9 @@ export type FixtureFeedback = 'create' | 'edit' | 'status' | FixtureCommand
 
 // Dialogs of the fixture actions (edit, status change, unlock, delete) shared by the fixtures list and the details
 // page, plus the create dialog of the list. Owns the open dialog and the mutations sent straight from a dialog; a
-// success is reported through notify (the page's feedback snackbar). Every change is a single mutation followed by
+// success is reported through notify (the snackbar of the panel). Every change is a single mutation followed by
 // invalidation of everything that shows the fixture.
-export const useFixtureDialogs = (notify: Notify) => {
+export const useFixtureDialogs = () => {
   const mutationCallbacks = useFixtureMutationCallbacks()
 
   const [dialog, setDialog] = useState<FixtureDialog | null>(null)
@@ -23,7 +22,7 @@ export const useFixtureDialogs = (notify: Notify) => {
   const complete = (done: FixtureFeedback) => {
     setDialog(null)
     setCreateOpen(false)
-    notify(`fixtures.feedback.${done}`)
+    notify.success(`fixtures.feedback.${done}`)
   }
 
   const commandOptions = (done: FixtureFeedback) => ({ mutation: mutationCallbacks(() => complete(done)) })
@@ -41,7 +40,7 @@ export const useFixtureDialogs = (notify: Notify) => {
   return {
     dialog,
     isCommandPending: activeMutation?.isPending ?? false,
-    commandError: activeMutation?.error ? getProblemKind(activeMutation.error) : undefined,
+    commandError: activeMutation?.error ?? undefined,
     openDialog: (next: FixtureDialog) => {
       // An error belongs to the dialog it happened in.
       Object.values(commands).forEach((command) => command.reset())

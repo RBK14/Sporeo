@@ -3,8 +3,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
 
 import { useGetAdminLeagues } from '@/features/leagues/api/generated/leaguesApi'
-import { isMissingRecord, retryUnlessMissing } from '@/shared/api/problemKind'
-import { useFeedbackSnackbar } from '@/shared/hooks/useFeedbackSnackbar'
+import { INLINE_ERRORS, isMissingRecord } from '@/shared/api/apiError'
 
 import { getGetAdminSportDetailsQueryKey, useGetAdminSportDetails } from '../api/generated/sportsApi'
 import { mapSportLeagues } from './mapSportLeagues'
@@ -18,18 +17,16 @@ const sportDetailsRoute = getRouteApi('/_app/sports/$sportId')
 //  - server state via React Query: the sport (soft-deleted sports included, so a deleted sport stays on the page in
 //    its deleted state) and one page of its leagues,
 //  - the page of the leagues card via URL search params,
-//  - the rename and delete dialogs via useSportDialogs (shared with the sports list) and their success messages via
-//    useFeedbackSnackbar.
+//  - the rename and delete dialogs via useSportDialogs (shared with the sports list).
 export const useSportDetailsViewModel = () => {
   const { sportId } = sportDetailsRoute.useParams()
   const { leaguesPage } = sportDetailsRoute.useSearch()
   const navigate = sportDetailsRoute.useNavigate()
   const queryClient = useQueryClient()
-  const feedback = useFeedbackSnackbar()
-  const dialogs = useSportDialogs(feedback.show)
+  const dialogs = useSportDialogs()
 
   const { data, error, isLoading, isError, isFetching, refetch } = useGetAdminSportDetails(sportId, {
-    query: { select: toSport, retry: retryUnlessMissing },
+    query: { select: toSport, meta: INLINE_ERRORS },
   })
 
   // The API resolves an id regardless of its letter case, but the queries are keyed by the URL – a non-canonical id
@@ -53,7 +50,9 @@ export const useSportDetailsViewModel = () => {
       // Deleting a sport deletes its leagues – a deleted sport would otherwise show none.
       IncludeDeleted: data?.audit.isDeleted,
     },
-    { query: { enabled: !!data, select: mapSportLeagues, placeholderData: keepPreviousData } },
+    {
+      query: { enabled: !!data, select: mapSportLeagues, placeholderData: keepPreviousData, meta: INLINE_ERRORS },
+    },
   )
 
   const lastLeaguesPage = leagues.data
@@ -73,6 +72,7 @@ export const useSportDetailsViewModel = () => {
     isNotFound: !data && !!error && isMissingRecord(error),
     // The sport cannot be shown at all.
     isLoadError: isError && !data,
+    loadError: error ?? undefined,
     // A background refetch (e.g. after a change) failed – the loaded data stays visible but may be outdated.
     isStale: isError && !!data,
     isFetching,
@@ -88,6 +88,5 @@ export const useSportDetailsViewModel = () => {
     changeLeaguesPage: (page: number) => void navigate({ search: { leaguesPage: page } }),
 
     dialogs,
-    feedback,
   }
 }

@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { getProblemKind } from '@/shared/api/problemKind'
+import { getFormError, showFieldErrors } from '@/shared/api/formErrors'
 
 import { useUpdateVenueMetadata } from '../api/generated/venuesApi'
 import { toUpdateVenueMetadataRequest, venueEditSchema, type VenueEditValues } from './venueForm'
@@ -23,9 +23,9 @@ export const useVenueEditViewModel = (venue: VenueDialogTarget, onSaved: () => v
   return {
     form,
     isSaving: update.isPending,
-    saveError: update.error ? getProblemKind(update.error) : undefined,
+    saveError: getFormError(form, update.error),
     save: form.handleSubmit((values) =>
-      update.mutate({ venueId: venue.id, data: toUpdateVenueMetadataRequest(values) }),
+      update.mutate({ venueId: venue.id, data: toUpdateVenueMetadataRequest(values) }, showFieldErrors(form)),
     ),
   }
 }

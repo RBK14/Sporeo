@@ -2,8 +2,7 @@ import { useEffect } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 
-import { isMissingRecord, retryUnlessMissing } from '@/shared/api/problemKind'
-import { useFeedbackSnackbar } from '@/shared/hooks/useFeedbackSnackbar'
+import { INLINE_ERRORS, isMissingRecord } from '@/shared/api/apiError'
 
 import { getGetAdminFixtureDetailsQueryKey, useGetAdminFixtureDetails } from '../api/generated/fixturesApi'
 import { mapFixtureDetails } from './mapFixtureDetails'
@@ -14,17 +13,15 @@ const fixtureDetailsRoute = getRouteApi('/_app/fixtures/$fixtureId')
 // ViewModel of the fixture details page. Owns:
 //  - server state via React Query (the details include soft-deleted fixtures, so a deleted fixture stays on the
 //    page in its deleted state),
-//  - the action dialogs via useFixtureDialogs (shared with the fixtures list) and their success messages via
-//    useFeedbackSnackbar.
+//  - the action dialogs via useFixtureDialogs (shared with the fixtures list).
 export const useFixtureDetailsViewModel = () => {
   const { fixtureId } = fixtureDetailsRoute.useParams()
   const navigate = fixtureDetailsRoute.useNavigate()
   const queryClient = useQueryClient()
-  const feedback = useFeedbackSnackbar()
-  const dialogs = useFixtureDialogs(feedback.show)
+  const dialogs = useFixtureDialogs()
 
   const { data, error, isLoading, isError, isFetching, refetch } = useGetAdminFixtureDetails(fixtureId, {
-    query: { select: mapFixtureDetails, retry: retryUnlessMissing },
+    query: { select: mapFixtureDetails, meta: INLINE_ERRORS },
   })
 
   // The API resolves an id regardless of its letter case, but the queries are keyed by the URL – a non-canonical id
@@ -46,12 +43,12 @@ export const useFixtureDetailsViewModel = () => {
     isNotFound: !data && !!error && isMissingRecord(error),
     // The fixture cannot be shown at all.
     isLoadError: isError && !data,
+    loadError: error ?? undefined,
     // A background refetch (e.g. after a change) failed – the loaded data stays visible but may be outdated.
     isStale: isError && !!data,
     isFetching,
     retry: () => void refetch(),
 
     dialogs,
-    feedback,
   }
 }

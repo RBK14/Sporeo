@@ -132,13 +132,6 @@ const sports: Translation['sports'] = {
       },
     },
   },
-  problems: {
-    validation: 'Dane zostały odrzucone. Sprawdź wartości i spróbuj ponownie.',
-    notFound: 'Sport już nie istnieje. Dane zostały odświeżone.',
-    conflict: 'Sport zmienił się w międzyczasie (np. został usunięty). Dane zostały odświeżone.',
-    unavailable: 'Sport jest właśnie aktualizowany. Spróbuj ponownie za chwilę.',
-    unknown: 'Nie udało się zapisać zmiany. Spróbuj ponownie.',
-  },
 }
 
 export default sports

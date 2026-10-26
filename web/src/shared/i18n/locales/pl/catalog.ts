@@ -26,8 +26,6 @@ const catalog: Translation['catalog'] = {
   discard: 'Anuluj',
   save: 'Zapisz',
   saved: 'Zapisano zmiany monitorowania.',
-  saveError: 'Nie udało się zapisać zmian. Spróbuj ponownie.',
-  saveConflict: 'Katalog zmienił się w międzyczasie — dane zostały odświeżone. Sprawdź zmiany i zapisz ponownie.',
   staleData: 'Nie udało się odświeżyć katalogu — widoczne dane mogą być nieaktualne.',
   retry: 'Spróbuj ponownie',
   firstPage: 'Przejdź do pierwszej strony',

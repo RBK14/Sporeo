@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
-import { type ProblemKind } from '@/shared/api/problemKind'
+import { type ApiError } from '@/shared/api/apiError'
+import { getErrorMessage } from '@/shared/i18n/errorMessage'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 
 import { type VenueCommand, type VenueDialogTarget } from '../model/venues.types'
@@ -16,7 +17,7 @@ interface VenueConfirmDialogProps {
   command: VenueCommand
   venue: VenueDialogTarget
   isPending: boolean
-  error?: ProblemKind
+  error?: ApiError
   onClose: () => void
   onConfirm: () => void
 }
@@ -41,7 +42,7 @@ export const VenueConfirmDialog = ({ command, venue, isPending, error, onClose, 
       consequences={consequences}
       note={isDelete ? t('venues.confirm.delete.softDelete') : undefined}
       color={colorByCommand[command]}
-      errorMessage={error && t(`venues.problems.${error}`)}
+      errorMessage={error && getErrorMessage(t, error)}
       backLabel={t('venues.confirm.back')}
       confirmLabel={t(`venues.confirm.${command}.confirm`)}
       isPending={isPending}

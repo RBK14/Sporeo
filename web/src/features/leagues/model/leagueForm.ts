@@ -1,3 +1,4 @@
+import { type ParseKeys } from 'i18next'
 import { z } from 'zod'
 
 import { type CreateLeagueRequest, type UpdateLeagueMetadataRequest } from '../api/generated/models'
@@ -6,10 +7,10 @@ import { type CreateLeagueRequest, type UpdateLeagueMetadataRequest } from '../a
 export const LEAGUE_NAME_MAX_LENGTH = 200
 export const LEAGUE_COUNTRY_MAX_LENGTH = 100
 
-// Messages are keys of leagues.form.errors.
+// Keys of leagues.form.errors; the messages are the full i18n keys (see fieldErrorText).
 export type LeagueFormErrorKey = 'sportRequired' | 'nameRequired' | 'nameTooLong' | 'countryTooLong'
 
-const formError = (key: LeagueFormErrorKey) => ({ message: key })
+const formError = (key: LeagueFormErrorKey) => ({ message: `leagues.form.errors.${key}` satisfies ParseKeys })
 
 // Shared by the create and edit forms; the sport is chosen only when creating (the API keeps it on edit).
 export const leagueFormSchema = z.object({

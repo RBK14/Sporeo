@@ -2,8 +2,7 @@ import { useEffect } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 
-import { isMissingRecord, retryUnlessMissing } from '@/shared/api/problemKind'
-import { useFeedbackSnackbar } from '@/shared/hooks/useFeedbackSnackbar'
+import { INLINE_ERRORS, isMissingRecord } from '@/shared/api/apiError'
 
 import { getGetAdminLeagueDetailsQueryKey, useGetAdminLeagueDetails } from '../api/generated/leaguesApi'
 import { fromLeagueDetails, toLeagueDetails } from './mapLeagues'
@@ -16,18 +15,16 @@ const leagueDetailsRoute = getRouteApi('/_app/leagues/$leagueId')
 //  - server state via React Query: the league with all of its seasons (soft-deleted ones included, so a deleted
 //    league stays on the page in its deleted state),
 //  - the league action dialogs via useLeagueDialogs (shared with the leagues list),
-//  - the season dialogs via useLeagueSeasonDialogs – seasons are managed only here,
-//  - one feedback snackbar for both kinds of dialogs, so a new message replaces the previous one.
+//  - the season dialogs via useLeagueSeasonDialogs – seasons are managed only here.
 export const useLeagueDetailsViewModel = () => {
   const { leagueId } = leagueDetailsRoute.useParams()
   const navigate = leagueDetailsRoute.useNavigate()
   const queryClient = useQueryClient()
-  const feedback = useFeedbackSnackbar()
-  const dialogs = useLeagueDialogs(feedback.show)
-  const seasonDialogs = useLeagueSeasonDialogs(leagueId, feedback.show)
+  const dialogs = useLeagueDialogs()
+  const seasonDialogs = useLeagueSeasonDialogs(leagueId)
 
   const { data, error, isLoading, isError, isFetching, refetch } = useGetAdminLeagueDetails(leagueId, {
-    query: { select: toLeagueDetails, retry: retryUnlessMissing },
+    query: { select: toLeagueDetails, meta: INLINE_ERRORS },
   })
 
   // The API resolves an id regardless of its letter case, but the queries are keyed by the URL – a non-canonical id
@@ -51,6 +48,7 @@ export const useLeagueDetailsViewModel = () => {
     isNotFound: !data && !!error && isMissingRecord(error),
     // The league cannot be shown at all.
     isLoadError: isError && !data,
+    loadError: error ?? undefined,
     // A background refetch (e.g. after a change) failed – the loaded data stays visible but may be outdated.
     isStale: isError && !!data,
     isFetching,
@@ -58,6 +56,5 @@ export const useLeagueDetailsViewModel = () => {
 
     dialogs,
     seasonDialogs,
-    feedback,
   }
 }

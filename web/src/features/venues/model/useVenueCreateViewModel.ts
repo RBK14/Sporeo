@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { getProblemKind } from '@/shared/api/problemKind'
+import { getFormError, showFieldErrors } from '@/shared/api/formErrors'
 
 import { useCreateVenue } from '../api/generated/venuesApi'
 import { emptyLocationValues, toCreateVenueRequest, venueCreateSchema, type VenueCreateValues } from './venueForm'
@@ -22,7 +22,7 @@ export const useVenueCreateViewModel = (onSaved: () => void) => {
   return {
     form,
     isSaving: create.isPending,
-    saveError: create.error ? getProblemKind(create.error) : undefined,
-    save: form.handleSubmit((values) => create.mutate({ data: toCreateVenueRequest(values) })),
+    saveError: getFormError(form, create.error),
+    save: form.handleSubmit((values) => create.mutate({ data: toCreateVenueRequest(values) }, showFieldErrors(form))),
   }
 }

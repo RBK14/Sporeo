@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { keepPreviousData } from '@tanstack/react-query'
 
+import { INLINE_ERRORS } from '@/shared/api/apiError'
 import { useProviderFilter } from '@/features/providers/model/useProviderFilter'
 import { hasActiveFilters } from '@/shared/model/filterSearch'
-import { useFeedbackSnackbar } from '@/shared/hooks/useFeedbackSnackbar'
 
 import { useGetAdminFixtures } from '../api/generated/fixturesApi'
 import { type FixturesFilters } from './fixturesSearch'
@@ -19,14 +19,12 @@ const fixturesRoute = getRouteApi('/_app/fixtures/')
 // ViewModel of the fixtures page. Owns:
 //  - server state via React Query (every change is a single mutation followed by invalidation – no draft),
 //  - paging and filters via URL search params,
-//  - the dialog opened for a row via useFixtureDialogs (shared with the details page) and its success messages via
-//    useFeedbackSnackbar.
+//  - the dialog opened for a row via useFixtureDialogs (shared with the details page).
 // The edit form has its own ViewModel (useFixtureEditViewModel), mounted only while the dialog is open.
 export const useFixturesViewModel = () => {
   const navigate = fixturesRoute.useNavigate()
   const search = fixturesRoute.useSearch()
-  const feedback = useFeedbackSnackbar()
-  const dialogs = useFixtureDialogs(feedback.show)
+  const dialogs = useFixtureDialogs()
   const [venueFilterInput, setVenueFilterInput] = useState('')
   // Never reset, so reopening the picker shows the cached options right away.
   const [isVenuePickerOpen, setVenuePickerOpen] = useState(false)
@@ -35,9 +33,16 @@ export const useFixturesViewModel = () => {
   const venueFilterOptions = useVenueOptions(venueFilterInput, isVenuePickerOpen)
   const providerFilter = useProviderFilter(search.provider)
 
-  const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetAdminFixtures(
+  const { data, error, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetAdminFixtures(
     toFixturesParams({ ...search, provider: providerFilter.providerKey }),
-    { query: { enabled: providerFilter.isReady, select: mapFixtures, placeholderData: keepPreviousData } },
+    {
+      query: {
+        enabled: providerFilter.isReady,
+        select: mapFixtures,
+        placeholderData: keepPreviousData,
+        meta: INLINE_ERRORS,
+      },
+    },
   )
 
   const lastPage = data ? Math.max(1, Math.ceil(data.totalCount / search.pageSize)) : undefined
@@ -66,6 +71,7 @@ export const useFixturesViewModel = () => {
     isLoading: isLoading || !providerFilter.isReady,
     // The requested page cannot be shown (previous page data is only a placeholder while the next page loads).
     isLoadError: isError && (!data || isPlaceholderData),
+    loadError: error ?? undefined,
     // A background refetch (e.g. after a change) failed – the loaded data stays visible but may be outdated.
     isStale: isError && !!data && !isPlaceholderData,
     // Shown in the toolbar; unknown while the previous filters' page is only a placeholder, so their count is not
@@ -91,6 +97,5 @@ export const useFixturesViewModel = () => {
     retry: () => void refetch(),
 
     dialogs,
-    feedback,
   }
 }

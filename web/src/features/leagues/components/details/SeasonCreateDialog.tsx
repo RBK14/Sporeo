@@ -1,9 +1,13 @@
 import { type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Controller } from 'react-hook-form'
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from '@mui/material'
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from '@mui/material'
 
-import { SEASON_NAME_MAX_LENGTH, type SeasonFormErrorKey } from '../../model/seasonForm'
+import { FormAlert } from '@/shared/components/FormAlert'
+import { getErrorMessage } from '@/shared/i18n/errorMessage'
+import { fieldErrorText } from '@/shared/utils/fieldErrorText'
+
+import { SEASON_NAME_MAX_LENGTH } from '../../model/seasonForm'
 import { useSeasonCreateViewModel } from '../../model/useSeasonCreateViewModel'
 
 interface SeasonCreateDialogProps {
@@ -28,6 +32,11 @@ export const SeasonCreateDialog = ({ leagueId, onClose, onCreated }: SeasonCreat
       <Box component="form" noValidate onSubmit={(event: FormEvent) => void vm.save(event)}>
         <DialogTitle sx={{ fontWeight: 'fontWeightBold' }}>{t('leagues.seasons.form.title')}</DialogTitle>
         <DialogContent>
+          {vm.saveError && (
+            <FormAlert severity="error" sx={{ mb: 2 }}>
+              {getErrorMessage(t, vm.saveError)}
+            </FormAlert>
+          )}
           <Controller
             name="name"
             control={vm.form.control}
@@ -41,8 +50,7 @@ export const SeasonCreateDialog = ({ leagueId, onClose, onCreated }: SeasonCreat
                 required
                 error={!!fieldState.error}
                 helperText={
-                  fieldState.error?.message &&
-                  t(`leagues.seasons.form.errors.${fieldState.error.message as SeasonFormErrorKey}`)
+                  fieldErrorText(t, fieldState.error?.message)
                 }
                 slotProps={{ htmlInput: { maxLength: SEASON_NAME_MAX_LENGTH } }}
                 sx={{ mt: 1 }}
@@ -52,12 +60,6 @@ export const SeasonCreateDialog = ({ leagueId, onClose, onCreated }: SeasonCreat
           <Typography variant="caption" component="p" sx={{ mt: 1, color: 'text.disabled' }}>
             {t('leagues.seasons.form.hint')}
           </Typography>
-
-          {vm.saveError && (
-            <Alert severity="error" sx={{ mt: 2 }}>
-              {t(`leagues.seasons.problems.${vm.saveError}`)}
-            </Alert>
-          )}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button color="inherit" onClick={close} disabled={vm.isSaving}>

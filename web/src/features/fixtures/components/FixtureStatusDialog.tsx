@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField } from '@mui/material'
 
-import { type ProblemKind } from '@/shared/api/problemKind'
+import { FormAlert } from '@/shared/components/FormAlert'
+import { getErrorMessage } from '@/shared/i18n/errorMessage'
+import { type ApiError } from '@/shared/api/apiError'
 
 import { getManualStatusTargets } from '../model/fixtureActions'
 import { type FixtureDialogTarget } from '../model/fixtures.types'
@@ -10,7 +12,7 @@ import { type FixtureDialogTarget } from '../model/fixtures.types'
 interface FixtureStatusDialogProps {
   fixture: FixtureDialogTarget
   isPending: boolean
-  error?: ProblemKind
+  error?: ApiError
   onClose: () => void
   onConfirm: (status: string) => void
 }
@@ -25,6 +27,11 @@ export const FixtureStatusDialog = ({ fixture, isPending, error, onClose, onConf
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
       <DialogTitle sx={{ fontWeight: 'fontWeightBold' }}>{t('fixtures.statusChange.title')}</DialogTitle>
       <DialogContent>
+        {error && (
+          <FormAlert severity="error" sx={{ mb: 2 }}>
+            {getErrorMessage(t, error)}
+          </FormAlert>
+        )}
         <Box sx={{ pt: 1 }}>
           <TextField
             select
@@ -50,11 +57,6 @@ export const FixtureStatusDialog = ({ fixture, isPending, error, onClose, onConf
         {status === 'Finished' && status !== fixture.status && (
           <Alert severity="info" sx={{ mt: 2 }}>
             {t('fixtures.statusChange.finishedWarning')}
-          </Alert>
-        )}
-        {error && (
-          <Alert severity="error" sx={{ mt: 2 }}>
-            {t(`fixtures.problems.${error}`)}
           </Alert>
         )}
       </DialogContent>

@@ -1,7 +1,8 @@
 import { queryClient } from '@/app/queryClient'
+import { toApiError } from '@/shared/api/apiError'
+import { IdentityErrorCode } from '@/shared/api/generated/errors/identity/models'
 
 import {
-  parseOAuthError,
   requestPasswordToken,
   requestRefreshToken,
   revokeRefreshToken,
@@ -134,7 +135,7 @@ export const refreshSession = (): Promise<void> => {
     try {
       tokens = await requestRefreshToken(refreshToken)
     } catch (error) {
-      if (parseOAuthError(error).kind === 'sessionExpired') {
+      if (toApiError(error).code === IdentityErrorCode.SignInSessionExpired) {
         // After a sign-out meanwhile the session has already ended – without the "expired" message.
         if (generation === sessionGeneration) {
           endSession('expired')
@@ -244,7 +245,7 @@ export const bootstrapSession = (): Promise<void> => {
   return bootstrapInFlight
 }
 
-// Rejects with the request error (see parseOAuthError) or with SessionEndedError('forbidden') for an account that may
+// Rejects with the request error (ApiError) or with SessionEndedError('forbidden') for an account that may
 // not use the panel.
 export const signIn = async (email: string, password: string): Promise<void> => {
   const generation = sessionGeneration

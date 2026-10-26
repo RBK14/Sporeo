@@ -14,13 +14,6 @@ export default {
       passwordsDoNotMatch: 'The passwords do not match.',
     },
   },
-  // Failures of the account requests (password reset, e-mail confirmation).
-  requestFailures: {
-    validation: 'The data was rejected. Check the values and try again.',
-    rateLimited: 'Too many attempts. Try again later.',
-    network: 'The server cannot be reached. Check your connection and try again.',
-    unknown: 'Something went wrong. Please try again.',
-  },
   signIn: {
     title: 'Sign in',
     subtitle: 'Use your administrator account.',
@@ -28,16 +21,6 @@ export default {
     forgotPassword: 'Forgot your password?',
     resendConfirmation: 'Send a new confirmation link',
     confirmationSent: 'If the account needs a confirmation, a new link is on its way to your inbox.',
-    failures: {
-      invalidCredentials: 'The e-mail address or password is incorrect.',
-      lockedOut: 'The account is temporarily locked after too many failed attempts. Try again later.',
-      emailNotConfirmed: 'Confirm your e-mail address before signing in.',
-      sessionExpired: 'The session has expired. Sign in again.',
-      rateLimited: 'Too many sign-in attempts.',
-      network: 'The server cannot be reached. Check your connection and try again.',
-      unknown: 'Signing in failed. Please try again.',
-      forbidden: 'This account cannot use the admin panel.',
-    },
     ended: {
       expired: 'Your session has expired. Sign in again.',
       forbidden: 'This account cannot use the admin panel.',

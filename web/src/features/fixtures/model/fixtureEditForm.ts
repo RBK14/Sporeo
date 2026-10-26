@@ -1,3 +1,4 @@
+import { type ParseKeys } from 'i18next'
 import { z } from 'zod'
 
 import { type AdminFixtureDetailsResponse, type UpdateFixtureMetadataRequest } from '../api/generated/models'
@@ -6,10 +7,11 @@ import { type VenueOption } from './venueOption'
 // Mirrors the API validation (FieldLengths.FixtureName).
 export const FIXTURE_NAME_MAX_LENGTH = 200
 
-// Messages are keys of fixtures.form.errors – shared by the edit and create forms.
+// Keys of fixtures.form.errors, shared by the edit and create forms; the messages are the full i18n keys (see
+// fieldErrorText).
 export type FixtureFormErrorKey = 'sportRequired' | 'nameRequired' | 'nameTooLong' | 'startDateRequired'
 
-export const formError = (key: FixtureFormErrorKey) => ({ message: key })
+export const formError = (key: FixtureFormErrorKey) => ({ message: `fixtures.form.errors.${key}` satisfies ParseKeys })
 
 const isValidDateTime = (value: string) => !Number.isNaN(new Date(value).getTime())
 

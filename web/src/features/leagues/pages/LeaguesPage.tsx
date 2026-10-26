@@ -3,7 +3,6 @@ import { Alert, Box, Button, LinearProgress } from '@mui/material'
 
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
-import { FeedbackSnackbar } from '@/shared/components/FeedbackSnackbar'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PaginationBar } from '@/shared/components/PaginationBar'
 import { usePageSubtitle } from '@/shared/layout/usePageSubtitle'
@@ -49,7 +48,7 @@ export const LeaguesPage = () => {
       {vm.isLoadError && (
         <ErrorState
           title={t('common.states.errorTitle')}
-          message={t('common.states.errorMessage')}
+          error={vm.loadError}
           action={
             <>
               {vm.search.page > 1 && (
@@ -99,7 +98,6 @@ export const LeaguesPage = () => {
       )}
 
       <LeagueDialogs dialogs={vm.dialogs} />
-      <FeedbackSnackbar feedback={vm.feedback} />
     </Box>
   )
 }

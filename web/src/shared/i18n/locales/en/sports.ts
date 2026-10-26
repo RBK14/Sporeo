@@ -131,11 +131,4 @@ export default {
       },
     },
   },
-  problems: {
-    validation: 'The data was rejected. Check the values and try again.',
-    notFound: 'The sport no longer exists. The data has been reloaded.',
-    conflict: 'The sport has changed meanwhile (e.g. it has been deleted). The data has been reloaded.',
-    unavailable: 'The sport is being updated right now. Try again in a moment.',
-    unknown: 'The change could not be saved. Please try again.',
-  },
 } as const

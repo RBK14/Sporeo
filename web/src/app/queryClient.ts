@@ -1,17 +1,45 @@
-import { QueryClient } from '@tanstack/react-query'
-import { isAxiosError } from 'axios'
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 
-const MAX_RETRIES = 3
+import { useAuthStore } from '@/features/auth/stores/authStore'
+import { type ApiError, INLINE_ERRORS, retryUnlessClientError, toApiError } from '@/shared/api/apiError'
+import { notify } from '@/shared/notifications/notificationStore'
 
-// A missing or refused token will not change on retry – the API client already refreshed it once.
-const isAuthError = (error: unknown): boolean =>
-  isAxiosError(error) && (error.response?.status === 401 || error.response?.status === 403)
+interface ErrorDisplayMeta extends Record<string, unknown> {
+  // 'inline' when the screen shows the error itself (see INLINE_ERRORS); a snackbar otherwise.
+  errorDisplay?: (typeof INLINE_ERRORS)['errorDisplay']
+}
+
+declare module '@tanstack/react-query' {
+  interface Register {
+    defaultError: ApiError
+    queryMeta: ErrorDisplayMeta
+    mutationMeta: ErrorDisplayMeta
+  }
+}
+
+// The errors no screen shows itself go to the snackbar of the panel. Never a 401: the API client has already ended the
+// session, and the sign-in page says why. Never without a session (the public pages show their own errors).
+const notifyError = (error: unknown, meta: ErrorDisplayMeta | undefined) => {
+  const apiError = toApiError(error)
+
+  if (
+    meta?.errorDisplay !== INLINE_ERRORS.errorDisplay &&
+    apiError.kind !== 'unauthorized' &&
+    useAuthStore.getState().status === 'authenticated'
+  ) {
+    notify.error(apiError)
+  }
+}
 
 // Outside React as well: signing out clears the cached admin data.
 export const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: (error, query) => notifyError(error, query.meta) }),
+  mutationCache: new MutationCache({
+    onError: (error, _variables, _onMutateResult, mutation) => notifyError(error, mutation.meta),
+  }),
   defaultOptions: {
     queries: {
-      retry: (failureCount, error) => !isAuthError(error) && failureCount < MAX_RETRIES,
+      retry: retryUnlessClientError,
     },
   },
 })

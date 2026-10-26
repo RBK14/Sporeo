@@ -1,8 +1,6 @@
-import axios, { isAxiosError } from 'axios'
+import axios from 'axios'
 
-import { IdentityErrorCode, type IdentityOAuthError } from '@/shared/api/generated/errors/identity/models'
-
-import { getRetryAfterSeconds } from './identityProblem'
+import { toApiError } from '@/shared/api/apiError'
 
 // The OAuth client of the panel. Only this client gets the Admin role in its tokens.
 const CLIENT_ID = 'sporeo-web'
@@ -27,9 +25,13 @@ export interface TokenResponse {
   token_type: string
 }
 
-// URLSearchParams is sent as application/x-www-form-urlencoded, the format RFC 6749 requires.
+// URLSearchParams is sent as application/x-www-form-urlencoded, the format RFC 6749 requires. A failure is rejected as
+// ApiError: its code tells apart the causes that share an OAuth error (see toApiError).
 const postForm = <T>(path: string, params: Record<string, string>) =>
-  OAuthHttp.post<T>(path, new URLSearchParams({ ...params, client_id: CLIENT_ID })).then(({ data }) => data)
+  OAuthHttp.post<T>(path, new URLSearchParams({ ...params, client_id: CLIENT_ID })).then(
+    ({ data }) => data,
+    (error: unknown) => Promise.reject(toApiError(error)),
+  )
 
 export const requestPasswordToken = (email: string, password: string) =>
   postForm<TokenResponse>('connect/token', {
@@ -46,44 +48,3 @@ export const requestRefreshToken = (refreshToken: string) =>
 // Signs this browser out; the access token already issued stays valid until it expires.
 export const revokeRefreshToken = (refreshToken: string) =>
   postForm<unknown>('connect/revoke', { token: refreshToken, token_type_hint: 'refresh_token' }).then(() => undefined)
-
-export type OAuthFailure =
-  | { kind: 'invalidCredentials' }
-  | { kind: 'lockedOut' }
-  | { kind: 'emailNotConfirmed' }
-  | { kind: 'sessionExpired' }
-  | { kind: 'rateLimited'; retryAfterSeconds: number }
-  | { kind: 'network' }
-  | { kind: 'unknown' }
-
-const failureByCode: Partial<Record<IdentityErrorCode, OAuthFailure>> = {
-  [IdentityErrorCode.SignInInvalidCredentials]: { kind: 'invalidCredentials' },
-  [IdentityErrorCode.SignInLockedOut]: { kind: 'lockedOut' },
-  [IdentityErrorCode.SignInEmailNotConfirmed]: { kind: 'emailNotConfirmed' },
-  [IdentityErrorCode.SignInSessionExpired]: { kind: 'sessionExpired' },
-}
-
-// The Sporeo code tells apart the causes that share an OAuth code. Errors OpenIddict writes on its own (e.g. a revoked
-// or expired refresh token) have no code, only `invalid_grant`.
-export const parseOAuthError = (error: unknown): OAuthFailure => {
-  if (!isAxiosError<Partial<IdentityOAuthError>>(error)) {
-    return { kind: 'unknown' }
-  }
-
-  if (!error.response) {
-    return { kind: 'network' }
-  }
-
-  if (error.response.status === 429) {
-    return { kind: 'rateLimited', retryAfterSeconds: getRetryAfterSeconds(error) }
-  }
-
-  const { error: oauthError, error_code: code } = error.response.data ?? {}
-  const failure = code && failureByCode[code]
-
-  if (failure) {
-    return failure
-  }
-
-  return oauthError === 'invalid_grant' ? { kind: 'sessionExpired' } : { kind: 'unknown' }
-}

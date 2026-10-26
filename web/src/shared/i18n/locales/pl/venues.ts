@@ -183,13 +183,6 @@ const venues: Translation['venues'] = {
       deletedOn: 'Usunięty',
     },
   },
-  problems: {
-    validation: 'Dane zostały odrzucone. Sprawdź wartości i spróbuj ponownie.',
-    notFound: 'Obiekt już nie istnieje. Dane zostały odświeżone.',
-    conflict: 'Obiekt został w międzyczasie zmieniony (np. usunięty). Dane zostały odświeżone.',
-    unavailable: 'Obiekt jest właśnie aktualizowany (np. przez synchronizację). Spróbuj za chwilę.',
-    unknown: 'Nie udało się zapisać zmiany. Spróbuj ponownie.',
-  },
 }
 
 export default venues

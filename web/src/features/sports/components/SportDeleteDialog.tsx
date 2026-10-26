@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
-import { type ProblemKind } from '@/shared/api/problemKind'
+import { type ApiError } from '@/shared/api/apiError'
+import { getErrorMessage } from '@/shared/i18n/errorMessage'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 
 import { type Sport } from '../model/sports.types'
@@ -8,7 +9,7 @@ import { type Sport } from '../model/sports.types'
 interface SportDeleteDialogProps {
   sport: Sport
   isPending: boolean
-  error?: ProblemKind
+  error?: ApiError
   onClose: () => void
   onConfirm: () => void
 }
@@ -30,7 +31,7 @@ export const SportDeleteDialog = ({ sport, isPending, error, onClose, onConfirm 
       consequences={consequences}
       note={t('sports.confirm.delete.softDelete')}
       color="error"
-      errorMessage={error && t(`sports.problems.${error}`)}
+      errorMessage={error && getErrorMessage(t, error)}
       backLabel={t('sports.confirm.back')}
       confirmLabel={t('sports.confirm.delete.confirm')}
       isPending={isPending}

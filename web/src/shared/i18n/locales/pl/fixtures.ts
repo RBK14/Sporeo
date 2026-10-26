@@ -72,10 +72,6 @@ const fixtures: Translation['fixtures'] = {
     season: 'Sezon',
     none: 'Brak',
     save: 'Dodaj',
-    problems: {
-      notFound: 'Wybrany sport, liga, sezon lub obiekt już nie istnieje. Wybierz ponownie.',
-      conflict: 'Wybrany sport, liga, sezon lub obiekt został usunięty albo nie pasuje do pozostałych. Wybierz ponownie.',
-    },
   },
   edit: {
     title: 'Edycja wydarzenia',
@@ -162,13 +158,6 @@ const fixtures: Translation['fixtures'] = {
         venue: 'Wydarzenia w tym obiekcie',
       },
     },
-  },
-  problems: {
-    validation: 'Dane zostały odrzucone. Sprawdź wartości i spróbuj ponownie.',
-    notFound: 'Wydarzenie lub wybrany obiekt już nie istnieje. Dane zostały odświeżone.',
-    conflict: 'Wydarzenie zmieniło się w międzyczasie (np. zakończyło się lub zostało usunięte). Dane zostały odświeżone.',
-    unavailable: 'Wydarzenie jest właśnie aktualizowane. Spróbuj ponownie za chwilę.',
-    unknown: 'Nie udało się zapisać zmiany. Spróbuj ponownie.',
   },
 }
 

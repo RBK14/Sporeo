@@ -1,9 +1,11 @@
-import { useEffect, useReducer, useState } from 'react'
+import { useEffect, useReducer } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getRouteApi, useBlocker } from '@tanstack/react-router'
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
 
 import { getGetAdminDashboardQueryKey } from '@/features/dashboard/api/generated/dashboardApi'
+import { INLINE_ERRORS } from '@/shared/api/apiError'
+import { notify } from '@/shared/notifications/notificationStore'
 
 import { getGetCatalogQueryKey, useGetCatalog, useUpdateMonitoring } from '../api/generated/catalogsApi'
 import { type CatalogLeague, type CatalogSport } from './catalog.types'
@@ -22,8 +24,6 @@ const CATALOG_STALE_TIME_MS = 60_000
 
 const catalogRoute = getRouteApi('/_app/catalog')
 
-export type SaveErrorKind = 'conflict' | 'unknown'
-
 // ViewModel of the catalog page. Owns:
 //  - server state via React Query (never copied – the draft only overrides it in the view),
 //  - pagination via URL search params,
@@ -35,15 +35,23 @@ export const useCatalogViewModel = () => {
   const { page, pageSize } = catalogRoute.useSearch()
 
   const [draft, dispatch] = useReducer(monitoringDraftReducer, emptyMonitoringDraft)
-  const [isSaveSuccessVisible, setSaveSuccessVisible] = useState(false)
 
-  const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetCatalog(
+  const { data, error, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetCatalog(
     { PageNumber: page, PageSize: pageSize },
-    { query: { select: mapCatalog, placeholderData: keepPreviousData, staleTime: CATALOG_STALE_TIME_MS } },
+    {
+      query: {
+        select: mapCatalog,
+        placeholderData: keepPreviousData,
+        staleTime: CATALOG_STALE_TIME_MS,
+        meta: INLINE_ERRORS,
+      },
+    },
   )
 
   const updateMonitoring = useUpdateMonitoring({
     mutation: {
+      // Shown in the changes bar.
+      meta: INLINE_ERRORS,
       onSuccess: async () => {
         // The mutation stays pending until the refetch finishes, so the switches never flash their old values.
         await Promise.all([
@@ -51,11 +59,11 @@ export const useCatalogViewModel = () => {
           queryClient.invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() }),
         ])
         dispatch({ type: 'reset' })
-        setSaveSuccessVisible(true)
+        notify.success('catalog.saved')
       },
       onError: (error) => {
         // A conflict means the catalog changed meanwhile – reload it so `sync` updates the draft's ids and statuses.
-        if (error.response?.status === 409) {
+        if (error.kind === 'conflict') {
           void queryClient.invalidateQueries({ queryKey: getGetCatalogQueryKey() })
         }
       },
@@ -86,17 +94,12 @@ export const useCatalogViewModel = () => {
     enableBeforeUnload: () => changesCount > 0,
   })
 
-  const saveErrorKind: SaveErrorKind | undefined = updateMonitoring.error
-    ? updateMonitoring.error.response?.status === 409
-      ? 'conflict'
-      : 'unknown'
-    : undefined
-
   return {
     catalog: data,
     isLoading,
     // The requested page cannot be shown (previous page data is only a placeholder while the next page loads).
     isLoadError: isError && (!data || isPlaceholderData),
+    loadError: error ?? undefined,
     // A background refetch (e.g. after a save) failed – the loaded data stays visible but may be outdated.
     isStale: isError && !!data && !isPlaceholderData,
     isFetching,
@@ -105,8 +108,7 @@ export const useCatalogViewModel = () => {
 
     changesCount,
     isSaving: updateMonitoring.isPending,
-    saveErrorKind,
-    isSaveSuccessVisible,
+    saveError: updateMonitoring.error ?? undefined,
     isLeagueMonitored: (league: CatalogLeague) => isLeagueMonitored(draft, league),
     isLeagueChanged: (league: CatalogLeague) => isLeagueChanged(draft, league),
 
@@ -122,7 +124,6 @@ export const useCatalogViewModel = () => {
       updateMonitoring.reset()
     },
     saveChanges: () => updateMonitoring.mutate({ data: buildUpdateMonitoringRequest(draft) }),
-    dismissSaveSuccess: () => setSaveSuccessVisible(false),
     retry: () => void refetch(),
     changePage: (nextPage: number) => void navigate({ search: (prev) => ({ ...prev, page: nextPage }) }),
     changePageSize: (nextPageSize: number) =>
