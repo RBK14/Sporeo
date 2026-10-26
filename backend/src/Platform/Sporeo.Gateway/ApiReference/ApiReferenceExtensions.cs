@@ -52,6 +52,9 @@ internal static class ApiReferenceExtensions
                 {
                     options.AddDocument(document.Name, document.Title);
                 }
+
+                // The gateway serves its own document, with the errors it answers itself.
+                options.AddDocument(GatewayOpenApiExtensions.DocumentName, GatewayOpenApiExtensions.DocumentTitle);
             })
             .ExcludeFromDescription();
 

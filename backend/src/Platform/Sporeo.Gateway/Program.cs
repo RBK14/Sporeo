@@ -1,9 +1,11 @@
 using OpenTelemetry;
 using OpenTelemetry.Context.Propagation;
 using Sporeo.BuildingBlocks.Api.Authentication;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Api.Proxies;
 using Sporeo.Gateway.ApiReference;
 using Sporeo.Gateway.Cors;
+using Sporeo.Gateway.Errors;
 using Sporeo.Gateway.Health;
 using Sporeo.Gateway.Limits;
 using Sporeo.Gateway.Observability;
@@ -21,7 +23,9 @@ builder.AddServiceDefaults();
 // DistributedContextPropagator.Current, not with this one.
 Sdk.SetDefaultTextMapPropagator(new TraceContextPropagator());
 
-builder.Services.AddProblemDetails();
+// The errors the gateway answers itself carry the codes of the gateway, e.g. Gateway.RouteNotFound or
+// RateLimit.Exceeded, so a client tells them from the errors of the services, which pass through unchanged.
+builder.Services.AddCodedProblemDetails(GatewayErrors.ForStatus);
 
 // Every trace starts in the gateway, and its id is the correlation id returned to the client.
 builder.Services.AddCorrelationId();
@@ -49,6 +53,7 @@ builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddApiReference(builder.Configuration)
     .AddServiceDiscoveryDestinationResolver();
+builder.Services.AddGatewayOpenApi();
 
 var app = builder.Build();
 
@@ -85,6 +90,7 @@ app.UseAuthorization();
 
 app.MapDefaultEndpoints();
 app.MapApiReference();
+app.MapGatewayOpenApi();
 
 app.MapReverseProxy(proxy =>
 {
