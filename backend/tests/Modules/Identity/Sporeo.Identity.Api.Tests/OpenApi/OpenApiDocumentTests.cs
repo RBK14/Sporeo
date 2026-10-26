@@ -1,5 +1,7 @@
 using System.Text.Json;
 using FluentAssertions;
+using Sporeo.Identity.Api.Extensions;
+using Sporeo.Testing.AspNetCore.ErrorCodes;
 
 namespace Sporeo.Identity.Api.Tests.OpenApi;
 
@@ -22,10 +24,11 @@ public sealed class OpenApiDocumentTests(IdentityApiFactory factory) : IClassFix
     {
         var client = factory.CreateClient();
 
-        var document = await client.GetStringAsync("/openapi/v1.json");
+        using var document = JsonDocument.Parse(await client.GetStringAsync("/openapi/v1.json"));
 
-        document.Should().NotContain("connect/token");
-        document.Should().NotContain("connect/revoke");
+        // The schema of their errors is described (IdentityOAuthError), the operations are not.
+        document.RootElement.GetProperty("paths").EnumerateObject().Select(path => path.Name)
+            .Should().NotContain(path => path.StartsWith("/connect/", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -142,4 +145,52 @@ public sealed class OpenApiDocumentTests(IdentityApiFactory factory) : IClassFix
         operation.GetProperty("responses").EnumerateObject().Select(response => response.Name)
             .Should().Contain(["204", "400", "401", "403", "409", "429"]);
     }
+
+    [Fact]
+    public async Task OpenApiDocument_ShouldPublishTheErrorCodesOfTheService()
+    {
+        using var document = await GetErrorCodeDocumentAsync();
+
+        ErrorCodeContract.ReadPublishedCodes(document, IdentityErrorCodes.Catalog)
+            .Should().Equal(IdentityErrorCodes.Catalog.Codes);
+    }
+
+    [Fact]
+    public async Task OpenApiDocument_ShouldDescribeEveryErrorWithTheProblemsOfTheService()
+    {
+        using var document = await GetErrorCodeDocumentAsync();
+
+        ErrorCodeContract.FindErrorResponsesWithoutServiceProblem(document, IdentityErrorCodes.Catalog).Should().BeEmpty();
+        var schemas = ErrorCodeContract.Schemas(document);
+        schemas.TryGetProperty("ProblemDetails", out _).Should().BeFalse();
+        schemas.TryGetProperty("HttpValidationProblemDetails", out _).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("IdentityProblem")]
+    [InlineData("IdentityValidationProblem")]
+    [InlineData("IdentityFieldError")]
+    public async Task OpenApiDocument_ShouldTypeTheCodeOfTheProblemsWithTheErrorCodes(string schemaName)
+    {
+        using var document = await GetErrorCodeDocumentAsync();
+
+        ErrorCodeContract.Schemas(document).GetProperty(schemaName)
+            .GetProperty("properties").GetProperty("code").GetProperty("$ref").GetString()
+            .Should().Be("#/components/schemas/IdentityErrorCode");
+    }
+
+    [Fact]
+    public async Task OpenApiDocument_ShouldDescribeTheOAuthErrorWithTheErrorCodes()
+    {
+        using var document = await GetErrorCodeDocumentAsync();
+
+        var properties = ErrorCodeContract.Schemas(document).GetProperty("IdentityOAuthError").GetProperty("properties");
+        properties.TryGetProperty("error", out _).Should().BeTrue();
+        properties.TryGetProperty("error_description", out _).Should().BeTrue();
+        properties.GetProperty("error_code").GetProperty("$ref").GetString()
+            .Should().Be("#/components/schemas/IdentityErrorCode");
+    }
+
+    private async Task<JsonDocument> GetErrorCodeDocumentAsync() =>
+        JsonDocument.Parse(await factory.CreateClient().GetStringAsync("/openapi/v1.json"));
 }

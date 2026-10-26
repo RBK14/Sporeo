@@ -32,9 +32,24 @@ public class AuthorizationOperationTransformerTests
         {
             responses.GetProperty(status)
                 .GetProperty("content")
-                .TryGetProperty("application/problem+json", out _)
-                .Should().BeTrue();
+                .GetProperty("application/problem+json")
+                .GetProperty("schema")
+                .GetProperty("$ref").GetString()
+                .Should().Be("#/components/schemas/TestProblem");
         }
+    }
+
+    [Fact]
+    public async Task SecuredOperation_ShouldReferenceAProblemSchemaThatExists()
+    {
+        await using var app = await CreateHostAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var document = JsonDocument.Parse(await client.GetStringAsync("/openapi/v1.json"));
+
+        // No endpoint of the host declares a problem, so the schema exists only because the transformer adds it.
+        document.RootElement.GetProperty("components").GetProperty("schemas")
+            .TryGetProperty("TestProblem", out _).Should().BeTrue();
     }
 
     [Theory]

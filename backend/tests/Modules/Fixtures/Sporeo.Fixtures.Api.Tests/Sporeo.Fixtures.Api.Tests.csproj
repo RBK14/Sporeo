@@ -18,11 +18,16 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Sporeo.Testing.AspNetCore\Sporeo.Testing.AspNetCore.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Fixtures\Sporeo.Fixtures.Api\Sporeo.Fixtures.Api.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="OpenApi\error-codes.approved.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
