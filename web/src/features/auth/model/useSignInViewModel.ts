@@ -2,7 +2,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 
-import { type ApiError, INLINE_ERRORS, toApiError } from '@/shared/api/apiError'
+import { type ApiError, toApiError } from '@/shared/api/apiError'
 import { IdentityErrorCode } from '@/shared/api/generated/errors/identity/models'
 
 import { useResendEmailConfirmation } from '../api/generated/authApi'
@@ -28,7 +28,6 @@ export const useSignInViewModel = () => {
   })
 
   const mutation = useMutation<void, unknown, SignInFormValues>({
-    meta: INLINE_ERRORS,
     mutationFn: ({ email, password }) => signIn(email, password),
     onError: (error) => {
       const { retryAfterSeconds } = toApiError(error)
@@ -41,7 +40,7 @@ export const useSignInViewModel = () => {
     },
   })
 
-  const resend = useResendEmailConfirmation({ mutation: { meta: INLINE_ERRORS } })
+  const resend = useResendEmailConfirmation()
   const failure = mutation.error ? toSignInFailure(mutation.error) : undefined
 
   return {

@@ -165,22 +165,15 @@ export const getErrorCodes = (error: ApiError): ApiErrorCode[] => {
 // A malformed id is rejected with 400 – for the user it is the same as a missing record.
 export const isMissingRecord = (error: ApiError): boolean => error.kind === 'notFound' || error.kind === 'validation'
 
-// Kinds a retry will not change.
-const FINAL_KINDS: readonly ApiErrorKind[] = [
-  'unauthorized',
-  'forbidden',
-  'notFound',
-  'validation',
-  'conflict',
-  'rateLimited',
-]
+// Failures that may pass on their own. Any other answer (a 4xx, also an unexpected one) will not change on retry.
+const TRANSIENT_KINDS: readonly ApiErrorKind[] = ['network', 'timeout', 'unavailable', 'server']
 
 const MAX_RETRIES = 3
 
-// React Query retry: only failures that may pass on their own (network, timeout, 5xx).
-export const retryUnlessClientError = (failureCount: number, error: unknown): boolean =>
-  !FINAL_KINDS.includes(toApiError(error).kind) && failureCount < MAX_RETRIES
+// React Query retry: only the transient failures.
+export const retryTransientFailures = (failureCount: number, error: unknown): boolean =>
+  TRANSIENT_KINDS.includes(toApiError(error).kind) && failureCount < MAX_RETRIES
 
-// Meta of a query or a mutation whose screen shows its error itself (a dialog, a form, an error state), so the global
-// handler in app/queryClient.ts does not show it again in a snackbar.
-export const INLINE_ERRORS = { errorDisplay: 'inline' } as const
+// Meta of a query whose screen cannot show its error (e.g. the options of a filter), so the global handler in
+// app/queryClient.ts shows it in the snackbar of the panel. Every other screen shows its errors itself.
+export const SNACKBAR_ERRORS = { errorDisplay: 'snackbar' } as const

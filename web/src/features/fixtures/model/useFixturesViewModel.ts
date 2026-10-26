@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { keepPreviousData } from '@tanstack/react-query'
 
-import { INLINE_ERRORS } from '@/shared/api/apiError'
 import { useProviderFilter } from '@/features/providers/model/useProviderFilter'
 import { hasActiveFilters } from '@/shared/model/filterSearch'
 
@@ -35,14 +34,7 @@ export const useFixturesViewModel = () => {
 
   const { data, error, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetAdminFixtures(
     toFixturesParams({ ...search, provider: providerFilter.providerKey }),
-    {
-      query: {
-        enabled: providerFilter.isReady,
-        select: mapFixtures,
-        placeholderData: keepPreviousData,
-        meta: INLINE_ERRORS,
-      },
-    },
+    { query: { enabled: providerFilter.isReady, select: mapFixtures, placeholderData: keepPreviousData } },
   )
 
   const lastPage = data ? Math.max(1, Math.ceil(data.totalCount / search.pageSize)) : undefined

@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { INLINE_ERRORS } from '@/shared/api/apiError'
 import { getFormError, showFieldErrors } from '@/shared/api/formErrors'
 
 import { useGetAdminVenueDetails, useUpdateVenueCoordinates } from '../api/generated/venuesApi'
@@ -21,7 +20,7 @@ import { useVenueMutationCallbacks } from './useVenueMutationCallbacks'
 export const useVenueLocationViewModel = (venueId: string, onSaved: () => void) => {
   const mutationCallbacks = useVenueMutationCallbacks()
 
-  const details = useGetAdminVenueDetails(venueId, { query: { meta: INLINE_ERRORS } })
+  const details = useGetAdminVenueDetails(venueId)
 
   const values = useMemo(() => details.data && toVenueLocationValues(details.data), [details.data])
   const form = useForm<VenueLocationValues>({

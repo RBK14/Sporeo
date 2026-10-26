@@ -1,10 +1,9 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { type ApiErrorCode, getErrorCodes, INLINE_ERRORS } from '@/shared/api/apiError'
+import { type ApiErrorCode, getErrorCodes } from '@/shared/api/apiError'
 import { getFormError, showFieldErrors } from '@/shared/api/formErrors'
 import { IdentityErrorCode } from '@/shared/api/generated/errors/identity/models'
-import { getErrorCodeKey } from '@/shared/i18n/errorMessage'
 
 import { useResetPassword } from '../api/generated/authApi'
 import { type ResetPasswordFormValues, resetPasswordFormSchema } from './authForms'
@@ -28,22 +27,10 @@ export const useResetPasswordViewModel = (search: EmailLinkSearch, clearSearch: 
     defaultValues: { newPassword: '', confirmPassword: '' },
   })
 
-  const mutation = useResetPassword({
-    mutation: {
-      meta: INLINE_ERRORS,
-      // A password the API rejects although it passed the rules mirrored here (e.g. the rules have changed). As a field
-      // error it is shown under its field by applyFieldErrors.
-      onError: (error) => {
-        if (error.code === IdentityErrorCode.AccountInvalidPassword) {
-          form.setError('newPassword', { type: 'server', message: getErrorCodeKey(error.code) })
-        }
-      },
-    },
-  })
+  const mutation = useResetPassword()
 
   const codes = mutation.error ? getErrorCodes(mutation.error) : []
   const isInvalidLink = !link || codes.some((code) => INVALID_LINK_CODES.includes(code))
-  const isPasswordRejected = mutation.error?.code === IdentityErrorCode.AccountInvalidPassword
 
   const step: ResetPasswordStep = isInvalidLink ? 'invalidLink' : mutation.isSuccess ? 'done' : 'form'
 
@@ -51,10 +38,11 @@ export const useResetPasswordViewModel = (search: EmailLinkSearch, clearSearch: 
     form,
     step,
     isSaving: mutation.isPending,
-    // A rejected password is shown under its field.
-    failure: isPasswordRejected ? undefined : getFormError(form, mutation.error),
+    failure: getFormError(form, mutation.error),
     save: form.handleSubmit(({ newPassword }) => {
       if (link) {
+        // A password the API rejects although it passed the rules mirrored here (e.g. the rules have changed) comes
+        // as a field error of newPassword, shown under the field.
         mutation.mutate({ data: { ...link, newPassword } }, showFieldErrors(form))
       }
     }),

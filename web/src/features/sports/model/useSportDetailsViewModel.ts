@@ -3,7 +3,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
 
 import { useGetAdminLeagues } from '@/features/leagues/api/generated/leaguesApi'
-import { INLINE_ERRORS, isMissingRecord } from '@/shared/api/apiError'
+import { isMissingRecord } from '@/shared/api/apiError'
 
 import { getGetAdminSportDetailsQueryKey, useGetAdminSportDetails } from '../api/generated/sportsApi'
 import { mapSportLeagues } from './mapSportLeagues'
@@ -26,7 +26,7 @@ export const useSportDetailsViewModel = () => {
   const dialogs = useSportDialogs()
 
   const { data, error, isLoading, isError, isFetching, refetch } = useGetAdminSportDetails(sportId, {
-    query: { select: toSport, meta: INLINE_ERRORS },
+    query: { select: toSport },
   })
 
   // The API resolves an id regardless of its letter case, but the queries are keyed by the URL – a non-canonical id
@@ -50,9 +50,7 @@ export const useSportDetailsViewModel = () => {
       // Deleting a sport deletes its leagues – a deleted sport would otherwise show none.
       IncludeDeleted: data?.audit.isDeleted,
     },
-    {
-      query: { enabled: !!data, select: mapSportLeagues, placeholderData: keepPreviousData, meta: INLINE_ERRORS },
-    },
+    { query: { enabled: !!data, select: mapSportLeagues, placeholderData: keepPreviousData } },
   )
 
   const lastLeaguesPage = leagues.data

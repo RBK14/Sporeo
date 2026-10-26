@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 
-import { INLINE_ERRORS, isMissingRecord } from '@/shared/api/apiError'
+import { isMissingRecord } from '@/shared/api/apiError'
 
 import { getGetAdminFixtureDetailsQueryKey, useGetAdminFixtureDetails } from '../api/generated/fixturesApi'
 import { mapFixtureDetails } from './mapFixtureDetails'
@@ -21,7 +21,7 @@ export const useFixtureDetailsViewModel = () => {
   const dialogs = useFixtureDialogs()
 
   const { data, error, isLoading, isError, isFetching, refetch } = useGetAdminFixtureDetails(fixtureId, {
-    query: { select: mapFixtureDetails, meta: INLINE_ERRORS },
+    query: { select: mapFixtureDetails },
   })
 
   // The API resolves an id regardless of its letter case, but the queries are keyed by the URL – a non-canonical id

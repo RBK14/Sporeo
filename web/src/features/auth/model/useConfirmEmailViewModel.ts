@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { INLINE_ERRORS } from '@/shared/api/apiError'
 import { getFormError, showFieldErrors } from '@/shared/api/formErrors'
 
 import { useConfirmEmail, useResendEmailConfirmation } from '../api/generated/authApi'
@@ -20,7 +19,6 @@ export const useConfirmEmailViewModel = (search: EmailLinkSearch, clearSearch: (
 
   const confirmation = useConfirmEmail({
     mutation: {
-      meta: INLINE_ERRORS,
       onError: ({ retryAfterSeconds }) => {
         if (retryAfterSeconds) {
           retryCountdown.start(retryAfterSeconds)
@@ -57,7 +55,7 @@ export const useConfirmEmailViewModel = (search: EmailLinkSearch, clearSearch: (
     defaultValues: { email: '' },
   })
 
-  const resend = useResendEmailConfirmation({ mutation: { meta: INLINE_ERRORS } })
+  const resend = useResendEmailConfirmation()
 
   return {
     step,

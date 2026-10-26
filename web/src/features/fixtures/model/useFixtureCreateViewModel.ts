@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { INLINE_ERRORS } from '@/shared/api/apiError'
 import { getFormError, showFieldErrors } from '@/shared/api/formErrors'
 
 import { useCreateFixture } from '../api/generated/fixturesApi'
@@ -42,7 +41,6 @@ export const useFixtureCreateViewModel = (onCreated: () => void) => {
 
   const create = useCreateFixture({
     mutation: {
-      meta: INLINE_ERRORS,
       onSuccess: async () => {
         await invalidateFixtures()
         onCreated()

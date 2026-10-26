@@ -1,7 +1,6 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { INLINE_ERRORS } from '@/shared/api/apiError'
 import { getFormError, showFieldErrors } from '@/shared/api/formErrors'
 
 import { useRequestPasswordReset } from '../api/generated/authApi'
@@ -15,7 +14,7 @@ export const useForgotPasswordViewModel = () => {
     defaultValues: { email: '' },
   })
 
-  const mutation = useRequestPasswordReset({ mutation: { meta: INLINE_ERRORS } })
+  const mutation = useRequestPasswordReset()
 
   return {
     form,

@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Box } from '@mui/material'
 
-import { INLINE_ERRORS } from '@/shared/api/apiError'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { usePageSubtitle } from '@/shared/layout/usePageSubtitle'
@@ -30,7 +29,7 @@ export const DashboardPage = () => {
   // Invalidation after mutations does not need it: invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() }).
   const { data, error, isLoading, isError } = useGetAdminDashboard(
     { RecentFixturesLimit: RECENT_FIXTURES_LIMIT },
-    { query: { staleTime: DASHBOARD_STALE_TIME_MS, select: mapDashboard, meta: INLINE_ERRORS } },
+    { query: { staleTime: DASHBOARD_STALE_TIME_MS, select: mapDashboard } },
   )
 
   const subtitle = data

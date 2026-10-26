@@ -4,7 +4,6 @@ import { getRouteApi, useBlocker } from '@tanstack/react-router'
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
 
 import { getGetAdminDashboardQueryKey } from '@/features/dashboard/api/generated/dashboardApi'
-import { INLINE_ERRORS } from '@/shared/api/apiError'
 import { notify } from '@/shared/notifications/notificationStore'
 
 import { getGetCatalogQueryKey, useGetCatalog, useUpdateMonitoring } from '../api/generated/catalogsApi'
@@ -38,20 +37,11 @@ export const useCatalogViewModel = () => {
 
   const { data, error, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetCatalog(
     { PageNumber: page, PageSize: pageSize },
-    {
-      query: {
-        select: mapCatalog,
-        placeholderData: keepPreviousData,
-        staleTime: CATALOG_STALE_TIME_MS,
-        meta: INLINE_ERRORS,
-      },
-    },
+    { query: { select: mapCatalog, placeholderData: keepPreviousData, staleTime: CATALOG_STALE_TIME_MS } },
   )
 
   const updateMonitoring = useUpdateMonitoring({
     mutation: {
-      // Shown in the changes bar.
-      meta: INLINE_ERRORS,
       onSuccess: async () => {
         // The mutation stays pending until the refetch finishes, so the switches never flash their old values.
         await Promise.all([

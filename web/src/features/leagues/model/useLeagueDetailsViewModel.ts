@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 
-import { INLINE_ERRORS, isMissingRecord } from '@/shared/api/apiError'
+import { isMissingRecord } from '@/shared/api/apiError'
 
 import { getGetAdminLeagueDetailsQueryKey, useGetAdminLeagueDetails } from '../api/generated/leaguesApi'
 import { fromLeagueDetails, toLeagueDetails } from './mapLeagues'
@@ -24,7 +24,7 @@ export const useLeagueDetailsViewModel = () => {
   const seasonDialogs = useLeagueSeasonDialogs(leagueId)
 
   const { data, error, isLoading, isError, isFetching, refetch } = useGetAdminLeagueDetails(leagueId, {
-    query: { select: toLeagueDetails, meta: INLINE_ERRORS },
+    query: { select: toLeagueDetails },
   })
 
   // The API resolves an id regardless of its letter case, but the queries are keyed by the URL – a non-canonical id

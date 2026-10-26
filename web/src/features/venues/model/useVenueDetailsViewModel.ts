@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 
-import { INLINE_ERRORS, isMissingRecord } from '@/shared/api/apiError'
+import { isMissingRecord } from '@/shared/api/apiError'
 
 import { getGetAdminVenueDetailsQueryKey, useGetAdminVenueDetails } from '../api/generated/venuesApi'
 import { fromVenueDetails, toVenueDetails } from './mapVenues'
@@ -21,7 +21,7 @@ export const useVenueDetailsViewModel = () => {
   const dialogs = useVenueDialogs()
 
   const { data, error, isLoading, isError, isFetching, refetch } = useGetAdminVenueDetails(venueId, {
-    query: { select: toVenueDetails, meta: INLINE_ERRORS },
+    query: { select: toVenueDetails },
   })
 
   // The API resolves an id regardless of its letter case, but the queries are keyed by the URL – a non-canonical id

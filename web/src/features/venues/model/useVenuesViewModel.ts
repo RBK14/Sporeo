@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { keepPreviousData } from '@tanstack/react-query'
 
-import { INLINE_ERRORS } from '@/shared/api/apiError'
 import { hasActiveFilters } from '@/shared/model/filterSearch'
 
 import { useGetAdminVenues } from '../api/generated/venuesApi'
@@ -25,7 +24,7 @@ export const useVenuesViewModel = () => {
 
   const { data, error, isLoading, isError, isFetching, isPlaceholderData, refetch } = useGetAdminVenues(
     toVenuesParams(search),
-    { query: { select: mapVenues, placeholderData: keepPreviousData, meta: INLINE_ERRORS } },
+    { query: { select: mapVenues, placeholderData: keepPreviousData } },
   )
 
   const lastPage = data ? Math.max(1, Math.ceil(data.totalCount / search.pageSize)) : undefined
