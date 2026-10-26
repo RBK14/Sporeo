@@ -129,8 +129,9 @@ public sealed class AdminEndpointsTests : IClassFixture<FixturesApiFactory>
             .Select(property => property.Name)
             .Should().NotBeEmpty()
             .And.OnlyContain(name => char.IsLower(name[0]));
-        body.RootElement.GetProperty("codes").EnumerateArray()
-            .Select(element => element.GetString())
+        body.RootElement.GetProperty("errors").EnumerateObject()
+            .SelectMany(field => field.Value.EnumerateArray())
+            .Select(fieldError => fieldError.GetProperty("code").GetString())
             .Should().Contain("Pagination.InvalidPageSize");
     }
 
@@ -288,9 +289,8 @@ public sealed class AdminEndpointsTests : IClassFixture<FixturesApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        body.RootElement.GetProperty("errors").TryGetProperty(propertyName, out _).Should().BeTrue();
-        body.RootElement.GetProperty("codes").EnumerateArray()
-            .Select(element => element.GetString())
+        body.RootElement.GetProperty("errors").GetProperty(propertyName).EnumerateArray()
+            .Select(fieldError => fieldError.GetProperty("code").GetString())
             .Should().Contain(code);
 
         return body;

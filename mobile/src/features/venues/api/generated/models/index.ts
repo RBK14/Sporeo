@@ -6,5 +6,6 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export * from '@/shared/api/generated/models/problemDetails';
+export * from '@/shared/api/generated/models/fixturesErrorCode';
+export * from '@/shared/api/generated/models/fixturesProblem';
 export * from './venueDetailsResponse';

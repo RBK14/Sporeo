@@ -38,7 +38,7 @@ public sealed class OAuthErrorResultsTests
         var result = error.ToOAuthError().Should().BeOfType<ForbidHttpResult>().Subject;
 
         result.Properties!.Items[OpenIddictServerAspNetCoreConstants.Properties.Error].Should().Be("invalid_request");
-        result.Properties.Parameters.Should().NotContainKey(OAuthErrorResults.ErrorCodeParameter);
+        result.Properties.Parameters[OAuthErrorResults.ErrorCodeParameter].Should().Be(error.Code);
     }
 
     [Fact]

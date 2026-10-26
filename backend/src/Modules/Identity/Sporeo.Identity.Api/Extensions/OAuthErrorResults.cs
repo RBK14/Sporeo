@@ -8,7 +8,7 @@ namespace Sporeo.Identity.Api.Extensions;
 
 /// <summary>
 /// Turns errors into OAuth error responses (<c>error</c>, <c>error_description</c>) of the token endpoint,
-/// which OAuth clients expect instead of ProblemDetails. Errors of Core also carry their code in
+/// which OAuth clients expect instead of ProblemDetails. Each of them also carries its stable code in
 /// <see cref="ErrorCodeParameter"/>, because every failed sign-in shares <c>invalid_grant</c>.
 /// </summary>
 internal static class OAuthErrorResults
@@ -25,7 +25,8 @@ internal static class OAuthErrorResults
         {
             return Forbid(
                 OAuthErrors.InvalidRequest,
-                string.Join(" ", validationError.Errors.Select(fieldError => fieldError.Message)));
+                string.Join(" ", validationError.Errors.Select(fieldError => fieldError.Message)),
+                validationError.Code);
         }
 
         // Each sign-in error of Core gets its OAuth code here. An unmapped code is a programming error, so it surfaces as 500.

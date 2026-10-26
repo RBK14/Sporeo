@@ -1,5 +1,6 @@
 using MediatR;
 using Sporeo.BuildingBlocks.Api.Endpoints;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Application.Abstractions.Identity;
 using Sporeo.Identity.Api.Extensions;
 using Sporeo.Identity.Contracts.Profiles;
@@ -27,17 +28,17 @@ public sealed class ProfileEndpoints : IEndpoint
             .WithDescription(
                 "The profile is created from the registration event moments after sign-up; until then the answer is 404.")
             .Produces<UserProfileResponse>()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 
         group.MapPut(string.Empty, UpdateAsync)
             .WithName("UpdateUserProfile")
             .WithSummary("Changes the profile of the signed-in user.")
             .WithDescription("Sets the display name, trimmed and 2 to 50 characters long, and returns the changed profile.")
             .Produces<UserProfileResponse>()
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
     }
 
     private static async Task<IResult> GetAsync(

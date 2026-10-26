@@ -22,7 +22,7 @@ import type {
 
 import type {
   ExternalProviderInfoResponse,
-  ProblemDetails
+  FixturesProblem
 } from './models';
 
 import { adminApiInstance } from '../../../../shared/api/adminApi';
@@ -72,7 +72,7 @@ export const getGetExternalProvidersQueryKey = () => {
     }
 
 
-export const getGetExternalProvidersQueryOptions = <TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
+export const getGetExternalProvidersQueryOptions = <TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<FixturesProblem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -91,10 +91,10 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetExternalProvidersQueryResult = NonNullable<Awaited<ReturnType<typeof getExternalProviders>>>
-export type GetExternalProvidersQueryError = ErrorType<ProblemDetails>
+export type GetExternalProvidersQueryError = ErrorType<FixturesProblem>
 
 
-export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<ProblemDetails>>(
+export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<FixturesProblem>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getExternalProviders>>,
@@ -104,7 +104,7 @@ export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExt
       >, request?: SecondParameter<typeof adminApiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<ProblemDetails>>(
+export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<FixturesProblem>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getExternalProviders>>,
@@ -114,7 +114,7 @@ export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExt
       >, request?: SecondParameter<typeof adminApiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<ProblemDetails>>(
+export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<FixturesProblem>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -122,7 +122,7 @@ export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExt
  * @summary Gets the supported external data providers.
  */
 
-export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<ProblemDetails>>(
+export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<FixturesProblem>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData>>, request?: SecondParameter<typeof adminApiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

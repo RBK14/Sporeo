@@ -2,6 +2,7 @@ using MapsterMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Sporeo.BuildingBlocks.Api.Authentication;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.Fixtures.Api.Extensions;
@@ -37,8 +38,8 @@ public sealed class FixtureAdminEndpoints : IEndpoint
                 "Supports filtering by sport, league, season, venue, date range, statuses, provider identity, manual-edit flag, " +
                 "name search, and optionally includes soft-deleted fixtures.")
             .Produces<PagedResponse<AdminFixtureListItemResponse>>(StatusCodes.Status200OK)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 
         group.MapPost("", CreateFixtureAsync)
             .WithName("CreateFixture")
@@ -47,12 +48,12 @@ public sealed class FixtureAdminEndpoints : IEndpoint
                 "The league must belong to the sport and the season to the league; a season requires its league. " +
                 "Synchronization never changes the created fixture.")
             .Produces<CreateFixtureResponse>(StatusCodes.Status201Created)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status400BadRequest)
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status409Conflict)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapGet("{fixtureId:guid}", GetAdminFixtureDetailsAsync)
             .WithName("GetAdminFixtureDetails")
@@ -60,9 +61,9 @@ public sealed class FixtureAdminEndpoints : IEndpoint
             .WithDescription("Retrieves fixture details including synchronization state, audit history, and sport, league, season, " +
                 "and venue relations. Soft-deleted fixtures are included.")
             .Produces<AdminFixtureDetailsResponse>(StatusCodes.Status200OK)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 
         group.MapDelete("{fixtureId:guid}", DeleteFixtureAsync)
             .WithName("DeleteFixture")
@@ -70,9 +71,9 @@ public sealed class FixtureAdminEndpoints : IEndpoint
             .WithDescription("Soft-deletes a single fixture. It stays in the database with its deletion date for auditing. " +
                 "The operation is idempotent: deleting an already deleted fixture returns 204 as well.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 
         group.MapPut("{fixtureId:guid}", UpdateFixtureMetadataAsync)
             .WithName("UpdateFixtureMetadata")
@@ -81,11 +82,11 @@ public sealed class FixtureAdminEndpoints : IEndpoint
                 "so later provider data no longer overwrites it. A null venue removes the venue. Finished and deleted fixtures cannot be changed. " +
                 "The operation is idempotent: repeating it with the same data returns 204 without further changes.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status409Conflict)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapPut("{fixtureId:guid}/status", ChangeFixtureStatusAsync)
             .WithName("ChangeFixtureStatus")
@@ -96,11 +97,11 @@ public sealed class FixtureAdminEndpoints : IEndpoint
                 "Finished and deleted fixtures cannot be changed. " +
                 "The operation is idempotent: requesting the current status returns 204 as well.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status409Conflict)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapPost("{fixtureId:guid}/unlock-sync", UnlockFixtureForSyncAsync)
             .WithName("UnlockFixtureForSync")
@@ -109,11 +110,11 @@ public sealed class FixtureAdminEndpoints : IEndpoint
                 "Fixtures created manually, cancelled, finished or deleted cannot be unlocked. " +
                 "The operation is idempotent: unlocking a fixture that is not locked returns 204 as well.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status409Conflict)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
     }
 
     private static async Task<IResult> GetAdminFixturesAsync(

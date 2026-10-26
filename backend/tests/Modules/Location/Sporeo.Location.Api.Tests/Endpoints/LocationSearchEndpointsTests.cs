@@ -136,9 +136,8 @@ public sealed class LocationSearchEndpointsTests : IClassFixture<WebApplicationF
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        body.RootElement.GetProperty("errors").TryGetProperty("sessionToken", out _).Should().BeTrue();
-        body.RootElement.GetProperty("codes").EnumerateArray()
-            .Select(code => code.GetString())
+        body.RootElement.GetProperty("errors").GetProperty("sessionToken").EnumerateArray()
+            .Select(fieldError => fieldError.GetProperty("code").GetString())
             .Should().Contain("Search.SessionTokenRequired");
     }
 
@@ -194,10 +193,25 @@ public sealed class LocationSearchEndpointsTests : IClassFixture<WebApplicationF
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        body.RootElement.GetProperty("codes").EnumerateArray()
-            .Select(code => code.GetString())
+        body.RootElement.GetProperty("errors").EnumerateObject()
+            .SelectMany(field => field.Value.EnumerateArray())
+            .Select(fieldError => fieldError.GetProperty("code").GetString())
             .Should().Contain("Search.InvalidPlaceId");
         _searchService.LastSessionToken.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task UnknownRoute_ShouldReturnNotFoundProblemWithCode()
+    {
+        var client = _factory.CreateClient();
+
+        var response = await client.GetAsync("/api/v1/unknown");
+
+        // The status code pages give the empty 404 of routing a body, and the problem its code.
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (response.Content.Headers.ContentType?.MediaType).Should().Be("application/problem+json");
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        body.RootElement.GetProperty("code").GetString().Should().Be("Request.NotFound");
     }
 
     private static async Task<HttpStatusCode> AutocompleteAsync(HttpClient client, string sender, string forwardedFor)

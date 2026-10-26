@@ -1,6 +1,7 @@
 using MapsterMapper;
 using MediatR;
 using Sporeo.BuildingBlocks.Api.Endpoints;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Venues.Queries.GetVenueDetails;
 using Sporeo.Fixtures.Contracts.Venues.Responses;
@@ -20,8 +21,8 @@ public sealed class VenueEndpoints : IEndpoint
             .WithSummary("Gets detailed information for a single venue.")
             .WithDescription("Retrieves detailed venue data including optional address and coordinates.")
             .Produces<VenueDetailsResponse>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
     }
 
     private static async Task<IResult> GetVenueDetailsAsync(

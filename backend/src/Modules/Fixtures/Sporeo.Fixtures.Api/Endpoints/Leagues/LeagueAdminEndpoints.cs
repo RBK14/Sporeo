@@ -2,6 +2,7 @@ using MapsterMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Sporeo.BuildingBlocks.Api.Authentication;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.BuildingBlocks.Api.Endpoints;
@@ -36,8 +37,8 @@ public sealed class LeagueAdminEndpoints : IEndpoint
                 "and audit metadata. Supports filtering by sport, monitoring flag, manual-edit flag, provider, name search, " +
                 "and optionally includes soft-deleted leagues.")
             .Produces<PagedResponse<AdminLeagueListItemResponse>>(StatusCodes.Status200OK)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 
         group.MapGet("{leagueId:guid}", GetAdminLeagueDetailsAsync)
             .WithName("GetAdminLeagueDetails")
@@ -45,19 +46,19 @@ public sealed class LeagueAdminEndpoints : IEndpoint
             .WithDescription("Retrieves league details including provider identity, synchronization state, audit metadata, " +
                 "and all assigned seasons. Soft-deleted leagues and seasons are included.")
             .Produces<AdminLeagueDetailsResponse>(StatusCodes.Status200OK)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 
         group.MapPost("", CreateLeagueAsync)
             .WithName("CreateLeague")
             .WithSummary("Creates a new league.")
             .WithDescription("Creates a league aggregate under the specified sport with an optional country association.")
             .Produces<CreateLeagueResponse>(StatusCodes.Status201Created)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status400BadRequest)
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 
         group.MapDelete("{leagueId:guid}", DeleteLeagueAsync)
             .WithName("DeleteLeague")
@@ -65,10 +66,10 @@ public sealed class LeagueAdminEndpoints : IEndpoint
             .WithDescription("Soft-deletes the league together with all of its seasons and fixtures and stops its monitoring. " +
                 "The operation is idempotent: deleting an already deleted league returns 204 as well.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapPut("{leagueId:guid}", UpdateLeagueMetadataAsync)
             .WithName("UpdateLeagueMetadata")
@@ -77,11 +78,11 @@ public sealed class LeagueAdminEndpoints : IEndpoint
                 "The sport of the league does not change. Deleted leagues cannot be changed. " +
                 "The operation is idempotent: repeating it with the same data returns 204 without further changes.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status409Conflict)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapPost("{leagueId:guid}/monitoring/enable", EnableLeagueMonitoringAsync)
             .WithName("EnableLeagueMonitoring")
@@ -90,11 +91,11 @@ public sealed class LeagueAdminEndpoints : IEndpoint
                 "Leagues created manually or deleted cannot be monitored. " +
                 "The operation is idempotent: enabling a monitored league returns 204 without queuing another synchronization.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status409Conflict)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapPost("{leagueId:guid}/monitoring/disable", DisableLeagueMonitoringAsync)
             .WithName("DisableLeagueMonitoring")
@@ -102,11 +103,11 @@ public sealed class LeagueAdminEndpoints : IEndpoint
             .WithDescription("Marks the league as not monitored, so background synchronization skips it. Existing fixtures are kept. " +
                 "The operation is idempotent: disabling an unmonitored league returns 204 as well.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status409Conflict)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapPost("{leagueId:guid}/unlock-sync", UnlockLeagueForSyncAsync)
             .WithName("UnlockLeagueForSync")
@@ -115,11 +116,11 @@ public sealed class LeagueAdminEndpoints : IEndpoint
                 "Leagues created manually or deleted cannot be unlocked. " +
                 "The operation is idempotent: unlocking a league that is not locked returns 204 as well.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status409Conflict)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
     }
 
     private static async Task<IResult> GetAdminLeaguesAsync(

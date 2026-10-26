@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OpenApi;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
+using Sporeo.BuildingBlocks.Api.Problems;
 
 namespace Sporeo.BuildingBlocks.Api.OpenApi.Transformers;
 
-internal sealed class AuthorizationOperationTransformer(
-    IOptions<ApiDocumentationOptions> options) : IOpenApiOperationTransformer
+internal sealed class AuthorizationOperationTransformer(ErrorCodeCatalog errorCodes) : IOpenApiOperationTransformer
 {
     public Task TransformAsync(
         OpenApiOperation operation,
@@ -26,7 +26,8 @@ internal sealed class AuthorizationOperationTransformer(
             return Task.CompletedTask;
         }
 
-        var schemeName = options.Value.Security.SchemeName;
+        var schemeName = context.ApplicationServices
+            .GetRequiredService<IOptions<ApiDocumentationOptions>>().Value.Security.SchemeName;
 
         // The reference needs the document: a requirement whose scheme does not resolve is written as {},
         // which OpenAPI reads as "no authentication". The scheme itself is added later by
@@ -37,6 +38,7 @@ internal sealed class AuthorizationOperationTransformer(
             [new OpenApiSecuritySchemeReference(schemeName, context.Document)] = []
         });
 
+        // The problem schema is added by ErrorCodeDocumentTransformer when no operation declares it.
         operation.Responses ??= new OpenApiResponses();
         AddProblemResponse(operation.Responses, "401", "Unauthorized");
         AddProblemResponse(operation.Responses, "403", "Forbidden");
@@ -44,7 +46,7 @@ internal sealed class AuthorizationOperationTransformer(
         return Task.CompletedTask;
     }
 
-    private static void AddProblemResponse(
+    private void AddProblemResponse(
         OpenApiResponses responses,
         string statusCode,
         string description)
@@ -61,7 +63,7 @@ internal sealed class AuthorizationOperationTransformer(
             {
                 ["application/problem+json"] = new OpenApiMediaType
                 {
-                    Schema = new OpenApiSchemaReference(nameof(ProblemDetails))
+                    Schema = new OpenApiSchemaReference(errorCodes.ProblemSchemaName)
                 }
             }
         };

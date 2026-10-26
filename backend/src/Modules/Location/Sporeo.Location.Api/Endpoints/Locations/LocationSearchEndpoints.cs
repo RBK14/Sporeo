@@ -1,6 +1,7 @@
 using MapsterMapper;
 using MediatR;
 using Sporeo.BuildingBlocks.Api.Endpoints;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.Location.Api.Extensions;
 using Sporeo.Location.Api.RateLimiting;
 using Sporeo.Location.Contracts.Search.Requests;
@@ -24,11 +25,11 @@ public sealed class LocationSearchEndpoints : IEndpoint
                 "session token with every suggestion request of a search and with the final details request.")
             .RequireRateLimiting(SearchRateLimiting.AutocompletePolicy)
             .Produces<IReadOnlyList<LocationSuggestionResponse>>(StatusCodes.Status200OK)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status429TooManyRequests)
-            .ProducesProblem(StatusCodes.Status502BadGateway)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesApiProblem(StatusCodes.Status502BadGateway)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 
         group.MapGet("{placeId}", GetLocationDetailsAsync)
             .WithName("GetLocationDetails")
@@ -37,12 +38,12 @@ public sealed class LocationSearchEndpoints : IEndpoint
                 "Generate a new session token for the next search.")
             .RequireRateLimiting(SearchRateLimiting.DetailsPolicy)
             .Produces<LocationDetailsResponse>(StatusCodes.Status200OK)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status429TooManyRequests)
-            .ProducesProblem(StatusCodes.Status502BadGateway)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesApiProblem(StatusCodes.Status502BadGateway)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
     }
 
     private static async Task<IResult> AutocompleteLocationsAsync(

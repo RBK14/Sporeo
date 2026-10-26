@@ -8,8 +8,10 @@
 
 export * from './autocompleteLocationsParams';
 export * from './getLocationDetailsParams';
-export * from '@/shared/api/generated/models/httpValidationProblemDetails';
-export * from '@/shared/api/generated/models/httpValidationProblemDetailsErrors';
 export * from './locationDetailsResponse';
+export * from './locationErrorCode';
+export * from './locationFieldError';
+export * from './locationProblem';
 export * from './locationSuggestionResponse';
-export * from '@/shared/api/generated/models/problemDetails';
+export * from './locationValidationProblem';
+export * from './locationValidationProblemErrors';

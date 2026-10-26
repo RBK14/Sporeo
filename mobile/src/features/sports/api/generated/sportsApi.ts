@@ -22,7 +22,7 @@ import type {
 
 import type {
   ActiveSportResponse,
-  ProblemDetails
+  FixturesProblem
 } from './models';
 
 import { apiInstance } from '../../../../shared/api/axiosInstance';
@@ -72,7 +72,7 @@ export const getGetActiveSportsQueryKey = () => {
     }
 
 
-export const getGetActiveSportsQueryOptions = <TData = Awaited<ReturnType<typeof getActiveSports>>, TError = ErrorType<ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveSports>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
+export const getGetActiveSportsQueryOptions = <TData = Awaited<ReturnType<typeof getActiveSports>>, TError = ErrorType<FixturesProblem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveSports>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -91,10 +91,10 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetActiveSportsQueryResult = NonNullable<Awaited<ReturnType<typeof getActiveSports>>>
-export type GetActiveSportsQueryError = ErrorType<ProblemDetails>
+export type GetActiveSportsQueryError = ErrorType<FixturesProblem>
 
 
-export function useGetActiveSports<TData = Awaited<ReturnType<typeof getActiveSports>>, TError = ErrorType<ProblemDetails>>(
+export function useGetActiveSports<TData = Awaited<ReturnType<typeof getActiveSports>>, TError = ErrorType<FixturesProblem>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveSports>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getActiveSports>>,
@@ -104,7 +104,7 @@ export function useGetActiveSports<TData = Awaited<ReturnType<typeof getActiveSp
       >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetActiveSports<TData = Awaited<ReturnType<typeof getActiveSports>>, TError = ErrorType<ProblemDetails>>(
+export function useGetActiveSports<TData = Awaited<ReturnType<typeof getActiveSports>>, TError = ErrorType<FixturesProblem>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveSports>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getActiveSports>>,
@@ -114,7 +114,7 @@ export function useGetActiveSports<TData = Awaited<ReturnType<typeof getActiveSp
       >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetActiveSports<TData = Awaited<ReturnType<typeof getActiveSports>>, TError = ErrorType<ProblemDetails>>(
+export function useGetActiveSports<TData = Awaited<ReturnType<typeof getActiveSports>>, TError = ErrorType<FixturesProblem>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveSports>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -122,7 +122,7 @@ export function useGetActiveSports<TData = Awaited<ReturnType<typeof getActiveSp
  * @summary Gets sports that have monitored leagues.
  */
 
-export function useGetActiveSports<TData = Awaited<ReturnType<typeof getActiveSports>>, TError = ErrorType<ProblemDetails>>(
+export function useGetActiveSports<TData = Awaited<ReturnType<typeof getActiveSports>>, TError = ErrorType<FixturesProblem>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveSports>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

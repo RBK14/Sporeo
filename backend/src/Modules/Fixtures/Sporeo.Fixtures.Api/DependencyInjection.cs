@@ -4,6 +4,7 @@ using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.BuildingBlocks.Api.OpenApi;
 using System.Reflection;
+using Sporeo.Fixtures.Api.Extensions;
 
 namespace Sporeo.Fixtures.Api;
 
@@ -16,7 +17,9 @@ public static class DependencyInjection
         services.AddEndpoints(Assembly.GetExecutingAssembly());
         services.AddMappings();
         services.AddOpenApiDocumentation(configuration)
-            .AddOpenApi(OpenApiDocumentationExtensions.DocumentName, options => options.AddDocumentationTransformers());
+            .AddOpenApi(
+                OpenApiDocumentationExtensions.DocumentName,
+                options => options.AddDocumentationTransformers(FixturesErrorCodes.Catalog));
         // The admin endpoints require an access token of the Identity service with the Admin role.
         services.AddBuildingBlocksJwtAuthentication(configuration)
             .AddBuildingBlocksUserContext();

@@ -1,5 +1,6 @@
 using MapsterMapper;
 using MediatR;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.Fixtures.Api.Extensions;
@@ -29,16 +30,16 @@ public sealed class FixtureEndpoints : IEndpoint
             .WithDescription($"Retrieves up to {GetNearbyFixturesQuery.MaxResults} soonest fixtures within the specified radius " +
                 "of a geographic origin, ordered by distance and optionally filtered by sport, league, date and status.")
             .Produces<IReadOnlyList<NearbyFixtureListItemResponse>>(StatusCodes.Status200OK)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 
         group.MapGet("{fixtureId:guid}", GetFixtureDetailsAsync)
             .WithName("GetFixtureDetails")
             .WithSummary("Gets detailed information for a single fixture.")
             .WithDescription("Retrieves detailed fixture data including optional venue, league, and season relations.")
             .Produces<FixtureDetailsResponse>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
     }
 
     private static async Task<IResult> GetNearbyFixturesAsync(

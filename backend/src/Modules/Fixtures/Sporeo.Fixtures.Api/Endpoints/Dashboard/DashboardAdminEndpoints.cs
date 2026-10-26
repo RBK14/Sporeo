@@ -2,6 +2,7 @@ using MapsterMapper;
 using MediatR;
 using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Api.Endpoints;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Dashboard.Queries.GetAdminDashboard;
 using Sporeo.Fixtures.Contracts.Dashboard.Requests;
@@ -24,8 +25,8 @@ public sealed class DashboardAdminEndpoints : IEndpoint
                 "venues needing geocoding review, manually locked and postponed or cancelled fixtures), the most recently changed " +
                 "fixtures and fixture counts per sport. Soft-deleted records are not counted.")
             .Produces<AdminDashboardResponse>(StatusCodes.Status200OK)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
     }
 
     private static async Task<IResult> GetAdminDashboardAsync(

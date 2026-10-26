@@ -23,9 +23,8 @@ public sealed class LeagueEndpointsTests : IClassFixture<FixturesApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        body.RootElement.GetProperty("errors").TryGetProperty("sportId", out _).Should().BeTrue();
-        body.RootElement.GetProperty("codes").EnumerateArray()
-            .Select(code => code.GetString())
+        body.RootElement.GetProperty("errors").GetProperty("sportId").EnumerateArray()
+            .Select(fieldError => fieldError.GetProperty("code").GetString())
             .Should().Contain("League.InvalidSportId");
     }
 }

@@ -94,7 +94,7 @@ internal sealed class GoogleGeocodingService(
         {
             logger.LogError(ex, "Unexpected Google geocoding failure for venue {VenueName}.", venueName);
             return Result.Failure<GeocodedLocation>(
-                new Error("Geocoding.Exception", "An unexpected error occurred while processing the geocoding request."));
+                Errors.Geocoding.UnexpectedFailure);
         }
     }
 

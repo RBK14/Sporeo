@@ -18,8 +18,8 @@ import type {
 import type {
   CreateSeasonRequest,
   CreateSeasonResponse,
-  HttpValidationProblemDetails,
-  ProblemDetails
+  FixturesProblem,
+  FixturesValidationProblem
 } from './models';
 
 import { adminApiInstance } from '../../../../shared/api/adminApi';
@@ -51,7 +51,7 @@ export const createSeason = (
 
 export const getCreateSeasonMutationKey = () => ['createSeason'] as const;
 
-export const getCreateSeasonMutationOptions = <TError = ErrorType<ProblemDetails>,
+export const getCreateSeasonMutationOptions = <TError = ErrorType<FixturesProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSeason>>, TError,CreateSeasonMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createSeason>>, TError,CreateSeasonMutationVariables, TContext> => {
 
@@ -80,13 +80,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CreateSeasonMutationResult = NonNullable<Awaited<ReturnType<typeof createSeason>>>
     export type CreateSeasonMutationBody = BodyType<CreateSeasonRequest>
-    export type CreateSeasonMutationError = ErrorType<ProblemDetails>
+    export type CreateSeasonMutationError = ErrorType<FixturesProblem>
     export type CreateSeasonMutationVariables = {data: BodyType<CreateSeasonRequest>}
 
     /**
  * @summary Creates a new season.
  */
-export const useCreateSeason = <TError = ErrorType<ProblemDetails>,
+export const useCreateSeason = <TError = ErrorType<FixturesProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSeason>>, TError,CreateSeasonMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createSeason>>,
@@ -118,7 +118,7 @@ export const deleteSeason = (
 
 export const getDeleteSeasonMutationKey = () => ['deleteSeason'] as const;
 
-export const getDeleteSeasonMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+export const getDeleteSeasonMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSeason>>, TError,DeleteSeasonMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteSeason>>, TError,DeleteSeasonMutationVariables, TContext> => {
 
@@ -147,13 +147,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteSeasonMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSeason>>>
 
-    export type DeleteSeasonMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type DeleteSeasonMutationError = ErrorType<FixturesValidationProblem | FixturesProblem>
     export type DeleteSeasonMutationVariables = {seasonId: string}
 
     /**
  * @summary Soft-deletes a season.
  */
-export const useDeleteSeason = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+export const useDeleteSeason = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSeason>>, TError,DeleteSeasonMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteSeason>>,
@@ -185,7 +185,7 @@ export const setCurrentSeason = (
 
 export const getSetCurrentSeasonMutationKey = () => ['setCurrentSeason'] as const;
 
-export const getSetCurrentSeasonMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+export const getSetCurrentSeasonMutationOptions = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCurrentSeason>>, TError,SetCurrentSeasonMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof setCurrentSeason>>, TError,SetCurrentSeasonMutationVariables, TContext> => {
 
@@ -214,13 +214,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type SetCurrentSeasonMutationResult = NonNullable<Awaited<ReturnType<typeof setCurrentSeason>>>
 
-    export type SetCurrentSeasonMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SetCurrentSeasonMutationError = ErrorType<FixturesValidationProblem | FixturesProblem>
     export type SetCurrentSeasonMutationVariables = {seasonId: string}
 
     /**
  * @summary Makes a season the current season of its league.
  */
-export const useSetCurrentSeason = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+export const useSetCurrentSeason = <TError = ErrorType<FixturesValidationProblem | FixturesProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCurrentSeason>>, TError,SetCurrentSeasonMutationVariables, TContext>, request?: SecondParameter<typeof adminApiInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof setCurrentSeason>>,

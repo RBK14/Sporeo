@@ -5,15 +5,20 @@ using Sporeo.BuildingBlocks.Domain.Results;
 namespace Sporeo.BuildingBlocks.Api.Problems;
 
 /// <summary>
-/// Turns <see cref="Error"/> values into RFC 7807 problem responses with the shape shared by all module APIs:
-/// a validation problem with field errors and their <c>codes</c>, or a problem with the error <c>code</c>.
-/// The module decides the status code of each error.
+/// Turns <see cref="Error"/> values into RFC 9457 problem responses with the shape shared by all module APIs:
+/// a validation problem with the code and message of each field error (<see cref="ApiValidationProblem"/>), or a
+/// problem with the error <c>code</c> (<see cref="ApiProblem"/>). The module decides the status code of each error.
 /// </summary>
 public static class ProblemResults
 {
     /// <summary>
-    /// Creates a 400 validation problem whose field errors are keyed by camel-cased property path,
-    /// with the distinct error codes in the <c>codes</c> extension.
+    /// The title of a validation problem.
+    /// </summary>
+    public const string ValidationTitle = "One or more validation errors occurred.";
+
+    /// <summary>
+    /// Creates a 400 validation problem whose field errors are keyed by camel-cased property path. Each field error
+    /// carries its own code and message; the problem itself has the code of <see cref="ValidationError"/>.
     /// </summary>
     /// <param name="validationError">The validation error.</param>
     /// <returns>The validation problem result.</returns>
@@ -23,16 +28,15 @@ public static class ProblemResults
             .GroupBy(e => string.IsNullOrWhiteSpace(e.PropertyName) ? e.Code : ToCamelCasePath(e.PropertyName!))
             .ToDictionary(
                 g => g.Key,
-                g => g.Select(e => e.Message).ToArray());
+                g => g.Select(e => new FieldError(new ErrorCode(e.Code), e.Message)).ToArray());
 
-        return Results.ValidationProblem(
-            errors,
+        return Results.Problem(
+            title: ValidationTitle,
+            statusCode: StatusCodes.Status400BadRequest,
             extensions: new Dictionary<string, object?>
             {
-                ["codes"] = validationError.Errors
-                    .Select(e => e.Code)
-                    .Distinct()
-                    .ToArray()
+                ["code"] = validationError.Code,
+                ["errors"] = errors
             });
     }
 

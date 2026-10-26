@@ -1,5 +1,6 @@
 using MediatR;
 using Sporeo.BuildingBlocks.Api.Endpoints;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.Identity.Api.Extensions;
 using Sporeo.Identity.Api.RateLimiting;
 using Sporeo.Identity.Contracts.Accounts;
@@ -28,10 +29,10 @@ public sealed class RegistrationEndpoints : IEndpoint
                 "are required, signing in waits for that confirmation.")
             .RequireRateLimiting(IdentityRateLimiting.RegisterPolicy)
             .Produces<RegisteredUserResponse>(StatusCodes.Status201Created)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status429TooManyRequests)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status409Conflict)
+            .ProducesApiProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
     }
 
     private static async Task<IResult> RegisterAsync(

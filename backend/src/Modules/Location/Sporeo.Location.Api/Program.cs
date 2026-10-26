@@ -26,7 +26,7 @@ else
         .AddEventBus(builder.Configuration)
         .AddPresentation(builder.Configuration);
 
-    builder.Services.AddProblemDetails();
+    builder.Services.AddCodedProblemDetails();
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
     // Minimal APIs throw on binding failures only in Development by default and otherwise answer an empty 400.

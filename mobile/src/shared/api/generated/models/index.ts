@@ -4,6 +4,8 @@
  * Models generated identically by two or more feature projects.
  */
 
-export * from './httpValidationProblemDetails';
-export * from './httpValidationProblemDetailsErrors';
-export * from './problemDetails';
+export * from './fixturesErrorCode';
+export * from './fixturesFieldError';
+export * from './fixturesProblem';
+export * from './fixturesValidationProblem';
+export * from './fixturesValidationProblemErrors';

@@ -2,6 +2,7 @@ using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Api.Extensions;
 using Sporeo.Identity.Core.Common;
@@ -34,7 +35,7 @@ public sealed class ResultExtensionsTests
     }
 
     [Fact]
-    public async Task ToProblemResult_WithValidationError_ShouldReturnCamelCasedErrorsAndCodes()
+    public async Task ToProblemResult_WithValidationError_ShouldReturnCamelCasedFieldErrorsWithCodes()
     {
         var error = new ValidationError([
             new Error("Account.InvalidEmail", "Email is invalid.") { PropertyName = "Email" }
@@ -46,9 +47,8 @@ public sealed class ResultExtensionsTests
 
         context.Response.Body.Position = 0;
         using var body = await JsonDocument.ParseAsync(context.Response.Body);
-        body.RootElement.GetProperty("errors").TryGetProperty("email", out _).Should().BeTrue();
-        body.RootElement.GetProperty("codes").EnumerateArray()
-            .Select(code => code.GetString())
+        body.RootElement.GetProperty("errors").GetProperty("email").EnumerateArray()
+            .Select(fieldError => fieldError.GetProperty("code").GetString())
             .Should().Equal("Account.InvalidEmail");
     }
 
@@ -56,7 +56,7 @@ public sealed class ResultExtensionsTests
     {
         var services = new ServiceCollection()
             .AddLogging()
-            .AddProblemDetails()
+            .AddCodedProblemDetails()
             .BuildServiceProvider();
 
         var context = new DefaultHttpContext { RequestServices = services };

@@ -1,4 +1,5 @@
 using FluentValidation;
+using Sporeo.Fixtures.Application.Common;
 using Sporeo.Fixtures.Application.Common.Validation;
 
 namespace Sporeo.Fixtures.Application.Catalogs.Queries.GetCatalog;
@@ -12,8 +13,8 @@ internal sealed class GetCatalogQueryValidator : AbstractValidator<GetCatalogQue
     {
         RuleFor(query => query.Pagination)
             .NotNull()
-            .WithErrorCode("Pagination.Required")
-            .WithMessage("Pagination is required.");
+            .WithErrorCode(Errors.Pagination.Required.Code)
+            .WithMessage(Errors.Pagination.Required.Message);
 
         PagedQueryValidationRules.ApplyPaginationRules(this, query => query.Pagination);
     }

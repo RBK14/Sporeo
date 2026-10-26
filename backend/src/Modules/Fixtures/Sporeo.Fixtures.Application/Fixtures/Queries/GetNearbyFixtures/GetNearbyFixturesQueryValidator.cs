@@ -1,6 +1,7 @@
 using FluentValidation;
 using Sporeo.Fixtures.Application.Common.Validation;
 using Sporeo.Fixtures.Domain.Common;
+using AppErrors = Sporeo.Fixtures.Application.Common.Errors;
 
 namespace Sporeo.Fixtures.Application.Fixtures.Queries.GetNearbyFixtures;
 
@@ -23,16 +24,16 @@ internal sealed class GetNearbyFixturesQueryValidator : AbstractValidator<GetNea
 
         RuleFor(query => query.RadiusInMeters)
             .GreaterThan(0)
-            .WithErrorCode("NearbyFixtures.InvalidRadius")
-            .WithMessage("Radius must be greater than zero.")
-            .LessThanOrEqualTo(100_000)
-            .WithErrorCode("NearbyFixtures.RadiusTooLarge")
-            .WithMessage("Radius must not exceed 100000 meters.");
+            .WithErrorCode(AppErrors.NearbyFixtures.InvalidRadius.Code)
+            .WithMessage(AppErrors.NearbyFixtures.InvalidRadius.Message)
+            .LessThanOrEqualTo(AppErrors.NearbyFixtures.MaxRadiusInMeters)
+            .WithErrorCode(AppErrors.NearbyFixtures.RadiusTooLarge.Code)
+            .WithMessage(AppErrors.NearbyFixtures.RadiusTooLarge.Message);
 
         RuleFor(query => query.Filters)
             .NotNull()
-            .WithErrorCode("FixtureFilters.Required")
-            .WithMessage("Filters are required.");
+            .WithErrorCode(AppErrors.FixtureFilters.Required.Code)
+            .WithMessage(AppErrors.FixtureFilters.Required.Message);
 
         PagedQueryValidationRules.ApplyFixtureFilterRules(this, query => query.Filters);
     }

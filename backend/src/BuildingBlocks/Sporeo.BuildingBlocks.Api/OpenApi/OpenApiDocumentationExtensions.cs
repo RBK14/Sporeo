@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Api.OpenApi.Transformers;
+using Sporeo.BuildingBlocks.Api.Problems;
 
 namespace Sporeo.BuildingBlocks.Api.OpenApi;
 
@@ -32,7 +33,8 @@ public static class OpenApiDocumentationExtensions
     /// <example>
     /// <code>
     /// services.AddOpenApiDocumentation(configuration)
-    ///     .AddOpenApi(OpenApiDocumentationExtensions.DocumentName, options => options.AddDocumentationTransformers());
+    ///     .AddOpenApi(OpenApiDocumentationExtensions.DocumentName, options => options.AddDocumentationTransformers(
+    ///         ErrorCodeCatalog.Create("Location", typeof(Errors))));
     /// </code>
     /// </example>
     /// <param name="services">The service collection.</param>
@@ -59,16 +61,46 @@ public static class OpenApiDocumentationExtensions
     }
 
     /// <summary>
-    /// Adds the transformers that fill the document info and servers, describe the bearer security scheme
-    /// and mark the operations that require authorization.
+    /// Adds the transformers that fill the document info and servers, describe the bearer security scheme,
+    /// mark the operations that require authorization and publish the error codes of the service.
     /// </summary>
+    /// <remarks>
+    /// The problem schemas get the names of the service (<see cref="ErrorCodeCatalog.ProblemSchemaName"/> and the
+    /// others), because their <c>code</c> is typed with the codes of that service: clients generated from several
+    /// documents then get one problem type per service instead of colliding <c>ProblemDetails</c> types.
+    /// </remarks>
     /// <param name="options">The OpenAPI options of the document.</param>
+    /// <param name="errorCodes">The error codes of the service.</param>
     /// <returns>The same <paramref name="options"/> instance for chaining.</returns>
-    public static OpenApiOptions AddDocumentationTransformers(this OpenApiOptions options)
+    public static OpenApiOptions AddDocumentationTransformers(this OpenApiOptions options, ErrorCodeCatalog errorCodes)
     {
         options.AddDocumentTransformer<ApiDocumentInfoTransformer>();
         options.AddDocumentTransformer<BearerSecuritySchemeDocumentTransformer>();
-        options.AddOperationTransformer<AuthorizationOperationTransformer>();
+        options.AddOperationTransformer(new AuthorizationOperationTransformer(errorCodes));
+
+        return options.AddErrorCodeSchemas(errorCodes);
+    }
+
+    /// <summary>
+    /// Publishes the error codes of the service as the <c>{Service}ErrorCode</c> enum and names the problem schemas
+    /// after the service, see <see cref="AddDocumentationTransformers"/>. The problem schema is in the document even
+    /// when no operation references it.
+    /// </summary>
+    /// <param name="options">The OpenAPI options of the document.</param>
+    /// <param name="errorCodes">The error codes of the service.</param>
+    /// <returns>The same <paramref name="options"/> instance for chaining.</returns>
+    public static OpenApiOptions AddErrorCodeSchemas(this OpenApiOptions options, ErrorCodeCatalog errorCodes)
+    {
+        var defaultReferenceId = options.CreateSchemaReferenceId;
+        options.CreateSchemaReferenceId = typeInfo =>
+            typeInfo.Type == typeof(ApiProblem) ? errorCodes.ProblemSchemaName
+            : typeInfo.Type == typeof(ApiValidationProblem) ? errorCodes.ValidationProblemSchemaName
+            : typeInfo.Type == typeof(FieldError) ? errorCodes.FieldErrorSchemaName
+            : typeInfo.Type == typeof(ErrorCode) ? errorCodes.ErrorCodeSchemaName
+            : defaultReferenceId(typeInfo);
+
+        options.AddDocumentTransformer(new ErrorCodeDocumentTransformer(errorCodes));
+        options.AddSchemaTransformer(new ErrorCodeSchemaTransformer(errorCodes));
 
         return options;
     }

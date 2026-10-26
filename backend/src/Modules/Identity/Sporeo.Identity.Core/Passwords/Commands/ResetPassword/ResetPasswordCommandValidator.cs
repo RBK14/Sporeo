@@ -1,4 +1,6 @@
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
+using Sporeo.Identity.Core.Common;
 
 namespace Sporeo.Identity.Core.Passwords.Commands.ResetPassword;
 
@@ -10,8 +12,8 @@ internal sealed class ResetPasswordCommandValidator : AbstractValidator<ResetPas
 {
     public ResetPasswordCommandValidator()
     {
-        RuleFor(command => command.UserId).NotEmpty();
-        RuleFor(command => command.Token).NotEmpty();
-        RuleFor(command => command.NewPassword).NotEmpty();
+        RuleFor(command => command.UserId).NotEmpty().WithError(Errors.Account.UserIdRequired);
+        RuleFor(command => command.Token).NotEmpty().WithError(Errors.Account.TokenRequired);
+        RuleFor(command => command.NewPassword).NotEmpty().WithError(Errors.Account.PasswordRequired);
     }
 }

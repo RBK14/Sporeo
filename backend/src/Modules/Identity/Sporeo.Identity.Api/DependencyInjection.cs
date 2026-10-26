@@ -2,6 +2,8 @@ using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.BuildingBlocks.Api.OpenApi;
 using Sporeo.BuildingBlocks.Api.Proxies;
+using Sporeo.Identity.Api.Endpoints.Connect;
+using Sporeo.Identity.Api.Extensions;
 using Sporeo.Identity.Api.RateLimiting;
 using System.Reflection;
 
@@ -15,7 +17,10 @@ public static class DependencyInjection
     {
         services.AddEndpoints(Assembly.GetExecutingAssembly());
         services.AddOpenApiDocumentation(configuration)
-            .AddOpenApi(OpenApiDocumentationExtensions.DocumentName, options => options.AddDocumentationTransformers());
+            .AddOpenApi(
+                OpenApiDocumentationExtensions.DocumentName,
+                options => options.AddDocumentationTransformers(IdentityErrorCodes.Catalog)
+                    .AddDocumentTransformer<OAuthErrorDocumentTransformer>());
         services.AddBuildingBlocksForwardedHeaders(configuration);
         services.AddIdentityRateLimiting(configuration);
 

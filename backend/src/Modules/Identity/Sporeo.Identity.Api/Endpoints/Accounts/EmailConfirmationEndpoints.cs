@@ -1,5 +1,6 @@
 using MediatR;
 using Sporeo.BuildingBlocks.Api.Endpoints;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.Identity.Api.Extensions;
 using Sporeo.Identity.Api.RateLimiting;
 using Sporeo.Identity.Contracts.Accounts;
@@ -29,9 +30,9 @@ public sealed class EmailConfirmationEndpoints : IEndpoint
                 "400 (Account.InvalidConfirmationToken); ask for a new one with resend-confirmation.")
             .RequireRateLimiting(IdentityRateLimiting.ConfirmEmailPolicy)
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status429TooManyRequests)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 
         group.MapPost("resend-confirmation", ResendEmailConfirmationAsync)
             .WithName("ResendEmailConfirmation")
@@ -42,9 +43,9 @@ public sealed class EmailConfirmationEndpoints : IEndpoint
                 "addresses have one.")
             .RequireRateLimiting(IdentityRateLimiting.ResendConfirmationPolicy)
             .Produces(StatusCodes.Status202Accepted)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status429TooManyRequests)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
     }
 
     private static async Task<IResult> ConfirmEmailAsync(

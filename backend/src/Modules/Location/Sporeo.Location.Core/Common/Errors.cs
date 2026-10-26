@@ -85,6 +85,13 @@ public static class Errors
         public static readonly Error ProviderRejected = new(
             "Geocoding.ProviderRejected",
             "The geocoding provider rejected the request; check its configuration.");
+
+        /// <summary>
+        /// Returned when processing the geocoding request fails unexpectedly.
+        /// </summary>
+        public static readonly Error UnexpectedFailure = new(
+            "Geocoding.Exception",
+            "An unexpected error occurred while processing the geocoding request.");
     }
 
     /// <summary>

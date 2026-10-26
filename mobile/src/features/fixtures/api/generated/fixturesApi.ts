@@ -22,10 +22,10 @@ import type {
 
 import type {
   FixtureDetailsResponse,
+  FixturesProblem,
+  FixturesValidationProblem,
   GetNearbyFixturesParams,
-  HttpValidationProblemDetails,
-  NearbyFixtureListItemResponse,
-  ProblemDetails
+  NearbyFixtureListItemResponse
 } from './models';
 
 import { apiInstance } from '../../../../shared/api/axiosInstance';
@@ -76,7 +76,7 @@ export const getGetNearbyFixturesQueryKey = (params?: GetNearbyFixturesParams,) 
     }
 
 
-export const getGetNearbyFixturesQueryOptions = <TData = Awaited<ReturnType<typeof getNearbyFixtures>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params: GetNearbyFixturesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNearbyFixtures>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
+export const getGetNearbyFixturesQueryOptions = <TData = Awaited<ReturnType<typeof getNearbyFixtures>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(params: GetNearbyFixturesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNearbyFixtures>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -95,10 +95,10 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetNearbyFixturesQueryResult = NonNullable<Awaited<ReturnType<typeof getNearbyFixtures>>>
-export type GetNearbyFixturesQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+export type GetNearbyFixturesQueryError = ErrorType<FixturesValidationProblem | FixturesProblem>
 
 
-export function useGetNearbyFixtures<TData = Awaited<ReturnType<typeof getNearbyFixtures>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+export function useGetNearbyFixtures<TData = Awaited<ReturnType<typeof getNearbyFixtures>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
  params: GetNearbyFixturesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNearbyFixtures>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getNearbyFixtures>>,
@@ -108,7 +108,7 @@ export function useGetNearbyFixtures<TData = Awaited<ReturnType<typeof getNearby
       >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetNearbyFixtures<TData = Awaited<ReturnType<typeof getNearbyFixtures>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+export function useGetNearbyFixtures<TData = Awaited<ReturnType<typeof getNearbyFixtures>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
  params: GetNearbyFixturesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNearbyFixtures>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getNearbyFixtures>>,
@@ -118,7 +118,7 @@ export function useGetNearbyFixtures<TData = Awaited<ReturnType<typeof getNearby
       >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetNearbyFixtures<TData = Awaited<ReturnType<typeof getNearbyFixtures>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+export function useGetNearbyFixtures<TData = Awaited<ReturnType<typeof getNearbyFixtures>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
  params: GetNearbyFixturesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNearbyFixtures>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -126,7 +126,7 @@ export function useGetNearbyFixtures<TData = Awaited<ReturnType<typeof getNearby
  * @summary Gets fixtures near a geographic point.
  */
 
-export function useGetNearbyFixtures<TData = Awaited<ReturnType<typeof getNearbyFixtures>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+export function useGetNearbyFixtures<TData = Awaited<ReturnType<typeof getNearbyFixtures>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
  params: GetNearbyFixturesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNearbyFixtures>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -170,7 +170,7 @@ export const getGetFixtureDetailsQueryKey = (fixtureId: string,) => {
     }
 
 
-export const getGetFixtureDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getFixtureDetails>>, TError = ErrorType<ProblemDetails>>(fixtureId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFixtureDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
+export const getGetFixtureDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getFixtureDetails>>, TError = ErrorType<FixturesProblem>>(fixtureId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFixtureDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -189,10 +189,10 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetFixtureDetailsQueryResult = NonNullable<Awaited<ReturnType<typeof getFixtureDetails>>>
-export type GetFixtureDetailsQueryError = ErrorType<ProblemDetails>
+export type GetFixtureDetailsQueryError = ErrorType<FixturesProblem>
 
 
-export function useGetFixtureDetails<TData = Awaited<ReturnType<typeof getFixtureDetails>>, TError = ErrorType<ProblemDetails>>(
+export function useGetFixtureDetails<TData = Awaited<ReturnType<typeof getFixtureDetails>>, TError = ErrorType<FixturesProblem>>(
  fixtureId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFixtureDetails>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getFixtureDetails>>,
@@ -202,7 +202,7 @@ export function useGetFixtureDetails<TData = Awaited<ReturnType<typeof getFixtur
       >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetFixtureDetails<TData = Awaited<ReturnType<typeof getFixtureDetails>>, TError = ErrorType<ProblemDetails>>(
+export function useGetFixtureDetails<TData = Awaited<ReturnType<typeof getFixtureDetails>>, TError = ErrorType<FixturesProblem>>(
  fixtureId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFixtureDetails>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getFixtureDetails>>,
@@ -212,7 +212,7 @@ export function useGetFixtureDetails<TData = Awaited<ReturnType<typeof getFixtur
       >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetFixtureDetails<TData = Awaited<ReturnType<typeof getFixtureDetails>>, TError = ErrorType<ProblemDetails>>(
+export function useGetFixtureDetails<TData = Awaited<ReturnType<typeof getFixtureDetails>>, TError = ErrorType<FixturesProblem>>(
  fixtureId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFixtureDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -220,7 +220,7 @@ export function useGetFixtureDetails<TData = Awaited<ReturnType<typeof getFixtur
  * @summary Gets detailed information for a single fixture.
  */
 
-export function useGetFixtureDetails<TData = Awaited<ReturnType<typeof getFixtureDetails>>, TError = ErrorType<ProblemDetails>>(
+export function useGetFixtureDetails<TData = Awaited<ReturnType<typeof getFixtureDetails>>, TError = ErrorType<FixturesProblem>>(
  fixtureId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFixtureDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

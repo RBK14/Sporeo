@@ -6,6 +6,8 @@
 
 export * from './auditInfoResponse';
 export * from './externalProviderResponse';
-export * from './httpValidationProblemDetails';
-export * from './httpValidationProblemDetailsErrors';
-export * from './problemDetails';
+export * from './fixturesErrorCode';
+export * from './fixturesFieldError';
+export * from './fixturesProblem';
+export * from './fixturesValidationProblem';
+export * from './fixturesValidationProblemErrors';

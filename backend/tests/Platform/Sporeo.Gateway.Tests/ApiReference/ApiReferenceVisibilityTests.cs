@@ -16,11 +16,12 @@ public sealed class ApiReferenceVisibilityTests
         [InlineData("/scalar/identity")]
         [InlineData("/openapi/identity.json")]
         [InlineData("/openapi/fixtures.json")]
+        [InlineData("/openapi/gateway.json")]
         public async Task Reference_ShouldReturnNotFoundWithoutReachingAnyService(string path)
         {
             using var response = await factory.CreateClient().GetAsync(path);
 
-            await response.ShouldBeProblemAsync(HttpStatusCode.NotFound);
+            await response.ShouldBeProblemAsync(HttpStatusCode.NotFound, "Gateway.RouteNotFound");
             factory.ReceivedRequests.Should().BeEmpty();
         }
 
@@ -39,11 +40,12 @@ public sealed class ApiReferenceVisibilityTests
         [Theory]
         [InlineData("/scalar")]
         [InlineData("/openapi/identity.json")]
+        [InlineData("/openapi/gateway.json")]
         public async Task Reference_ShouldBeUnauthorizedWithoutTokenAndNotReachTheService(string path)
         {
             using var response = await factory.CreateClient().GetAsync(path);
 
-            await response.ShouldBeProblemAsync(HttpStatusCode.Unauthorized);
+            await response.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "Auth.Unauthorized");
             factory.ReceivedRequests.Should().BeEmpty();
         }
 

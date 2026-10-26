@@ -93,7 +93,7 @@ internal sealed class NominatimGeocodingService(
         {
             logger.LogError(ex, "Unexpected Nominatim geocoding failure for venue {VenueName}.", venueName);
             return Result.Failure<GeocodedLocation>(
-                new Error("Geocoding.Exception", "An unexpected error occurred while processing the geocoding request."));
+                Errors.Geocoding.UnexpectedFailure);
         }
     }
 }

@@ -1,5 +1,6 @@
 using MapsterMapper;
 using MediatR;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.Fixtures.Api.Extensions;
@@ -24,8 +25,8 @@ public sealed class LeagueEndpoints : IEndpoint
             .WithDescription("Retrieves monitored leagues with their sport and optional current season, " +
                 "optionally filtered by sport, ordered by sport name and league name.")
             .Produces<IReadOnlyList<ActiveLeagueResponse>>(StatusCodes.Status200OK)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
     }
 
     private static async Task<IResult> GetActiveLeaguesAsync(

@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Sporeo.Location.Api.Extensions;
+using Sporeo.Testing.AspNetCore.ErrorCodes;
 
 namespace Sporeo.Location.Api.Tests.OpenApi;
 
@@ -74,4 +76,40 @@ public sealed class OpenApiDocumentTests : IClassFixture<WebApplicationFactory<P
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task OpenApiDocument_ShouldPublishTheErrorCodesOfTheService()
+    {
+        using var document = await GetErrorCodeDocumentAsync();
+
+        ErrorCodeContract.ReadPublishedCodes(document, LocationErrorCodes.Catalog)
+            .Should().Equal(LocationErrorCodes.Catalog.Codes);
+    }
+
+    [Fact]
+    public async Task OpenApiDocument_ShouldDescribeEveryErrorWithTheProblemsOfTheService()
+    {
+        using var document = await GetErrorCodeDocumentAsync();
+
+        ErrorCodeContract.FindErrorResponsesWithoutServiceProblem(document, LocationErrorCodes.Catalog).Should().BeEmpty();
+        var schemas = ErrorCodeContract.Schemas(document);
+        schemas.TryGetProperty("ProblemDetails", out _).Should().BeFalse();
+        schemas.TryGetProperty("HttpValidationProblemDetails", out _).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("LocationProblem")]
+    [InlineData("LocationValidationProblem")]
+    [InlineData("LocationFieldError")]
+    public async Task OpenApiDocument_ShouldTypeTheCodeOfTheProblemsWithTheErrorCodes(string schemaName)
+    {
+        using var document = await GetErrorCodeDocumentAsync();
+
+        ErrorCodeContract.Schemas(document).GetProperty(schemaName)
+            .GetProperty("properties").GetProperty("code").GetProperty("$ref").GetString()
+            .Should().Be("#/components/schemas/LocationErrorCode");
+    }
+
+    private async Task<JsonDocument> GetErrorCodeDocumentAsync() =>
+        JsonDocument.Parse(await _factory.CreateClient().GetStringAsync("/openapi/v1.json"));
 }

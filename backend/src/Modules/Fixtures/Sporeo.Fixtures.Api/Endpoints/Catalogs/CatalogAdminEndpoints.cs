@@ -2,6 +2,7 @@ using MapsterMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Sporeo.BuildingBlocks.Api.Authentication;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Application.Pagination;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.Fixtures.Api.Extensions;
@@ -27,12 +28,12 @@ public sealed class CatalogAdminEndpoints : IEndpoint
             .WithDescription("Retrieves a cached, paginated list of sports and their associated leagues from the external provider. " +
                 "Used by administrators to browse available competitions.")
             .Produces<PagedResponse<CatalogSportResponse>>(StatusCodes.Status200OK)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status502BadGateway)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status409Conflict)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status502BadGateway)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapPut("monitoring", UpdateMonitoringAsync)
             .WithName("UpdateMonitoring")
@@ -40,11 +41,11 @@ public sealed class CatalogAdminEndpoints : IEndpoint
             .WithDescription("Creates or updates sports and leagues from the external provider catalog, applying the specified monitoring status. " +
                 "Raises domain events for newly enabled leagues, which start their synchronization.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status400BadRequest)
+            .ProducesApiProblem(StatusCodes.Status409Conflict)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
     }
 
     private static async Task<IResult> GetCatalogAsync(

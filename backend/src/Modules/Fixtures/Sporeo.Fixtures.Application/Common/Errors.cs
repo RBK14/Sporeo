@@ -297,7 +297,233 @@ public static class Errors
         /// </summary>
         /// <param name="providerKey">The provider key stored on the league.</param>
         public static Error ProviderNotRegistered(string providerKey) => new(
-            "ExternalFixtures.ProviderNotRegistered",
+            ProviderNotRegisteredCode,
             $"No client is registered for provider '{providerKey}'.");
+
+        /// <summary>
+        /// Stable code of <see cref="ProviderNotRegistered"/>.
+        /// </summary>
+        public const string ProviderNotRegisteredCode = "ExternalFixtures.ProviderNotRegistered";
+    }
+
+    /// <summary>
+    /// Errors related to the paging parameters of list queries.
+    /// </summary>
+    public static class Pagination
+    {
+        /// <summary>
+        /// Returned when a list query is sent without its paging parameters.
+        /// </summary>
+        public static readonly Error Required = new(
+            "Pagination.Required",
+            "Pagination is required.");
+
+        /// <summary>
+        /// Returned when the page number is lower than 1.
+        /// </summary>
+        public static readonly Error InvalidPageNumber = new(
+            "Pagination.InvalidPageNumber",
+            "PageNumber must be greater than or equal to 1.");
+
+        /// <summary>
+        /// Returned when the page size is outside the allowed range.
+        /// </summary>
+        public static readonly Error InvalidPageSize = new(
+            "Pagination.InvalidPageSize",
+            $"Page size must be between 1 and {Validation.PagedQueryValidationRules.MaxPageSize}.");
+    }
+
+    /// <summary>
+    /// Errors related to the filters of the public fixture queries.
+    /// </summary>
+    public static class FixtureFilters
+    {
+        /// <summary>
+        /// Returned when a fixture query is sent without its filters.
+        /// </summary>
+        public static readonly Error Required = new(
+            "FixtureFilters.Required",
+            "Filters are required.");
+
+        /// <summary>
+        /// Returned when the start of the date range is after its end.
+        /// </summary>
+        public static readonly Error InvalidDateRange = new(
+            "FixtureFilters.InvalidDateRange",
+            "DateFrom must be less than or equal to DateTo.");
+    }
+
+    /// <summary>
+    /// Errors related to the filters of the admin fixture list.
+    /// </summary>
+    public static class AdminFixtureFilters
+    {
+        /// <summary>
+        /// Returned when the admin fixture list is requested without its filters.
+        /// </summary>
+        public static readonly Error Required = new(
+            "AdminFixtureFilters.Required",
+            "Filters are required.");
+
+        /// <summary>
+        /// Returned when the start of the date range is after its end.
+        /// </summary>
+        public static readonly Error InvalidDateRange = new(
+            "AdminFixtureFilters.InvalidDateRange",
+            "DateFrom must be less than or equal to DateTo.");
+
+        /// <summary>
+        /// Returned when the status filter contains an unknown fixture status.
+        /// </summary>
+        public static readonly Error InvalidStatus = new(
+            "AdminFixtureFilters.InvalidStatus",
+            "Status filter contains an unknown fixture status.");
+
+        /// <summary>
+        /// Returned when the synchronization state filter contains an unknown state.
+        /// </summary>
+        public static readonly Error InvalidSyncState = new(
+            "AdminFixtureFilters.InvalidSyncState",
+            "Synchronization state filter contains an unknown state.");
+
+        /// <summary>
+        /// Returned when a provider identifier filter is supplied without its provider key.
+        /// </summary>
+        public static readonly Error ProviderKeyRequired = new(
+            "AdminFixtureFilters.ProviderKeyRequired",
+            "ProviderKey is required when ProviderId is specified.");
+
+        /// <summary>
+        /// Stable code for a provider identifier filter longer than allowed.
+        /// </summary>
+        public const string ProviderIdTooLongCode = "AdminFixtureFilters.ProviderIdTooLong";
+
+        /// <summary>
+        /// Stable code for a search term longer than allowed.
+        /// </summary>
+        public const string SearchTermTooLongCode = "AdminFixtureFilters.SearchTermTooLong";
+    }
+
+    /// <summary>
+    /// Errors related to the filters of the admin venue list.
+    /// </summary>
+    public static class AdminVenueFilters
+    {
+        /// <summary>
+        /// Returned when the admin venue list is requested without its filters.
+        /// </summary>
+        public static readonly Error Required = new(
+            "AdminVenueFilters.Required",
+            "Filters are required.");
+
+        /// <summary>
+        /// Returned when the geocoding status filter contains an unknown status.
+        /// </summary>
+        public static readonly Error InvalidGeocodingStatus = new(
+            "AdminVenueFilters.InvalidGeocodingStatus",
+            "Geocoding status filter contains an unknown status.");
+
+        /// <summary>
+        /// Stable code for a country filter longer than allowed.
+        /// </summary>
+        public const string CountryTooLongCode = "AdminVenueFilters.CountryTooLong";
+
+        /// <summary>
+        /// Stable code for a city filter longer than allowed.
+        /// </summary>
+        public const string CityTooLongCode = "AdminVenueFilters.CityTooLong";
+
+        /// <summary>
+        /// Stable code for a search term longer than allowed.
+        /// </summary>
+        public const string SearchTermTooLongCode = "AdminVenueFilters.SearchTermTooLong";
+    }
+
+    /// <summary>
+    /// Errors related to the filters of the admin league list.
+    /// </summary>
+    public static class AdminLeagueFilters
+    {
+        /// <summary>
+        /// Returned when the admin league list is requested without its filters.
+        /// </summary>
+        public static readonly Error Required = new(
+            "AdminLeagueFilters.Required",
+            "Filters are required.");
+
+        /// <summary>
+        /// Stable code for a search term longer than allowed.
+        /// </summary>
+        public const string SearchTermTooLongCode = "AdminLeagueFilters.SearchTermTooLong";
+    }
+
+    /// <summary>
+    /// Errors related to the filters of the admin sport list.
+    /// </summary>
+    public static class AdminSportFilters
+    {
+        /// <summary>
+        /// Returned when the admin sport list is requested without its filters.
+        /// </summary>
+        public static readonly Error Required = new(
+            "AdminSportFilters.Required",
+            "Filters are required.");
+
+        /// <summary>
+        /// Stable code for a search term longer than allowed.
+        /// </summary>
+        public const string SearchTermTooLongCode = "AdminSportFilters.SearchTermTooLong";
+    }
+
+    /// <summary>
+    /// Errors related to the nearby fixtures query.
+    /// </summary>
+    public static class NearbyFixtures
+    {
+        /// <summary>
+        /// Returned when the search radius is not greater than zero.
+        /// </summary>
+        public static readonly Error InvalidRadius = new(
+            "NearbyFixtures.InvalidRadius",
+            "Radius must be greater than zero.");
+
+        /// <summary>
+        /// Returned when the search radius exceeds the allowed maximum.
+        /// </summary>
+        public static readonly Error RadiusTooLarge = new(
+            "NearbyFixtures.RadiusTooLarge",
+            $"Radius must not exceed {MaxRadiusInMeters} meters.");
+
+        /// <summary>
+        /// The largest search radius, in meters.
+        /// </summary>
+        public const int MaxRadiusInMeters = 100_000;
+    }
+
+    /// <summary>
+    /// Errors related to the envelope of a fixture synchronization batch.
+    /// </summary>
+    public static class SyncFixtures
+    {
+        /// <summary>
+        /// Returned when a synchronization batch is sent without its fixtures.
+        /// </summary>
+        public static readonly Error FixturesRequired = new(
+            "SyncFixtures.FixturesRequired",
+            "Fixtures are required.");
+
+        /// <summary>
+        /// Returned when a synchronization batch contains no fixtures.
+        /// </summary>
+        public static readonly Error FixturesEmpty = new(
+            "SyncFixtures.FixturesEmpty",
+            "At least one fixture must be provided.");
+
+        /// <summary>
+        /// Returned when a synchronization batch contains more fixtures than allowed.
+        /// </summary>
+        public static readonly Error BatchTooLarge = new(
+            "SyncFixtures.BatchTooLarge",
+            $"Batch size must be between 1 and {Fixtures.Commands.SyncFixturesBatch.SyncFixturesBatchCommand.MaxBatchSize}.");
     }
 }

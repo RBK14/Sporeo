@@ -138,5 +138,6 @@ public sealed class ProfileTests(IdentityTokenApiFactory factory)
 
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         body.RootElement.GetProperty("status").GetInt32().Should().Be((int)HttpStatusCode.Unauthorized);
+        body.RootElement.GetProperty("code").GetString().Should().Be("Auth.Unauthorized");
     }
 }

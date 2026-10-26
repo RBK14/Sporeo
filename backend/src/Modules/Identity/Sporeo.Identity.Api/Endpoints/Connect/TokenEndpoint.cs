@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 using Sporeo.BuildingBlocks.Api.Endpoints;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Api.Extensions;
 using Sporeo.Identity.Api.RateLimiting;
@@ -45,7 +46,10 @@ public sealed class TokenEndpoint : IEndpoint
         // the client decides which roles the tokens carry, so a request without one must never get tokens.
         if (string.IsNullOrEmpty(request.ClientId))
         {
-            return OAuthErrorResults.Forbid(OAuthErrors.InvalidRequest, "The 'client_id' parameter is required.");
+            return OAuthErrorResults.Forbid(
+                OAuthErrors.InvalidRequest,
+                "The 'client_id' parameter is required.",
+                ApiErrors.Request.Invalid.Code);
         }
 
         Result<SignedInAccount> result;

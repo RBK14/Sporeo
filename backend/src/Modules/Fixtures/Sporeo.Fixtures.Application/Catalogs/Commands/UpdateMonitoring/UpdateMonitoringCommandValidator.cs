@@ -10,14 +10,14 @@ internal sealed class UpdateMonitoringCommandValidator : AbstractValidator<Updat
     {
         RuleFor(command => command.Sports)
             .NotEmpty()
-            .WithErrorCode("Catalog.InvalidRequest")
+            .WithErrorCode(Errors.Catalog.InvalidRequest.Code)
             .WithMessage("At least one sport must be provided.");
 
         RuleForEach(command => command.Sports).ChildRules(sport =>
         {
             sport.RuleFor(s => s.ProviderId)
                 .NotEmpty()
-                .WithErrorCode("Catalog.InvalidRequest")
+                .WithErrorCode(Errors.Catalog.InvalidRequest.Code)
                 .WithMessage("Sport provider id is required.");
 
             sport.RuleFor(s => s.ProviderKey)
@@ -29,7 +29,7 @@ internal sealed class UpdateMonitoringCommandValidator : AbstractValidator<Updat
             {
                 league.RuleFor(l => l.ProviderId)
                     .NotEmpty()
-                    .WithErrorCode("Catalog.InvalidRequest")
+                    .WithErrorCode(Errors.Catalog.InvalidRequest.Code)
                     .WithMessage("League provider id is required.");
 
                 league.RuleFor(l => l.ProviderKey)

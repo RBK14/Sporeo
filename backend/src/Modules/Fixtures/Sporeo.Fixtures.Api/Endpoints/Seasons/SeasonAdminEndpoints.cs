@@ -2,6 +2,7 @@ using MapsterMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Sporeo.BuildingBlocks.Api.Authentication;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.Fixtures.Api.Extensions;
@@ -26,10 +27,10 @@ public sealed class SeasonAdminEndpoints : IEndpoint
             .WithSummary("Creates a new season.")
             .WithDescription("Creates a season aggregate under the specified league.")
             .Produces<CreateSeasonResponse>(StatusCodes.Status201Created)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status400BadRequest)
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 
         group.MapDelete("{seasonId:guid}", DeleteSeasonAsync)
             .WithName("DeleteSeason")
@@ -37,10 +38,10 @@ public sealed class SeasonAdminEndpoints : IEndpoint
             .WithDescription("Soft-deletes the season together with all of its fixtures. " +
                 "The operation is idempotent: deleting an already deleted season returns 204 as well.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapPost("{seasonId:guid}/set-current", SetCurrentSeasonAsync)
             .WithName("SetCurrentSeason")
@@ -50,11 +51,11 @@ public sealed class SeasonAdminEndpoints : IEndpoint
                 "current season to the season of its next fixture again. " +
                 "The operation is idempotent: making the current season current returns 204 as well.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesApiValidationProblem()
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status409Conflict)
+            .ProducesApiProblem(StatusCodes.Status500InternalServerError)
+            .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
     }
 
     private static async Task<IResult> CreateSeasonAsync(

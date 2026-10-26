@@ -41,6 +41,12 @@ internal sealed partial class ApiReferenceOptionsValidator(IConfiguration config
                     $"{section}:Documents contains the name '{document.Name}'. Use lowercase letters, digits and " +
                     "hyphens only (e.g. fixtures): the name is a part of the path of the document.");
             }
+            else if (document.Name == GatewayOpenApiExtensions.DocumentName)
+            {
+                failures.Add(
+                    $"{section}:Documents contains the name '{document.Name}', which is the document of the gateway " +
+                    "itself. Name the document of the service differently.");
+            }
 
             if (string.IsNullOrWhiteSpace(document.Title))
             {

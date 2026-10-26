@@ -1,5 +1,6 @@
 using FluentValidation;
 using Sporeo.Fixtures.Application.Common.Validation;
+using Sporeo.Fixtures.Application.Common;
 
 namespace Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenues;
 
@@ -12,13 +13,13 @@ internal sealed class GetAdminVenuesQueryValidator : AbstractValidator<GetAdminV
     {
         RuleFor(query => query.Pagination)
             .NotNull()
-            .WithErrorCode("Pagination.Required")
-            .WithMessage("Pagination is required.");
+            .WithErrorCode(Errors.Pagination.Required.Code)
+            .WithMessage(Errors.Pagination.Required.Message);
 
         RuleFor(query => query.Filters)
             .NotNull()
-            .WithErrorCode("AdminVenueFilters.Required")
-            .WithMessage("Filters are required.");
+            .WithErrorCode(Errors.AdminVenueFilters.Required.Code)
+            .WithMessage(Errors.AdminVenueFilters.Required.Message);
 
         PagedQueryValidationRules.ApplyPaginationRules(this, query => query.Pagination);
 
@@ -27,15 +28,15 @@ internal sealed class GetAdminVenuesQueryValidator : AbstractValidator<GetAdminV
             RuleForEach(query => query.Filters.GeocodingStatuses)
                 .IsInEnum()
                 .OverridePropertyName("GeocodingStatuses")
-                .WithErrorCode("AdminVenueFilters.InvalidGeocodingStatus")
-                .WithMessage("Geocoding status filter contains an unknown status.");
+                .WithErrorCode(Errors.AdminVenueFilters.InvalidGeocodingStatus.Code)
+                .WithMessage(Errors.AdminVenueFilters.InvalidGeocodingStatus.Message);
 
             PagedQueryValidationRules.ApplyMaxLengthRule(
-                this, query => query.Filters.Country, "Country", "AdminVenueFilters.CountryTooLong");
+                this, query => query.Filters.Country, "Country", Errors.AdminVenueFilters.CountryTooLongCode);
             PagedQueryValidationRules.ApplyMaxLengthRule(
-                this, query => query.Filters.City, "City", "AdminVenueFilters.CityTooLong");
+                this, query => query.Filters.City, "City", Errors.AdminVenueFilters.CityTooLongCode);
             PagedQueryValidationRules.ApplyMaxLengthRule(
-                this, query => query.Filters.SearchTerm, "SearchTerm", "AdminVenueFilters.SearchTermTooLong");
+                this, query => query.Filters.SearchTerm, "SearchTerm", Errors.AdminVenueFilters.SearchTermTooLongCode);
         });
     }
 }
