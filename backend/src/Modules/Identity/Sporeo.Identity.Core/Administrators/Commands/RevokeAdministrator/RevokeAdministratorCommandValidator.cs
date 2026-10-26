@@ -12,9 +12,7 @@ internal sealed class RevokeAdministratorCommandValidator : AbstractValidator<Re
     {
         // The handler looks up the trimmed address, so the rules check it the same way.
         RuleFor(command => command.Email == null ? null : command.Email.Trim())
-            .NotEmpty()
-            .MaximumLength(AccountRules.EmailMaxLength)
-            .EmailAddress()
+            .AccountEmail()
             .OverridePropertyName(nameof(RevokeAdministratorCommand.Email));
     }
 }

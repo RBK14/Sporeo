@@ -1,4 +1,6 @@
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
+using Sporeo.Identity.Core.Common;
 
 namespace Sporeo.Identity.Core.Sessions.Commands.SignInWithPassword;
 
@@ -10,7 +12,7 @@ internal sealed class SignInWithPasswordCommandValidator : AbstractValidator<Sig
 {
     public SignInWithPasswordCommandValidator()
     {
-        RuleFor(command => command.Email).NotEmpty();
-        RuleFor(command => command.Password).NotEmpty();
+        RuleFor(command => command.Email).NotEmpty().WithError(Errors.Account.EmailRequired);
+        RuleFor(command => command.Password).NotEmpty().WithError(Errors.Account.PasswordRequired);
     }
 }

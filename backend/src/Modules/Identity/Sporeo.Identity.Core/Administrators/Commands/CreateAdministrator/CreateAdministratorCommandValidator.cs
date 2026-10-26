@@ -1,5 +1,7 @@
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
 using Sporeo.Identity.Core.Accounts;
+using Sporeo.Identity.Core.Common;
 
 namespace Sporeo.Identity.Core.Administrators.Commands.CreateAdministrator;
 
@@ -12,18 +14,15 @@ internal sealed class CreateAdministratorCommandValidator : AbstractValidator<Cr
     {
         // The handler stores the trimmed address, so the rules check it the same way.
         RuleFor(command => command.Email == null ? null : command.Email.Trim())
-            .NotEmpty()
-            .MaximumLength(AccountRules.EmailMaxLength)
-            .EmailAddress()
+            .AccountEmail()
             .OverridePropertyName(nameof(CreateAdministratorCommand.Email));
 
-        RuleFor(command => command.DisplayName).NotEmpty();
+        RuleFor(command => command.DisplayName).NotEmpty().WithError(Errors.Account.DisplayNameRequired);
 
         // A separate rule: When would otherwise switch NotEmpty off as well.
         RuleFor(command => command.DisplayName)
             .Must(name => name.Trim().Length is >= AccountRules.DisplayNameMinLength and <= AccountRules.DisplayNameMaxLength)
             .When(command => !string.IsNullOrWhiteSpace(command.DisplayName))
-            .WithMessage(
-                $"'Display Name' must be between {AccountRules.DisplayNameMinLength} and {AccountRules.DisplayNameMaxLength} characters long.");
+            .WithError(Errors.Account.InvalidDisplayNameLength);
     }
 }

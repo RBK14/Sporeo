@@ -66,6 +66,48 @@ public static class Errors
         public static readonly Error LastAdministrator = new(
             "Account.LastAdministrator",
             "The last administrator cannot lose the role or be deleted. Grant the role to another account first.");
+
+        /// <summary>
+        /// Returned as a field error when the e-mail address is missing.
+        /// </summary>
+        public static readonly Error EmailRequired = new("Account.EmailRequired", "The e-mail address is required.");
+
+        /// <summary>
+        /// Returned as a field error when the e-mail address is longer than an account allows.
+        /// </summary>
+        public static readonly Error EmailTooLong = new(
+            "Account.EmailTooLong",
+            $"The e-mail address must not exceed {Accounts.AccountRules.EmailMaxLength} characters.");
+
+        /// <summary>
+        /// Returned as a field error when the password is missing.
+        /// </summary>
+        public static readonly Error PasswordRequired = new("Account.PasswordRequired", "The password is required.");
+
+        /// <summary>
+        /// Returned as a field error when the display name of a new account is missing.
+        /// </summary>
+        public static readonly Error DisplayNameRequired = new(
+            "Account.DisplayNameRequired",
+            "The display name is required.");
+
+        /// <summary>
+        /// Returned as a field error when the trimmed display name of a new account is too short or too long.
+        /// </summary>
+        public static readonly Error InvalidDisplayNameLength = new(
+            "Account.InvalidDisplayNameLength",
+            $"The display name must be between {Accounts.AccountRules.DisplayNameMinLength} and " +
+            $"{Accounts.AccountRules.DisplayNameMaxLength} characters long.");
+
+        /// <summary>
+        /// Returned as a field error when the account identifier of an e-mail link or a command is missing.
+        /// </summary>
+        public static readonly Error UserIdRequired = new("Account.UserIdRequired", "The user id is required.");
+
+        /// <summary>
+        /// Returned as a field error when the token of an e-mail link is missing.
+        /// </summary>
+        public static readonly Error TokenRequired = new("Account.TokenRequired", "The token is required.");
     }
 
     /// <summary>
@@ -117,6 +159,21 @@ public static class Errors
         public static readonly Error NotFound = new(
             "Profile.NotFound",
             "The profile does not exist yet. It is created shortly after sign-up.");
+
+        /// <summary>
+        /// Returned as a field error when the display name is missing.
+        /// </summary>
+        public static readonly Error DisplayNameRequired = new(
+            "Profile.DisplayNameRequired",
+            "The display name is required.");
+
+        /// <summary>
+        /// Returned as a field error when the trimmed display name is too short or too long.
+        /// </summary>
+        public static readonly Error InvalidDisplayNameLength = new(
+            "Profile.InvalidDisplayNameLength",
+            $"The display name must be between {Profiles.UserProfileRules.DisplayNameMinLength} and " +
+            $"{Profiles.UserProfileRules.DisplayNameMaxLength} characters long.");
     }
 
     /// <summary>

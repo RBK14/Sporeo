@@ -1,4 +1,6 @@
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
+using Sporeo.Identity.Core.Common;
 
 namespace Sporeo.Identity.Core.EmailConfirmation.Commands.ConfirmEmail;
 
@@ -9,7 +11,7 @@ internal sealed class ConfirmEmailCommandValidator : AbstractValidator<ConfirmEm
 {
     public ConfirmEmailCommandValidator()
     {
-        RuleFor(command => command.UserId).NotEmpty();
-        RuleFor(command => command.Token).NotEmpty();
+        RuleFor(command => command.UserId).NotEmpty().WithError(Errors.Account.UserIdRequired);
+        RuleFor(command => command.Token).NotEmpty().WithError(Errors.Account.TokenRequired);
     }
 }

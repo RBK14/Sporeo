@@ -1,4 +1,6 @@
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
+using Sporeo.Identity.Core.Common;
 
 namespace Sporeo.Identity.Core.Accounts.Commands.DeleteAccount;
 
@@ -9,7 +11,7 @@ internal sealed class DeleteAccountCommandValidator : AbstractValidator<DeleteAc
 {
     public DeleteAccountCommandValidator()
     {
-        RuleFor(command => command.UserId).NotEmpty();
-        RuleFor(command => command.Password).NotEmpty();
+        RuleFor(command => command.UserId).NotEmpty().WithError(Errors.Account.UserIdRequired);
+        RuleFor(command => command.Password).NotEmpty().WithError(Errors.Account.PasswordRequired);
     }
 }
