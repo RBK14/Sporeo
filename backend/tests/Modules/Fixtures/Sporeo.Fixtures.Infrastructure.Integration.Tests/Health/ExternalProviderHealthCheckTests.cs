@@ -1,8 +1,10 @@
+using System.Collections.Concurrent;
 using System.Net;
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Infrastructure.Health;
 
 namespace Sporeo.Fixtures.Infrastructure.Integration.Tests.Health;
@@ -41,7 +43,22 @@ public sealed class ExternalProviderHealthCheckTests
         entry.Description.Should().Contain("403");
     }
 
-    private static ServiceProvider BuildProvider(Func<HttpRequestMessage, HttpResponseMessage> respond)
+    [Fact]
+    public async Task TheSportsDbHealthCheck_ShouldNotLogTheApiKey()
+    {
+        var logs = new CapturingLoggerProvider();
+        await using var provider = BuildProvider(_ => new HttpResponseMessage(HttpStatusCode.OK), logs);
+
+        await CheckAsync(provider);
+
+        // The key sits in the path, which the logs of HttpClient do not redact.
+        logs.Messages.Should().NotBeEmpty()
+            .And.NotContain(message => message.Contains("test-key", StringComparison.Ordinal));
+    }
+
+    private static ServiceProvider BuildProvider(
+        Func<HttpRequestMessage, HttpResponseMessage> respond,
+        ILoggerProvider? logs = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -52,7 +69,13 @@ public sealed class ExternalProviderHealthCheckTests
             .Build();
 
         var services = new ServiceCollection();
-        services.AddLogging();
+        services.AddLogging(logging =>
+        {
+            if (logs is not null)
+            {
+                logging.SetMinimumLevel(LogLevel.Trace).AddProvider(logs);
+            }
+        });
         services.AddIntegration(configuration);
         // The primary handler sees the request after the API key handler, as the network would.
         services.AddHttpClient(HttpEndpointHealthCheck.HttpClientName("thesportsdb"))
@@ -64,6 +87,34 @@ public sealed class ExternalProviderHealthCheckTests
     private static Task<HealthReport> CheckAsync(ServiceProvider provider) =>
         provider.GetRequiredService<HealthCheckService>()
             .CheckHealthAsync(registration => registration.Name == "thesportsdb");
+
+    private sealed class CapturingLoggerProvider : ILoggerProvider
+    {
+        private readonly ConcurrentQueue<string> _messages = new();
+
+        public IReadOnlyList<string> Messages => _messages.ToArray();
+
+        public ILogger CreateLogger(string categoryName) => new CapturingLogger(_messages);
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class CapturingLogger(ConcurrentQueue<string> messages) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(
+                LogLevel logLevel,
+                EventId eventId,
+                TState state,
+                Exception? exception,
+                Func<TState, Exception?, string> formatter) =>
+                messages.Enqueue($"{formatter(state, exception)} {exception}");
+        }
+    }
 
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> factory) : HttpMessageHandler
     {
