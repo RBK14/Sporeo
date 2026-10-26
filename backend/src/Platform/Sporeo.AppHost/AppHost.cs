@@ -23,9 +23,16 @@ var quartzDb = sqlServer.AddDatabase("quartz-db", "Quartz");
 var locationDb = sqlServer.AddDatabase("location-db", "Location");
 var identityDb = sqlServer.AddDatabase("identity-db", "Identity");
 
+// The tasks run the projects of the services in another role, so they use the launch profile "tasks", which has no
+// endpoints. With the default profile a task would get the fixed ports of its service: Aspire then puts a proxy on the
+// same port for both resources, and when a finished task takes the port first, the proxy holds every connection to the
+// service. Every task project defines the profile, the Worker as well, so a task never inherits an endpoint added to
+// its project later. The tasks belong in projects of their own (ISSUES.md, Platforma).
+const string taskLaunchProfile = "tasks";
+
 // The seeder records the events of the monitored leagues in the outbox. The task never starts the bus, so it needs
 // only the RabbitMQ connection string, not a running broker; fixtures-api and fixtures-worker deliver the events.
-var migrationTask = builder.AddProject<Projects.Sporeo_Fixtures_Worker>("fixtures-migration-task")
+var migrationTask = builder.AddProject<Projects.Sporeo_Fixtures_Worker>("fixtures-migration-task", taskLaunchProfile)
     .WithArgs("--migrate")
     .WithReference(fixturesDb)
     .WithReference(quartzDb)
@@ -33,14 +40,14 @@ var migrationTask = builder.AddProject<Projects.Sporeo_Fixtures_Worker>("fixture
     .WaitFor(fixturesDb)
     .WaitFor(quartzDb);
 
-var locationMigrationTask = builder.AddProject<Projects.Sporeo_Location_Api>("location-migration-task")
+var locationMigrationTask = builder.AddProject<Projects.Sporeo_Location_Api>("location-migration-task", taskLaunchProfile)
     .WithArgs("--migrate")
     .WithReference(locationDb)
     .WaitFor(locationDb);
 
 // The migration task records the seeded administrator's registration event in the outbox. It never starts the bus,
 // so it needs only the RabbitMQ connection string, not a running broker; identity-api delivers the event.
-var identityMigrationTask = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-migration-task")
+var identityMigrationTask = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-migration-task", taskLaunchProfile)
     .WithArgs("--migrate")
     .WithReference(identityDb)
     .WithReference(rabbitMq)
@@ -90,7 +97,7 @@ if (builder.ExecutionContext.IsRunMode)
     var adminCliCommand = builder.AddParameter("identity-admin-cli-command", "grant-admin");
     var adminCliEmail = builder.AddParameter("identity-admin-cli-email", "admin@sporeo.local");
 
-    var identityAdminCli = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-admin-cli")
+    var identityAdminCli = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-admin-cli", taskLaunchProfile)
         .WithArgs(context =>
         {
             context.Args.Add(ReferenceExpression.Create($"--{adminCliCommand}"));

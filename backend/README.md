@@ -43,6 +43,8 @@ dotnet run
 
 The AppHost starts SQL Server, Redis, RabbitMQ, MailPit, the one-shot Fixtures, Location and Identity migration tasks (`--migrate`), then the Identity API, the Location API and the Fixtures API and Worker, and last the gateway at `http://localhost:5026`, the address the clients use. The `identity-admin-cli` resource stays stopped until started from the dashboard; see [Administrators](#administrators).
 
+The migration tasks and `identity-admin-cli` run the projects of the services, so they start with the launch profile `tasks`, which has no endpoints. With the default profile a task would get the fixed ports of its API: Aspire puts a proxy on those ports for both resources, and when a finished task takes them first, every request to the API hangs, so the gateway and the dashboard see it as down. `Sporeo.AppHost.Tests` checks that no two resources share a port. The tasks are to move to projects of their own (see `ISSUES.md`).
+
 ## Configuration
 
 Secrets and connection strings belong in user secrets or environment variables (not committed). Typical keys:
