@@ -1,6 +1,7 @@
 using FluentValidation;
-using Sporeo.Fixtures.Application.Common.ExternalProviders;
 using Sporeo.BuildingBlocks.Application.Pagination;
+using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.Fixtures.Application.Common.ExternalProviders;
 using Sporeo.Fixtures.Application.Fixtures.Queries.Common;
 
 namespace Sporeo.Fixtures.Application.Common.Validation;
@@ -19,13 +20,13 @@ internal static class PagedQueryValidationRules
     {
         validator.RuleFor(query => paginationSelector(query).PageNumber)
             .GreaterThanOrEqualTo(1)
-            .WithErrorCode("Pagination.InvalidPageNumber")
-            .WithMessage("PageNumber must be greater than or equal to 1.");
+            .WithErrorCode(Errors.Pagination.InvalidPageNumber.Code)
+            .WithMessage(Errors.Pagination.InvalidPageNumber.Message);
 
         validator.RuleFor(query => paginationSelector(query).PageSize)
             .InclusiveBetween(1, MaxPageSize)
-            .WithErrorCode("Pagination.InvalidPageSize")
-            .WithMessage($"Page size must be between 1 and {MaxPageSize}.");
+            .WithErrorCode(Errors.Pagination.InvalidPageSize.Code)
+            .WithMessage(Errors.Pagination.InvalidPageSize.Message);
     }
 
     public static void ApplyFixtureFilterRules<T>(
@@ -36,14 +37,14 @@ internal static class PagedQueryValidationRules
             validator,
             query => filtersSelector(query).DateFrom,
             query => filtersSelector(query).DateTo,
-            "FixtureFilters.InvalidDateRange");
+            Errors.FixtureFilters.InvalidDateRange);
     }
 
     public static void ApplyDateRangeRule<T>(
         AbstractValidator<T> validator,
         Func<T, DateTimeOffset?> dateFromSelector,
         Func<T, DateTimeOffset?> dateToSelector,
-        string errorCode)
+        Error error)
     {
         validator.RuleFor(query => query)
             .Must(query =>
@@ -51,8 +52,8 @@ internal static class PagedQueryValidationRules
                 || dateToSelector(query) is not { } dateTo
                 || dateFrom <= dateTo)
             .WithName("DateRange")
-            .WithErrorCode(errorCode)
-            .WithMessage("DateFrom must be less than or equal to DateTo.");
+            .WithErrorCode(error.Code)
+            .WithMessage(error.Message);
     }
 
     public static void ApplyMaxLengthRule<T>(

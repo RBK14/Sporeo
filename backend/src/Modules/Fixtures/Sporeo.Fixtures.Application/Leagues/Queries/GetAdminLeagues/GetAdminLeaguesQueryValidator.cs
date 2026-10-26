@@ -1,5 +1,6 @@
 using FluentValidation;
 using Sporeo.Fixtures.Application.Common.Validation;
+using Sporeo.Fixtures.Application.Common;
 
 namespace Sporeo.Fixtures.Application.Leagues.Queries.GetAdminLeagues;
 
@@ -12,13 +13,13 @@ internal sealed class GetAdminLeaguesQueryValidator : AbstractValidator<GetAdmin
     {
         RuleFor(query => query.Pagination)
             .NotNull()
-            .WithErrorCode("Pagination.Required")
-            .WithMessage("Pagination is required.");
+            .WithErrorCode(Errors.Pagination.Required.Code)
+            .WithMessage(Errors.Pagination.Required.Message);
 
         RuleFor(query => query.Filters)
             .NotNull()
-            .WithErrorCode("AdminLeagueFilters.Required")
-            .WithMessage("Filters are required.");
+            .WithErrorCode(Errors.AdminLeagueFilters.Required.Code)
+            .WithMessage(Errors.AdminLeagueFilters.Required.Message);
 
         PagedQueryValidationRules.ApplyPaginationRules(this, query => query.Pagination);
 
@@ -26,7 +27,7 @@ internal sealed class GetAdminLeaguesQueryValidator : AbstractValidator<GetAdmin
         {
             PagedQueryValidationRules.ApplyKnownProviderRule(this, query => query.Filters.ProviderKey, "ProviderKey");
             PagedQueryValidationRules.ApplyMaxLengthRule(
-                this, query => query.Filters.SearchTerm, "SearchTerm", "AdminLeagueFilters.SearchTermTooLong");
+                this, query => query.Filters.SearchTerm, "SearchTerm", Errors.AdminLeagueFilters.SearchTermTooLongCode);
         });
     }
 }

@@ -18,11 +18,13 @@ internal sealed class SyncFixturesBatchCommandValidator : AbstractValidator<Sync
 
         RuleFor(command => command.Fixtures)
             .NotNull()
-            .WithErrorCode("SyncFixtures.FixturesRequired")
+            .WithErrorCode(Errors.SyncFixtures.FixturesRequired.Code)
+            .WithMessage(Errors.SyncFixtures.FixturesRequired.Message)
             .Must(fixtures => fixtures.Count > 0)
-            .WithErrorCode("SyncFixtures.FixturesEmpty")
+            .WithErrorCode(Errors.SyncFixtures.FixturesEmpty.Code)
+            .WithMessage(Errors.SyncFixtures.FixturesEmpty.Message)
             .Must(fixtures => fixtures.Count <= SyncFixturesBatchCommand.MaxBatchSize)
-            .WithErrorCode("SyncFixtures.BatchTooLarge")
-            .WithMessage($"Batch size must be between 1 and {SyncFixturesBatchCommand.MaxBatchSize}.");
+            .WithErrorCode(Errors.SyncFixtures.BatchTooLarge.Code)
+            .WithMessage(Errors.SyncFixtures.BatchTooLarge.Message);
     }
 }
