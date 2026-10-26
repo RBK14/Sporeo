@@ -14,10 +14,12 @@ public static class HttpClientBuilderExtensions
     /// Adds an <see cref="ApiKeyHandler"/> that reads the key from <typeparamref name="TOptions"/> on every request.
     /// </summary>
     /// <remarks>
-    /// The factory logs each request twice: outside the handlers of the client, before the key is set, and once more
-    /// right before sending, with the key in the URI or the headers. The inner log of the client is turned off, so only
-    /// the outer one, without the key, remains. Only a rule for the very same category
-    /// (<c>System.Net.Http.HttpClient.{name}.ClientHandler</c>) turns it back on.
+    /// The default loggers of the factory are removed: one of them logs the request right before sending, with the key
+    /// in the URI or the headers, and a log filter cannot keep it out, since a rule of a single logging provider
+    /// overrides it. They are replaced by <see cref="ApiKeyHttpClientLogger"/>, which logs from outside the handlers of
+    /// the client, before the key is set, and leaves out the query; the logging configuration sets only its level
+    /// (category <c>System.Net.Http.HttpClient.{name}.LogicalHandler</c>). Loggers added to the client before this call
+    /// are removed too.
     /// </remarks>
     /// <typeparam name="TOptions">The options type holding the key.</typeparam>
     /// <param name="builder">The HTTP client builder.</param>
@@ -36,15 +38,19 @@ public static class HttpClientBuilderExtensions
         ArgumentNullException.ThrowIfNull(placement);
         ArgumentException.ThrowIfNullOrWhiteSpace(providerName);
 
-        builder.Services.Configure<LoggerFilterOptions>(options =>
-            options.AddFilter($"System.Net.Http.HttpClient.{builder.Name}.ClientHandler", LogLevel.None));
+        var loggerCategory = $"System.Net.Http.HttpClient.{builder.Name}.LogicalHandler";
 
-        return builder.AddHttpMessageHandler(sp =>
-        {
-            var options = sp.GetRequiredService<IOptionsMonitor<TOptions>>();
+        return builder
+            .AddHttpMessageHandler(sp =>
+            {
+                var options = sp.GetRequiredService<IOptionsMonitor<TOptions>>();
 
-            return new ApiKeyHandler(() => apiKeySelector(options.CurrentValue), placement, providerName);
-        });
+                return new ApiKeyHandler(() => apiKeySelector(options.CurrentValue), placement, providerName);
+            })
+            .RemoveAllLoggers()
+            .AddLogger(
+                sp => new ApiKeyHttpClientLogger(sp.GetRequiredService<ILoggerFactory>().CreateLogger(loggerCategory)),
+                wrapHandlersPipeline: true);
     }
 
     /// <summary>

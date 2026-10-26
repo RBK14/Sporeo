@@ -58,8 +58,8 @@ public static class DependencyInjection
                     UriKind.Absolute),
                 tags: ["ready"]);
 
-        // The key replaces the placeholder right before sending, and AddApiKey turns off the log of the client that
-        // comes after it, so the logs show the placeholder.
+        // The key replaces the placeholder right before sending, and AddApiKey logs the request before that, so the
+        // logs show the placeholder.
         // The check skips the rate limiter of the typed client: its result is cached for a minute, so it sends
         // about one request a minute per process.
         services.AddHttpClient(HttpEndpointHealthCheck.HttpClientName(name))
