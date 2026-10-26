@@ -65,6 +65,11 @@ public sealed class EchoBackend : IAsyncDisposable
     public bool Healthy { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets how long the backend takes to answer its health endpoint.
+    /// </summary>
+    public TimeSpan HealthDelay { get; set; } = TimeSpan.Zero;
+
+    /// <summary>
     /// Gets the number of probes of the health endpoint the backend received.
     /// </summary>
     public int HealthProbes => Volatile.Read(ref _healthProbes);
@@ -89,6 +94,7 @@ public sealed class EchoBackend : IAsyncDisposable
         if (context.Request.Path == "/health")
         {
             Interlocked.Increment(ref _healthProbes);
+            await Task.Delay(HealthDelay, context.RequestAborted);
             context.Response.StatusCode = Healthy ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable;
             return;
         }

@@ -61,6 +61,30 @@ public sealed class ClusterHealthTests(ClusterHealthTests.FastProbingGatewayFact
     }
 
     [Fact]
+    public async Task SlowServiceAnsweringWithinTheProbeTimeout_ShouldStayInItsCluster()
+    {
+        // A service busy for a moment (a cold start, a check of an external provider) is slow but alive.
+        var location = factory.Backend(GatewayApiFactory.LocationApi);
+        location.HealthDelay = TimeSpan.FromMilliseconds(300);
+
+        try
+        {
+            var probesBefore = location.HealthProbes;
+            await Eventually.WaitUntilAsync(
+                () => Task.FromResult(location.HealthProbes >= probesBefore + 4),
+                HealthChange,
+                "the gateway probes the slow location-api a few times");
+
+            (await StatusOfAsync("/api/v1/locations/autocomplete")).Should().Be(HttpStatusCode.OK);
+            (await HealthOfTheGatewayAsync()).Should().Be("Healthy");
+        }
+        finally
+        {
+            location.HealthDelay = TimeSpan.Zero;
+        }
+    }
+
+    [Fact]
     public async Task HealthOfTheGateway_ShouldBeDegradedButAvailableWhileAClusterHasNoDestination()
     {
         var identity = factory.Backend(GatewayApiFactory.IdentityApi);
@@ -114,13 +138,20 @@ public sealed class ClusterHealthTests(ClusterHealthTests.FastProbingGatewayFact
     }
 
     /// <summary>
-    /// Probes the services every 100 ms, so a service changes its state within a fraction of a second.
+    /// Probes the services every 100 ms and gives each probe 1 second, so a service changes its state within a
+    /// fraction of a second.
     /// </summary>
     public sealed class FastProbingGatewayFactory : GatewayApiFactory
     {
+        private static readonly string[] Clusters = ["identity", "fixtures", "location"];
+
         protected override IReadOnlyDictionary<string, string> Settings =>
-            new[] { "identity", "fixtures", "location" }.ToDictionary(
-                cluster => $"ReverseProxy:Clusters:{cluster}:HealthCheck:Active:Interval",
-                _ => "00:00:00.100");
+            Clusters
+                .SelectMany(cluster => new[]
+                {
+                    KeyValuePair.Create($"ReverseProxy:Clusters:{cluster}:HealthCheck:Active:Interval", "00:00:00.100"),
+                    KeyValuePair.Create($"ReverseProxy:Clusters:{cluster}:HealthCheck:Active:Timeout", "00:00:01")
+                })
+                .ToDictionary();
     }
 }

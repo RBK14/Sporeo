@@ -8,6 +8,8 @@ namespace Sporeo.Gateway.Tests.Routing;
 
 public sealed class RouteConfigurationTests(GatewayApiFactory factory) : IClassFixture<GatewayApiFactory>
 {
+    private static readonly TimeSpan UpstreamHealthCheckTimeout = TimeSpan.FromSeconds(5);
+
     [Fact]
     public void EveryRoute_ShouldPointAtAKnownClusterWithAnExplicitPrefix()
     {
@@ -73,7 +75,12 @@ public sealed class RouteConfigurationTests(GatewayApiFactory factory) : IClassF
             healthCheck.Active!.Enabled.Should().BeTrue(because);
             // Readiness of the service, which does not depend on the broker or on the external providers.
             healthCheck.Active.Path.Should().Be("/health", because);
-            healthCheck.Passive!.Enabled.Should().BeTrue(because);
+            // The checks of TheSportsDB and Nominatim behind /health time out after 5 seconds
+            // (HealthChecksBuilderExtensions.DefaultTimeout), so a slow provider must not fail the probe.
+            healthCheck.Active.Timeout.Should().BeGreaterThan(UpstreamHealthCheckTimeout, because);
+            healthCheck.Active.Timeout.Should().BeLessThan(healthCheck.Active.Interval!.Value, because);
+            // With one destination per cluster a passive check would keep a service out after it is back.
+            (healthCheck.Passive?.Enabled ?? false).Should().BeFalse(because);
         });
     }
 
