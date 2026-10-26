@@ -39,6 +39,19 @@ public sealed class LogoutTests(IdentityTokenApiFactory factory)
     }
 
     [Fact]
+    public async Task Revoke_WithoutToken_ShouldKeepTheOAuthErrorFormat()
+    {
+        using var response = await _client.PostAsync("/connect/revoke", new FormUrlEncodedContent(
+            new Dictionary<string, string> { ["client_id"] = SignInClients.Web }));
+
+        // OpenIddict writes the body, so the status code pages leave the error in the OAuth format.
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (response.Content.Headers.ContentType?.MediaType).Should().Be("application/json");
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        body.RootElement.GetProperty("error").GetString().Should().Be("invalid_request");
+    }
+
+    [Fact]
     public async Task Revoke_TokenOfAnotherClient_ShouldNotRevokeIt()
     {
         var (_, email) = await factory.CreateUserAsync();

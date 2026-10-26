@@ -87,6 +87,26 @@ public sealed class OpenApiDocumentTests(IdentityApiFactory factory) : IClassFix
             .Should().Contain(statuses);
     }
 
+    [Theory]
+    [InlineData("/api/v1/me/profile", "get")]
+    [InlineData("/api/v1/me/profile", "put")]
+    [InlineData("/api/v1/me/sessions/revoke", "post")]
+    [InlineData("/api/v1/me/deletion", "post")]
+    public async Task OpenApiDocument_ShouldDescribeUnauthorizedAsProblem(string path, string method)
+    {
+        var client = factory.CreateClient();
+
+        using var document = JsonDocument.Parse(await client.GetStringAsync("/openapi/v1.json"));
+
+        var unauthorized = document.RootElement
+            .GetProperty("paths")
+            .GetProperty(path)
+            .GetProperty(method)
+            .GetProperty("responses")
+            .GetProperty("401");
+        unauthorized.GetProperty("content").TryGetProperty("application/problem+json", out _).Should().BeTrue();
+    }
+
     [Fact]
     public async Task OpenApiDocument_ShouldRequireBearerForRevokeAllSessions()
     {

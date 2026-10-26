@@ -17,19 +17,19 @@ public sealed class ProfileTests(IdentityTokenApiFactory factory)
     private readonly HttpClient _client = factory.CreateClient();
 
     [Fact]
-    public async Task Get_WithoutToken_ShouldReturnUnauthorized()
+    public async Task Get_WithoutToken_ShouldReturnUnauthorizedProblem()
     {
         using var response = await _client.GetAsync(ProfilePath);
 
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        await AssertUnauthorizedProblemAsync(response);
     }
 
     [Fact]
-    public async Task Put_WithoutToken_ShouldReturnUnauthorized()
+    public async Task Put_WithoutToken_ShouldReturnUnauthorizedProblem()
     {
         using var response = await _client.PutAsJsonAsync(ProfilePath, new UpdateUserProfileRequest("Player"));
 
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        await AssertUnauthorizedProblemAsync(response);
     }
 
     [Fact]
@@ -127,5 +127,16 @@ public sealed class ProfileTests(IdentityTokenApiFactory factory)
         using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
 
         return problem.RootElement.GetProperty("code").GetString();
+    }
+
+    // The validation of OpenIddict challenges without a body; the status code pages write the ProblemDetails
+    // that the OpenAPI document promises.
+    private static async Task AssertUnauthorizedProblemAsync(HttpResponseMessage response)
+    {
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (response.Content.Headers.ContentType?.MediaType).Should().Be("application/problem+json");
+
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        body.RootElement.GetProperty("status").GetInt32().Should().Be((int)HttpStatusCode.Unauthorized);
     }
 }
