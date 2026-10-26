@@ -15,8 +15,7 @@
     <MassTransitVersion>8.5.11</MassTransitVersion>
     <OpenIddictVersion>7.7.2</OpenIddictVersion>
     <OpenTelemetryVersion>1.20.0</OpenTelemetryVersion>
-    <!-- TODO: Update Quartz to 4.5.1 -->
-    <QuartzVersion>4.1.0</QuartzVersion>
+    <QuartzVersion>4.6.0</QuartzVersion>
     <YarpVersion>2.3.0</YarpVersion>
   </PropertyGroup>
 
