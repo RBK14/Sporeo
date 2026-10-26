@@ -83,7 +83,7 @@ public sealed class AdminCliRunnerTests
     {
         _sender.Send(Arg.Any<GrantAdministratorCommand>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure<AdministratorChange>(
-                new ValidationError([new Error("EmailValidator", "'Email' is not a valid email address.")])));
+                new ValidationError([new Error("Account.InvalidEmail", "'Email' is not a valid email address.")])));
 
         var exitCode = await RunAsync(new AdminCliCommand(AdminCliCommandKind.GrantAdmin, "not-an-address"));
 
