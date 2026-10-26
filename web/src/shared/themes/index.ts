@@ -1,4 +1,9 @@
+import { createElement } from 'react'
 import { alpha, createTheme } from '@mui/material/styles'
+import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded'
+import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded'
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
+import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded'
 
 export const colors = {
   brand: {
@@ -127,6 +132,27 @@ export const theme = createTheme({
       hover: alpha(colors.brand.light, 0.1),
       selected: alpha(colors.brand.light, 0.15),
       focus: alpha(colors.brand.primary, 0.12),
+    },
+  },
+  components: {
+    // One look for every alert (FormAlert, ErrorState, the snackbar): a 20px icon on the first line of the message,
+    // however many lines it wraps to, and a message that keeps the whole width.
+    MuiAlert: {
+      defaultProps: {
+        iconMapping: {
+          success: createElement(CheckCircleOutlineRoundedIcon, { fontSize: 'inherit' }),
+          info: createElement(InfoOutlinedIcon, { fontSize: 'inherit' }),
+          warning: createElement(WarningAmberRoundedIcon, { fontSize: 'inherit' }),
+          error: createElement(ErrorOutlineRoundedIcon, { fontSize: 'inherit' }),
+        },
+      },
+      styleOverrides: {
+        root: { alignItems: 'flex-start', borderRadius: 8 },
+        // The line height of the message (body2) is 20px, so a 20px icon with the same padding sits on its first line.
+        icon: { fontSize: 20, padding: '8px 0', marginRight: 10 },
+        message: { padding: '8px 0', minWidth: 0, overflowWrap: 'anywhere' },
+        action: { paddingTop: 2 },
+      },
     },
   },
 })
