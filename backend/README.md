@@ -45,6 +45,8 @@ The AppHost starts SQL Server, Redis, RabbitMQ, MailPit, the one-shot Fixtures, 
 
 The migration tasks and `identity-admin-cli` run the projects of the services, so they start with the launch profile `tasks`, which has no endpoints. With the default profile a task would get the fixed ports of its API: Aspire puts a proxy on those ports for both resources, and when a finished task takes them first, every request to the API hangs, so the gateway and the dashboard see it as down. `Sporeo.AppHost.Tests` checks that no two resources share a port. The tasks are to move to projects of their own (see `ISSUES.md`).
 
+The Fixtures migration task also owns the Quartz schema. On an empty database it runs the official Quartz.NET 4.6.0 schema script, and on every run it applies the upgrade scripts listed in `DatabaseInitializer.QuartzUpgradeScripts`, each in its own transaction. The list starts from 4.6.0 and is empty for now. The Worker validates the schema at startup, so it refuses to start on one the task has not brought up to date. When Quartz is upgraded, put the release's required scripts from `database/migrations/` of Quartz.NET in `Sporeo.Fixtures.Worker/Scripts` and add them to the list. They check before they alter, so they do nothing on an up-to-date schema.
+
 ## Configuration
 
 Secrets and connection strings belong in user secrets or environment variables (not committed). Typical keys:

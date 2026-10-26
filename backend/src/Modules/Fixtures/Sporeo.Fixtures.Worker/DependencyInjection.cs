@@ -115,6 +115,9 @@ public static class DependencyInjection
             {
                 store.UseSqlServer(quartzConnectionString);
                 store.UseSystemTextJsonSerializer();
+                // The migration task (--migrate) owns the schema; validation refuses to start on a schema it has not
+                // brought up to date. CreateIfMissing is not an option: it never adds columns to existing tables.
+                store.ConfigureStore(options => options.SchemaProvisioning = SchemaProvisioning.Validate);
                 store.UseClustering(c =>
                 {
                     c.CheckinMisfireThreshold = TimeSpan.FromSeconds(20);
