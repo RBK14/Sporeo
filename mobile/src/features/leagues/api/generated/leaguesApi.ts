@@ -22,9 +22,9 @@ import type {
 
 import type {
   ActiveLeagueResponse,
-  GetActiveLeaguesParams,
-  HttpValidationProblemDetails,
-  ProblemDetails
+  FixturesProblem,
+  FixturesValidationProblem,
+  GetActiveLeaguesParams
 } from './models';
 
 import { apiInstance } from '../../../../shared/api/axiosInstance';
@@ -75,7 +75,7 @@ export const getGetActiveLeaguesQueryKey = (params?: GetActiveLeaguesParams,) =>
     }
 
 
-export const getGetActiveLeaguesQueryOptions = <TData = Awaited<ReturnType<typeof getActiveLeagues>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: GetActiveLeaguesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveLeagues>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
+export const getGetActiveLeaguesQueryOptions = <TData = Awaited<ReturnType<typeof getActiveLeagues>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(params?: GetActiveLeaguesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveLeagues>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -94,10 +94,10 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetActiveLeaguesQueryResult = NonNullable<Awaited<ReturnType<typeof getActiveLeagues>>>
-export type GetActiveLeaguesQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+export type GetActiveLeaguesQueryError = ErrorType<FixturesValidationProblem | FixturesProblem>
 
 
-export function useGetActiveLeagues<TData = Awaited<ReturnType<typeof getActiveLeagues>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+export function useGetActiveLeagues<TData = Awaited<ReturnType<typeof getActiveLeagues>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
  params: undefined |  GetActiveLeaguesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveLeagues>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getActiveLeagues>>,
@@ -107,7 +107,7 @@ export function useGetActiveLeagues<TData = Awaited<ReturnType<typeof getActiveL
       >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetActiveLeagues<TData = Awaited<ReturnType<typeof getActiveLeagues>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+export function useGetActiveLeagues<TData = Awaited<ReturnType<typeof getActiveLeagues>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
  params?: GetActiveLeaguesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveLeagues>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getActiveLeagues>>,
@@ -117,7 +117,7 @@ export function useGetActiveLeagues<TData = Awaited<ReturnType<typeof getActiveL
       >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetActiveLeagues<TData = Awaited<ReturnType<typeof getActiveLeagues>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+export function useGetActiveLeagues<TData = Awaited<ReturnType<typeof getActiveLeagues>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
  params?: GetActiveLeaguesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveLeagues>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -125,7 +125,7 @@ export function useGetActiveLeagues<TData = Awaited<ReturnType<typeof getActiveL
  * @summary Gets actively monitored leagues.
  */
 
-export function useGetActiveLeagues<TData = Awaited<ReturnType<typeof getActiveLeagues>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+export function useGetActiveLeagues<TData = Awaited<ReturnType<typeof getActiveLeagues>>, TError = ErrorType<FixturesValidationProblem | FixturesProblem>>(
  params?: GetActiveLeaguesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveLeagues>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

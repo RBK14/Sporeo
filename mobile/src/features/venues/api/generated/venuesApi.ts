@@ -21,7 +21,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  ProblemDetails,
+  FixturesProblem,
   VenueDetailsResponse
 } from './models';
 
@@ -72,7 +72,7 @@ export const getGetVenueDetailsQueryKey = (venueId: string,) => {
     }
 
 
-export const getGetVenueDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getVenueDetails>>, TError = ErrorType<ProblemDetails>>(venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getVenueDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
+export const getGetVenueDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getVenueDetails>>, TError = ErrorType<FixturesProblem>>(venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getVenueDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -91,10 +91,10 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetVenueDetailsQueryResult = NonNullable<Awaited<ReturnType<typeof getVenueDetails>>>
-export type GetVenueDetailsQueryError = ErrorType<ProblemDetails>
+export type GetVenueDetailsQueryError = ErrorType<FixturesProblem>
 
 
-export function useGetVenueDetails<TData = Awaited<ReturnType<typeof getVenueDetails>>, TError = ErrorType<ProblemDetails>>(
+export function useGetVenueDetails<TData = Awaited<ReturnType<typeof getVenueDetails>>, TError = ErrorType<FixturesProblem>>(
  venueId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getVenueDetails>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getVenueDetails>>,
@@ -104,7 +104,7 @@ export function useGetVenueDetails<TData = Awaited<ReturnType<typeof getVenueDet
       >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetVenueDetails<TData = Awaited<ReturnType<typeof getVenueDetails>>, TError = ErrorType<ProblemDetails>>(
+export function useGetVenueDetails<TData = Awaited<ReturnType<typeof getVenueDetails>>, TError = ErrorType<FixturesProblem>>(
  venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getVenueDetails>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getVenueDetails>>,
@@ -114,7 +114,7 @@ export function useGetVenueDetails<TData = Awaited<ReturnType<typeof getVenueDet
       >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetVenueDetails<TData = Awaited<ReturnType<typeof getVenueDetails>>, TError = ErrorType<ProblemDetails>>(
+export function useGetVenueDetails<TData = Awaited<ReturnType<typeof getVenueDetails>>, TError = ErrorType<FixturesProblem>>(
  venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getVenueDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -122,7 +122,7 @@ export function useGetVenueDetails<TData = Awaited<ReturnType<typeof getVenueDet
  * @summary Gets detailed information for a single venue.
  */
 
-export function useGetVenueDetails<TData = Awaited<ReturnType<typeof getVenueDetails>>, TError = ErrorType<ProblemDetails>>(
+export function useGetVenueDetails<TData = Awaited<ReturnType<typeof getVenueDetails>>, TError = ErrorType<FixturesProblem>>(
  venueId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getVenueDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

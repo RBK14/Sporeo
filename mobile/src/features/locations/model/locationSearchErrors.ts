@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-// How the location search reacts to a failed request (ProblemDetails `code` / `codes` map 1:1 to the status):
+// How the location search reacts to a failed request (the codes of the LocationProblem map 1:1 to the status):
 // - invalid: 400 Search.* – nothing to show for suggestions; a saved place id is dropped from the history.
 // - notFound: 404 Search.PlaceNotFound – the place is gone, the history entry is dropped.
 // - tooManyRequests: 429 Search.TooManyRequests – the per-IP limit, wait for Retry-After.

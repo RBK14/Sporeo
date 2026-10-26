@@ -21,6 +21,8 @@ const requireEnv = (name: string, value: string | undefined): string => {
 
 const fixturesOpenApiUrl = requireEnv('FIXTURES_API_OPENAPI_URL', process.env.FIXTURES_API_OPENAPI_URL)
 const locationOpenApiUrl = requireEnv('LOCATION_API_OPENAPI_URL', process.env.LOCATION_API_OPENAPI_URL)
+const identityOpenApiUrl = requireEnv('IDENTITY_API_OPENAPI_URL', process.env.IDENTITY_API_OPENAPI_URL)
+const gatewayOpenApiUrl = requireEnv('GATEWAY_OPENAPI_URL', process.env.GATEWAY_OPENAPI_URL)
 
 // OpenAPI tag → feature folder under src/features. The mobile app consumes the public API only.
 const fixturesFeatureByTag = {
@@ -61,6 +63,26 @@ const createFeatureProject = (specUrl: string, tag: string, feature: string, mut
   },
 })
 
+// The error types of an API whose endpoints the app does not call yet: the problems, the field errors
+// and the union of the error codes, without any endpoint. They live outside src/features, so
+// orval/hoistSharedModels.ts leaves them alone.
+const createErrorModelsProject = (specUrl: string, api: string, schemas: (string | RegExp)[]): Options => ({
+  input: {
+    target: specUrl,
+    // No tag matches, so no endpoint is generated; the schema filter keeps the error types.
+    filters: {
+      tags: [/^$/],
+      schemas,
+    },
+  },
+  output: {
+    mode: 'single',
+    target: `src/shared/api/generated/errors/${api}/${api}Errors.ts`,
+    schemas: `src/shared/api/generated/errors/${api}/models`,
+    clean: true,
+  },
+})
+
 export default defineConfig({
   ...Object.fromEntries(
     Object.entries(fixturesFeatureByTag).map(([tag, feature]) => [
@@ -69,4 +91,8 @@ export default defineConfig({
     ]),
   ),
   locationLocations: createFeatureProject(locationOpenApiUrl, 'Locations', 'locations', 'locationApiInstance'),
+  identityErrors: createErrorModelsProject(identityOpenApiUrl, 'identity', [
+    /^Identity(ErrorCode|Problem|ValidationProblem|FieldError|OAuthError)$/,
+  ]),
+  gatewayErrors: createErrorModelsProject(gatewayOpenApiUrl, 'gateway', [/^Gateway(ErrorCode|Problem)$/]),
 })
