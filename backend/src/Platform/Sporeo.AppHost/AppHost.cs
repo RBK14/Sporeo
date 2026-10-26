@@ -62,6 +62,7 @@ var identityApi = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-api
     .WithReference(identityDb)
     .WithReference(rabbitMq)
     .WaitFor(rabbitMq)
+    .WithHttpHealthCheck("/health")
     .WaitForCompletion(identityMigrationTask);
 
 // The Vite dev server of the web app: the frontend address in the e-mails and the origin the gateway allows.
@@ -112,6 +113,7 @@ var locationApi = builder.AddProject<Projects.Sporeo_Location_Api>("location-api
     .WithEnvironment("Search__Google__ApiKey", googlePlacesApiKey)
     .WaitFor(redis)
     .WaitFor(rabbitMq)
+    .WithHttpHealthCheck("/health")
     .WaitForCompletion(locationMigrationTask);
 
 var fixturesApi = builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api")
@@ -121,10 +123,14 @@ var fixturesApi = builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api
     .WithEnvironment("ExternalProviders__TheSportsDb__ApiKey", theSportsDbApiKey)
     .WaitFor(redis)
     .WaitFor(rabbitMq)
+    .WithHttpHealthCheck("/health")
     .WaitForCompletion(migrationTask);
 
 // The only public entry point: it routes each path prefix to its service, found through service discovery. Only the
 // gateway has external endpoints; the APIs above stay internal and answer no CORS, so browsers go through the gateway.
+// It waits until each API answers its /health, not only until the process runs: otherwise its first probes hit
+// services still starting, and two failures in a row take one out of its cluster. That /health depends neither on the
+// broker nor on the external providers, whose checks report Degraded (200), so their outage does not hold it back.
 var gateway = builder.AddProject<Projects.Sporeo_Gateway>("gateway")
     .WithReference(identityApi)
     .WithReference(fixturesApi)

@@ -84,7 +84,9 @@ app.MapReverseProxy(proxy =>
 
     // A custom proxy pipeline replaces the default one, so its steps are added back. The active health checks run
     // on their own, as the HealthCheck section of each cluster sets them; a cluster left without a healthy
-    // destination answers 503 at once (HealthyAndUnknown), described by the step above.
+    // destination answers 503 at once (HealthyAndUnknown), described by the step above. The clusters enable no
+    // passive health check: with one destination each, it would keep a service out for its reactivation period
+    // after the service is back, which a successful probe cannot undo, so the step below does nothing.
     proxy.UseSessionAffinity();
     proxy.UseLoadBalancing();
     proxy.UsePassiveHealthChecks();
