@@ -3,9 +3,12 @@ using MediatR;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Internal;
+using Sporeo.Identity.AdminCli;
 using Sporeo.Identity.Core.Accounts;
 using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Accounts.Model;
@@ -17,6 +20,7 @@ using Sporeo.Identity.Core.Profiles.Model;
 using Sporeo.Identity.Infrastructure;
 using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Messaging.Contracts.Events;
+using Sporeo.Identity.Migrator;
 using Sporeo.Testing.AspNetCore;
 using Sporeo.Testing.MassTransit;
 using Sporeo.Testing.SqlServer;
@@ -25,8 +29,7 @@ namespace Sporeo.Identity.Api.Tests.Infrastructure;
 
 /// <summary>
 /// Hosts the Identity API over a fresh SQL Server test database (LocalDB, or the server from SPOREO_TEST_SQLSERVER),
-/// migrated and seeded like <c>--migrate</c> does,
-/// with the development administrator. OpenIddict revokes token chains with bulk updates, which the EF Core
+/// migrated and seeded by the composition of <c>Sporeo.Identity.Migrator</c>, with the development administrator. OpenIddict revokes token chains with bulk updates, which the EF Core
 /// in-memory provider does not support, so the token flow needs SQL Server.
 /// </summary>
 public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
@@ -65,7 +68,41 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
     {
         await SqlServerTestDatabase.EnsureAvailableAsync();
         await SqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
-        await Services.InitializeDatabaseAsync();
+
+        await using var migrator = CreateMigratorServices();
+        await migrator.InitializeDatabaseAsync();
+    }
+
+    /// <summary>
+    /// Builds the services of the migrator over the test database and the settings of the API. The migrator runs in
+    /// Development, as in the AppHost, so it accepts the seed of the development administrator.
+    /// </summary>
+    public ServiceProvider CreateMigratorServices()
+    {
+        var services = CreateHostServices(CreateEnvironment(Environments.Development));
+        services.AddIdentityMigrator(CreateConfiguration());
+
+        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+    }
+
+    /// <summary>
+    /// Builds the services of the administrator CLI over the test database and the settings of the API. The e-mails
+    /// go to <see cref="Emails"/>, so the tests read the links the CLI sends.
+    /// </summary>
+    /// <param name="configure">Changes applied after the composition of the CLI, for example a test interceptor.</param>
+    /// <param name="settings">Settings of the CLI alone, on top of those of the API.</param>
+    public ServiceProvider CreateAdminCliServices(
+        Action<IServiceCollection>? configure = null,
+        IReadOnlyDictionary<string, string?>? settings = null)
+    {
+        var environment = CreateEnvironment(EnvironmentName);
+        var services = CreateHostServices(environment);
+        services.AddAdminCli(CreateConfiguration(settings), environment);
+        services.RemoveAll<IEmailSender>();
+        services.AddSingleton<IEmailSender>(Emails);
+        configure?.Invoke(services);
+
+        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
 
     public new async Task DisposeAsync() => await base.DisposeAsync();
@@ -140,17 +177,8 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(EnvironmentName);
-        builder.UseSetting("ConnectionStrings:identity-db", SqlServerTestDatabase.CreateConnectionString(DatabaseName));
-        builder.UseSetting("Identity:Seed:Enabled", "true");
-        builder.UseSetting("Identity:Seed:AdminEmail", AdminEmail);
-        builder.UseSetting("Identity:Seed:AdminPassword", AdminPassword);
-        builder.UseSetting("Identity:Tokens:Issuer", Issuer);
-        builder.UseSetting("ConnectionStrings:rabbitmq", RabbitMqConnectionString);
-        builder.UseSetting("Email:Smtp:Host", "localhost");
-        builder.UseSetting("Email:Smtp:Security", "None");
-        builder.UseSetting("Identity:Frontend:BaseUrl", FrontendBaseUrl);
 
-        foreach (var (key, value) in Settings)
+        foreach (var (key, value) in CreateSettings())
         {
             builder.UseSetting(key, value);
         }
@@ -164,6 +192,57 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
             services.AddSingleton<IEmailSender>(Emails);
             services.AddTestRemoteIpAddress();
         });
+    }
+
+    /// <summary>
+    /// Gets the connection string of the test database, shared by the API, the migrator and the CLI.
+    /// </summary>
+    public string ConnectionString => SqlServerTestDatabase.CreateConnectionString(DatabaseName);
+
+    // The API, the migrator and the CLI share the database and the settings, as they do in the AppHost.
+    private Dictionary<string, string?> CreateSettings()
+    {
+        var settings = new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:identity-db"] = ConnectionString,
+            ["Identity:Seed:Enabled"] = "true",
+            ["Identity:Seed:AdminEmail"] = AdminEmail,
+            ["Identity:Seed:AdminPassword"] = AdminPassword,
+            ["Identity:Tokens:Issuer"] = Issuer,
+            ["ConnectionStrings:rabbitmq"] = RabbitMqConnectionString,
+            ["Email:Smtp:Host"] = "localhost",
+            ["Email:Smtp:Security"] = "None",
+            ["Identity:Frontend:BaseUrl"] = FrontendBaseUrl
+        };
+
+        foreach (var (key, value) in Settings)
+        {
+            settings[key] = value;
+        }
+
+        return settings;
+    }
+
+    private IConfiguration CreateConfiguration(IReadOnlyDictionary<string, string?>? overrides = null) =>
+        new ConfigurationBuilder()
+            .AddInMemoryCollection(CreateSettings())
+            .AddInMemoryCollection(overrides ?? new Dictionary<string, string?>())
+            .Build();
+
+    private static IHostEnvironment CreateEnvironment(string environmentName) => new HostingEnvironment
+    {
+        EnvironmentName = environmentName,
+        ApplicationName = "Sporeo.Identity.Api.Tests",
+        ContentRootPath = AppContext.BaseDirectory
+    };
+
+    private static ServiceCollection CreateHostServices(IHostEnvironment environment)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(environment);
+
+        return services;
     }
 
     /// <summary>

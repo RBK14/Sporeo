@@ -10,12 +10,12 @@ namespace Sporeo.AppHost.Tests;
 /// </summary>
 public sealed class ResourceModelTests
 {
-    // The resources that run a project in another role than its main one and exit.
+    // The resources that run one job and exit.
     private static readonly string[] Tasks =
     [
-        "fixtures-migration-task",
-        "location-migration-task",
-        "identity-migration-task",
+        "fixtures-migrator",
+        "location-migrator",
+        "identity-migrator",
         "identity-admin-cli"
     ];
 
@@ -23,7 +23,7 @@ public sealed class ResourceModelTests
     public async Task EveryPort_ShouldBelongToOneResourceOnly()
     {
         // Aspire puts a proxy on the port of each endpoint. When two resources declare the same port, whichever takes it
-        // first owns the proxy, and a proxy owned by a finished task holds every connection to the service.
+        // first owns the proxy, and a proxy owned by a resource that has exited holds every connection to the other.
         await using var builder = await CreateBuilderAsync();
 
         var shared = builder.Resources
@@ -38,7 +38,7 @@ public sealed class ResourceModelTests
     }
 
     [Fact]
-    public async Task EveryTask_ShouldRunWithTheTasksProfileWithoutEndpoints()
+    public async Task EveryTask_ShouldHaveNoEndpoints()
     {
         await using var builder = await CreateBuilderAsync();
 
@@ -46,11 +46,22 @@ public sealed class ResourceModelTests
 
         projects.Keys.Should().Contain(Tasks);
         projects.Values.Where(project => Tasks.Contains(project.Name)).Should().AllSatisfy(task =>
-        {
-            task.Annotations.OfType<LaunchProfileAnnotation>().Should().ContainSingle(task.Name)
-                .Which.LaunchProfileName.Should().Be("tasks", task.Name);
-            task.Annotations.OfType<EndpointAnnotation>().Should().BeEmpty(task.Name);
-        });
+            task.Annotations.OfType<EndpointAnnotation>().Should().BeEmpty(task.Name));
+    }
+
+    // A project run by two resources gives both the endpoints of its launch profile, so they share its ports. Each
+    // task has a project of its own instead of running a service in another role.
+    [Fact]
+    public async Task EveryProject_ShouldBeRunByOneResourceOnly()
+    {
+        await using var builder = await CreateBuilderAsync();
+
+        var shared = builder.Resources.OfType<ProjectResource>()
+            .GroupBy(project => project.GetProjectMetadata().ProjectPath, StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Count() > 1)
+            .Select(group => $"{Path.GetFileName(group.Key)}: {string.Join(", ", group.Select(project => project.Name))}");
+
+        shared.Should().BeEmpty();
     }
 
     private static async Task<IDistributedApplicationTestingBuilder> CreateBuilderAsync() =>

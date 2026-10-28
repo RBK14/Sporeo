@@ -47,7 +47,7 @@ public sealed class SessionRevokerTests : IAsyncLifetime
         services.AddLogging();
         services.AddSingleton(Substitute.For<IHostEnvironment>());
         services.AddSingleton(Substitute.For<IEventBus>());
-        services.AddDatabase(configuration).AddAccounts(configuration).AddTokenStore();
+        services.AddDatabase(configuration).AddAccounts(configuration).AddTokenStore().AddDatabaseSeed(configuration);
 
         _provider = services.BuildServiceProvider();
 

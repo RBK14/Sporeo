@@ -1,7 +1,7 @@
 using FluentAssertions;
-using Sporeo.Identity.Api.Cli;
+using Sporeo.Identity.AdminCli;
 
-namespace Sporeo.Identity.Api.Tests.Cli;
+namespace Sporeo.Identity.AdminCli.Tests;
 
 public sealed class AdminCliParserTests
 {
@@ -44,24 +44,13 @@ public sealed class AdminCliParserTests
         result.HostArgs.Should().Equal("--environment", "Production", "--applicationName=Sporeo");
     }
 
-    [Fact]
-    public void Parse_WithoutCommand_ShouldPassEveryArgumentToTheHost()
-    {
-        string[] args = ["--migrate"];
-
-        var result = AdminCliParser.Parse(args);
-
-        result.IsCli.Should().BeFalse();
-        result.HostArgs.Should().Equal(args);
-    }
-
     [Theory]
+    [InlineData]
+    [InlineData("--environment", "Production")]
     [InlineData("--grant-admin")]
-    [InlineData("--grant-admin", "--migrate")]
+    [InlineData("--grant-admin", "--environment", "Production")]
     [InlineData("--create-admin", Email, "--display-name")]
     [InlineData("--grant-admin", Email, "--revoke-admin", Email)]
-    [InlineData("--grant-admin", Email, "--migrate")]
-    [InlineData("--migrate", "--grant-admin", Email)]
     [InlineData("--grant-admin", Email, "--display-name", "Ops")]
     [InlineData("--display-name", "Ops")]
     [InlineData("--create-admin", Email, "--display-name", "A", "--display-name", "B")]
@@ -69,7 +58,6 @@ public sealed class AdminCliParserTests
     {
         var result = AdminCliParser.Parse(args);
 
-        result.IsCli.Should().BeTrue();
         result.Command.Should().BeNull();
         result.Error.Should().NotBeNullOrWhiteSpace();
     }

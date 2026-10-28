@@ -11,7 +11,7 @@ namespace Sporeo.Identity.Infrastructure.Email;
 /// <summary>
 /// Registers the e-mail delivery: <see cref="IEmailSender"/> over SMTP and the <see cref="FrontendLinks"/> that the
 /// e-mails carry. Kept apart from the token server, so a host that only sends e-mails, such as the administrator CLI,
-/// does not build it; <c>--migrate</c> sends none and does not register it.
+/// does not build it; the migrator sends none and does not register it.
 /// </summary>
 public static class EmailDependencyInjection
 {

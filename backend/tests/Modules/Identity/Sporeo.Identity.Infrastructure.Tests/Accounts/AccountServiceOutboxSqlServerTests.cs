@@ -17,7 +17,7 @@ using Sporeo.Testing.SqlServer;
 namespace Sporeo.Identity.Infrastructure.Tests.Accounts;
 
 /// <summary>
-/// Runs account creation with the real bus outbox on SQL Server. The bus is never started, as in <c>--migrate</c>:
+/// Runs account creation with the real bus outbox on SQL Server. The bus is never started, as in the migrator:
 /// the event only has to reach <c>identity.OutboxMessage</c> in the same transaction as the account.
 /// </summary>
 [Collection(IdentitySqlServerCollection.Name)]
@@ -53,13 +53,13 @@ public sealed class AccountServiceOutboxSqlServerTests : IAsyncLifetime
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(environment);
-        // The same composition as --migrate, so the seed test fails when that host loses the event bus.
+        // The same composition as the migrator, so the seed test fails when that host loses the event bus.
         services.AddDatabaseInitialization(configuration).AddEventBus(configuration);
         services.ConfigureDbContext<IdentityDbContext>(options => options.AddInterceptors(_interceptor));
 
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
-        // Migrates and seeds like --migrate: the administrator's event goes to the outbox without a running bus.
+        // Migrates and seeds like the migrator: the administrator's event goes to the outbox without a running bus.
         await _provider.InitializeDatabaseAsync();
     }
 

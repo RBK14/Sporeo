@@ -46,7 +46,7 @@ public sealed class SmtpOptions
     /// </summary>
     [Required]
     [EmailAddress]
-    public string? FromAddress { get; init; }
+    public string? FromAddress { get; init; } = "no-reply@sporeo.app";
 
     /// <summary>
     /// Gets the sender name shown next to <see cref="FromAddress"/>.

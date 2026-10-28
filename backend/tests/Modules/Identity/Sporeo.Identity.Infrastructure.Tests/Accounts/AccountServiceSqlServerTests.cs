@@ -47,7 +47,7 @@ public sealed class AccountServiceSqlServerTests : IAsyncLifetime
         services.AddLogging();
         services.AddSingleton(Substitute.For<IHostEnvironment>());
         services.AddSingleton(Substitute.For<IEventBus>());
-        services.AddDatabase(configuration).AddAccounts(configuration);
+        services.AddDatabase(configuration).AddAccounts(configuration).AddDatabaseSeed(configuration);
 
         // Without the user validator the duplicate address is caught only by the unique index, as when two requests
         // for the same address pass the validator at the same time.

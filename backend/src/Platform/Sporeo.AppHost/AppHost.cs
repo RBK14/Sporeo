@@ -23,43 +23,32 @@ var quartzDb = sqlServer.AddDatabase("quartz-db", "Quartz");
 var locationDb = sqlServer.AddDatabase("location-db", "Location");
 var identityDb = sqlServer.AddDatabase("identity-db", "Identity");
 
-// The tasks run the projects of the services in another role, so they use the launch profile "tasks", which has no
-// endpoints. With the default profile a task would get the fixed ports of its service: Aspire then puts a proxy on the
-// same port for both resources, and when a finished task takes the port first, the proxy holds every connection to the
-// service. Every task project defines the profile, the Worker as well, so a task never inherits an endpoint added to
-// its project later. The tasks belong in projects of their own (ISSUES.md, Platforma).
-const string taskLaunchProfile = "tasks";
-
-// The seeder records the events of the monitored leagues in the outbox. The task never starts the bus, so it needs
-// only the RabbitMQ connection string, not a running broker; fixtures-api and fixtures-worker deliver the events.
-var migrationTask = builder.AddProject<Projects.Sporeo_Fixtures_Worker>("fixtures-migration-task", taskLaunchProfile)
-    .WithArgs("--migrate")
+// The migrators of Fixtures and Identity record the events of their seed in the outbox. They never start the bus, so
+// they do not wait for the broker; the services deliver the events. They still take its connection string, the same
+// one as the services: the outbox stores the destination addresses built from its host and virtual host.
+var fixturesMigrator = builder.AddProject<Projects.Sporeo_Fixtures_Migrator>("fixtures-migrator")
     .WithReference(fixturesDb)
     .WithReference(quartzDb)
     .WithReference(rabbitMq)
     .WaitFor(fixturesDb)
     .WaitFor(quartzDb);
 
-var locationMigrationTask = builder.AddProject<Projects.Sporeo_Location_Api>("location-migration-task", taskLaunchProfile)
-    .WithArgs("--migrate")
+var locationMigrator = builder.AddProject<Projects.Sporeo_Location_Migrator>("location-migrator")
     .WithReference(locationDb)
     .WaitFor(locationDb);
 
-// The migration task records the seeded administrator's registration event in the outbox. It never starts the bus,
-// so it needs only the RabbitMQ connection string, not a running broker; identity-api delivers the event.
-var identityMigrationTask = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-migration-task", taskLaunchProfile)
-    .WithArgs("--migrate")
+var identityMigrator = builder.AddProject<Projects.Sporeo_Identity_Migrator>("identity-migrator")
     .WithReference(identityDb)
     .WithReference(rabbitMq)
     .WaitFor(identityDb);
 
 // The development administrator is seeded only when the AppHost runs locally. A published manifest never carries
-// the flag, and the Identity service refuses an enabled seed outside Development anyway.
+// the flag, and the migrator refuses an enabled seed outside Development anyway.
 if (builder.ExecutionContext.IsRunMode)
 {
     var identityAdminPassword = builder.AddParameter("identity-admin-password", secret: true);
 
-    identityMigrationTask
+    identityMigrator
         .WithEnvironment("Identity__Seed__Enabled", "true")
         .WithEnvironment("Identity__Seed__AdminEmail", "admin@sporeo.local")
         .WithEnvironment("Identity__Seed__AdminPassword", identityAdminPassword);
@@ -70,7 +59,7 @@ var identityApi = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-api
     .WithReference(rabbitMq)
     .WaitFor(rabbitMq)
     .WithHttpHealthCheck("/health")
-    .WaitForCompletion(identityMigrationTask);
+    .WaitForCompletion(identityMigrator);
 
 // The Vite dev server of the web app: the frontend address in the e-mails and the origin the gateway allows.
 const string localWebOrigin = "http://localhost:5173";
@@ -97,16 +86,16 @@ if (builder.ExecutionContext.IsRunMode)
     var adminCliCommand = builder.AddParameter("identity-admin-cli-command", "grant-admin");
     var adminCliEmail = builder.AddParameter("identity-admin-cli-email", "admin@sporeo.local");
 
-    var identityAdminCli = builder.AddProject<Projects.Sporeo_Identity_Api>("identity-admin-cli", taskLaunchProfile)
+    var identityAdminCli = builder.AddProject<Projects.Sporeo_Identity_AdminCli>("identity-admin-cli")
         .WithArgs(context =>
         {
             context.Args.Add(ReferenceExpression.Create($"--{adminCliCommand}"));
             context.Args.Add(adminCliEmail);
         })
         .WithReference(identityDb)
-        // Like --migrate, the CLI only records events in the outbox, so it needs no running broker.
+        // Like the migrator, the CLI only records events in the outbox, so it needs no running broker.
         .WithReference(rabbitMq)
-        .WaitForCompletion(identityMigrationTask)
+        .WaitForCompletion(identityMigrator)
         .WithExplicitStart();
 
     UseLocalEmail(identityAdminCli);
@@ -121,7 +110,7 @@ var locationApi = builder.AddProject<Projects.Sporeo_Location_Api>("location-api
     .WaitFor(redis)
     .WaitFor(rabbitMq)
     .WithHttpHealthCheck("/health")
-    .WaitForCompletion(locationMigrationTask);
+    .WaitForCompletion(locationMigrator);
 
 var fixturesApi = builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api")
     .WithReference(fixturesDb)
@@ -131,7 +120,7 @@ var fixturesApi = builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api
     .WaitFor(redis)
     .WaitFor(rabbitMq)
     .WithHttpHealthCheck("/health")
-    .WaitForCompletion(migrationTask);
+    .WaitForCompletion(fixturesMigrator);
 
 // The only public entry point: it routes each path prefix to its service, found through service discovery. Only the
 // gateway has external endpoints; the APIs above stay internal and answer no CORS, so browsers go through the gateway.
@@ -208,6 +197,6 @@ builder.AddProject<Projects.Sporeo_Fixtures_Worker>("fixtures-worker")
     .WithEnvironment("ExternalProviders__TheSportsDb__ApiKey", theSportsDbApiKey)
     .WaitFor(redis)
     .WaitFor(rabbitMq)
-    .WaitForCompletion(migrationTask);
+    .WaitForCompletion(fixturesMigrator);
 
 builder.Build().Run();

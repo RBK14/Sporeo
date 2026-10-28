@@ -17,7 +17,7 @@ public sealed class EventBusOutboxRegistrationTests
     [Fact]
     public async Task AddBuildingBlocksEventBus_WithoutConsumers_ShouldComposeThePublishingOutbox()
     {
-        // The composition of a host that only publishes, such as --migrate: the bus outbox without consumers.
+        // The composition of a host that only publishes, such as a migrator: the bus outbox without consumers.
         await using var provider = CreateServices().BuildServiceProvider(new ServiceProviderOptions
         {
             ValidateOnBuild = true,
@@ -31,6 +31,20 @@ public sealed class EventBusOutboxRegistrationTests
         provider.GetService<IBusOutboxNotification>().Should().NotBeNull("the bus outbox delivers messages saved outside consumers");
         provider.GetRequiredService<IOptions<InboxCleanupServiceOptions<TestOutboxDbContext>>>().Value.DuplicateDetectionWindow
             .Should().Be(TimeSpan.FromDays(1));
+    }
+
+    // The services keep no EventBus section in their appsettings: the defaults of the options are the only source.
+    [Fact]
+    public void AddBuildingBlocksEventBus_WithoutEventBusSection_ShouldValidateTheDefaults()
+    {
+        using var provider = CreateServices().BuildServiceProvider();
+
+        var retry = provider.GetRequiredService<IOptions<EventBusRetryOptions>>().Value;
+
+        retry.ImmediateRetryLimit.Should().Be(new EventBusRetryOptions().ImmediateRetryLimit);
+        retry.RedeliveryLimit.Should().Be(new EventBusRetryOptions().RedeliveryLimit);
+        provider.GetRequiredService<IOptions<InboxCleanupServiceOptions<TestOutboxDbContext>>>().Value.DuplicateDetectionWindow
+            .Should().Be(new EventBusOutboxOptions().DuplicateDetectionWindow);
     }
 
     [Fact]

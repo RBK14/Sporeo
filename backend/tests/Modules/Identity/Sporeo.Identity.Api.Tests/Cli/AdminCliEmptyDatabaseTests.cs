@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
-using Sporeo.Identity.Api.Cli;
+using Sporeo.Identity.AdminCli;
 using Sporeo.Identity.Api.Tests.Infrastructure;
 using Sporeo.Identity.Contracts.Accounts;
 using Sporeo.Identity.Core.Accounts;
@@ -53,8 +53,12 @@ public sealed class AdminCliEmptyDatabaseTests(AdminCliEmptyDatabaseTests.Unseed
             .Should().Contain(Roles.Admin);
     }
 
-    private Task<int> RunAsync(AdminCliCommandKind kind, string email, string? displayName = null) =>
-        AdminCliRunner.RunAsync(factory.Services, new AdminCliCommand(kind, email, displayName), TextWriter.Null);
+    private async Task<int> RunAsync(AdminCliCommandKind kind, string email, string? displayName = null)
+    {
+        await using var cli = factory.CreateAdminCliServices();
+
+        return await AdminCliRunner.RunAsync(cli, new AdminCliCommand(kind, email, displayName), TextWriter.Null);
+    }
 
     public sealed class UnseededApiFactory : IdentityTokenApiFactory
     {

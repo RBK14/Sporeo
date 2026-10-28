@@ -5,7 +5,7 @@ using Sporeo.Identity.Core.Administrators.Commands.CreateAdministrator;
 using Sporeo.Identity.Core.Administrators.Commands.GrantAdministrator;
 using Sporeo.Identity.Core.Administrators.Commands.RevokeAdministrator;
 
-namespace Sporeo.Identity.Api.Cli;
+namespace Sporeo.Identity.AdminCli;
 
 /// <summary>
 /// Runs one administrator CLI command and turns its result into a message and an exit code: 0 when it succeeded,

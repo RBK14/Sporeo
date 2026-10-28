@@ -22,7 +22,9 @@
     <ProjectReference Include="..\..\..\Shared\Sporeo.Testing.AspNetCore\Sporeo.Testing.AspNetCore.csproj" />
     <ProjectReference Include="..\..\..\Shared\Sporeo.Testing.MassTransit\Sporeo.Testing.MassTransit.csproj" />
     <ProjectReference Include="..\..\..\Shared\Sporeo.Testing.SqlServer\Sporeo.Testing.SqlServer.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Identity\Sporeo.Identity.AdminCli\Sporeo.Identity.AdminCli.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Identity\Sporeo.Identity.Api\Sporeo.Identity.Api.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Identity\Sporeo.Identity.Migrator\Sporeo.Identity.Migrator.csproj" />
   </ItemGroup>
 
   <ItemGroup>

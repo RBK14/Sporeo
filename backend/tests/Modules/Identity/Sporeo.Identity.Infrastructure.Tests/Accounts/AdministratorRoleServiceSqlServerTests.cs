@@ -50,7 +50,7 @@ public sealed class AdministratorRoleServiceSqlServerTests : IAsyncLifetime
         services.AddSingleton(environment);
         // The outbox is not under test here.
         services.AddSingleton(Substitute.For<IEventBus>());
-        services.AddDatabase(configuration).AddAccounts(configuration);
+        services.AddDatabase(configuration).AddAccounts(configuration).AddDatabaseSeed(configuration);
         _services = services.BuildServiceProvider();
 
         await using var scope = _services.CreateAsyncScope();

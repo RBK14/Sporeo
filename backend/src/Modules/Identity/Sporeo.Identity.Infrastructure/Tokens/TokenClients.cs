@@ -5,7 +5,7 @@ using static OpenIddict.Abstractions.OpenIddictConstants;
 namespace Sporeo.Identity.Infrastructure.Tokens;
 
 /// <summary>
-/// The OAuth clients registered in the token server. The seed creates or updates them on every <c>--migrate</c>,
+/// The OAuth clients registered in the token server. The seed creates or updates them on every migrator run,
 /// so a permission added here reaches existing databases.
 /// </summary>
 internal static class TokenClients

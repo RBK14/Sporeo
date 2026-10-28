@@ -35,7 +35,7 @@ namespace Sporeo.Identity.Infrastructure;
 /// Registers Identity infrastructure services: the Identity database with its migrations and seed, the event bus
 /// with its outbox, the ASP.NET Core Identity account store with its one-time tokens, the OpenIddict token store and
 /// server, and the user profiles (<see cref="ProfilesDependencyInjection"/>). The e-mail delivery has its own
-/// <see cref="EmailDependencyInjection"/>, because <c>--migrate</c> sends no e-mails.
+/// <see cref="EmailDependencyInjection"/>, because the migrator sends no e-mails.
 /// </summary>
 public static class DependencyInjection
 {
@@ -69,13 +69,15 @@ public static class DependencyInjection
     /// <summary>
     /// Adds the standard event bus over the outbox of <see cref="IdentityDbContext"/>: events published while an
     /// account changes are saved in the same transaction and delivered once it commits.
-    /// Needed by every host that creates accounts, <c>--migrate</c> included: its host never starts, so it only
-    /// records the events, and the API delivers them from the shared outbox once it runs.
+    /// Needed by every host that creates accounts, the migrator and the administrator CLI included: they never start
+    /// the bus, so they only record the events, and the API delivers them from the shared outbox once it runs. They
+    /// still need the <c>rabbitmq</c> connection string, the same one as the API: the outbox stores the destination
+    /// addresses built from its host and virtual host.
     /// Requires <see cref="AddDatabase"/>.
     /// </summary>
     /// <remarks>
-    /// The consumers are passed only by the hosts that run them, so <c>--migrate</c> registers the outbox alone and
-    /// needs none of their dependencies. The API passes <see cref="ProfilesDependencyInjection.AddProfileConsumers"/>.
+    /// The consumers are passed only by the hosts that run them, so the migrator and the CLI register the outbox alone
+    /// and need none of their dependencies. The API passes <see cref="ProfilesDependencyInjection.AddProfileConsumers"/>.
     /// </remarks>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">
@@ -91,8 +93,7 @@ public static class DependencyInjection
 
     /// <summary>
     /// Adds the account store: ASP.NET Core Identity without cookies or UI, the account rules,
-    /// <see cref="IAccountService"/>, <see cref="IAdministratorRoleService"/>, <see cref="IAccountDeletionService"/>
-    /// and the database seed.
+    /// <see cref="IAccountService"/>, <see cref="IAdministratorRoleService"/> and <see cref="IAccountDeletionService"/>.
     /// Requires <see cref="AddDatabase"/> so the store can resolve <see cref="IdentityDbContext"/>, and
     /// <see cref="AddEventBus"/>, because creating and deleting an account publish <c>UserRegisteredIntegrationEvent</c>
     /// and <c>UserDeletedIntegrationEvent</c>. The deletion also removes the OpenIddict entries, whose entities
@@ -100,7 +101,7 @@ public static class DependencyInjection
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">
-    /// The application configuration containing the <c>Identity:Accounts</c> and <c>Identity:Seed</c> sections.
+    /// The application configuration containing the <c>Identity:Accounts</c> section.
     /// <c>Identity:Accounts:EmailConfirmation:Required</c> decides whether sign-in requires a confirmed address.
     /// </param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
@@ -126,13 +127,6 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        services.AddOptions<IdentitySeedOptions>()
-            .Bind(configuration.GetSection(IdentitySeedOptions.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
-        services.TryAddEnumerable(
-            ServiceDescriptor.Singleton<IValidateOptions<IdentitySeedOptions>, IdentitySeedOptionsValidator>());
-
         services.AddOptions<IdentityOptions>()
             .Configure<IOptions<AccountPasswordOptions>, IOptions<AccountLockoutOptions>, IOptions<EmailConfirmationOptions>>(
                 ConfigureIdentity);
@@ -147,15 +141,14 @@ public static class DependencyInjection
         services.AddScoped<IAccountSignInService, AccountSignInService>();
         services.AddScoped<IAccountDeletionService, AccountDeletionService>();
         services.AddScoped<IAdministratorRoleService, AdministratorRoleService>();
-        services.AddScoped<IdentityDatabaseSeeder>();
 
         return services;
     }
 
     /// <summary>
     /// Adds the OpenIddict token store: clients, authorizations and tokens kept in <see cref="IdentityDbContext"/>,
-    /// together with the client seed and <see cref="ISessionRevoker"/>. Needed by the token server, <c>--migrate</c>
-    /// and every host that ends sessions without issuing tokens.
+    /// together with <see cref="ISessionRevoker"/>. Needed by the token server, the migrator and every host that ends
+    /// sessions without issuing tokens.
     /// Requires <see cref="AddDatabase"/>, and <see cref="AddAccounts"/> for <see cref="ISessionRevoker"/>.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -168,7 +161,6 @@ public static class DependencyInjection
                 .UseDbContext<IdentityDbContext>()
                 .ReplaceDefaultEntities<Guid>());
 
-        services.AddScoped<TokenClientSeeder>();
         services.AddScoped<ISessionRevoker, SessionRevoker>();
 
         return services;
@@ -266,7 +258,7 @@ public static class DependencyInjection
     /// Data Protection purpose, and <see cref="IPasswordResetService"/> and <see cref="IEmailConfirmationService"/>. The tokens are
     /// protected with Data Protection keys kept in <see cref="IdentityDbContext"/>, so a restart or another instance
     /// still accepts the links already sent; outside Development the keys are encrypted with the encryption
-    /// certificate of the token server. Needed by the API and the administrator CLI; <c>--migrate</c> issues no tokens.
+    /// certificate of the token server. Needed by the API and the administrator CLI; the migrator issues no tokens.
     /// Requires <see cref="AddAccounts"/>, and <see cref="AddTokenStore"/> for the reset, which ends the sessions.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -321,7 +313,7 @@ public static class DependencyInjection
     /// <summary>
     /// Adds the consumers of the accounts: the one that e-mails the confirmation link after sign-up. It needs the
     /// MediatR handlers of <c>AddCore</c>, <see cref="AddAccountTokens"/> and <c>AddEmail</c>, so only the API
-    /// registers it, never <c>--migrate</c> or the administrator CLI.
+    /// registers it, never the migrator or the administrator CLI.
     /// </summary>
     /// <param name="bus">The bus registration to configure.</param>
     public static void AddAccountConsumers(this IBusRegistrationConfigurator bus) =>
@@ -329,9 +321,53 @@ public static class DependencyInjection
         bus.AddConsumer<EmailConfirmationConsumer, EventBusConsumerDefinition<EmailConfirmationConsumer>>();
 
     /// <summary>
-    /// Adds everything <see cref="InitializeDatabaseAsync"/> needs apart from the event bus: the database,
-    /// the account store, the token store and the profiles. <c>--migrate</c> registers this with the bus alone; the API
-    /// builds on it with the consumers too, so both compose these services the same way.
+    /// Adds the stores every Identity host works with: the database, the account store, the token store and the
+    /// profiles. The API, the administrator CLI and the migrator compose them the same way.
+    /// Requires <see cref="AddEventBus"/>, because creating and deleting an account publish events.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">
+    /// The application configuration containing the <c>identity-db</c> connection string
+    /// and the <c>Identity:Accounts</c> section.
+    /// </param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    public static IServiceCollection AddPersistence(
+        this IServiceCollection services,
+        IConfiguration configuration) =>
+        services
+            .AddDatabase(configuration)
+            .AddAccounts(configuration)
+            .AddTokenStore()
+            .AddProfiles(configuration);
+
+    /// <summary>
+    /// Adds the database seed: the roles, the token clients and, in Development, the administrator account, with the
+    /// validated <c>Identity:Seed</c> options. Only the migrator runs it.
+    /// Requires <see cref="AddAccounts"/>, and <see cref="AddTokenStore"/> for the token clients.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">The application configuration containing the <c>Identity:Seed</c> section.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    public static IServiceCollection AddDatabaseSeed(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.AddOptions<IdentitySeedOptions>()
+            .Bind(configuration.GetSection(IdentitySeedOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<IdentitySeedOptions>, IdentitySeedOptionsValidator>());
+
+        services.AddScoped<IdentityDatabaseSeeder>();
+        services.AddScoped<TokenClientSeeder>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds everything <see cref="InitializeDatabaseAsync"/> needs apart from the event bus:
+    /// <see cref="AddPersistence"/> and <see cref="AddDatabaseSeed"/>. Only the migrator registers it.
     /// Requires <see cref="AddEventBus"/>, because the seed publishes the registration event of the administrator.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -344,10 +380,8 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration) =>
         services
-            .AddDatabase(configuration)
-            .AddAccounts(configuration)
-            .AddTokenStore()
-            .AddProfiles(configuration);
+            .AddPersistence(configuration)
+            .AddDatabaseSeed(configuration);
 
     /// <summary>
     /// Applies pending EF Core migrations of the Identity and profile contexts and seeds the roles, the token clients

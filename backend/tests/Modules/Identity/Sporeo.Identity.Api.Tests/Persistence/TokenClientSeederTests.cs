@@ -32,10 +32,12 @@ public sealed class TokenClientSeederTests(IdentityTokenApiFactory factory)
         ]);
     }
 
+    // The seed runs in the migrator alone, so the test resolves it there.
     [Fact]
     public async Task Seed_ShouldUpdateExistingClientInsteadOfDuplicatingIt()
     {
-        await using var scope = factory.Services.CreateAsyncScope();
+        await using var migrator = factory.CreateMigratorServices();
+        await using var scope = migrator.CreateAsyncScope();
         var manager = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
         var application = await manager.FindByClientIdAsync(SignInClients.Mobile);
         var descriptor = new OpenIddictApplicationDescriptor();
