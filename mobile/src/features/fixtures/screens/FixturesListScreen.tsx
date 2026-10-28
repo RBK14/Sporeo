@@ -1,6 +1,7 @@
 import { FlatList, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 
+import { loadErrorOf } from '@/shared/api/loadError'
 import { refetchWithFeedback } from '@/shared/api/refetchWithFeedback'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -27,22 +28,18 @@ function FixturesListContent({ devicePosition }: { devicePosition: Coordinates }
   const { t } = useTranslation()
   const filtersState = useFixtureFilters()
   const origin = filtersState.origin ?? devicePosition
-  const { data, error, isPending, isFetching, isRefetching, isPlaceholderData, refetch } = useNearbyFixtures(
-    toNearbyFixturesParams(filtersState.filters, origin),
-  )
+  const query = useNearbyFixtures(toNearbyFixturesParams(filtersState.filters, origin))
+  const { data, isPending, isFetching, isRefetching, isPlaceholderData, refetch } = query
+  // Only an error without loaded data, also offline – a failed refresh keeps the list on screen.
+  const loadError = loadErrorOf(query)
 
   const renderContent = () => {
-    if (isPending) {
-      return <LoadingState />
+    if (loadError) {
+      return <ErrorState error={loadError} onRetry={() => void refetch()} isRetrying={isFetching} />
     }
 
-    // Only an error without loaded data – a failed refresh keeps the list on screen.
-    if (!data) {
-      return error ? (
-        <ErrorState error={error} onRetry={() => void refetch()} isRetrying={isFetching} />
-      ) : (
-        <LoadingState />
-      )
+    if (isPending || !data) {
+      return <LoadingState />
     }
 
     return (
@@ -73,7 +70,7 @@ function FixturesListContent({ devicePosition }: { devicePosition: Coordinates }
         onLocate={() => filtersState.setOrigin(null)}
         onSelectPlace={({ coordinates, label }) => filtersState.setOrigin(coordinates, label)}
       />
-      <OfflineBanner hasData={data !== undefined} />
+      <OfflineBanner hasData={data !== undefined && !isPlaceholderData} />
       {renderContent()}
       <FixturesViewToggle view="list" onSwitch={filtersState.switchView} />
     </View>

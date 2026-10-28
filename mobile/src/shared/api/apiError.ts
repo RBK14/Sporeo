@@ -170,8 +170,9 @@ export const getErrorCodes = (error: ApiError): ApiErrorCode[] => {
   return error.code ? [error.code, ...fieldCodes] : fieldCodes
 }
 
-// A malformed id is rejected with 400 – for the user it is the same as a missing record.
-export const isMissingRecord = (error: ApiError): boolean => error.kind === 'notFound' || error.kind === 'validation'
+// What a screen with no data yet shows instead of its spinner while React Query holds the request back offline.
+// One instance, so a screen re-rendered offline keeps getting the same error.
+export const OFFLINE_ERROR = new ApiError('network')
 
 // Failures that may pass on their own. Any other answer (a 4xx, also an unexpected one) will not change on retry.
 const TRANSIENT_KINDS: readonly ApiErrorKind[] = ['network', 'timeout', 'unavailable', 'server']

@@ -25,7 +25,7 @@ function FixturesMapContent({ devicePosition }: { devicePosition: Coordinates })
   return (
     <View style={styles.screen}>
       <FixturesHeader filtersState={vm.filtersState} onLocate={vm.recenter} onSelectPlace={vm.goToPlace} />
-      <OfflineBanner hasData={vm.loadError === null && !vm.isPending} />
+      <OfflineBanner hasData={vm.hasData} />
 
       <View style={styles.mapArea}>
         <View style={styles.map}>
@@ -39,7 +39,8 @@ function FixturesMapContent({ devicePosition }: { devicePosition: Coordinates })
             onPress={(point, lngLat) => void vm.pressMap(point, lngLat)}
           />
 
-          {(vm.isPending || vm.isFetching) && <ProgressBar indeterminate style={styles.progress} />}
+          {/* Not for a request held back offline: the error card says why nothing loads. */}
+          {(vm.isFetching || (!vm.hasData && !vm.loadError)) && <ProgressBar indeterminate style={styles.progress} />}
 
           {/* Over the dimmed map, which stays in place; the view toggle below stays reachable. */}
           {vm.loadError && (
