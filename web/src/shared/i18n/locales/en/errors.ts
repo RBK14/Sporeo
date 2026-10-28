@@ -64,10 +64,10 @@ const codes = {
     Unauthorized: 'The session has expired. Sign in again.',
   },
   Catalog: {
-    CacheExpired: 'The catalog has expired and has been reloaded. Review the changes and save again.',
     IdentityMismatch: 'The catalog has changed meanwhile and has been reloaded. Review the changes and save again.',
     InvalidRequest: 'A provider identifier is missing in the changes.',
     ItemNotFoundInCache: 'A changed item is no longer in the provider catalog. The catalog has been reloaded.',
+    Unavailable: 'The provider catalog is still loading. Try again in a moment.',
     UnknownProvider: 'The provider is not supported.',
   },
   Error: {
