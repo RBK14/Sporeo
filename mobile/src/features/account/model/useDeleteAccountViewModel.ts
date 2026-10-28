@@ -47,9 +47,17 @@ export const useDeleteAccountViewModel = () => {
     form,
     // Stays busy after success until the screen has closed.
     isDeleting: mutation.isPending || mutation.isSuccess,
+    // The answer is awaited: leaving the screen now would look like cancelling a deletion that still happens. Not
+    // after success, when the screen closes on its own.
+    isRequestPending: mutation.isPending,
     retrySecondsLeft,
     failure: error?.code === IdentityErrorCode.AccountIncorrectPassword ? undefined : getFormError(form, error),
+    // Once: the keyboard's "go" stays live while the deletion runs and until the screen has closed.
     deleteAccount: form.handleSubmit((values) => {
+      if (mutation.isPending || mutation.isSuccess) {
+        return
+      }
+
       Keyboard.dismiss()
       mutation.mutate({ data: values })
     }),

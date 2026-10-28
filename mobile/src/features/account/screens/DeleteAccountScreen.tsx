@@ -1,3 +1,4 @@
+import { Stack } from 'expo-router'
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
 import { Button, Icon, Text } from 'react-native-paper'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -7,6 +8,7 @@ import { PasswordField } from '@/features/auth/components/PasswordField'
 import { SubmitButton } from '@/features/auth/components/SubmitButton'
 import { FormErrorBanner } from '@/shared/components/FormErrorBanner'
 import { ScreenHeader } from '@/shared/components/ScreenHeader'
+import { useBlockBack } from '@/shared/hooks/useBlockBack'
 import { useAppTheme } from '@/shared/theme'
 import { goBack } from '@/shared/utils/navigation'
 
@@ -21,10 +23,19 @@ export function DeleteAccountScreen() {
   const insets = useSafeAreaInsets()
   const vm = useDeleteAccountViewModel()
   const submit = () => void vm.deleteAccount()
+  // Leaving while the deletion runs would look like cancelling it.
+  const back = () => {
+    if (!vm.isRequestPending) {
+      goBack()
+    }
+  }
+
+  useBlockBack(vm.isRequestPending)
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
-      <ScreenHeader title={t('account.deleteAccount.title')} onBack={goBack} />
+      <Stack.Screen options={{ gestureEnabled: !vm.isRequestPending }} />
+      <ScreenHeader title={t('account.deleteAccount.title')} onBack={back} />
       <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
@@ -66,6 +77,7 @@ export function DeleteAccountScreen() {
             name="password"
             label={t('auth.form.password')}
             purpose="current-password"
+            editable={!vm.isDeleting}
             returnKeyType="go"
             onSubmitEditing={submit}
           />
