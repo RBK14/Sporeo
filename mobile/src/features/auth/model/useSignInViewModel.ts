@@ -23,8 +23,13 @@ export const useSignInViewModel = () => {
   const mutation = useMutation<void, ApiError, SignInFormValues>({
     mutationFn: ({ email, password }) =>
       signIn(email, password).catch((error: unknown) => Promise.reject(toApiError(error))),
-    // The token endpoint reports no field errors; a wrong password is typed again from scratch.
-    onError: () => form.resetField('password'),
+    // The token endpoint reports no field errors. Only a wrong password is typed again from scratch; after a network
+    // failure, a rate limit or an unconfirmed address the same one is sent again.
+    onError: (error) => {
+      if (error.code === IdentityErrorCode.SignInInvalidCredentials) {
+        form.resetField('password')
+      }
+    },
   })
 
   const resend = useResendEmailConfirmation()
