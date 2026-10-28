@@ -61,7 +61,7 @@ Secrets and connection strings belong in user secrets or environment variables (
 - `ForwardedHeaders:KnownProxies` and `ForwardedHeaders:KnownNetworks` — the trusted proxies of the gateway and of the Identity and Location APIs, see [Forwarded headers](#forwarded-headers).
 - `ConnectionStrings:redis`
 - `ConnectionStrings:rabbitmq`
-- `ExternalProviders:TheSportsDb:ApiKey`
+- `ExternalProviders:TheSportsDb:ApiKey` — required by the Fixtures worker only, see [Admin catalog](#admin-catalog).
 - `Geocoding:Google:ApiKey` — required: the Location API does not start without it. The AppHost passes the `google-geocoding-apikey` secret parameter.
 - `Parameters:identity-admin-password` (AppHost user secret) — password of the development administrator `admin@sporeo.local`, seeded by `identity-migrator`. It must meet the password rules (`Identity:Accounts:Password`, by default at least 8 characters with a digit, a lowercase and an uppercase letter), or the migrator fails: `dotnet user-secrets set Parameters:identity-admin-password "<password>" --project src/Platform/Sporeo.AppHost`.
 - `Search:Google:ApiKey` — required: the Location API does not start without it. The AppHost passes the `google-places-apikey` secret parameter. The key needs Places API (New) enabled; restrict it to that API and set a daily quota in Google Cloud, because every location search request is billed.
@@ -328,7 +328,7 @@ The gateway serves one Scalar reference for all the services at `/scalar`, the "
 
 - Each cluster checks its service with `GET /health` every 15 seconds; a probe times out after 10 seconds, and 2 failures in a row take the service out until a probe succeeds again. A cluster left without a healthy destination answers `503` with ProblemDetails at once (`AvailableDestinationsPolicy: HealthyAndUnknown`) instead of waiting for a connection error or the timeout. A stopped service is out within about 30 seconds and back within 15 seconds of its start. Each cluster sets this in its `HealthCheck` section, which a test checks for every cluster.
 - No passive health check: each cluster has one destination, so taking it out on the failures of forwarded requests would keep a service out for a fixed period after it is back, which a successful probe cannot undo. Errors `5xx` of a service do not take it out either: they may be errors of its domain.
-- `/health` of a service does not depend on the broker, and its checks of TheSportsDB and Nominatim report `Degraded` (still `200`), time out after 5 seconds and reuse their result for 60 seconds. The probe waits longer than those checks, so a broker or provider outage does not take the service out, and the probes add no traffic to those APIs.
+- `/health` of a service does not depend on the broker, and its checks of external providers (Nominatim) report `Degraded` (still `200`), time out after 5 seconds and reuse their result for 60 seconds. The probe waits longer than those checks, so a broker or provider outage does not take the service out, and the probes add no traffic to those APIs.
 - The AppHost starts the gateway once every API answers its `/health`, so its first probes do not hit services still starting.
 - A `503` for every path of one service means the gateway took it out. Its log says why: `Probing destination … failed` with the cause (a `TaskCanceledException` is a probe that timed out), then `Active health state of destination … is set to 'Unhealthy'`. A service stopped at a breakpoint for longer than two probes is taken out the same way, until the next probe after it resumes.
 - `/health` of the gateway calls no service: it reads the destinations the checks left (`ClusterAvailabilityHealthCheck`) and is `Degraded`, still `200`, while a cluster has none, so a service down never restarts the gateway, and the probes of the orchestrator, which are not rate limited, make no traffic behind it. The response carries the status only.
@@ -346,10 +346,19 @@ The gateway forwards `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Hos
 
 The resource services read discovery and the signing keys from the public address of the gateway (`Authentication:Jwt:Authority` = issuer), so on every environment they must reach that address. An internal metadata address would keep this traffic inside the network, but the discovery document lists the keys under the issuer anyway; that change waits until the services run in a network without outbound access.
 
+## Admin catalog
+
+TheSportsDB sits behind Cloudflare, which limits requests per IP address regardless of the key, so only `fixtures-worker` calls it: the client, the key, the rate limiter (`ExternalProviders:TheSportsDb:RequestsPerMinute`) and the `thesportsdb` health check are registered there alone. The Fixtures API gets no key.
+
+- `CatalogRefreshJob` (Quartz, `Worker:CatalogRefreshCron`, by default every 12 hours) fetches the sports and leagues and caches them in Redis (`fixtures:catalog:{provider}:*`) without expiration. A failed refresh keeps the last catalog. On start the worker fires the job once and it skips if the catalog is already cached.
+- `GET api/v1/admin/catalogs` only reads that cache. Until the worker has filled it, it answers `503` with `Catalog.Unavailable` and `Retry-After: 60`.
+- `POST api/v1/admin/catalogs/refresh` answers `202` and sends `CatalogRefreshRequestedMessage` through the outbox to `fixtures-catalog-refresh-requested`; the worker fires the job, which ignores a request within 5 minutes of the last refresh.
+- The rate limiter lives in the memory of one worker. With several workers calling TheSportsDB in parallel it would need to move to Redis.
+
 ## Health endpoints
 
 - `GET /alive` — liveness (self check)
-- `GET /health` — readiness (includes the TheSportsDB check when Fixtures Integration is registered and the Nominatim check when Location Infrastructure is registered; each upstream check reuses its last result for 60 seconds, so frequent probes do not add traffic to the rate-limited APIs). The TheSportsDB check requests `all_sports.php` with the configured key, so `Degraded` means that TheSportsDB is down or rejects the key (`403`). The old test key `3` no longer works; use `123` or a premium key.
+- `GET /health` — readiness (includes the Nominatim check when Location Infrastructure is registered; each upstream check reuses its last result for 60 seconds, so frequent probes do not add traffic to the rate-limited APIs). The Fixtures API has no TheSportsDB check: only the Fixtures worker, which has no HTTP endpoints, registers the integration and its `thesportsdb` check. That check requests `all_sports.php` with the configured key, so `Degraded` means that TheSportsDB is down or rejects the key (`403`). The old test key `3` no longer works; use `123` or a premium key.
 - `GET /health/bus` — connection to the message broker, outside readiness; a service without a bus reports healthy
 
 The gateway probes `/health` of each service; its own `/health` reports the clusters without an available destination (see [Health and observability](#health-and-observability)).
