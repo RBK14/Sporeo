@@ -29,7 +29,7 @@ import type {
   LocationValidationProblem
 } from './models';
 
-import { locationApiInstance } from '../../../../shared/api/axiosInstance';
+import { apiInstance } from '../../../../shared/api/axiosInstance';
 import type { ErrorType } from '../../../../shared/api/axiosInstance';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -56,11 +56,11 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  */
 export const autocompleteLocations = (
     params?: AutocompleteLocationsParams,
- options?: SecondParameter<typeof locationApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return locationApiInstance<LocationSuggestionResponse[]>(
+      return apiInstance<LocationSuggestionResponse[]>(
       {url: `/api/v1/locations/autocomplete`, method: 'GET',
         params, signal
     },
@@ -77,7 +77,7 @@ export const getAutocompleteLocationsQueryKey = (params?: AutocompleteLocationsP
     }
 
 
-export const getAutocompleteLocationsQueryOptions = <TData = Awaited<ReturnType<typeof autocompleteLocations>>, TError = ErrorType<LocationValidationProblem | LocationProblem>>(params?: AutocompleteLocationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof autocompleteLocations>>, TError, TData>>, request?: SecondParameter<typeof locationApiInstance>}
+export const getAutocompleteLocationsQueryOptions = <TData = Awaited<ReturnType<typeof autocompleteLocations>>, TError = ErrorType<LocationValidationProblem | LocationProblem>>(params?: AutocompleteLocationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof autocompleteLocations>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -106,7 +106,7 @@ export function useAutocompleteLocations<TData = Awaited<ReturnType<typeof autoc
           TError,
           Awaited<ReturnType<typeof autocompleteLocations>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof locationApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useAutocompleteLocations<TData = Awaited<ReturnType<typeof autocompleteLocations>>, TError = ErrorType<LocationValidationProblem | LocationProblem>>(
@@ -116,11 +116,11 @@ export function useAutocompleteLocations<TData = Awaited<ReturnType<typeof autoc
           TError,
           Awaited<ReturnType<typeof autocompleteLocations>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof locationApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useAutocompleteLocations<TData = Awaited<ReturnType<typeof autocompleteLocations>>, TError = ErrorType<LocationValidationProblem | LocationProblem>>(
- params?: AutocompleteLocationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof autocompleteLocations>>, TError, TData>>, request?: SecondParameter<typeof locationApiInstance>}
+ params?: AutocompleteLocationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof autocompleteLocations>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -128,7 +128,7 @@ export function useAutocompleteLocations<TData = Awaited<ReturnType<typeof autoc
  */
 
 export function useAutocompleteLocations<TData = Awaited<ReturnType<typeof autocompleteLocations>>, TError = ErrorType<LocationValidationProblem | LocationProblem>>(
- params?: AutocompleteLocationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof autocompleteLocations>>, TError, TData>>, request?: SecondParameter<typeof locationApiInstance>}
+ params?: AutocompleteLocationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof autocompleteLocations>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -152,11 +152,11 @@ export function useAutocompleteLocations<TData = Awaited<ReturnType<typeof autoc
 export const getLocationDetails = (
     placeId: string,
     params?: GetLocationDetailsParams,
- options?: SecondParameter<typeof locationApiInstance>,signal?: AbortSignal
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
 ) => {
 
 
-      return locationApiInstance<LocationDetailsResponse>(
+      return apiInstance<LocationDetailsResponse>(
       {url: `/api/v1/locations/${placeId}`, method: 'GET',
         params, signal
     },
@@ -175,7 +175,7 @@ export const getGetLocationDetailsQueryKey = (placeId: string,
 
 
 export const getGetLocationDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getLocationDetails>>, TError = ErrorType<LocationValidationProblem | LocationProblem>>(placeId: string,
-    params?: GetLocationDetailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLocationDetails>>, TError, TData>>, request?: SecondParameter<typeof locationApiInstance>}
+    params?: GetLocationDetailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLocationDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -205,7 +205,7 @@ export function useGetLocationDetails<TData = Awaited<ReturnType<typeof getLocat
           TError,
           Awaited<ReturnType<typeof getLocationDetails>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof locationApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetLocationDetails<TData = Awaited<ReturnType<typeof getLocationDetails>>, TError = ErrorType<LocationValidationProblem | LocationProblem>>(
@@ -216,12 +216,12 @@ export function useGetLocationDetails<TData = Awaited<ReturnType<typeof getLocat
           TError,
           Awaited<ReturnType<typeof getLocationDetails>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof locationApiInstance>}
+      >, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetLocationDetails<TData = Awaited<ReturnType<typeof getLocationDetails>>, TError = ErrorType<LocationValidationProblem | LocationProblem>>(
  placeId: string,
-    params?: GetLocationDetailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLocationDetails>>, TError, TData>>, request?: SecondParameter<typeof locationApiInstance>}
+    params?: GetLocationDetailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLocationDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -230,7 +230,7 @@ export function useGetLocationDetails<TData = Awaited<ReturnType<typeof getLocat
 
 export function useGetLocationDetails<TData = Awaited<ReturnType<typeof getLocationDetails>>, TError = ErrorType<LocationValidationProblem | LocationProblem>>(
  placeId: string,
-    params?: GetLocationDetailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLocationDetails>>, TError, TData>>, request?: SecondParameter<typeof locationApiInstance>}
+    params?: GetLocationDetailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLocationDetails>>, TError, TData>>, request?: SecondParameter<typeof apiInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
