@@ -1,32 +1,30 @@
-import * as SecureStore from 'expo-secure-store'
 import { create } from 'zustand'
 
-// Keychain (iOS) / Keystore-backed storage (Android) – never AsyncStorage for tokens.
-const ACCESS_TOKEN_KEY = 'sporeo.accessToken'
+import { type SessionUser } from '../session/accessToken'
+
+// 'unknown' until the stored refresh token has been read at start; 'authenticated' as soon as there is one, before
+// the first refresh confirms it, so a start without a connection does not sign the user out.
+export type AuthStatus = 'unknown' | 'authenticated' | 'anonymous'
+
+// Why the last session ended without the user signing out.
+export type SessionEndReason = 'expired'
 
 interface AuthState {
+  status: AuthStatus
+  // In memory only – never persisted. Null also while authenticated, until the first refresh after start succeeds.
   accessToken: string | null
-  // False until the persisted token has been read – gate auth-dependent UI on it.
-  isHydrated: boolean
-  hydrate: () => Promise<void>
-  setAccessToken: (accessToken: string) => Promise<void>
-  clearAccessToken: () => Promise<void>
+  // Epoch milliseconds.
+  expiresAt: number | null
+  // From the access token; null until one is issued.
+  user: SessionUser | null
+  endReason: SessionEndReason | null
 }
 
-// TODO: Wire the real sign-in flow once Identity is available.
-export const useAuthStore = create<AuthState>()((set) => ({
+// Read-only for the UI: only session/authSession.ts changes it.
+export const useAuthStore = create<AuthState>()(() => ({
+  status: 'unknown',
   accessToken: null,
-  isHydrated: false,
-  hydrate: async () => {
-    const accessToken = await SecureStore.getItemAsync(ACCESS_TOKEN_KEY)
-    set({ accessToken, isHydrated: true })
-  },
-  setAccessToken: async (accessToken) => {
-    await SecureStore.setItemAsync(ACCESS_TOKEN_KEY, accessToken)
-    set({ accessToken })
-  },
-  clearAccessToken: async () => {
-    await SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY)
-    set({ accessToken: null })
-  },
+  expiresAt: null,
+  user: null,
+  endReason: null,
 }))
