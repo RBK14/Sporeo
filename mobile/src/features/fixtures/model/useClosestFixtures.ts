@@ -1,4 +1,6 @@
-import { isNetworkError } from '@/shared/api/errors'
+import { type ApiError } from '@/shared/api/apiError'
+import { loadErrorOf } from '@/shared/api/loadError'
+import { refetchWithFeedback } from '@/shared/api/refetchWithFeedback'
 import { type Coordinates, useDeviceLocation } from '@/shared/hooks/useDeviceLocation'
 
 import { addDaysKey, DEFAULT_RADIUS_KM, todayKey } from './fixtureFilters'
@@ -18,8 +20,7 @@ export type ClosestFixturesState =
   | { status: 'loading' }
   // How the user can fix it: grant the permission, open the system settings or locate again.
   | { status: 'no-location'; action: 'grant' | 'settings' | 'retry' }
-  | { status: 'offline' }
-  | { status: 'error' }
+  | { status: 'error'; error: ApiError }
   | { status: 'ready'; fixtures: NearbyFixture[] }
 
 // The few fixtures closest to the device in the coming days. Fixed search – no user filters.
@@ -38,6 +39,8 @@ export function useClosestFixtures() {
     ),
     { enabled: location.position !== null },
   )
+  // Also offline: React Query pauses requests instead of failing them.
+  const loadError = loadErrorOf(query)
 
   const getState = (): ClosestFixturesState => {
     if (location.status === 'pending' || location.isLocating) {
@@ -52,28 +55,28 @@ export function useClosestFixtures() {
       return { status: 'no-location', action: 'retry' }
     }
 
+    if (loadError) {
+      return { status: 'error', error: loadError }
+    }
+
     // A failed refresh keeps the loaded fixtures on screen.
-    if (query.data) {
-      return { status: 'ready', fixtures: query.data.fixtures.slice(0, CLOSEST_FIXTURES_LIMIT) }
-    }
-
-    // React Query pauses requests while offline instead of failing them.
-    if (query.fetchStatus === 'paused' || isNetworkError(query.error)) {
-      return { status: 'offline' }
-    }
-
-    return query.isError ? { status: 'error' } : { status: 'loading' }
+    return query.data
+      ? { status: 'ready', fixtures: query.data.fixtures.slice(0, CLOSEST_FIXTURES_LIMIT) }
+      : { status: 'loading' }
   }
 
   return {
     state: getState(),
-    isRefreshing: query.isRefetching,
+    isRefreshing: query.isRefetching && !loadError,
+    // The retry of a load error is in flight.
+    isRetrying: loadError !== null && query.isFetching,
+    // Pull-to-refresh and the retry of the screen: a failure with fixtures on screen goes to the snackbar.
     refresh: () => {
       location.retry()
 
       // refetch() ignores `enabled` – never send the placeholder position.
       if (location.position) {
-        void query.refetch()
+        void refetchWithFeedback(query.refetch)
       }
     },
     requestPermission: location.requestPermission,

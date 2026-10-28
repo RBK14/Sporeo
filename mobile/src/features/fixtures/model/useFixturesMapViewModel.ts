@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LayoutAnimation, useWindowDimensions } from 'react-native'
 
 import { type SelectedPlace } from '@/features/locations/model/useLocationSearch'
+import { loadErrorOf } from '@/shared/api/loadError'
 import { type Coordinates } from '@/shared/hooks/useDeviceLocation'
 import { zoomForRadius } from '@/shared/utils/geo'
 
@@ -166,11 +167,12 @@ export function useFixturesMapViewModel(devicePosition: Coordinates) {
 
   return {
     filtersState,
-    isPending: query.isPending,
+    // Markers of other filters kept while new ones load are not this search's data.
+    hasData: query.data !== undefined && !query.isPlaceholderData,
     isFetching: query.isFetching,
-    // A failed refetch keeps the loaded markers – the error only covers a map with nothing to show.
-    isError: query.isError && !query.data,
-    refetch: () => void query.refetch(),
+    // A failed refetch keeps the loaded markers – the error only covers a map with nothing to show, also offline.
+    loadError: loadErrorOf(query),
+    retry: () => void query.refetch(),
     featureCollection,
     mapRef,
     sourceRef,

@@ -23,8 +23,6 @@ export default {
   states: {
     loading: 'Loading…',
     empty: 'Nothing here yet.',
-    errorTitle: 'Something went wrong',
-    errorMessage: 'The data could not be loaded. Please try again later.',
     retry: 'Try again',
   },
   errors: {

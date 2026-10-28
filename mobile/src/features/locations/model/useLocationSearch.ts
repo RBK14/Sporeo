@@ -1,10 +1,10 @@
 import * as Crypto from 'expo-crypto'
-import { useNetworkState } from 'expo-network'
 import { useCallback, useEffect, useState } from 'react'
 import { BackHandler, Keyboard } from 'react-native'
 import { useTranslation } from 'react-i18next'
 
 import { type Coordinates } from '@/shared/hooks/useDeviceLocation'
+import { useIsOnline } from '@/shared/hooks/useIsOnline'
 import { toCoordinates } from '@/shared/utils/geo'
 
 import { getLocationDetails } from '../api/generated/locationsApi'
@@ -73,8 +73,7 @@ export function useLocationSearch({ onSelect }: UseLocationSearchOptions) {
   const [isResolving, setIsResolving] = useState(false)
   const [selectionError, setSelectionError] = useState<LocationSelectionError | null>(null)
 
-  // Unknown (undefined) counts as online – requests fail on their own when it is not.
-  const isOnline = useNetworkState().isConnected !== false
+  const isOnline = useIsOnline()
 
   const blockedUntil = useLocationSearchCooldownStore((state) => state.blockedUntil)
   const block = useLocationSearchCooldownStore((state) => state.block)

@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
-import { MapsUnavailableSnackbar } from '@/shared/components/MapsUnavailableSnackbar'
+import { OfflineBanner } from '@/shared/components/OfflineBanner'
 import { ScreenHeader } from '@/shared/components/ScreenHeader'
 import { useDirections } from '@/shared/hooks/useDirections'
 import { useDistanceFromDevice } from '@/shared/hooks/useDistanceFromDevice'
@@ -30,7 +30,7 @@ export function VenueDetailsScreen() {
 
   const renderContent = () => {
     if (venue) {
-      return <VenueDetailsContent venue={venue} isRefreshing={details.isRefetching} onRefresh={details.refetch} />
+      return <VenueDetailsContent venue={venue} isRefreshing={details.isRefetching} onRefresh={details.refresh} />
     }
 
     if (details.isNotFound) {
@@ -45,7 +45,11 @@ export function VenueDetailsScreen() {
       )
     }
 
-    return details.isLoadError ? <ErrorState onRetry={details.refetch} /> : <LoadingState />
+    return details.loadError ? (
+      <ErrorState error={details.loadError} onRetry={details.retry} isRetrying={details.isRetrying} />
+    ) : (
+      <LoadingState />
+    )
   }
 
   return (
@@ -55,6 +59,7 @@ export function VenueDetailsScreen() {
         subtitle={venue ? formatLocality(venue) || undefined : undefined}
         onBack={goBack}
       />
+      <OfflineBanner hasData={venue !== undefined} />
       {renderContent()}
     </View>
   )
@@ -83,58 +88,54 @@ function VenueDetailsContent({ venue, isRefreshing, onRefresh }: VenueDetailsCon
     })
 
   return (
-    <>
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingLeft: insets.left + 16, paddingRight: insets.right + 16, paddingBottom: insets.bottom + 24 },
+    <ScrollView
+      contentContainerStyle={[
+        styles.content,
+        { paddingLeft: insets.left + 16, paddingRight: insets.right + 16, paddingBottom: insets.bottom + 24 },
+      ]}
+      refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />}
+    >
+      <VenueImage style={[styles.image, blockStyle]} />
+
+      {venue.coordinates && <VenueMap coordinates={venue.coordinates} onPress={navigate} />}
+
+      <View
+        style={[
+          styles.card,
+          blockStyle,
+          { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant },
         ]}
-        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />}
       >
-        <VenueImage style={[styles.image, blockStyle]} />
-
-        {venue.coordinates && <VenueMap coordinates={venue.coordinates} onPress={navigate} />}
-
-        <View
-          style={[
-            styles.card,
-            blockStyle,
-            { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant },
-          ]}
-        >
-          <View style={styles.address}>
-            <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
-              {t('venues.address')}
+        <View style={styles.address}>
+          <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
+            {t('venues.address')}
+          </Text>
+          <Text variant="bodyMedium" style={styles.street}>
+            {venue.street ?? venue.name}
+          </Text>
+          {locality ? (
+            <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+              {locality}
             </Text>
-            <Text variant="bodyMedium" style={styles.street}>
-              {venue.street ?? venue.name}
-            </Text>
-            {locality ? (
-              <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                {locality}
-              </Text>
-            ) : null}
-          </View>
-
-          {distanceKm !== null && (
-            <View style={styles.distance}>
-              <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                {t('venues.distance')}
-              </Text>
-              <Text variant="titleLarge" style={[styles.distanceValue, { color: theme.colors.primary }]}>
-                {formatDistance(distanceKm)}
-              </Text>
-            </View>
-          )}
+          ) : null}
         </View>
 
-        <Button mode="contained" icon="navigation-variant-outline" onPress={navigate}>
-          {t('common.actions.navigate')}
-        </Button>
-      </ScrollView>
+        {distanceKm !== null && (
+          <View style={styles.distance}>
+            <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
+              {t('venues.distance')}
+            </Text>
+            <Text variant="titleLarge" style={[styles.distanceValue, { color: theme.colors.primary }]}>
+              {formatDistance(distanceKm)}
+            </Text>
+          </View>
+        )}
+      </View>
 
-      <MapsUnavailableSnackbar visible={directions.isUnavailable} onDismiss={directions.dismiss} />
-    </>
+      <Button mode="contained" icon="navigation-variant-outline" onPress={navigate}>
+        {t('common.actions.navigate')}
+      </Button>
+    </ScrollView>
   )
 }
 

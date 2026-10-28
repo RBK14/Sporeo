@@ -13,10 +13,17 @@ npm start              # Metro for an installed dev client
 
 The app runs as a **development build** (`expo-dev-client`), not in Expo Go. `ios/` and `android/` are generated from `app.config.ts` (Continuous Native Generation). They are gitignored, so don't edit them by hand. Builds for iOS run on macOS or EAS Build.
 
-| Variable                       | Used by                                                                                                   |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_FIXTURES_API_URL` | axios base URL. The Android emulator reaches the host at `10.0.2.2`; a device needs the machine's LAN IP. |
-| `FIXTURES_API_OPENAPI_URL`     | Orval (`npm run api:generate`)                                                                            |
+| Variable                                                                                                  | Used by                                                                                                                                         |
+| --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_API_URL`                                                                                     | axios base URL: the gateway, which every API sits behind. The Android emulator reaches the host at `10.0.2.2`; for a physical device see below. |
+| `FIXTURES_API_OPENAPI_URL`, `LOCATION_API_OPENAPI_URL`, `IDENTITY_API_OPENAPI_URL`, `GATEWAY_OPENAPI_URL` | Orval (`npm run api:generate`), the documents served by the gateway                                                                             |
+
+On the emulator, plain HTTP to the local gateway works because the debug build allows cleartext traffic; release builds don't, so they need HTTPS.
+
+The local gateway listens only on loopback. A physical device reaches it in one of two ways:
+
+- **Android over USB:** `adb reverse tcp:5026 tcp:5026` and `EXPO_PUBLIC_API_URL=http://localhost:5026`. Like the Metro reverse, it drops after the app is force-stopped.
+- **Any device, iPhone included:** a tunnel to port 5026 (ngrok, cloudflared, Dev Tunnels) and its `https://…` address in `EXPO_PUBLIC_API_URL`. `expo start --tunnel` tunnels only Metro, not the API.
 
 ## Scripts
 

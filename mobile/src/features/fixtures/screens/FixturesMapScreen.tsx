@@ -3,8 +3,8 @@ import { ProgressBar } from 'react-native-paper'
 
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LocationPermissionGate } from '@/shared/components/LocationPermissionGate'
+import { OfflineBanner } from '@/shared/components/OfflineBanner'
 import { type Coordinates } from '@/shared/hooks/useDeviceLocation'
-import { useAppTheme } from '@/shared/theme'
 
 import { FixtureSelectionPanel } from '../components/FixtureSelectionPanel'
 import { FixturesHeader } from '../components/FixturesHeader'
@@ -19,13 +19,13 @@ export function FixturesMapScreen() {
 }
 
 function FixturesMapContent({ devicePosition }: { devicePosition: Coordinates }) {
-  const theme = useAppTheme()
   const vm = useFixturesMapViewModel(devicePosition)
   const hasSelection = vm.selectedFixtures.length > 0
 
   return (
     <View style={styles.screen}>
       <FixturesHeader filtersState={vm.filtersState} onLocate={vm.recenter} onSelectPlace={vm.goToPlace} />
+      <OfflineBanner hasData={vm.hasData} />
 
       <View style={styles.mapArea}>
         <View style={styles.map}>
@@ -39,12 +39,12 @@ function FixturesMapContent({ devicePosition }: { devicePosition: Coordinates })
             onPress={(point, lngLat) => void vm.pressMap(point, lngLat)}
           />
 
-          {(vm.isPending || vm.isFetching) && <ProgressBar indeterminate style={styles.progress} />}
+          {/* Not for a request held back offline: the error card says why nothing loads. */}
+          {(vm.isFetching || (!vm.hasData && !vm.loadError)) && <ProgressBar indeterminate style={styles.progress} />}
 
-          {vm.isError && (
-            <View style={[styles.errorOverlay, { backgroundColor: theme.colors.background }]}>
-              <ErrorState onRetry={vm.refetch} />
-            </View>
+          {/* Over the dimmed map, which stays in place; the view toggle below stays reachable. */}
+          {vm.loadError && (
+            <ErrorState error={vm.loadError} onRetry={vm.retry} isRetrying={vm.isFetching} variant="card" />
           )}
 
           {/* The selection panel takes the bottom of the screen and has its own close action. */}
@@ -80,9 +80,5 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-  },
-  errorOverlay: {
-    ...StyleSheet.absoluteFill,
-    opacity: 0.96,
   },
 })

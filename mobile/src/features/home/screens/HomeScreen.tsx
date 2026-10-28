@@ -11,7 +11,9 @@ import {
 } from '@/features/fixtures/model/useClosestFixtures'
 import { AppBrand } from '@/shared/components/AppBrand'
 import { EmptyState } from '@/shared/components/EmptyState'
+import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
+import { OfflineBanner } from '@/shared/components/OfflineBanner'
 import { ScreenHeader } from '@/shared/components/ScreenHeader'
 import { useAppTheme } from '@/shared/theme'
 import { formatDistance } from '@/shared/utils/formatters'
@@ -21,7 +23,7 @@ import { formatDistance } from '@/shared/utils/formatters'
 export function HomeScreen() {
   const { t } = useTranslation()
   const theme = useAppTheme()
-  const { state, isRefreshing, refresh, requestPermission } = useClosestFixtures()
+  const { state, isRefreshing, isRetrying, refresh, requestPermission } = useClosestFixtures()
 
   const renderContent = (current: ClosestFixturesState) => {
     switch (current.status) {
@@ -52,29 +54,8 @@ export function HomeScreen() {
         )
       }
 
-      case 'offline':
-        return (
-          <EmptyState
-            icon="wifi-off"
-            title={t('home.errors.offlineTitle')}
-            message={t('home.errors.offlineBody')}
-            actionLabel={t('common.states.retry')}
-            actionMode="contained"
-            onAction={refresh}
-          />
-        )
-
       case 'error':
-        return (
-          <EmptyState
-            icon="alert-circle-outline"
-            title={t('home.errors.genericTitle')}
-            message={t('home.errors.genericBody')}
-            actionLabel={t('common.states.retry')}
-            actionMode="contained"
-            onAction={refresh}
-          />
-        )
+        return <ErrorState error={current.error} onRetry={refresh} isRetrying={isRetrying} />
 
       case 'ready':
         return current.fixtures.length === 0 ? (
@@ -92,6 +73,7 @@ export function HomeScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
       <ScreenHeader title={<AppBrand />} />
+      <OfflineBanner hasData={state.status === 'ready'} />
 
       <ScrollView
         contentContainerStyle={styles.content}

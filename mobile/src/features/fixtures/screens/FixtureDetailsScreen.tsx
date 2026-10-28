@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router'
+import { useState } from 'react'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { Button, IconButton, Text } from 'react-native-paper'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -9,10 +10,11 @@ import { DetailRow } from '@/shared/components/DetailRow'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
-import { MapsUnavailableSnackbar } from '@/shared/components/MapsUnavailableSnackbar'
+import { OfflineBanner } from '@/shared/components/OfflineBanner'
 import { ScreenHeader } from '@/shared/components/ScreenHeader'
 import { useDirections } from '@/shared/hooks/useDirections'
 import { useDistanceFromDevice } from '@/shared/hooks/useDistanceFromDevice'
+import { useIsOnline } from '@/shared/hooks/useIsOnline'
 import { useAppTheme } from '@/shared/theme'
 import { formatDistance, formatIsoDate, formatTime, joinAddress } from '@/shared/utils/formatters'
 import { goBack } from '@/shared/utils/navigation'
@@ -43,7 +45,11 @@ export function FixtureDetailsScreen() {
         )
       }
 
-      return details.isLoadError ? <ErrorState onRetry={details.refetch} /> : <LoadingState />
+      return details.loadError ? (
+        <ErrorState error={details.loadError} onRetry={details.retry} isRetrying={details.isRetrying} />
+      ) : (
+        <LoadingState />
+      )
     }
 
     return (
@@ -55,7 +61,7 @@ export function FixtureDetailsScreen() {
   }
 
   return (
-    <FixtureDetailsContent fixture={details.fixture} isRefreshing={details.isRefetching} onRefresh={details.refetch} />
+    <FixtureDetailsContent fixture={details.fixture} isRefreshing={details.isRefetching} onRefresh={details.refresh} />
   )
 }
 
@@ -69,6 +75,11 @@ function FixtureDetailsContent({ fixture, isRefreshing, onRefresh }: FixtureDeta
   const { t } = useTranslation()
   const theme = useAppTheme()
   const insets = useSafeAreaInsets()
+  const isOnline = useIsOnline()
+  // The offline banner covers the top of the photo, so the back button moves under it.
+  const [bannerHeight, setBannerHeight] = useState(0)
+  // Until the banner is measured, the status bar inset keeps the button where it was.
+  const backTop = (isOnline || bannerHeight === 0 ? insets.top : bannerHeight) + 8
   const { venue } = fixture
   const distanceKm = useDistanceFromDevice(venue?.coordinates ?? null)
   const directions = useDirections()
@@ -162,6 +173,13 @@ function FixtureDetailsContent({ fixture, isRefreshing, onRefresh }: FixtureDeta
         </View>
       </ScrollView>
 
+      {/* At the top like under the header of the other screens; this one has the photo there instead. */}
+      <OfflineBanner
+        hasData
+        style={[styles.offlineBanner, { paddingTop: insets.top + 6 }]}
+        onLayout={(event) => setBannerHeight(event.nativeEvent.layout.height)}
+      />
+
       {/* Outside the scroll view, so it stays reachable however far the details are scrolled. */}
       <IconButton
         icon="arrow-left"
@@ -170,7 +188,7 @@ function FixtureDetailsContent({ fixture, isRefreshing, onRefresh }: FixtureDeta
         accessibilityLabel={t('common.actions.back')}
         containerColor={theme.colors.surface}
         iconColor={theme.colors.onSurface}
-        style={[styles.back, { top: insets.top + 8, left: insets.left + 8 }]}
+        style={[styles.back, { top: backTop, left: insets.left + 8 }]}
       />
 
       <View
@@ -188,8 +206,6 @@ function FixtureDetailsContent({ fixture, isRefreshing, onRefresh }: FixtureDeta
           {t('common.actions.navigate')}
         </Button>
       </View>
-
-      <MapsUnavailableSnackbar visible={directions.isUnavailable} onDismiss={directions.dismiss} />
     </View>
   )
 }
@@ -214,6 +230,12 @@ const styles = StyleSheet.create({
   },
   scroll: {
     paddingBottom: 24,
+  },
+  offlineBanner: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
   },
   back: {
     position: 'absolute',

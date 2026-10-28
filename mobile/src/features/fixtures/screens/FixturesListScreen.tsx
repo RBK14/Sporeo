@@ -1,10 +1,13 @@
 import { FlatList, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 
+import { loadErrorOf } from '@/shared/api/loadError'
+import { refetchWithFeedback } from '@/shared/api/refetchWithFeedback'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { LocationPermissionGate } from '@/shared/components/LocationPermissionGate'
+import { OfflineBanner } from '@/shared/components/OfflineBanner'
 import { type Coordinates } from '@/shared/hooks/useDeviceLocation'
 
 import { FixtureCard } from '../components/FixtureCard'
@@ -25,18 +28,18 @@ function FixturesListContent({ devicePosition }: { devicePosition: Coordinates }
   const { t } = useTranslation()
   const filtersState = useFixtureFilters()
   const origin = filtersState.origin ?? devicePosition
-  const { data, isPending, isRefetching, isPlaceholderData, refetch } = useNearbyFixtures(
-    toNearbyFixturesParams(filtersState.filters, origin),
-  )
+  const query = useNearbyFixtures(toNearbyFixturesParams(filtersState.filters, origin))
+  const { data, isPending, isFetching, isRefetching, isPlaceholderData, refetch } = query
+  // Only an error without loaded data, also offline – a failed refresh keeps the list on screen.
+  const loadError = loadErrorOf(query)
 
   const renderContent = () => {
-    if (isPending) {
-      return <LoadingState />
+    if (loadError) {
+      return <ErrorState error={loadError} onRetry={() => void refetch()} isRetrying={isFetching} />
     }
 
-    // Only an error without loaded data – a failed refresh keeps the list on screen.
-    if (!data) {
-      return <ErrorState onRetry={() => void refetch()} />
+    if (isPending || !data) {
+      return <LoadingState />
     }
 
     return (
@@ -47,6 +50,7 @@ function FixturesListContent({ devicePosition }: { devicePosition: Coordinates }
         contentContainerStyle={[styles.content, data.fixtures.length === 0 && styles.emptyContent]}
         ListEmptyComponent={
           <EmptyState
+            icon="calendar-remove-outline"
             title={t('fixtures.empty.title')}
             message={t('fixtures.empty.body')}
             actionLabel={filtersState.hasActiveFilters ? t('fixtures.filters.clear') : undefined}
@@ -54,7 +58,7 @@ function FixturesListContent({ devicePosition }: { devicePosition: Coordinates }
           />
         }
         refreshing={isRefetching && !isPlaceholderData}
-        onRefresh={() => void refetch()}
+        onRefresh={() => void refetchWithFeedback(refetch)}
       />
     )
   }
@@ -66,6 +70,7 @@ function FixturesListContent({ devicePosition }: { devicePosition: Coordinates }
         onLocate={() => filtersState.setOrigin(null)}
         onSelectPlace={({ coordinates, label }) => filtersState.setOrigin(coordinates, label)}
       />
+      <OfflineBanner hasData={data !== undefined && !isPlaceholderData} />
       {renderContent()}
       <FixturesViewToggle view="list" onSwitch={filtersState.switchView} />
     </View>
