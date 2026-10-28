@@ -16,8 +16,6 @@ export default {
     title: 'Już wkrótce',
     favoritesTitle: 'Ulubione',
     favorites: 'Wkrótce zapiszesz tu ważne dla Ciebie mecze i znajdziesz je jednym dotknięciem.',
-    profileTitle: 'Profil',
-    profile: 'Tu znajdziesz swój profil, preferencje i ustawienia.',
     notificationsTitle: 'Powiadomienia',
     notifications: 'Przypomnienia o nadchodzących meczach i zmianach w terminarzu są w drodze.',
     backToEvents: 'Wróć do wydarzeń',
@@ -36,6 +34,7 @@ export default {
     navigate: 'Nawiguj',
   },
   location: {
+    cancel: 'Anuluj',
     title: 'Potrzebny dostęp do lokalizacji',
     body: 'Sporeo pokazuje wydarzenia w Twojej okolicy. Zezwól na dostęp do lokalizacji, aby zobaczyć mapę i listę wydarzeń.',
     blockedBody:

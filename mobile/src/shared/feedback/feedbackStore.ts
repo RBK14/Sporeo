@@ -4,7 +4,12 @@ import { type ApiError } from '@/shared/api/apiError'
 
 // The messages the snackbar can say on its own (an error says its own message unless given one of these). Listed,
 // so a key that needs interpolation never ends up here.
-export type FeedbackKey = 'errors.refreshFailed' | 'common.errors.mapsUnavailable' | 'auth.session.expired'
+export type FeedbackKey =
+  | 'errors.refreshFailed'
+  | 'common.errors.mapsUnavailable'
+  | 'auth.session.expired'
+  | 'account.signOutEverywhere.done'
+  | 'account.deleteAccount.done'
 
 export interface FeedbackAction {
   label: 'errors.retryAction' | 'auth.signIn.submit'

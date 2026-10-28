@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native'
 import { Avatar, IconButton, TouchableRipple } from 'react-native-paper'
 import { useTranslation } from 'react-i18next'
 
-import { authHrefs } from '@/features/auth/model/authRoutes'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { useAppTheme } from '@/shared/theme'
 
@@ -12,8 +11,8 @@ const BELL_ICON_SIZE = 26
 const NOTIFICATIONS_HREF: unknown = '/notifications'
 const PROFILE_HREF: unknown = '/profile'
 
-// Right side of the app header: notifications (signed in only) and the avatar – the profile when signed in, the
-// sign-in otherwise.
+// Right side of the app header: notifications (signed in only) and the avatar leading to the profile, which invites
+// a guest to sign in.
 export function HeaderAccountActions() {
   const { t } = useTranslation()
   const theme = useAppTheme()
@@ -32,7 +31,7 @@ export function HeaderAccountActions() {
         />
       )}
       <TouchableRipple
-        onPress={() => router.push(isSignedIn ? (PROFILE_HREF as Href) : authHrefs.signIn)}
+        onPress={() => router.push(PROFILE_HREF as Href)}
         borderless
         accessibilityRole="button"
         accessibilityLabel={t('common.header.profile')}

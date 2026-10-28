@@ -23,6 +23,8 @@ function RootStack() {
       </Stack.Protected>
       <Stack.Protected guard={isSignedIn}>
         <Stack.Screen name="notifications" />
+        {/* Removed once the account is deleted, so the screen closes on its own over the guest profile. */}
+        <Stack.Screen name="account/delete" />
       </Stack.Protected>
     </Stack>
   )
