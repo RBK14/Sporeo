@@ -10,6 +10,9 @@ internal static class ResultExtensions
     // A busy catalog lock is usually released within a few seconds.
     private const string BusyRetryAfterSeconds = "5";
 
+    // The worker loads a missing catalog on start, which takes a few provider requests.
+    private const string CatalogUnavailableRetryAfterSeconds = "60";
+
     public static IResult ToProblemResult(this Error error)
     {
         if (error is ValidationError validationError)
@@ -60,8 +63,7 @@ internal static class ResultExtensions
                 || code == AppErrors.AdminDashboard.RecentFixturesLimitOutOfRange.Code
                 => StatusCodes.Status400BadRequest,
 
-            var code when code == AppErrors.Catalog.CacheExpired.Code
-                || code == DomainErrors.Fixture.Deleted.Code
+            var code when code == DomainErrors.Fixture.Deleted.Code
                 || code == DomainErrors.Venue.Deleted.Code
                 || code == DomainErrors.Sport.Deleted.Code
                 || code == DomainErrors.League.Deleted.Code
@@ -82,6 +84,7 @@ internal static class ResultExtensions
                 || code == AppErrors.ExternalProvider.RateLimited.Code
                 || code == AppErrors.ExternalProvider.Unavailable.Code
                 || code == AppErrors.Locking.ResourceBusy.Code
+                || code == AppErrors.Catalog.Unavailable.Code
                 => StatusCodes.Status503ServiceUnavailable,
 
             var code when code == AppErrors.ExternalProvider.Unauthorized.Code
@@ -94,8 +97,12 @@ internal static class ResultExtensions
 
         var problem = ProblemResults.ToProblem(error, statusCode);
 
-        return error.Code == AppErrors.Locking.ResourceBusy.Code
-            ? new HeaderResult(problem, "Retry-After", BusyRetryAfterSeconds)
-            : problem;
+        if (error.Code == AppErrors.Locking.ResourceBusy.Code)
+            return new HeaderResult(problem, "Retry-After", BusyRetryAfterSeconds);
+
+        if (error.Code == AppErrors.Catalog.Unavailable.Code)
+            return new HeaderResult(problem, "Retry-After", CatalogUnavailableRetryAfterSeconds);
+
+        return problem;
     }
 }

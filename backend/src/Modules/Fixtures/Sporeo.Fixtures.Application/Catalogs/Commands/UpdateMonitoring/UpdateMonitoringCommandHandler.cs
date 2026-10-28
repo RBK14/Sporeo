@@ -162,14 +162,14 @@ internal sealed class UpdateMonitoringCommandHandler(
                     cancellationToken) ?? [];
 
                 if (sports.Count == 0 || leagues.Count == 0)
-                    return Result.Failure(Errors.Catalog.CacheExpired);
+                    return Result.Failure(Errors.Catalog.Unavailable);
 
                 cachedSports.AddRange(sports);
                 cachedLeagues.AddRange(leagues);
             }
 
             if (cachedSports.Count == 0 || cachedLeagues.Count == 0)
-                return Result.Failure(Errors.Catalog.CacheExpired);
+                return Result.Failure(Errors.Catalog.Unavailable);
 
             cachedSportsDict = cachedSports
                 .GroupBy(s => (s.ProviderKey.Value, s.ProviderId))

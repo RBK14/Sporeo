@@ -11,6 +11,7 @@ internal sealed class WorkerOptionsValidator : IValidateOptions<WorkerOptions>
 
         ValidateCron(options.DispatcherCron, nameof(options.DispatcherCron), failures);
         ValidateCron(options.LongTermSyncCron, nameof(options.LongTermSyncCron), failures);
+        ValidateCron(options.CatalogRefreshCron, nameof(options.CatalogRefreshCron), failures);
 
         return failures.Count > 0
             ? ValidateOptionsResult.Fail(failures)

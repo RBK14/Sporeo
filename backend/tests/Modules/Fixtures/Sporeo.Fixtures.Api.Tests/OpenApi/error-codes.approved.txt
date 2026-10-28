@@ -25,10 +25,10 @@ AdminVenueFilters.Required
 AdminVenueFilters.SearchTermTooLong
 Auth.Forbidden
 Auth.Unauthorized
-Catalog.CacheExpired
 Catalog.IdentityMismatch
 Catalog.InvalidRequest
 Catalog.ItemNotFoundInCache
+Catalog.Unavailable
 Catalog.UnknownProvider
 Error.NullValue
 Error.ValidationFailure

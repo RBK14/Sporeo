@@ -12,12 +12,15 @@ using Sporeo.BuildingBlocks.Application.Messaging;
 using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.DomainEvents;
 using Sporeo.Fixtures.Application;
+using Sporeo.Fixtures.Application.Catalogs.Refresh;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Domain.Venues.Events;
 using Sporeo.Fixtures.Infrastructure.Integration;
 using Sporeo.Fixtures.Infrastructure.Persistence;
 using Sporeo.Fixtures.Worker;
 using Sporeo.Fixtures.Worker.Configuration;
+using Sporeo.Fixtures.Worker.Jobs.Catalogs;
+using Sporeo.Fixtures.Worker.Messaging.Catalogs;
 
 namespace Sporeo.Fixtures.Worker.Tests.Composition;
 
@@ -42,6 +45,10 @@ public sealed class WorkerDependencyInjectionTests
         services.GetRequiredService<IExternalProviderGateway>().Should().NotBeNull();
         services.GetRequiredService<IExternalProviderIdResolver>().Should().NotBeNull();
         services.GetRequiredService<IOptions<WorkerOptions>>().Value.DispatcherCron.Should().NotBeNullOrWhiteSpace();
+        // The worker owns every call to the external provider, the catalog refresh included.
+        services.GetRequiredService<ICatalogRefresher>().Should().NotBeNull();
+        services.GetRequiredService<CatalogRefreshRequestedConsumer>().Should().NotBeNull();
+        host.Services.GetServices<IHostedService>().Should().ContainSingle(service => service is CatalogWarmupService);
     }
 
     [Fact]
@@ -88,6 +95,7 @@ public sealed class WorkerDependencyInjectionTests
 
         builder.Services.AddConfiguration(builder.Configuration);
         builder.Services.AddApplication(includeDomainEventHandlers: true);
+        builder.Services.AddCatalogRefresh();
         builder.Services.AddPersistence(builder.Configuration);
         builder.Services.AddBuildingBlocksCaching(builder.Configuration, "fixtures-cache_");
         builder.Services.AddTheSportsDb(builder.Configuration);

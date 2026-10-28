@@ -45,6 +45,22 @@ public sealed class WorkerOptionsTests
         result.Failures.Should().Contain(failure => failure.Contains(nameof(WorkerOptions.LongTermSyncCron)));
     }
 
+    [Fact]
+    public void Validate_WithInvalidCatalogRefreshCron_ShouldFail()
+    {
+        var options = new WorkerOptions
+        {
+            DispatcherCron = "0 30 * * * ?",
+            LongTermSyncCron = "0 0 3 * * ?",
+            CatalogRefreshCron = "not-a-cron"
+        };
+
+        var result = _validator.Validate(null, options);
+
+        result.Failed.Should().BeTrue();
+        result.Failures.Should().Contain(failure => failure.Contains(nameof(WorkerOptions.CatalogRefreshCron)));
+    }
+
     private static WorkerOptions CreateValidOptions() =>
         new()
         {

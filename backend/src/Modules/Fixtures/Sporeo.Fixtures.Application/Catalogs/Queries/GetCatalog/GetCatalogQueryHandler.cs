@@ -4,50 +4,42 @@ using Sporeo.BuildingBlocks.Application.Pagination;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Catalogs.Abstractions;
 using Sporeo.Fixtures.Application.Catalogs.Common;
+using Sporeo.Fixtures.Application.Common.ExternalProviders;
 using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Application.Sports.Data;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 using Sporeo.Fixtures.Domain.Common.ExternalProviders;
+using Errors = Sporeo.Fixtures.Application.Common.Errors;
 
 namespace Sporeo.Fixtures.Application.Catalogs.Queries.GetCatalog;
 
 /// <summary>
-/// Loads a paged sports catalog from cache (or the external provider), enriched with local monitoring status.
+/// Loads a paged sports catalog from the cache, enriched with local monitoring status.
 /// </summary>
+/// <remarks>
+/// Only the worker calls the external provider: it loads the catalog into the cache on start and refreshes it
+/// periodically. An empty cache is reported as <see cref="Errors.Catalog.Unavailable"/> instead of being filled here.
+/// </remarks>
 internal sealed class GetCatalogQueryHandler(
     ILeagueReadStore leagueReadStore,
     ISportReadStore sportReadStore,
-    ICacheService cacheService,
-    IExternalProviderCatalogClient externalClient) : IQueryHandler<GetCatalogQuery, PagedResult<CatalogSportReadModel>>
+    ICacheService cacheService) : IQueryHandler<GetCatalogQuery, PagedResult<CatalogSportReadModel>>
 {
     /// <inheritdoc />
     public async Task<Result<PagedResult<CatalogSportReadModel>>> Handle(GetCatalogQuery request, CancellationToken cancellationToken)
     {
-        var providerKey = externalClient.ProviderKey;
-        var sportsCacheKey = CatalogCacheKeys.SportsKey(providerKey);
-        var leaguesCacheKey = CatalogCacheKeys.LeaguesKey(providerKey);
+        var providerKey = KnownExternalProviders.TheSportsDb.Key;
 
-        var cachedSports = await cacheService.GetAsync<List<ExternalProviderSportDto>>(sportsCacheKey, cancellationToken) ?? [];
-        var cachedLeagues = await cacheService.GetAsync<List<ExternalProviderLeagueDto>>(leaguesCacheKey, cancellationToken) ?? [];
+        var cachedSports = await cacheService.GetAsync<List<ExternalProviderSportDto>>(
+            CatalogCacheKeys.SportsKey(providerKey),
+            cancellationToken) ?? [];
+        var cachedLeagues = await cacheService.GetAsync<List<ExternalProviderLeagueDto>>(
+            CatalogCacheKeys.LeaguesKey(providerKey),
+            cancellationToken) ?? [];
 
         if (cachedSports.Count == 0 || cachedLeagues.Count == 0)
-        {
-            var externalSports = await externalClient.FetchSportsAsync(cancellationToken);
-            var externalLeagues = await externalClient.FetchLeaguesAsync(cancellationToken);
-
-            if (externalSports.IsFailure)
-                return Result.Failure<PagedResult<CatalogSportReadModel>>(externalSports.Error);
-
-            if (externalLeagues.IsFailure)
-                return Result.Failure<PagedResult<CatalogSportReadModel>>(externalLeagues.Error);
-
-            cachedSports = externalSports.Value.ToList();
-            cachedLeagues = externalLeagues.Value.ToList();
-
-            await cacheService.SetAsync(sportsCacheKey, externalSports.Value, TimeSpan.FromHours(12), cancellationToken);
-            await cacheService.SetAsync(leaguesCacheKey, externalLeagues.Value, TimeSpan.FromHours(12), cancellationToken);
-        }
+            return Result.Failure<PagedResult<CatalogSportReadModel>>(Errors.Catalog.Unavailable);
 
         // A page beyond the end is empty. Checked on the long offset, so a huge PageNumber cannot overflow the int cast below.
         if (request.Pagination.Offset >= cachedSports.Count)

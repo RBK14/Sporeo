@@ -2,6 +2,8 @@ using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
+using Sporeo.Fixtures.Application.Catalogs.Abstractions;
+using Sporeo.Fixtures.Application.Catalogs.Refresh;
 
 namespace Sporeo.Fixtures.Api.Tests.Endpoints;
 
@@ -33,5 +35,22 @@ public sealed class HealthEndpointTests : IClassFixture<FixturesApiFactory>
 
         registrations.Should().Contain(registration => registration.Tags.Contains("masstransit"))
             .And.NotContain(registration => registration.Tags.Contains("masstransit") && registration.Tags.Contains("ready"));
+    }
+
+    [Fact]
+    public void Readiness_ShouldNotDependOnTheExternalProvider()
+    {
+        // Only the worker calls TheSportsDB, so the readiness of the API, which the mobile app also uses, does not
+        // depend on it.
+        var registrations = _factory.Services.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value.Registrations;
+
+        registrations.Should().NotContain(registration => registration.Name == "thesportsdb");
+    }
+
+    [Fact]
+    public void Composition_ShouldNotRegisterTheExternalProviderClient()
+    {
+        _factory.Services.GetService<IExternalProviderCatalogClient>().Should().BeNull();
+        _factory.Services.GetService<ICatalogRefresher>().Should().BeNull();
     }
 }

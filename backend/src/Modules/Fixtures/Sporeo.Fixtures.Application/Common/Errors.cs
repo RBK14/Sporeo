@@ -139,11 +139,12 @@ public static class Errors
     public static class Catalog
     {
         /// <summary>
-        /// Returned when cached catalog data is missing and the client must refresh.
+        /// Returned when the provider catalog has not been loaded into the cache yet. The worker loads it on start
+        /// and refreshes it periodically, so the client retries later.
         /// </summary>
-        public static readonly Error CacheExpired = new(
-            "Catalog.CacheExpired",
-            "Catalog data expired. Please refresh the page.");
+        public static readonly Error Unavailable = new(
+            "Catalog.Unavailable",
+            "The provider catalog is not available yet. Please try again shortly.");
 
         /// <summary>
         /// Returned when a catalog mutation request is missing required provider identity.

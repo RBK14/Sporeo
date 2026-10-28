@@ -28,4 +28,9 @@ public static class FixturesDomainEventQueues
     /// The queue of <c>LeagueMonitoringEnabledDomainEvent</c>.
     /// </summary>
     public const string LeagueMonitoringEnabled = $"{EndpointPrefix}-league-monitoring-enabled";
+
+    /// <summary>
+    /// The queue of <c>CatalogRefreshRequestedMessage</c>, which the API sends to the worker.
+    /// </summary>
+    public const string CatalogRefreshRequested = $"{EndpointPrefix}-catalog-refresh-requested";
 }
