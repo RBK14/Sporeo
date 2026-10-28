@@ -59,7 +59,8 @@ export const useProfileViewModel = () => {
     profileError: profile.loadError,
     isRetryingProfile: profile.isRetrying,
     retryProfile: profile.retry,
-    isRefreshing: profile.isRefetching,
+    // Also a pull while the card shows the error: the pull retries it.
+    isRefreshing: profile.isRefetching || profile.isRetrying,
     refresh: profile.refresh,
     signOut: () => void signOut(),
     openDeleteAccount: () => router.push(accountHrefs.deleteAccount),
