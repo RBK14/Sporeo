@@ -195,7 +195,7 @@ for (const dir of featureModelDirs) {
   reusedErrorModels.push(...reused.keys())
 
   // The errors copy imports its own dependencies, so only the imports of the remaining feature models change.
-  const reusedImportPattern = new RegExp(`from '\./(${[...reused.keys()].map(escapeRegExp).join('|')})'`, 'g')
+  const reusedImportPattern = new RegExp(`from '\\./(${[...reused.keys()].map(escapeRegExp).join('|')})'`, 'g')
 
   for (const file of fs.readdirSync(dir)) {
     const filePath = path.join(dir, file)
