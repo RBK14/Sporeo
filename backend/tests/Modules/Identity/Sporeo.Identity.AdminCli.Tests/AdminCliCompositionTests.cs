@@ -6,9 +6,10 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using OpenIddict.Server;
-using Sporeo.Identity.Api.Cli;
+using Sporeo.Identity.AdminCli;
+using Sporeo.Identity.Infrastructure.Configuration;
 
-namespace Sporeo.Identity.Api.Tests.Cli;
+namespace Sporeo.Identity.AdminCli.Tests;
 
 public sealed class AdminCliCompositionTests
 {
@@ -37,6 +38,16 @@ public sealed class AdminCliCompositionTests
         services.Should().NotContain(descriptor => descriptor.ServiceType == typeof(IConfigureOptions<OpenIddictServerOptions>));
         // MassTransit registers each consumer under its own type.
         services.Should().NotContain(descriptor => typeof(IConsumer).IsAssignableFrom(descriptor.ServiceType));
+    }
+
+    // The migrator alone seeds the database, so the CLI neither reads Identity:Seed nor runs a seeder.
+    [Fact]
+    public void AddAdminCli_ShouldNotRegisterTheSeed()
+    {
+        var services = CreateComposition();
+
+        services.Should().NotContain(descriptor => descriptor.ServiceType == typeof(IValidateOptions<IdentitySeedOptions>));
+        services.Should().NotContain(descriptor => descriptor.ServiceType.Name.EndsWith("Seeder", StringComparison.Ordinal));
     }
 
     private static IServiceCollection CreateComposition()

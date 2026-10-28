@@ -6,14 +6,14 @@ using Microsoft.Extensions.Logging;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Sporeo.BuildingBlocks.Domain.Results;
-using Sporeo.Identity.Api.Cli;
+using Sporeo.Identity.AdminCli;
 using Sporeo.Identity.Core.Administrators.Commands.CreateAdministrator;
 using Sporeo.Identity.Core.Administrators.Commands.GrantAdministrator;
 using Sporeo.Identity.Core.Administrators.Commands.RevokeAdministrator;
 using Sporeo.Identity.Core.Administrators.Model;
 using Sporeo.Identity.Core.Common;
 
-namespace Sporeo.Identity.Api.Tests.Cli;
+namespace Sporeo.Identity.AdminCli.Tests;
 
 public sealed class AdminCliRunnerTests
 {
