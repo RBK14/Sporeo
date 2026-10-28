@@ -41,10 +41,11 @@ internal sealed class CatalogRefreshJob(
             : CatalogRefreshMode.Scheduled;
 
         var result = await catalogRefresher.RefreshAsync(mode, cancellationToken);
+        var modeTag = new KeyValuePair<string, object?>(FixturesWorkerMetrics.CatalogRefreshModeTag, mode.ToString());
 
         if (result.IsFailure)
         {
-            FixturesWorkerMetrics.SyncJobsFailed.Add(1);
+            FixturesWorkerMetrics.CatalogRefreshesFailed.Add(1, modeTag);
             logger.LogWarning(
                 "Catalog refresh ({Mode}) failed; the cached catalog is kept: {ErrorCode} {ErrorMessage}",
                 mode,
@@ -55,11 +56,12 @@ internal sealed class CatalogRefreshJob(
 
         if (result.Value == CatalogRefreshOutcome.Skipped)
         {
+            FixturesWorkerMetrics.CatalogRefreshesSkipped.Add(1, modeTag);
             logger.LogInformation("Catalog refresh ({Mode}) skipped.", mode);
             return;
         }
 
-        FixturesWorkerMetrics.SyncJobsCompleted.Add(1);
+        FixturesWorkerMetrics.CatalogRefreshesCompleted.Add(1, modeTag);
         logger.LogInformation("Catalog refresh ({Mode}) finished.", mode);
     }
 }
