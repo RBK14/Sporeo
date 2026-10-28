@@ -104,11 +104,11 @@ export function ProfileCard({ profile, email, error, isRetrying, onRetry, onEdit
 
       {renderName()}
 
-      {email && (
+      {email ? (
         <Text variant="bodyMedium" numberOfLines={1} style={[styles.center, { color: theme.colors.onSurfaceVariant }]}>
           {email}
         </Text>
-      )}
+      ) : null}
       {profile && (
         <Text variant="labelMedium" style={[styles.center, { color: theme.colors.outline }]}>
           {t('account.profile.memberSince', { date: formatIsoDate(profile.createdAt) })}

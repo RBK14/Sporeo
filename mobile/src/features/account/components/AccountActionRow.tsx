@@ -46,11 +46,11 @@ export function AccountActionRow({ icon, label, description, onPress, isDestruct
         <Text variant="bodyLarge" style={[styles.label, isDestructive && { color: theme.colors.error }]}>
           {label}
         </Text>
-        {description && (
+        {description ? (
           <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
             {description}
           </Text>
-        )}
+        ) : null}
       </View>
       <Icon source="chevron-right" size={24} color={theme.colors.outline} />
     </Pressable>
