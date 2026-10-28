@@ -1,18 +1,18 @@
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, View, type ViewProps } from 'react-native'
 import { Icon, Text } from 'react-native-paper'
 import { useTranslation } from 'react-i18next'
 
 import { useIsOnline } from '@/shared/hooks/useIsOnline'
 import { useAppTheme } from '@/shared/theme'
 
-interface OfflineBannerProps {
+interface OfflineBannerProps extends Pick<ViewProps, 'style' | 'onLayout'> {
   // Only a screen with data on it says it shows the last loaded data; without data its ErrorState says it all.
   hasData: boolean
 }
 
 // A thin strip under the header while the device is offline and the screen shows cached data. It goes away on its own
 // once the connection is back, when React Query resumes the paused requests.
-export function OfflineBanner({ hasData }: OfflineBannerProps) {
+export function OfflineBanner({ hasData, style, onLayout }: OfflineBannerProps) {
   const { t } = useTranslation()
   const theme = useAppTheme()
   const isOnline = useIsOnline()
@@ -23,7 +23,8 @@ export function OfflineBanner({ hasData }: OfflineBannerProps) {
 
   return (
     <View
-      style={[styles.banner, { backgroundColor: theme.colors.inverseSurface }]}
+      style={[styles.banner, { backgroundColor: theme.colors.inverseSurface }, style]}
+      onLayout={onLayout}
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
     >
