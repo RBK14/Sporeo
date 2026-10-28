@@ -12,9 +12,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Modules\Fixtures\Sporeo.Fixtures.Api\Sporeo.Fixtures.Api.csproj" />
+    <ProjectReference Include="..\..\Modules\Fixtures\Sporeo.Fixtures.Migrator\Sporeo.Fixtures.Migrator.csproj" />
     <ProjectReference Include="..\..\Modules\Fixtures\Sporeo.Fixtures.Worker\Sporeo.Fixtures.Worker.csproj" />
+    <ProjectReference Include="..\..\Modules\Identity\Sporeo.Identity.AdminCli\Sporeo.Identity.AdminCli.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Sporeo.Identity.Api\Sporeo.Identity.Api.csproj" />
+    <ProjectReference Include="..\..\Modules\Identity\Sporeo.Identity.Migrator\Sporeo.Identity.Migrator.csproj" />
     <ProjectReference Include="..\..\Modules\Location\Sporeo.Location.Api\Sporeo.Location.Api.csproj" />
+    <ProjectReference Include="..\..\Modules\Location\Sporeo.Location.Migrator\Sporeo.Location.Migrator.csproj" />
     <ProjectReference Include="..\Sporeo.Gateway\Sporeo.Gateway.csproj" />
   </ItemGroup>
 
