@@ -53,6 +53,7 @@ function FixturesListContent({ devicePosition }: { devicePosition: Coordinates }
         contentContainerStyle={[styles.content, data.fixtures.length === 0 && styles.emptyContent]}
         ListEmptyComponent={
           <EmptyState
+            icon="calendar-remove-outline"
             title={t('fixtures.empty.title')}
             message={t('fixtures.empty.body')}
             actionLabel={filtersState.hasActiveFilters ? t('fixtures.filters.clear') : undefined}
