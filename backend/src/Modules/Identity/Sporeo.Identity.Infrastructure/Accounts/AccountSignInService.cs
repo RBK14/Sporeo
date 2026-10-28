@@ -11,7 +11,7 @@ namespace Sporeo.Identity.Infrastructure.Accounts;
 /// </summary>
 /// <remarks>
 /// Follows <c>SignInManager.CheckPasswordSignInAsync</c> on top of <see cref="UserManager{TUser}"/> alone.
-/// SignInManager needs the HTTP context and the authentication schemes, which the <c>--migrate</c> and CLI hosts
+/// SignInManager needs the HTTP context and the authentication schemes, which the migrator and CLI hosts
 /// do not have, and it would add nothing here: no cookie is ever issued.
 /// </remarks>
 internal sealed class AccountSignInService(UserManager<User> userManager, AccountPasswordVerifier passwordVerifier)

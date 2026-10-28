@@ -11,7 +11,7 @@ namespace Sporeo.Identity.Infrastructure.Persistence.Seeding;
 
 /// <summary>
 /// Seeds the roles in every environment and, in Development only, the administrator account.
-/// Safe to run on every <c>--migrate</c>: it only adds what is missing and never changes an existing account.
+/// Safe to run on every migrator run: it only adds what is missing and never changes an existing account.
 /// </summary>
 internal sealed class IdentityDatabaseSeeder(
     RoleManager<IdentityRole<Guid>> roleManager,
@@ -23,7 +23,7 @@ internal sealed class IdentityDatabaseSeeder(
     {
         await SeedRolesAsync(cancellationToken);
 
-        // --migrate never starts the host, so ValidateOnStart does not run there.
+        // The migrator never starts the host, so ValidateOnStart does not run there.
         // Reading Value validates the options instead and throws for an enabled seed outside Development.
         var options = seedOptions.Value;
         if (options.Enabled)

@@ -43,7 +43,7 @@ public static class ProfilesDependencyInjection
 
     /// <summary>
     /// Adds the consumers of the profiles. They need <see cref="AddProfiles"/> and the MediatR handlers of
-    /// <c>AddCore</c>, so only hosts that run them register them, never <c>--migrate</c>.
+    /// <c>AddCore</c>, so only hosts that run them register them, never the migrator.
     /// </summary>
     /// <param name="bus">The bus registration to configure.</param>
     public static void AddProfileConsumers(this IBusRegistrationConfigurator bus)

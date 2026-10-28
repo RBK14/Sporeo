@@ -4,8 +4,8 @@ using Sporeo.Identity.Core.Accounts;
 namespace Sporeo.Identity.Infrastructure.Configuration;
 
 /// <summary>
-/// The development administrator account created by <c>--migrate</c>.
-/// Allowed only in the Development environment; elsewhere the first administrator is created with the service CLI.
+/// The development administrator account created by the migrator (<c>Sporeo.Identity.Migrator</c>).
+/// Allowed only in the Development environment; elsewhere the first administrator is created with the administrator CLI.
 /// </summary>
 public sealed class IdentitySeedOptions
 {
