@@ -24,6 +24,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\Shared\Sporeo.Testing.SqlServer\Sporeo.Testing.SqlServer.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Location\Sporeo.Location.Infrastructure\Sporeo.Location.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Location\Sporeo.Location.Migrator\Sporeo.Location.Migrator.csproj" />
   </ItemGroup>
 
   <ItemGroup>
