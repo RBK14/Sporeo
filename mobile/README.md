@@ -40,7 +40,7 @@ The local gateway listens only on loopback. A physical device reaches it in one 
 ```
 src/
   app/          Expo Router routes only – thin files that render feature screens (index = Events)
-  features/     fixtures, auth, leagues, sports, venues – api/generated, components, model, screens
+  features/     account, fixtures, auth, leagues, sports, venues – api/generated, components, model, screens
   shared/       api (axios + Orval mutator, query client), components, hooks, i18n, theme, providers, utils
 assets/images/  generated icons, splash and backgrounds
 assets-src/     original brand artwork the images above are produced from
@@ -59,4 +59,4 @@ The marks are about 500px wide. Before release, replace them with SVG or larger 
 ## Known gaps
 
 - The app has a single screen for now: the Events list. The map was removed; it can come back once `GET /api/v1/fixtures/nearby` returns coordinates.
-- Sign-in, sign-up and the password reset request work (`src/app/(auth)`, session in `src/features/auth/session`). The profile, signing out and account deletion are not built yet; the reset and confirmation links in the e-mails open the web app.
+- Sign-in, sign-up and the password reset request work (`src/app/(auth)`, session in `src/features/auth/session`). The profile (`src/features/account`) changes the display name, signs out on this device or everywhere and deletes the account; Favorites ask a guest to sign in. The reset and confirmation links in the e-mails open the web app.

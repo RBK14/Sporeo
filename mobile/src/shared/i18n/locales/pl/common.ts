@@ -20,6 +20,10 @@ export default {
     notifications: 'Przypomnienia o nadchodzących meczach i zmianach w terminarzu są w drodze.',
     backToEvents: 'Wróć do wydarzeń',
   },
+  favorites: {
+    guestTitle: 'Ulubione mecze pod ręką',
+    guestBody: 'Zaloguj się, aby zapisywać ważne dla Ciebie mecze i znajdować je tu jednym dotknięciem.',
+  },
   states: {
     loading: 'Ładowanie…',
     empty: 'Nic tu jeszcze nie ma.',
@@ -30,11 +34,11 @@ export default {
   },
   actions: {
     done: 'Gotowe',
+    cancel: 'Anuluj',
     back: 'Wstecz',
     navigate: 'Nawiguj',
   },
   location: {
-    cancel: 'Anuluj',
     title: 'Potrzebny dostęp do lokalizacji',
     body: 'Sporeo pokazuje wydarzenia w Twojej okolicy. Zezwól na dostęp do lokalizacji, aby zobaczyć mapę i listę wydarzeń.',
     blockedBody:
