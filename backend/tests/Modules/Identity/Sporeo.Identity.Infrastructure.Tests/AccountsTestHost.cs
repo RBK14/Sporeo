@@ -39,7 +39,8 @@ internal static class AccountsTestHost
             .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
         // The in-memory provider has no outbox; tests read the published events from this substitute.
         services.AddSingleton(Substitute.For<IEventBus>());
-        services.AddAccounts(configuration);
+        // The seed of the migrator: the tests seed the roles and, when enabled, the development administrator.
+        services.AddAccounts(configuration).AddDatabaseSeed(configuration);
 
         if (withAccountTokens)
         {

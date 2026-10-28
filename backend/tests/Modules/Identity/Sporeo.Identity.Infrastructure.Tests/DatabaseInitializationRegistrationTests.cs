@@ -2,12 +2,15 @@ using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using Sporeo.Identity.Core;
 using Sporeo.Identity.Core.EmailConfirmation.Abstractions;
 using Sporeo.Identity.Core.Passwords.Abstractions;
 using Sporeo.Identity.Infrastructure.Accounts.Messaging;
+using Sporeo.Identity.Infrastructure.Configuration;
 using Sporeo.Identity.Infrastructure.Email;
+using Sporeo.Identity.Infrastructure.Persistence.Seeding;
 using Sporeo.Identity.Infrastructure.Profiles;
 using Sporeo.Identity.Infrastructure.Profiles.Messaging;
 
@@ -15,9 +18,9 @@ namespace Sporeo.Identity.Infrastructure.Tests;
 
 public sealed class DatabaseInitializationRegistrationTests
 {
-    // --migrate registers only AddDatabaseInitialization and the bus without consumers, and Development validates
-    // every registration on build. A registration needing something outside it would stop the migration task before
-    // it migrates anything.
+    // The migrator registers only AddDatabaseInitialization and the bus without consumers, and Development validates
+    // every registration on build. A registration needing something outside it would stop the migrator before it
+    // migrates anything.
     [Fact]
     public void MigrateComposition_ShouldResolveEveryRegistrationOnItsOwn()
     {
@@ -32,7 +35,7 @@ public sealed class DatabaseInitializationRegistrationTests
         build.Should().NotThrow();
     }
 
-    // The consumers need MediatR, which --migrate does not have, so they must stay out of its bus.
+    // The consumers need MediatR, which the migrator does not have, so they must stay out of its bus.
     [Fact]
     public void MigrateComposition_ShouldNotRegisterConsumers()
     {
@@ -53,6 +56,18 @@ public sealed class DatabaseInitializationRegistrationTests
         services.Should().NotContain(descriptor => descriptor.ServiceType == typeof(IEmailConfirmationService));
     }
 
+    // The seed belongs to the migrator alone: the API and the CLI neither read Identity:Seed nor run a seeder.
+    [Fact]
+    public void AddPersistence_ShouldNotRegisterTheSeed()
+    {
+        var configuration = CreateConfiguration();
+        var services = CreateBaseServices().AddPersistence(configuration);
+
+        services.Should().NotContain(descriptor => descriptor.ServiceType == typeof(IdentityDatabaseSeeder));
+        services.Should().NotContain(descriptor => descriptor.ServiceType == typeof(TokenClientSeeder));
+        services.Should().NotContain(descriptor => descriptor.ServiceType == typeof(IValidateOptions<IdentitySeedOptions>));
+    }
+
     // The API composes the bus with the consumers, which resolve their handlers through MediatR, and the handlers
     // of the password reset, the account deletion and the e-mail confirmation need the account tokens and the e-mail
     // delivery.
@@ -62,7 +77,7 @@ public sealed class DatabaseInitializationRegistrationTests
         var configuration = CreateConfiguration();
         var services = CreateBaseServices()
             .AddCore()
-            .AddDatabaseInitialization(configuration)
+            .AddPersistence(configuration)
             .AddEventBus(configuration, bus =>
             {
                 bus.AddProfileConsumers();

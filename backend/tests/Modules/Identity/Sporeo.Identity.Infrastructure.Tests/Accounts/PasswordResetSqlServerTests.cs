@@ -79,7 +79,11 @@ public sealed class PasswordResetSqlServerTests : IAsyncLifetime
         services.AddLogging();
         services.AddSingleton(environment);
         services.AddSingleton(Substitute.For<IEventBus>());
-        services.AddDatabase(_configuration).AddAccounts(_configuration).AddAccountTokens(_configuration, environment);
+        services
+            .AddDatabase(_configuration)
+            .AddAccounts(_configuration)
+            .AddDatabaseSeed(_configuration)
+            .AddAccountTokens(_configuration, environment);
 
         return services.BuildServiceProvider();
     }
