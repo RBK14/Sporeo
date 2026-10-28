@@ -24,6 +24,19 @@ public sealed class ResultExtensionsTests
     }
 
     [Fact]
+    public async Task ToProblemResult_WithUnavailableCatalog_ShouldReturnServiceUnavailableWithRetryAfter()
+    {
+        var context = await ExecuteAsync(AppErrors.Catalog.Unavailable.ToProblemResult());
+
+        context.Response.StatusCode.Should().Be(StatusCodes.Status503ServiceUnavailable);
+        context.Response.Headers.RetryAfter.ToString().Should().Be("60");
+
+        context.Response.Body.Position = 0;
+        using var body = await JsonDocument.ParseAsync(context.Response.Body);
+        body.RootElement.GetProperty("code").GetString().Should().Be("Catalog.Unavailable");
+    }
+
+    [Fact]
     public async Task ToProblemResult_WithConflict_ShouldNotAddRetryAfter()
     {
         var context = await ExecuteAsync(DomainErrors.Sport.Deleted.ToProblemResult());
