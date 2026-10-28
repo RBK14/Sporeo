@@ -20,10 +20,16 @@ interface ProfileCardProps {
   onEditName: () => void
 }
 
+// The first character of a word, whole also when it takes two UTF-16 units (an emoji, some non-Latin letters).
+const firstCharacter = (word: string | null | undefined) => (word ? Array.from(word)[0] : undefined)
+
 // Up to two letters of the name ("Jan Kowalski" → "JK"), or the first letter of the address before the profile loads.
 const initialsOf = (displayName: string | undefined, email: string | null) => {
   const words = displayName?.trim().split(/\s+/).filter(Boolean) ?? []
-  const letters = words.length > 1 ? [words[0][0], words[words.length - 1][0]] : [words[0]?.[0] ?? email?.[0]]
+  const letters =
+    words.length > 1
+      ? [firstCharacter(words[0]), firstCharacter(words[words.length - 1])]
+      : [firstCharacter(words[0]) ?? firstCharacter(email)]
 
   return letters.join('').toUpperCase()
 }
