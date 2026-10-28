@@ -1,4 +1,3 @@
-import { router } from 'expo-router'
 import { useRef } from 'react'
 import { Button, HelperText } from 'react-native-paper'
 import { useTranslation } from 'react-i18next'
@@ -12,7 +11,7 @@ import { EmailField } from '../components/EmailField'
 import { FormTextField, type FormTextInputRef } from '../components/FormTextField'
 import { PasswordField } from '../components/PasswordField'
 import { SubmitButton } from '../components/SubmitButton'
-import { authHrefs } from '../model/authRoutes'
+import { useGoToSignIn } from '../model/useGoToSignIn'
 import { useRegisterViewModel } from '../model/useRegisterViewModel'
 
 // View of useRegisterViewModel.
@@ -23,7 +22,7 @@ export function RegisterScreen() {
   const passwordRef = useRef<FormTextInputRef>(null)
   const confirmPasswordRef = useRef<FormTextInputRef>(null)
   const submit = () => void vm.register()
-  const goToSignIn = () => router.replace(authHrefs.signIn)
+  const goToSignIn = useGoToSignIn()
 
   const renderContent = () => {
     if (vm.outcome === 'confirmEmail') {

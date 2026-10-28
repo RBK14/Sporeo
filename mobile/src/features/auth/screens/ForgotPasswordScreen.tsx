@@ -1,4 +1,3 @@
-import { router } from 'expo-router'
 import { Button } from 'react-native-paper'
 import { useTranslation } from 'react-i18next'
 
@@ -9,15 +8,15 @@ import { AuthScreenLayout } from '../components/AuthScreenLayout'
 import { AuthSwitchLink } from '../components/AuthSwitchLink'
 import { EmailField } from '../components/EmailField'
 import { SubmitButton } from '../components/SubmitButton'
-import { authHrefs } from '../model/authRoutes'
 import { useForgotPasswordViewModel } from '../model/useForgotPasswordViewModel'
+import { useGoToSignIn } from '../model/useGoToSignIn'
 
 // View of useForgotPasswordViewModel.
 export function ForgotPasswordScreen() {
   const { t } = useTranslation()
   const vm = useForgotPasswordViewModel()
   const submit = () => void vm.send()
-  const goToSignIn = () => router.replace(authHrefs.signIn)
+  const goToSignIn = useGoToSignIn()
 
   return (
     <AuthScreenLayout
