@@ -31,6 +31,7 @@ export function EditDisplayNameDialog({ editor }: EditDisplayNameDialogProps) {
             autoComplete="nickname"
             textContentType="nickname"
             autoFocus
+            editable={!editor.isSaving}
             returnKeyType="done"
             onSubmitEditing={save}
           />

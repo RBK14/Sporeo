@@ -41,7 +41,12 @@ export const useEditDisplayName = () => {
       setIsOpen(true)
     },
     close: () => setIsOpen(false),
+    // Once per change: the keyboard's "done" stays live while the change is saved.
     save: form.handleSubmit((values) => {
+      if (mutation.isPending) {
+        return
+      }
+
       Keyboard.dismiss()
       mutation.mutate({ data: values })
     }),
