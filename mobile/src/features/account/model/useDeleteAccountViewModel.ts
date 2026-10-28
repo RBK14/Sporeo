@@ -33,7 +33,8 @@ export const useDeleteAccountViewModel = () => {
         // A wrong password goes under the field, typed again from scratch. A lockout (SignIn.LockedOut), the last
         // administrator or a rate limit stay above the button.
         if (error.code === IdentityErrorCode.AccountIncorrectPassword) {
-          form.resetField('password')
+          // Kept touched, so the field is validated again as the password is typed and the error goes away.
+          form.resetField('password', { keepTouched: true })
           form.setError('password', { type: 'server', message: getErrorCodeKey(error.code) }, { shouldFocus: true })
         }
       },
