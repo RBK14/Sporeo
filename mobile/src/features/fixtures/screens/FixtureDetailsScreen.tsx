@@ -9,7 +9,7 @@ import { DetailRow } from '@/shared/components/DetailRow'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
-import { MapsUnavailableSnackbar } from '@/shared/components/MapsUnavailableSnackbar'
+import { OfflineBanner } from '@/shared/components/OfflineBanner'
 import { ScreenHeader } from '@/shared/components/ScreenHeader'
 import { useDirections } from '@/shared/hooks/useDirections'
 import { useDistanceFromDevice } from '@/shared/hooks/useDistanceFromDevice'
@@ -43,7 +43,11 @@ export function FixtureDetailsScreen() {
         )
       }
 
-      return details.isLoadError ? <ErrorState onRetry={details.refetch} /> : <LoadingState />
+      return details.loadError ? (
+        <ErrorState error={details.loadError} onRetry={details.retry} isRetrying={details.isRetrying} />
+      ) : (
+        <LoadingState />
+      )
     }
 
     return (
@@ -55,7 +59,7 @@ export function FixtureDetailsScreen() {
   }
 
   return (
-    <FixtureDetailsContent fixture={details.fixture} isRefreshing={details.isRefetching} onRefresh={details.refetch} />
+    <FixtureDetailsContent fixture={details.fixture} isRefreshing={details.isRefetching} onRefresh={details.refresh} />
   )
 }
 
@@ -173,6 +177,8 @@ function FixtureDetailsContent({ fixture, isRefreshing, onRefresh }: FixtureDeta
         style={[styles.back, { top: insets.top + 8, left: insets.left + 8 }]}
       />
 
+      <OfflineBanner hasData />
+
       <View
         style={[
           styles.bottomBar,
@@ -188,8 +194,6 @@ function FixtureDetailsContent({ fixture, isRefreshing, onRefresh }: FixtureDeta
           {t('common.actions.navigate')}
         </Button>
       </View>
-
-      <MapsUnavailableSnackbar visible={directions.isUnavailable} onDismiss={directions.dismiss} />
     </View>
   )
 }

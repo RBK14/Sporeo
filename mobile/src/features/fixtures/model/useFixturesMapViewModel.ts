@@ -169,8 +169,8 @@ export function useFixturesMapViewModel(devicePosition: Coordinates) {
     isPending: query.isPending,
     isFetching: query.isFetching,
     // A failed refetch keeps the loaded markers – the error only covers a map with nothing to show.
-    isError: query.isError && !query.data,
-    refetch: () => void query.refetch(),
+    loadError: query.data ? null : query.error,
+    retry: () => void query.refetch(),
     featureCollection,
     mapRef,
     sourceRef,

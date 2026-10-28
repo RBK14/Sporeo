@@ -1,4 +1,5 @@
-import { isNetworkError } from '@/shared/api/errors'
+import { ApiError } from '@/shared/api/apiError'
+import { refetchWithFeedback } from '@/shared/api/refetchWithFeedback'
 import { type Coordinates, useDeviceLocation } from '@/shared/hooks/useDeviceLocation'
 
 import { addDaysKey, DEFAULT_RADIUS_KM, todayKey } from './fixtureFilters'
@@ -18,8 +19,7 @@ export type ClosestFixturesState =
   | { status: 'loading' }
   // How the user can fix it: grant the permission, open the system settings or locate again.
   | { status: 'no-location'; action: 'grant' | 'settings' | 'retry' }
-  | { status: 'offline' }
-  | { status: 'error' }
+  | { status: 'error'; error: ApiError }
   | { status: 'ready'; fixtures: NearbyFixture[] }
 
 // The few fixtures closest to the device in the coming days. Fixed search – no user filters.
@@ -58,22 +58,25 @@ export function useClosestFixtures() {
     }
 
     // React Query pauses requests while offline instead of failing them.
-    if (query.fetchStatus === 'paused' || isNetworkError(query.error)) {
-      return { status: 'offline' }
+    if (query.fetchStatus === 'paused') {
+      return { status: 'error', error: new ApiError('network') }
     }
 
-    return query.isError ? { status: 'error' } : { status: 'loading' }
+    return query.error ? { status: 'error', error: query.error } : { status: 'loading' }
   }
 
   return {
     state: getState(),
-    isRefreshing: query.isRefetching,
+    isRefreshing: query.isRefetching && !query.isError,
+    // The retry of a load error is in flight.
+    isRetrying: query.isError && query.isFetching,
+    // Pull-to-refresh and the retry of the screen: a failure with fixtures on screen goes to the snackbar.
     refresh: () => {
       location.retry()
 
       // refetch() ignores `enabled` – never send the placeholder position.
       if (location.position) {
-        void query.refetch()
+        void refetchWithFeedback(query.refetch)
       }
     },
     requestPermission: location.requestPermission,

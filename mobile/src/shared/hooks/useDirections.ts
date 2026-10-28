@@ -1,15 +1,15 @@
-import { useState } from 'react'
-
+import { notify } from '@/shared/feedback/feedbackStore'
 import { type DirectionsTarget, openDirections } from '@/shared/utils/maps'
 
-// The Navigate action of a screen: starts directions and remembers when no app could open them,
-// so the screen can show MapsUnavailableSnackbar.
+// The Navigate action of a screen: starts directions and tells in the snackbar when no app could open them.
 export function useDirections() {
-  const [isUnavailable, setIsUnavailable] = useState(false)
-
   const open = (target: DirectionsTarget) => {
-    void openDirections(target).then((isOpened) => setIsUnavailable(!isOpened))
+    void openDirections(target).then((isOpened) => {
+      if (!isOpened) {
+        notify.info('common.errors.mapsUnavailable')
+      }
+    })
   }
 
-  return { open, isUnavailable, dismiss: () => setIsUnavailable(false) }
+  return { open }
 }

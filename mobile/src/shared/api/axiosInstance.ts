@@ -2,6 +2,8 @@ import axios, { type AxiosError, type AxiosRequestConfig } from 'axios'
 
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
+import { type ApiError, toApiError } from './apiError'
+
 const REQUEST_TIMEOUT_MS = 15_000
 
 // The gateway: every API sits behind it under its own path prefix, so one instance serves them all.
@@ -34,7 +36,7 @@ Api.interceptors.response.use(undefined, async (error: AxiosError) => {
 })
 
 // Orval mutator – every generated request goes through Api instead of the default axios instance. Caller options
-// extend the generated headers and params instead of replacing them.
+// extend the generated headers and params instead of replacing them. A failure is always rejected as ApiError.
 // Declared with explicit parameters: Orval reads the signature to generate the `options` argument.
 export const apiInstance = <T>(config: AxiosRequestConfig, options?: AxiosRequestConfig): Promise<T> =>
   Api<T>({
@@ -43,8 +45,12 @@ export const apiInstance = <T>(config: AxiosRequestConfig, options?: AxiosReques
     headers: { ...config.headers, ...options?.headers },
     // Axios types params as `any`; Orval always passes plain objects.
     params: { ...(config.params as object | undefined), ...(options?.params as object | undefined) },
-  }).then(({ data }) => data)
+  }).then(
+    ({ data }) => data,
+    (error: unknown) => Promise.reject(toApiError(error)),
+  )
 
-export type ErrorType<Error> = AxiosError<Error>
+// The error type of the generated hooks: whatever the endpoint documents, the mutator rejects with ApiError.
+export type ErrorType<_Error> = ApiError
 
 export type BodyType<BodyData> = BodyData

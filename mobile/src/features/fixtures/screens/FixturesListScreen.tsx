@@ -1,10 +1,12 @@
 import { FlatList, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 
+import { refetchWithFeedback } from '@/shared/api/refetchWithFeedback'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { LocationPermissionGate } from '@/shared/components/LocationPermissionGate'
+import { OfflineBanner } from '@/shared/components/OfflineBanner'
 import { type Coordinates } from '@/shared/hooks/useDeviceLocation'
 
 import { FixtureCard } from '../components/FixtureCard'
@@ -25,7 +27,7 @@ function FixturesListContent({ devicePosition }: { devicePosition: Coordinates }
   const { t } = useTranslation()
   const filtersState = useFixtureFilters()
   const origin = filtersState.origin ?? devicePosition
-  const { data, isPending, isRefetching, isPlaceholderData, refetch } = useNearbyFixtures(
+  const { data, error, isPending, isFetching, isRefetching, isPlaceholderData, refetch } = useNearbyFixtures(
     toNearbyFixturesParams(filtersState.filters, origin),
   )
 
@@ -36,7 +38,11 @@ function FixturesListContent({ devicePosition }: { devicePosition: Coordinates }
 
     // Only an error without loaded data – a failed refresh keeps the list on screen.
     if (!data) {
-      return <ErrorState onRetry={() => void refetch()} />
+      return error ? (
+        <ErrorState error={error} onRetry={() => void refetch()} isRetrying={isFetching} />
+      ) : (
+        <LoadingState />
+      )
     }
 
     return (
@@ -54,7 +60,7 @@ function FixturesListContent({ devicePosition }: { devicePosition: Coordinates }
           />
         }
         refreshing={isRefetching && !isPlaceholderData}
-        onRefresh={() => void refetch()}
+        onRefresh={() => void refetchWithFeedback(refetch)}
       />
     )
   }
@@ -66,6 +72,7 @@ function FixturesListContent({ devicePosition }: { devicePosition: Coordinates }
         onLocate={() => filtersState.setOrigin(null)}
         onSelectPlace={({ coordinates, label }) => filtersState.setOrigin(coordinates, label)}
       />
+      <OfflineBanner hasData={data !== undefined} />
       {renderContent()}
       <FixturesViewToggle view="list" onSwitch={filtersState.switchView} />
     </View>
