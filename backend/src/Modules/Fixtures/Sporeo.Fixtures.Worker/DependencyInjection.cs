@@ -12,6 +12,7 @@ using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 using Sporeo.Fixtures.Worker.Configuration;
 using Sporeo.Fixtures.Worker.Jobs.Catalogs;
 using Sporeo.Fixtures.Worker.Jobs.Fixtures;
+using Sporeo.Fixtures.Worker.Messaging.Catalogs;
 using Sporeo.Fixtures.Worker.Messaging.Leagues;
 using Sporeo.Fixtures.Worker.Messaging.Venues;
 using Sporeo.Location.Messaging.Contracts;
@@ -77,6 +78,7 @@ public static class DependencyInjection
         bus.AddConsumer<DomainEventConsumer<VenueCreatedDomainEvent>, VenueCreatedConsumerDefinition>();
         bus.AddConsumer<DomainEventConsumer<VenueGeocodingRequestedDomainEvent>, VenueGeocodingRequestedConsumerDefinition>();
         bus.AddConsumer<DomainEventConsumer<LeagueMonitoringEnabledDomainEvent>, LeagueMonitoringEnabledConsumerDefinition>();
+        bus.AddConsumer<CatalogRefreshRequestedConsumer, CatalogRefreshRequestedConsumerDefinition>();
 
         bus.AddConsumer<VenueGeocodedConsumer, EventBusOutboxConsumerDefinition<VenueGeocodedConsumer, FixturesDbContext>>();
         bus.AddConsumer<VenueGeocodingFailedConsumer, EventBusOutboxConsumerDefinition<VenueGeocodingFailedConsumer, FixturesDbContext>>();

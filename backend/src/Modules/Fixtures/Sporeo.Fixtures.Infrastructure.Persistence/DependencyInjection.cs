@@ -7,6 +7,7 @@ using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.DomainEvents;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.Dapper;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.Interceptors;
+using Sporeo.Fixtures.Application.Catalogs.Refresh;
 using Sporeo.Fixtures.Application.Common.Locking;
 using Sporeo.Fixtures.Application.Dashboard.Data;
 using Sporeo.Fixtures.Application.Fixtures.Data;
@@ -68,6 +69,7 @@ public static class DependencyInjection
             routes.Map<VenueCreatedDomainEvent>(FixturesDomainEventQueues.VenueCreated);
             routes.Map<VenueGeocodingRequestedDomainEvent>(FixturesDomainEventQueues.VenueGeocodingRequested);
             routes.Map<LeagueMonitoringEnabledDomainEvent>(FixturesDomainEventQueues.LeagueMonitoringEnabled);
+            routes.Map<CatalogRefreshRequestedMessage>(FixturesDomainEventQueues.CatalogRefreshRequested);
         });
         services.AddScoped<FixturesDatabaseSeeder>();
         services.AddSqlServer(configuration);
