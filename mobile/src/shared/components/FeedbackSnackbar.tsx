@@ -7,16 +7,16 @@ import { useTranslation } from 'react-i18next'
 
 import { notify, useFeedbackStore } from '@/shared/feedback/feedbackStore'
 import { getErrorMessage } from '@/shared/i18n/errorMessage'
+import { useAppTheme } from '@/shared/theme'
 
 const INFO_DURATION_MS = 4000
 // Long enough to reach the action.
 const ACTION_DURATION_MS = 6000
-// The default height of the bottom tab bar, without the safe area under it.
-const TAB_BAR_HEIGHT = 49
 
 // The one snackbar of the app (see notify). Mounted once in the root layout; over the tabs it sits above the tab bar.
 export function FeedbackSnackbar() {
   const { t } = useTranslation()
+  const theme = useAppTheme()
   const insets = useSafeAreaInsets()
   const segments = useSegments()
   const { feedback, isVisible, id } = useFeedbackStore()
@@ -54,7 +54,7 @@ export function FeedbackSnackbar() {
       onDismiss={notify.dismiss}
       duration={action ? ACTION_DURATION_MS : INFO_DURATION_MS}
       action={action ? { label: t(action.label), onPress: action.onPress } : undefined}
-      wrapperStyle={{ bottom: insets.bottom + (isOverTabs ? TAB_BAR_HEIGHT : 0) }}
+      wrapperStyle={{ bottom: insets.bottom + (isOverTabs ? theme.custom.size.tabBar : 0) }}
     >
       {message}
     </Snackbar>

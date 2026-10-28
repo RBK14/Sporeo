@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { Tabs } from 'expo-router'
 import { type ColorValue } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 
 import { useAppTheme } from '@/shared/theme'
@@ -23,6 +24,7 @@ const tabIcon = (active: IconName, inactive: IconName) =>
 export default function TabsLayout() {
   const { t } = useTranslation()
   const theme = useAppTheme()
+  const insets = useSafeAreaInsets()
 
   return (
     <Tabs
@@ -30,7 +32,12 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.outline,
-        tabBarStyle: { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.outlineVariant },
+        tabBarStyle: {
+          // Set explicitly, so FeedbackSnackbar knows where the bar ends (the default of React Navigation, made a token).
+          height: theme.custom.size.tabBar + insets.bottom,
+          backgroundColor: theme.colors.surface,
+          borderTopColor: theme.colors.outlineVariant,
+        },
       }}
     >
       <Tabs.Screen

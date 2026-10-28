@@ -109,6 +109,8 @@ const sharedCustom = {
   size: {
     // Height of the logo, title row and account buttons in the app header.
     headerControl: 44,
+    // Height of the bottom tab bar above the safe area; the tabs layout sets it and the snackbar sits above it.
+    tabBar: 49,
   },
 }
 
