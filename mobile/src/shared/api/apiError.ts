@@ -27,7 +27,7 @@ interface ApiErrorDetails {
   status?: number
   code?: ApiErrorCode
   fieldErrors?: Record<string, readonly ApiErrorCode[]>
-  retryAfterSeconds?: number
+  retryAt?: number
   // The original error, e.g. the AxiosError.
   cause?: unknown
 }
@@ -43,17 +43,18 @@ export class ApiError extends Error {
   // The codes of the broken rules, keyed by the camel-cased path of the field (e.g. `name`, `address.city`); an error
   // that belongs to no field is keyed by its code.
   readonly fieldErrors: Readonly<Record<string, readonly ApiErrorCode[]>>
-  // Set for a 429 with a readable Retry-After; each caller picks its own default otherwise.
-  readonly retryAfterSeconds?: number
+  // When a 429 lets the next request go (epoch ms), from a readable Retry-After; each caller picks its own default
+  // otherwise. Absolute, so an error kept in the cache does not start its wait again when a screen shows it later.
+  readonly retryAt?: number
 
-  constructor(kind: ApiErrorKind, { status, code, fieldErrors = {}, retryAfterSeconds, cause }: ApiErrorDetails = {}) {
+  constructor(kind: ApiErrorKind, { status, code, fieldErrors = {}, retryAt, cause }: ApiErrorDetails = {}) {
     super(code ?? kind, { cause })
     this.name = 'ApiError'
     this.kind = kind
     this.status = status
     this.code = code
     this.fieldErrors = fieldErrors
-    this.retryAfterSeconds = retryAfterSeconds
+    this.retryAt = retryAt
   }
 }
 
@@ -120,7 +121,7 @@ const readFieldErrors = (errors: unknown): Record<string, ApiErrorCode[]> => {
   )
 }
 
-// Retry-After: a delay in seconds or an HTTP date.
+// Retry-After: a delay in seconds or an HTTP date. A negative delay is unreadable; a date already past means now.
 const readRetryAfterSeconds = (header: unknown): number | undefined => {
   if (typeof header !== 'string' || header.trim() === '') {
     return undefined
@@ -129,7 +130,7 @@ const readRetryAfterSeconds = (header: unknown): number | undefined => {
   const seconds = Number(header)
 
   if (Number.isFinite(seconds)) {
-    return Math.max(0, Math.ceil(seconds))
+    return seconds >= 0 ? Math.ceil(seconds) : undefined
   }
 
   const date = Date.parse(header)
@@ -153,13 +154,14 @@ export const toApiError = (error: unknown): ApiError => {
   }
 
   const kind = kindByStatus(response.status)
+  const retryAfterSeconds = kind === 'rateLimited' ? readRetryAfterSeconds(response.headers['retry-after']) : undefined
   const body = typeof response.data === 'object' && response.data !== null ? (response.data as ErrorBody) : undefined
 
   return new ApiError(kind, {
     status: response.status,
     code: readCode(body),
     fieldErrors: readFieldErrors(body?.errors),
-    retryAfterSeconds: kind === 'rateLimited' ? readRetryAfterSeconds(response.headers['retry-after']) : undefined,
+    retryAt: retryAfterSeconds === undefined ? undefined : Date.now() + retryAfterSeconds * 1000,
     cause: error,
   })
 }

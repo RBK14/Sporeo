@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Button, Icon, Surface, Text } from 'react-native-paper'
 import { useTranslation } from 'react-i18next'
@@ -41,14 +40,8 @@ export function ErrorState({
   const { t } = useTranslation()
   const theme = useAppTheme()
   const group = errorStateGroupOf(error.kind)
-  const countdown = useRetryCountdown()
-  const { start } = countdown
-
-  useEffect(() => {
-    start(error.kind === 'rateLimited' ? (error.retryAfterSeconds ?? 0) : 0)
-  }, [error, start])
-
-  const isWaiting = countdown.secondsLeft > 0
+  const secondsLeft = useRetryCountdown(error.kind === 'rateLimited' ? error.retryAt : undefined)
+  const isWaiting = secondsLeft > 0
 
   const content = (
     <View style={styles.content} accessibilityLiveRegion="polite">
@@ -68,7 +61,7 @@ export function ErrorState({
       </Text>
       {onRetry && (
         <Button mode="contained" onPress={onRetry} loading={isRetrying} disabled={isRetrying || isWaiting}>
-          {isWaiting ? t('errors.retryIn', { seconds: countdown.secondsLeft }) : t('common.states.retry')}
+          {isWaiting ? t('errors.retryIn', { seconds: secondsLeft }) : t('common.states.retry')}
         </Button>
       )}
     </View>

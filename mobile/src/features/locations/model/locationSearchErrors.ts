@@ -25,6 +25,6 @@ const DEFAULT_RETRY_AFTER_MS = 5_000
 
 // How long a 429 asks to wait before the next location request.
 export const getRetryAfterMs = (error: unknown): number => {
-  const seconds = toApiError(error).retryAfterSeconds
-  return seconds === undefined ? DEFAULT_RETRY_AFTER_MS : seconds * 1000
+  const { retryAt } = toApiError(error)
+  return retryAt === undefined ? DEFAULT_RETRY_AFTER_MS : Math.max(0, retryAt - Date.now())
 }
