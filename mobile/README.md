@@ -59,4 +59,4 @@ The marks are about 500px wide. Before release, replace them with SVG or larger 
 ## Known gaps
 
 - The app has a single screen for now: the Events list. The map was removed; it can come back once `GET /api/v1/fixtures/nearby` returns coordinates.
-- Sign-in is not wired yet. The axios instance already sends the token from `authStore` (stored in SecureStore) and clears it on 401.
+- Sign-in, sign-up and the password reset request work (`src/app/(auth)`, session in `src/features/auth/session`). The profile, signing out and account deletion are not built yet; the reset and confirmation links in the e-mails open the web app.

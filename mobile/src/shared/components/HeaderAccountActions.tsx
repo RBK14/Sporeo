@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { Avatar, IconButton, TouchableRipple } from 'react-native-paper'
 import { useTranslation } from 'react-i18next'
 
+import { authHrefs } from '@/features/auth/model/authRoutes'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { useAppTheme } from '@/shared/theme'
 
@@ -31,7 +32,7 @@ export function HeaderAccountActions() {
         />
       )}
       <TouchableRipple
-        onPress={() => router.push(PROFILE_HREF as Href)}
+        onPress={() => router.push(isSignedIn ? (PROFILE_HREF as Href) : authHrefs.signIn)}
         borderless
         accessibilityRole="button"
         accessibilityLabel={t('common.header.profile')}

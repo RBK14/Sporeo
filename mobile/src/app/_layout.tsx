@@ -12,9 +12,19 @@ import { AppProviders } from '@/shared/providers/AppProviders'
 void SplashScreen.preventAutoHideAsync()
 
 function RootStack() {
+  const isSignedIn = useAuthStore((state) => state.status === 'authenticated')
+
   return (
     // Every screen renders the shared ScreenHeader itself.
-    <Stack screenOptions={{ headerShown: false }} />
+    <Stack screenOptions={{ headerShown: false }}>
+      {/* Once signed in, the group is removed, so the modal closes on its own over the screen that opened it. */}
+      <Stack.Protected guard={!isSignedIn}>
+        <Stack.Screen name="(auth)" options={{ presentation: 'modal' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={isSignedIn}>
+        <Stack.Screen name="notifications" />
+      </Stack.Protected>
+    </Stack>
   )
 }
 
