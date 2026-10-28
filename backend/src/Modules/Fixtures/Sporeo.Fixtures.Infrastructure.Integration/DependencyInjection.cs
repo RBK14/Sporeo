@@ -28,6 +28,10 @@ public static class DependencyInjection
     /// <summary>
     /// Adds typed HTTP clients, options and readiness health checks for TheSportsDB.
     /// </summary>
+    /// <remarks>
+    /// Only the Fixtures worker registers it. TheSportsDB limits requests per IP address regardless of the key, and
+    /// the rate limiter below lives in the memory of one process, so a single process owns the whole request budget.
+    /// </remarks>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The application configuration.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>

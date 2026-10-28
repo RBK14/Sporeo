@@ -26,15 +26,15 @@ public sealed class CatalogAdminEndpoints : IEndpoint
         group.MapGet("", GetCatalogAsync)
             .WithName("GetCatalog")
             .WithSummary("Gets a paged catalog of sports and leagues.")
-            .WithDescription("Retrieves a cached, paginated list of sports and their associated leagues from the external provider. " +
+            .WithDescription("Retrieves a paginated list of sports and their associated leagues of the external provider, " +
+                "from the catalog the worker caches on start and refreshes periodically. Never calls the provider: " +
+                "until the catalog is cached it answers 503 with Catalog.Unavailable and Retry-After. " +
                 "Used by administrators to browse available competitions.")
             .Produces<PagedResponse<CatalogSportResponse>>(StatusCodes.Status200OK)
             .ProducesApiValidationProblem()
-            .ProducesApiProblem(StatusCodes.Status404NotFound)
-            .ProducesApiProblem(StatusCodes.Status409Conflict)
             .ProducesApiProblem(StatusCodes.Status500InternalServerError)
-            .ProducesApiProblem(StatusCodes.Status502BadGateway)
             .ProducesApiProblem(StatusCodes.Status503ServiceUnavailable);
+
         group.MapPost("refresh", RefreshCatalogAsync)
             .WithName("RefreshCatalog")
             .WithSummary("Requests a refresh of the catalog of sports and leagues.")
@@ -42,7 +42,6 @@ public sealed class CatalogAdminEndpoints : IEndpoint
                 "waiting for it. A request within a few minutes of the last refresh is ignored by the worker.")
             .Produces(StatusCodes.Status202Accepted)
             .ProducesApiProblem(StatusCodes.Status500InternalServerError);
-
 
         group.MapPut("monitoring", UpdateMonitoringAsync)
             .WithName("UpdateMonitoring")

@@ -116,7 +116,7 @@ var fixturesApi = builder.AddProject<Projects.Sporeo_Fixtures_Api>("fixtures-api
     .WithReference(fixturesDb)
     .WithReference(redis)
     .WithReference(rabbitMq)
-    .WithEnvironment("ExternalProviders__TheSportsDb__ApiKey", theSportsDbApiKey)
+    // No TheSportsDB key: only fixtures-worker calls the provider, the API reads the catalog it caches.
     .WaitFor(redis)
     .WaitFor(rabbitMq)
     .WithHttpHealthCheck("/health")
