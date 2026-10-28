@@ -13,12 +13,9 @@ using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.DomainEvents;
 using Sporeo.Fixtures.Application;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
-using Sporeo.Fixtures.Domain.Leagues.Events;
 using Sporeo.Fixtures.Domain.Venues.Events;
 using Sporeo.Fixtures.Infrastructure.Integration;
 using Sporeo.Fixtures.Infrastructure.Persistence;
-using Sporeo.Fixtures.Infrastructure.Persistence.Messaging;
-using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 using Sporeo.Fixtures.Worker;
 using Sporeo.Fixtures.Worker.Configuration;
 
@@ -45,34 +42,6 @@ public sealed class WorkerDependencyInjectionTests
         services.GetRequiredService<IExternalProviderGateway>().Should().NotBeNull();
         services.GetRequiredService<IExternalProviderIdResolver>().Should().NotBeNull();
         services.GetRequiredService<IOptions<WorkerOptions>>().Value.DispatcherCron.Should().NotBeNullOrWhiteSpace();
-    }
-
-    [Fact]
-    public void MigrateComposition_ShouldSaveDomainEventsThroughThePublishingOutboxWithoutConsumers()
-    {
-        var builder = Host.CreateApplicationBuilder();
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["ConnectionStrings:fixtures-db"] = "Server=127.0.0.1,1433;Database=fixtures;User ID=sa;Password=placeholder;TrustServerCertificate=true",
-            ["ConnectionStrings:rabbitmq"] = "amqp://guest:guest@localhost:5672"
-        });
-        builder.ConfigureContainer(new DefaultServiceProviderFactory(new ServiceProviderOptions
-        {
-            ValidateScopes = true,
-            ValidateOnBuild = true
-        }));
-
-        // The same composition as --migrate in Program: the seeder saves monitored leagues, which raise events.
-        builder.Services
-            .AddDatabase(builder.Configuration)
-            .AddBuildingBlocksEventBus<FixturesDbContext>(builder.Configuration, FixturesDomainEventQueues.EndpointPrefix);
-
-        using var host = builder.Build();
-        using var scope = host.Services.CreateScope();
-
-        scope.ServiceProvider.GetRequiredService<FixturesDbContext>().Should().NotBeNull();
-        scope.ServiceProvider.GetRequiredService<IBusOutboxNotification>().Should().NotBeNull();
-        scope.ServiceProvider.GetService<DomainEventConsumer<LeagueMonitoringEnabledDomainEvent>>().Should().BeNull();
     }
 
     [Fact]

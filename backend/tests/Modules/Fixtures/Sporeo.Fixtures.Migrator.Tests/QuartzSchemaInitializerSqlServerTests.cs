@@ -2,16 +2,16 @@ using FluentAssertions;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging.Abstractions;
 using Quartz;
-using Sporeo.Fixtures.Worker.Infrastructure;
+using Sporeo.Fixtures.Migrator;
 using Sporeo.Testing.SqlServer;
 
-namespace Sporeo.Fixtures.Worker.Tests.Infrastructure;
+namespace Sporeo.Fixtures.Migrator.Tests;
 
 /// <summary>
-/// Runs the Quartz part of the migration task against SQL Server, then starts a real scheduler with the production
+/// Runs the Quartz part of the migrator against SQL Server, then starts a real scheduler with the production
 /// store settings, whose schema validation refuses a database the migration did not bring up to date.
 /// </summary>
-[Collection(WorkerSqlServerCollection.Name)]
+[Collection(MigratorSqlServerCollection.Name)]
 public sealed class QuartzSchemaInitializerSqlServerTests : IAsyncLifetime
 {
     private const string DatabaseName = "Sporeo_Fixtures_Quartz_Schema_Tests";
