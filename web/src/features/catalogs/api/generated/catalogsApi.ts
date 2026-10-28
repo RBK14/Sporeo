@@ -54,7 +54,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * Retrieves a cached, paginated list of sports and their associated leagues from the external provider. Used by administrators to browse available competitions.
+ * Retrieves a paginated list of sports and their associated leagues of the external provider, from the catalog the worker caches on start and refreshes periodically. Never calls the provider: until the catalog is cached it answers 503 with Catalog.Unavailable and Retry-After. Used by administrators to browse available competitions.
  * @summary Gets a paged catalog of sports and leagues.
  */
 export const getCatalog = (
@@ -147,6 +147,73 @@ export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TE
 
 
 
+
+/**
+ * Asks the worker to fetch the catalog from the external provider again and returns without waiting for it. A request within a few minutes of the last refresh attempt, failed or not, is ignored by the worker.
+ * @summary Requests a refresh of the catalog of sports and leagues.
+ */
+export const refreshCatalog = (
+
+ options?: SecondParameter<typeof apiInstance>,signal?: AbortSignal
+) => {
+
+
+      return apiInstance<void>(
+      {url: `/api/v1/admin/catalogs/refresh`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getRefreshCatalogMutationKey = () => ['refreshCatalog'] as const;
+
+export const getRefreshCatalogMutationOptions = <TError = ErrorType<FixturesProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refreshCatalog>>, TError,void, TContext>, request?: SecondParameter<typeof apiInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof refreshCatalog>>, TError,void, TContext> => {
+
+const mutationKey = getRefreshCatalogMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof refreshCatalog>>, void> = () => {
+
+
+          return  refreshCatalog(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RefreshCatalogMutationResult = NonNullable<Awaited<ReturnType<typeof refreshCatalog>>>
+
+    export type RefreshCatalogMutationError = ErrorType<FixturesProblem>
+
+
+    /**
+ * @summary Requests a refresh of the catalog of sports and leagues.
+ */
+export const useRefreshCatalog = <TError = ErrorType<FixturesProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refreshCatalog>>, TError,void, TContext>, request?: SecondParameter<typeof apiInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof refreshCatalog>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRefreshCatalogMutationOptions(options), queryClient);
+    }
 
 /**
  * Creates or updates sports and leagues from the external provider catalog, applying the specified monitoring status. Raises domain events for newly enabled leagues, which start their synchronization.

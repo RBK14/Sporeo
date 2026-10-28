@@ -64,10 +64,10 @@ const errors: Translation['errors'] = {
       Unauthorized: 'Sesja wygasła. Zaloguj się ponownie.',
     },
     Catalog: {
-      CacheExpired: 'Katalog wygasł i został odświeżony. Sprawdź zmiany i zapisz ponownie.',
       IdentityMismatch: 'Katalog zmienił się w międzyczasie i został odświeżony. Sprawdź zmiany i zapisz ponownie.',
       InvalidRequest: 'W zmianach brakuje identyfikatora dostawcy.',
       ItemNotFoundInCache: 'Zmieniona pozycja nie występuje już w katalogu dostawcy. Katalog został odświeżony.',
+      Unavailable: 'Katalog dostawcy jeszcze się ładuje. Spróbuj ponownie za chwilę.',
       UnknownProvider: 'Dostawca nie jest obsługiwany.',
     },
     Error: {
