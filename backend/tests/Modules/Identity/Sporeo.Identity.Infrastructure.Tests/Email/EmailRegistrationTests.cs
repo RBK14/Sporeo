@@ -32,17 +32,16 @@ public sealed class EmailRegistrationTests
         var smtp = provider.GetRequiredService<IOptions<SmtpOptions>>().Value;
 
         smtp.Port.Should().Be(587);
+        smtp.FromAddress.Should().Be("no-reply@sporeo.app");
         smtp.FromName.Should().Be("Sporeo");
         smtp.Timeout.Should().Be(TimeSpan.FromSeconds(10));
     }
 
-    [Theory]
-    [InlineData("Email:Smtp:Host")]
-    [InlineData("Email:Smtp:FromAddress")]
-    public void AddEmail_WithoutRequiredSmtpSetting_ShouldFailValidation(string key)
+    [Fact]
+    public void AddEmail_WithoutSmtpHost_ShouldFailValidation()
     {
         var settings = ValidSettings();
-        settings.Remove(key);
+        settings.Remove("Email:Smtp:Host");
         using var provider = CreateProvider(settings);
 
         var read = () => provider.GetRequiredService<IOptions<SmtpOptions>>().Value;
@@ -78,7 +77,6 @@ public sealed class EmailRegistrationTests
     private static Dictionary<string, string?> ValidSettings() => new()
     {
         ["Email:Smtp:Host"] = "smtp.sporeo.test",
-        ["Email:Smtp:FromAddress"] = "no-reply@sporeo.app",
         ["Identity:Frontend:BaseUrl"] = "https://app.sporeo.app"
     };
 
