@@ -14,6 +14,15 @@ const DISPLAY_NAME_MAX_LENGTH = 50
 
 const emailField = z.string().trim().min(1, formError('emailRequired')).email(formError('emailInvalid'))
 
+// Not trimmed: spaces may be part of a password.
+export const currentPasswordField = z.string().min(1, formError('passwordRequired'))
+
+export const displayNameField = z
+  .string()
+  .trim()
+  .min(DISPLAY_NAME_MIN_LENGTH, formError('displayNameLength'))
+  .max(DISPLAY_NAME_MAX_LENGTH, formError('displayNameLength'))
+
 const newPasswordField = z
   .string()
   .min(PASSWORD_MIN_LENGTH, formError('passwordRules'))
@@ -23,8 +32,7 @@ const newPasswordField = z
 
 export const signInFormSchema = z.object({
   email: emailField,
-  // Not trimmed: spaces may be part of a password.
-  password: z.string().min(1, formError('passwordRequired')),
+  password: currentPasswordField,
 })
 
 export type SignInFormValues = z.infer<typeof signInFormSchema>
@@ -32,11 +40,7 @@ export type SignInFormValues = z.infer<typeof signInFormSchema>
 // The fields are named like the request (RegisterUserRequest), so the server's field errors find them.
 export const registerFormSchema = z
   .object({
-    displayName: z
-      .string()
-      .trim()
-      .min(DISPLAY_NAME_MIN_LENGTH, formError('displayNameLength'))
-      .max(DISPLAY_NAME_MAX_LENGTH, formError('displayNameLength')),
+    displayName: displayNameField,
     email: emailField,
     password: newPasswordField,
     confirmPassword: z.string(),
