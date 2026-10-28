@@ -1,6 +1,6 @@
 import axios, { type AxiosError, type AxiosRequestConfig } from 'axios'
 
-import { endSession, getAccessToken, refreshSession, SessionEndedError } from '@/features/auth/session/authSession'
+import { getAccessToken, refreshSession, SessionEndedError } from '@/features/auth/session/authSession'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
 import { type ApiError, toApiError } from './apiError'
@@ -8,7 +8,7 @@ import { type ApiError, toApiError } from './apiError'
 declare module 'axios' {
   interface AxiosRequestConfig {
     // How a request was retried after a 401: with a token another request had already refreshed, or after its own
-    // refresh. A 401 after 'refreshed' ends the session, so a request is retried at most twice.
+    // refresh. A 401 after 'refreshed' is final, so a request is retried at most twice.
     authRetry?: 'newerToken' | 'refreshed'
   }
 }
@@ -38,8 +38,9 @@ Api.interceptors.request.use(async (config) => {
   return config
 })
 
-// A 401 of a signed-in user: the access token has expired or been revoked. One refresh and one retry; a 401 right after
-// a refresh ends the session.
+// A 401 of a signed-in user: the access token has expired or been revoked. One refresh and one retry. Only a refused
+// refresh token ends the session (see refreshSession): a 401 right after a successful refresh is the endpoint's own
+// answer (e.g. a clock skew or stale signing keys behind it), so it fails this request and keeps the session.
 Api.interceptors.response.use(undefined, async (error: AxiosError) => {
   const { config, response } = error
 
@@ -48,7 +49,6 @@ Api.interceptors.response.use(undefined, async (error: AxiosError) => {
   }
 
   if (config.authRetry === 'refreshed') {
-    endSession('expired')
     return Promise.reject(error)
   }
 
