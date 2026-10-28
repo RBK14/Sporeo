@@ -1,21 +1,17 @@
-namespace Sporeo.Identity.Api.Cli;
+namespace Sporeo.Identity.AdminCli;
 
 /// <summary>
 /// The outcome of <see cref="AdminCliParser.Parse"/>.
 /// </summary>
-/// <param name="Command">The command to run, or <see langword="null"/> when the arguments hold none or are invalid.</param>
+/// <param name="Command">The command to run, or <see langword="null"/> when the arguments are invalid.</param>
 /// <param name="Error">Why the arguments are invalid, or <see langword="null"/> when they are not.</param>
-/// <param name="HostArgs">The arguments left for the host builder, without those of the CLI.</param>
-public sealed record AdminCliParseResult(AdminCliCommand? Command, string? Error, string[] HostArgs)
-{
-    /// <summary>
-    /// Gets whether the arguments ask for the CLI, validly or not.
-    /// </summary>
-    public bool IsCli => Command is not null || Error is not null;
-}
+/// <param name="HostArgs">
+/// The arguments left for the host builder, without those of the CLI, such as <c>--environment Production</c>.
+/// </param>
+public sealed record AdminCliParseResult(AdminCliCommand? Command, string? Error, string[] HostArgs);
 
 /// <summary>
-/// Recognizes the administrator CLI commands among the arguments of the service.
+/// Reads the administrator CLI command from the arguments of the process. Exactly one command is required.
 /// </summary>
 /// <remarks>
 /// The arguments of the CLI are taken out before the host is built: the command-line configuration provider would
@@ -39,7 +35,6 @@ public static class AdminCliParser
           --revoke-admin <email>                           revoke the Admin role and end all sessions of the account
         """;
 
-    private const string MigrateOption = "--migrate";
     private const string DisplayNameOption = "--display-name";
 
     private static readonly Dictionary<string, AdminCliCommandKind> CommandOptions = new(StringComparer.Ordinal)
@@ -50,10 +45,10 @@ public static class AdminCliParser
     };
 
     /// <summary>
-    /// Parses the arguments of the service.
+    /// Parses the arguments of the process.
     /// </summary>
     /// <param name="args">The arguments of the process.</param>
-    /// <returns>The command, the reason the arguments are invalid, or neither when they hold no CLI command.</returns>
+    /// <returns>The command, or the reason the arguments are invalid.</returns>
     public static AdminCliParseResult Parse(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
@@ -96,18 +91,13 @@ public static class AdminCliParser
         if (commands.Count == 0)
         {
             return displayName is null
-                ? new AdminCliParseResult(null, null, args)
+                ? Invalid("Give a command.")
                 : Invalid($"{DisplayNameOption} goes only with --create-admin.");
         }
 
         if (commands.Count > 1)
         {
             return Invalid("Run one command at a time.");
-        }
-
-        if (hostArgs.Contains(MigrateOption, StringComparer.Ordinal))
-        {
-            return Invalid($"{MigrateOption} cannot be combined with an administrator command.");
         }
 
         var (commandKind, commandEmail) = commands[0];

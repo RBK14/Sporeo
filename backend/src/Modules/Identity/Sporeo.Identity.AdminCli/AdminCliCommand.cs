@@ -1,4 +1,4 @@
-namespace Sporeo.Identity.Api.Cli;
+namespace Sporeo.Identity.AdminCli;
 
 /// <summary>
 /// The commands of the administrator CLI.
