@@ -19,4 +19,9 @@ public sealed class WorkerOptions
     /// Cron expression for the long-term (full season) sync job.
     /// </summary>
     public string LongTermSyncCron { get; init; } = "0 0 3 * * ?";
+
+    /// <summary>
+    /// Cron expression for the refresh of the provider catalog of sports and leagues.
+    /// </summary>
+    public string CatalogRefreshCron { get; init; } = "0 15 0/12 * * ?";
 }

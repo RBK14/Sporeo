@@ -18,4 +18,10 @@ internal static class CatalogCacheKeys
     /// </summary>
     public static string LeaguesKey(ExternalProviderKey providerKey) =>
         $"fixtures:catalog:{providerKey.Value}:leagues";
+
+    /// <summary>
+    /// Builds the cache key for the time the catalog of the specified provider was last refreshed.
+    /// </summary>
+    public static string RefreshedAtKey(ExternalProviderKey providerKey) =>
+        $"fixtures:catalog:{providerKey.Value}:refreshed-at";
 }

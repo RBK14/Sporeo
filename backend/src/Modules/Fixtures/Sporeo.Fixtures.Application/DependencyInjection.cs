@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Sporeo.BuildingBlocks.Application.Behaviors;
 using Sporeo.BuildingBlocks.Application.Messaging.DomainEvents;
+using Sporeo.Fixtures.Application.Catalogs.Refresh;
 using Sporeo.Fixtures.Application.Common.Deletion;
 using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 using Sporeo.Fixtures.Application.Fixtures.Common;
@@ -52,6 +53,19 @@ public static class DependencyInjection
         services.AddScoped<FixtureLock>();
         services.AddScoped<LeagueLock>();
         services.AddScoped<CurrentSeasonSwitch>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds <see cref="ICatalogRefresher"/>. It calls the external provider, so only the worker registers it: the
+    /// API resolves every service it registers, and has no provider client.
+    /// </summary>
+    /// <param name="services">The service collection to configure.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    public static IServiceCollection AddCatalogRefresh(this IServiceCollection services)
+    {
+        services.AddTransient<ICatalogRefresher, CatalogRefresher>();
 
         return services;
     }

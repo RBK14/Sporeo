@@ -12,6 +12,7 @@ builder.AddServiceDefaults();
 builder.Services
     .AddConfiguration(builder.Configuration)
     .AddApplication(includeDomainEventHandlers: true)
+    .AddCatalogRefresh()
     .AddPersistence(builder.Configuration)
     .AddBuildingBlocksCaching(builder.Configuration, "fixtures-cache_")
     .AddIntegration(builder.Configuration)

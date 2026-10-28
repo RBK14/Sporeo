@@ -10,6 +10,7 @@ using Sporeo.Fixtures.Domain.Venues.Events;
 using Sporeo.Fixtures.Infrastructure.Persistence.Messaging;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 using Sporeo.Fixtures.Worker.Configuration;
+using Sporeo.Fixtures.Worker.Jobs.Catalogs;
 using Sporeo.Fixtures.Worker.Jobs.Fixtures;
 using Sporeo.Fixtures.Worker.Messaging.Leagues;
 using Sporeo.Fixtures.Worker.Messaging.Venues;
@@ -141,6 +142,12 @@ public static class DependencyInjection
                 .ForJob(longTermJobKey)
                 .WithIdentity($"{nameof(LongTermSyncJob)}-trigger", SyncJobsGroup)
                 .WithCronSchedule(workerOptions.LongTermSyncCron));
+
+            q.AddJob<CatalogRefreshJob>(opts => opts.WithIdentity(CatalogRefreshJob.Key).StoreDurably());
+            q.AddTrigger(opts => opts
+                .ForJob(CatalogRefreshJob.Key)
+                .WithIdentity($"{nameof(CatalogRefreshJob)}-trigger", CatalogRefreshJob.Key.Group)
+                .WithCronSchedule(workerOptions.CatalogRefreshCron));
         });
 
         services.AddQuartzHostedService(options =>
@@ -148,6 +155,8 @@ public static class DependencyInjection
             options.WaitForJobsToComplete = true;
             options.AwaitApplicationStarted = true;
         });
+
+        services.AddHostedService<CatalogWarmupService>();
 
         return services;
     }
