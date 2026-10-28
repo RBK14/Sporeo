@@ -14,11 +14,13 @@ export default {
     title: 'Coming soon',
     favoritesTitle: 'Favorites',
     favorites: "Soon you'll be able to save the games you care about and find them here in one tap.",
-    profileTitle: 'Profile',
-    profile: 'Your profile, preferences and settings will live here.',
     notificationsTitle: 'Notifications',
     notifications: 'Reminders about upcoming games and schedule changes are on their way.',
     backToEvents: 'Back to events',
+  },
+  favorites: {
+    guestTitle: 'Keep your favourite games close',
+    guestBody: 'Sign in to save the games you care about and find them here in one tap.',
   },
   states: {
     loading: 'Loading…',
@@ -30,6 +32,7 @@ export default {
   },
   actions: {
     done: 'Done',
+    cancel: 'Cancel',
     back: 'Back',
     navigate: 'Navigate',
   },

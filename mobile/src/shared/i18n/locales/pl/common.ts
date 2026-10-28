@@ -16,11 +16,13 @@ export default {
     title: 'Już wkrótce',
     favoritesTitle: 'Ulubione',
     favorites: 'Wkrótce zapiszesz tu ważne dla Ciebie mecze i znajdziesz je jednym dotknięciem.',
-    profileTitle: 'Profil',
-    profile: 'Tu znajdziesz swój profil, preferencje i ustawienia.',
     notificationsTitle: 'Powiadomienia',
     notifications: 'Przypomnienia o nadchodzących meczach i zmianach w terminarzu są w drodze.',
     backToEvents: 'Wróć do wydarzeń',
+  },
+  favorites: {
+    guestTitle: 'Ulubione mecze pod ręką',
+    guestBody: 'Zaloguj się, aby zapisywać ważne dla Ciebie mecze i znajdować je tu jednym dotknięciem.',
   },
   states: {
     loading: 'Ładowanie…',
@@ -32,6 +34,7 @@ export default {
   },
   actions: {
     done: 'Gotowe',
+    cancel: 'Anuluj',
     back: 'Wstecz',
     navigate: 'Nawiguj',
   },

@@ -3,6 +3,7 @@ import { Button, Icon, Surface, Text } from 'react-native-paper'
 import { useTranslation } from 'react-i18next'
 
 import { type ApiError } from '@/shared/api/apiError'
+import { useIsOnline } from '@/shared/hooks/useIsOnline'
 import { useRetryCountdown } from '@/shared/hooks/useRetryCountdown'
 import { errorStateGroupOf, type ErrorStateGroup } from '@/shared/i18n/errorMessage'
 import { useAppTheme } from '@/shared/theme'
@@ -39,7 +40,9 @@ export function ErrorState({
 }: ErrorStateProps) {
   const { t } = useTranslation()
   const theme = useAppTheme()
-  const group = errorStateGroupOf(error.kind)
+  const isOnline = useIsOnline()
+  // No answer while the device has a connection: the server is unreachable, not the internet.
+  const group = error.kind === 'network' && isOnline ? 'unavailable' : errorStateGroupOf(error.kind)
   const secondsLeft = useRetryCountdown(error.kind === 'rateLimited' ? error.retryAt : undefined)
   const isWaiting = secondsLeft > 0
 
