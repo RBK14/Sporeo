@@ -2,11 +2,13 @@ import { Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { useEffect } from 'react'
 
+import { bootstrapSession } from '@/features/auth/session/authSession'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { FeedbackSnackbar } from '@/shared/components/FeedbackSnackbar'
 import { AppProviders } from '@/shared/providers/AppProviders'
 
-// Keep the native splash until the persisted session is read – avoids a signed-out flash.
+// Keep the native splash until the stored session is read – avoids a signed-out flash. It does not wait for the
+// network: the first refresh runs behind the app.
 void SplashScreen.preventAutoHideAsync()
 
 function RootStack() {
@@ -17,19 +19,19 @@ function RootStack() {
 }
 
 export default function RootLayout() {
-  const isHydrated = useAuthStore((state) => state.isHydrated)
+  const isSessionKnown = useAuthStore((state) => state.status !== 'unknown')
 
   useEffect(() => {
-    void useAuthStore.getState().hydrate()
+    void bootstrapSession()
   }, [])
 
   useEffect(() => {
-    if (isHydrated) {
+    if (isSessionKnown) {
       SplashScreen.hide()
     }
-  }, [isHydrated])
+  }, [isSessionKnown])
 
-  if (!isHydrated) {
+  if (!isSessionKnown) {
     return null
   }
 

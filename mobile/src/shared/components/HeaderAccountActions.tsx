@@ -11,12 +11,13 @@ const BELL_ICON_SIZE = 26
 const NOTIFICATIONS_HREF: unknown = '/notifications'
 const PROFILE_HREF: unknown = '/profile'
 
-// Right side of the app header: notifications (signed in only) and the profile avatar.
+// Right side of the app header: notifications (signed in only) and the avatar – the profile when signed in, the
+// sign-in otherwise.
 export function HeaderAccountActions() {
   const { t } = useTranslation()
   const theme = useAppTheme()
   const controlSize = theme.custom.size.headerControl
-  const isSignedIn = useAuthStore((state) => state.accessToken !== null)
+  const isSignedIn = useAuthStore((state) => state.status === 'authenticated')
 
   return (
     <View style={styles.actions}>
