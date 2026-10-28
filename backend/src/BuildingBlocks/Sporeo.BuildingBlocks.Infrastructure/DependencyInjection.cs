@@ -142,7 +142,7 @@ public static class DependencyInjection
     /// in the same scope, which must be saved for the message to be delivered.
     /// </summary>
     /// <remarks>
-    /// The consumers are registered apart from the outbox: a host that only publishes, such as <c>--migrate</c>,
+    /// The consumers are registered apart from the outbox: a host that only publishes, such as a migrator,
     /// passes none and needs none of their dependencies. Register them with
     /// <see cref="EventBusOutboxConsumerDefinition{TConsumer, TDbContext}"/>, so they get the consumer outbox and inbox.
     /// This overload only combines <see cref="AddBuildingBlocksEventBus"/>,

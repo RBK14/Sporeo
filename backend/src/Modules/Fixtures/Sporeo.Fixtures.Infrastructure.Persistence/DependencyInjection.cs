@@ -47,7 +47,7 @@ public static class DependencyInjection
     /// </summary>
     /// <remarks>
     /// The context sends the domain events to the outbox of the event bus when it is saved, so every host that saves
-    /// it, <c>--migrate</c> included, must also register the event bus with the outbox of <see cref="FixturesDbContext"/>.
+    /// it, the migrator included, must also register the event bus with the outbox of <see cref="FixturesDbContext"/>.
     /// </remarks>
     /// <param name="services">The service collection to configure.</param>
     /// <param name="configuration">The application configuration containing the connection string.</param>

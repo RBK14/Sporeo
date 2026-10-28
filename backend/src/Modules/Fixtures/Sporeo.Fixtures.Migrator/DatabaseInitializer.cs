@@ -3,14 +3,14 @@ using System.Text.RegularExpressions;
 using Microsoft.Data.SqlClient;
 using Sporeo.Fixtures.Infrastructure.Persistence;
 
-namespace Sporeo.Fixtures.Worker.Infrastructure;
+namespace Sporeo.Fixtures.Migrator;
 
 /// <summary>
-/// Initializes Fixtures and Quartz databases for the Worker process.
+/// Initializes the Fixtures and Quartz databases before the API and the Worker start.
 /// </summary>
 public static partial class DatabaseInitializer
 {
-    private const string ScriptResourcePrefix = "Sporeo.Fixtures.Worker.Scripts.";
+    private const string ScriptResourcePrefix = "Sporeo.Fixtures.Migrator.Scripts.";
 
     // The official Quartz.NET 4.6.0 schema, run only on a database without one.
     internal const string QuartzSchemaScript = "tables_sqlServer.sql";

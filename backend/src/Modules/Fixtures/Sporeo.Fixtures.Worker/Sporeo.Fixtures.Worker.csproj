@@ -26,8 +26,4 @@
     <InternalsVisibleTo Include="Sporeo.Fixtures.Worker.Tests" />
   </ItemGroup>
 
-  <ItemGroup>
-    <EmbeddedResource Include="Scripts\*.sql" />
-  </ItemGroup>
-
 </Project>
