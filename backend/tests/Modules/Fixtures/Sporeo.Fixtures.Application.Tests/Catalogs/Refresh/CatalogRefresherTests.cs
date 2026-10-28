@@ -31,7 +31,7 @@ public sealed class CatalogRefresherTests
     }
 
     [Fact]
-    public async Task RefreshAsync_Scheduled_ShouldCacheBothListsWithoutExpirationAndTheRefreshTime()
+    public async Task RefreshAsync_Scheduled_ShouldCacheBothListsWithoutExpirationAndTheAttemptTime()
     {
         var result = await CreateRefresher().RefreshAsync(CatalogRefreshMode.Scheduled, CancellationToken.None);
 
@@ -41,11 +41,11 @@ public sealed class CatalogRefresherTests
         await _cacheService.Received(1).SetAsync(
             CatalogCacheKeys.LeaguesKey(TestProviders.Key()), _leagues, null, Arg.Any<CancellationToken>());
         await _cacheService.Received(1).SetAsync(
-            CatalogCacheKeys.RefreshedAtKey(TestProviders.Key()), Now, null, Arg.Any<CancellationToken>());
+            CatalogCacheKeys.AttemptedAtKey(TestProviders.Key()), Now, null, Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task RefreshAsync_WhenTheProviderFails_ShouldKeepTheCachedCatalog()
+    public async Task RefreshAsync_WhenTheProviderFails_ShouldKeepTheCachedCatalogAndRecordTheAttempt()
     {
         _catalogClient.FetchLeaguesAsync(Arg.Any<CancellationToken>())
             .Returns(Result.Failure<IReadOnlyList<ExternalProviderLeagueDto>>(AppErrors.ExternalProvider.RateLimited));
@@ -53,7 +53,10 @@ public sealed class CatalogRefresherTests
         var result = await CreateRefresher().RefreshAsync(CatalogRefreshMode.Scheduled, CancellationToken.None);
 
         result.Error.Should().Be(AppErrors.ExternalProvider.RateLimited);
-        _cacheService.ReceivedCalls().Should().NotContain(call => call.GetMethodInfo().Name == nameof(ICacheService.SetAsync));
+        AssertCatalogNotWritten();
+        // A failed attempt starts the cooldown too, so repeated manual requests leave the rate-limited provider alone.
+        await _cacheService.Received(1).SetAsync(
+            CatalogCacheKeys.AttemptedAtKey(TestProviders.Key()), Now, null, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -65,7 +68,7 @@ public sealed class CatalogRefresherTests
         var result = await CreateRefresher().RefreshAsync(CatalogRefreshMode.Scheduled, CancellationToken.None);
 
         result.Error.Should().Be(AppErrors.ExternalProvider.InvalidPayload);
-        _cacheService.ReceivedCalls().Should().NotContain(call => call.GetMethodInfo().Name == nameof(ICacheService.SetAsync));
+        AssertCatalogNotWritten();
     }
 
     [Fact]
@@ -77,6 +80,7 @@ public sealed class CatalogRefresherTests
 
         result.Value.Should().Be(CatalogRefreshOutcome.Skipped);
         await _catalogClient.DidNotReceive().FetchSportsAsync(Arg.Any<CancellationToken>());
+        AssertNothingWritten();
     }
 
     [Fact]
@@ -90,18 +94,20 @@ public sealed class CatalogRefresherTests
     [Fact]
     public async Task RefreshAsync_ManualWithinTheCooldown_ShouldSkipTheProvider()
     {
-        RefreshedAt(Now - Cooldown + TimeSpan.FromSeconds(1));
+        AttemptedAt(Now - Cooldown + TimeSpan.FromSeconds(1));
 
         var result = await CreateRefresher().RefreshAsync(CatalogRefreshMode.Manual, CancellationToken.None);
 
         result.Value.Should().Be(CatalogRefreshOutcome.Skipped);
         await _catalogClient.DidNotReceive().FetchSportsAsync(Arg.Any<CancellationToken>());
+        // A skipped request does not extend the cooldown.
+        AssertNothingWritten();
     }
 
     [Fact]
     public async Task RefreshAsync_ManualAfterTheCooldown_ShouldRefresh()
     {
-        RefreshedAt(Now - Cooldown);
+        AttemptedAt(Now - Cooldown);
 
         var result = await CreateRefresher().RefreshAsync(CatalogRefreshMode.Manual, CancellationToken.None);
 
@@ -111,7 +117,7 @@ public sealed class CatalogRefresherTests
     [Fact]
     public async Task RefreshAsync_ScheduledWithinTheCooldown_ShouldRefresh()
     {
-        RefreshedAt(Now);
+        AttemptedAt(Now);
 
         var result = await CreateRefresher().RefreshAsync(CatalogRefreshMode.Scheduled, CancellationToken.None);
 
@@ -126,9 +132,22 @@ public sealed class CatalogRefresherTests
             .Returns([.. _leagues]);
     }
 
-    private void RefreshedAt(DateTimeOffset refreshedAt) =>
-        _cacheService.GetAsync<DateTimeOffset?>(CatalogCacheKeys.RefreshedAtKey(TestProviders.Key()), Arg.Any<CancellationToken>())
-            .Returns(refreshedAt);
+    private void AttemptedAt(DateTimeOffset attemptedAt) =>
+        _cacheService.GetAsync<DateTimeOffset?>(CatalogCacheKeys.AttemptedAtKey(TestProviders.Key()), Arg.Any<CancellationToken>())
+            .Returns(attemptedAt);
+
+    private void AssertCatalogNotWritten()
+    {
+        var catalogKeys = new[] { CatalogCacheKeys.SportsKey(TestProviders.Key()), CatalogCacheKeys.LeaguesKey(TestProviders.Key()) };
+
+        _cacheService.ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == nameof(ICacheService.SetAsync))
+            .Select(call => (string)call.GetArguments()[0]!)
+            .Should().NotIntersectWith(catalogKeys);
+    }
+
+    private void AssertNothingWritten() =>
+        _cacheService.ReceivedCalls().Should().NotContain(call => call.GetMethodInfo().Name == nameof(ICacheService.SetAsync));
 
     private CatalogRefresher CreateRefresher() =>
         new(_catalogClient, _cacheService, new CatalogRefreshSettings(Cooldown), new FixedTimeProvider(Now));

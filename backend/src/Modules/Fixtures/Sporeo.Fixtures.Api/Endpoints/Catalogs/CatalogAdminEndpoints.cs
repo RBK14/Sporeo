@@ -39,7 +39,8 @@ public sealed class CatalogAdminEndpoints : IEndpoint
             .WithName("RefreshCatalog")
             .WithSummary("Requests a refresh of the catalog of sports and leagues.")
             .WithDescription("Asks the worker to fetch the catalog from the external provider again and returns without " +
-                "waiting for it. A request within a few minutes of the last refresh is ignored by the worker.")
+                "waiting for it. A request within a few minutes of the last refresh attempt, failed or not, " +
+                "is ignored by the worker.")
             .Produces(StatusCodes.Status202Accepted)
             .ProducesApiProblem(StatusCodes.Status500InternalServerError);
 

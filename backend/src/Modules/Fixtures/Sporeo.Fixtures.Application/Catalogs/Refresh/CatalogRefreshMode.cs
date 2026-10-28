@@ -16,8 +16,8 @@ public enum CatalogRefreshMode
     IfEmpty,
 
     /// <summary>
-    /// The refresh requested by an administrator. Skipped within the cooldown after the last refresh, so repeated
-    /// requests do not spend the request budget of the provider.
+    /// The refresh requested by an administrator. Skipped within the cooldown after the last call to the provider,
+    /// failed or not, so repeated requests do not spend the request budget of the provider.
     /// </summary>
     Manual
 }

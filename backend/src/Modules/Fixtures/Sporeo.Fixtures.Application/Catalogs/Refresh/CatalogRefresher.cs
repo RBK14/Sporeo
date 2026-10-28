@@ -13,6 +13,11 @@ namespace Sporeo.Fixtures.Application.Catalogs.Refresh;
 /// The entries never expire: the next refresh overwrites them, so the catalog never disappears between refreshes,
 /// and a failed refresh keeps the last good catalog. Nothing is written unless both lists were fetched and are not
 /// empty, since the readers treat an empty list as a missing catalog.
+/// <para>
+/// Every call to the provider records its time first, whatever its outcome, and a manual request within the cooldown
+/// after that time is skipped. A failed attempt therefore holds back the requests of an administrator too: while the
+/// provider rate limits or is down, repeated requests would only spend the request budget the fixture sync shares.
+/// </para>
 /// </remarks>
 internal sealed class CatalogRefresher(
     IExternalProviderCatalogClient catalogClient,
@@ -31,17 +36,19 @@ internal sealed class CatalogRefresher(
         var providerKey = catalogClient.ProviderKey;
         var sportsKey = CatalogCacheKeys.SportsKey(providerKey);
         var leaguesKey = CatalogCacheKeys.LeaguesKey(providerKey);
-        var refreshedAtKey = CatalogCacheKeys.RefreshedAtKey(providerKey);
+        var attemptedAtKey = CatalogCacheKeys.AttemptedAtKey(providerKey);
 
         if (mode == CatalogRefreshMode.IfEmpty && await IsCachedAsync(sportsKey, leaguesKey, cancellationToken))
             return Result.Success(CatalogRefreshOutcome.Skipped);
 
         if (mode == CatalogRefreshMode.Manual)
         {
-            var refreshedAt = await cacheService.GetAsync<DateTimeOffset?>(refreshedAtKey, cancellationToken);
-            if (refreshedAt is { } last && _timeProvider.GetUtcNow() - last < _settings.ManualCooldown)
+            var attemptedAt = await cacheService.GetAsync<DateTimeOffset?>(attemptedAtKey, cancellationToken);
+            if (attemptedAt is { } last && _timeProvider.GetUtcNow() - last < _settings.ManualCooldown)
                 return Result.Success(CatalogRefreshOutcome.Skipped);
         }
+
+        await cacheService.SetAsync(attemptedAtKey, _timeProvider.GetUtcNow(), cancellationToken: cancellationToken);
 
         var sports = await catalogClient.FetchSportsAsync(cancellationToken);
         if (sports.IsFailure)
@@ -56,7 +63,6 @@ internal sealed class CatalogRefresher(
 
         await cacheService.SetAsync(sportsKey, sports.Value, cancellationToken: cancellationToken);
         await cacheService.SetAsync(leaguesKey, leagues.Value, cancellationToken: cancellationToken);
-        await cacheService.SetAsync(refreshedAtKey, _timeProvider.GetUtcNow(), cancellationToken: cancellationToken);
 
         return Result.Success(CatalogRefreshOutcome.Refreshed);
     }
