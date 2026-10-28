@@ -68,6 +68,9 @@ const kindByStatus = (status: number): ApiErrorKind => {
       return 'forbidden'
     case 404:
       return 'notFound'
+    // Request Timeout: like a request that got no answer in time, it may pass on the next attempt.
+    case 408:
+      return 'timeout'
     case 409:
       return 'conflict'
     case 429:
