@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
+import { useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { Keyboard } from 'react-native'
 
-import { type ApiError, toApiError } from '@/shared/api/apiError'
+import { type ApiError, type ApiErrorKind, toApiError } from '@/shared/api/apiError'
 import { applyFieldErrors, getFormError } from '@/shared/api/formErrors'
 import { IdentityErrorCode } from '@/shared/api/generated/errors/identity/models'
 import { useRetryCountdown } from '@/shared/hooks/useRetryCountdown'
@@ -17,6 +18,9 @@ import { type RegisterFormValues, registerFormSchema } from './authForms'
 // sign-up failed for another reason – the user signs in by hand then.
 export type RegisterOutcome = 'signedIn' | 'confirmEmail' | 'created'
 
+// Failures after which the server may still have created the account.
+const UNSURE_KINDS: readonly ApiErrorKind[] = ['network', 'timeout', 'unavailable', 'server']
+
 // ViewModel of the sign-up screen: creates the account and signs it in with the same credentials, since the sign-up
 // itself issues no tokens.
 export const useRegisterViewModel = () => {
@@ -26,19 +30,48 @@ export const useRegisterViewModel = () => {
     mode: 'onTouched',
   })
 
+  // The previous attempt got no clear answer (no connection, a timeout, a 5xx): the account may have been created anyway.
+  const wasLastAttemptUnsure = useRef(false)
+
+  const signInAfterSignUp = async (email: string, password: string): Promise<RegisterOutcome> => {
+    try {
+      await signIn(email, password)
+      return 'signedIn'
+    } catch (error) {
+      return toApiError(error).code === IdentityErrorCode.SignInEmailNotConfirmed ? 'confirmEmail' : 'created'
+    }
+  }
+
   const mutation = useMutation<RegisterOutcome, ApiError, RegisterFormValues>({
     mutationFn: async ({ displayName, email, password }) => {
-      await registerUser({ displayName, email, password })
-
       try {
-        await signIn(email, password)
-        return 'signedIn'
+        await registerUser({ displayName, email, password })
       } catch (error) {
-        return toApiError(error).code === IdentityErrorCode.SignInEmailNotConfirmed ? 'confirmEmail' : 'created'
+        const apiError = toApiError(error)
+
+        // The address taken by the account the unsure attempt created: signing in with the same password finishes the
+        // sign-up. Not tried otherwise, so a mistyped address never counts towards the lockout of someone else's account.
+        if (wasLastAttemptUnsure.current && apiError.code === IdentityErrorCode.AccountEmailTaken) {
+          const outcome = await signInAfterSignUp(email, password)
+
+          if (outcome !== 'created') {
+            return outcome
+          }
+        }
+
+        throw apiError
       }
+
+      return signInAfterSignUp(email, password)
     },
-    // The rules the server checked (e.g. Account.EmailTaken) go under their fields.
-    onError: (error) => applyFieldErrors(form, error),
+    onSuccess: () => {
+      wasLastAttemptUnsure.current = false
+    },
+    onError: (error) => {
+      wasLastAttemptUnsure.current = UNSURE_KINDS.includes(error.kind)
+      // The rules the server checked (e.g. Account.EmailTaken) go under their fields.
+      applyFieldErrors(form, error)
+    },
   })
 
   const resend = useResendEmailConfirmation()
