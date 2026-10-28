@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen'
 import { useEffect } from 'react'
 
 import { useAuthStore } from '@/features/auth/stores/authStore'
+import { FeedbackSnackbar } from '@/shared/components/FeedbackSnackbar'
 import { AppProviders } from '@/shared/providers/AppProviders'
 
 // Keep the native splash until the persisted session is read – avoids a signed-out flash.
@@ -35,6 +36,8 @@ export default function RootLayout() {
   return (
     <AppProviders>
       <RootStack />
+      {/* Over every screen, so a message outlives the screen that sent it. */}
+      <FeedbackSnackbar />
     </AppProviders>
   )
 }
