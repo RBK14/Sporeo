@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { Alert, Box, Button, LinearProgress } from '@mui/material'
+import { Alert, AlertTitle, Box, Button, LinearProgress } from '@mui/material'
+import RefreshIcon from '@mui/icons-material/Refresh'
 
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -18,6 +19,12 @@ export const CatalogPage = () => {
   const vm = useCatalogViewModel()
   usePageSubtitle(t('catalog.description'))
 
+  const retryButton = (
+    <Button color="inherit" size="small" onClick={vm.retry} disabled={vm.isFetching}>
+      {t('catalog.retry')}
+    </Button>
+  )
+
   return (
     <Box>
       <Alert severity="info" sx={{ mb: 2, borderRadius: 2 }}>
@@ -25,6 +32,27 @@ export const CatalogPage = () => {
       </Alert>
 
       {vm.isLoading && <LoadingState label={t('common.states.loading')} />}
+
+      {!vm.isLoading && (
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<RefreshIcon />}
+            onClick={vm.refreshCatalog}
+            disabled={vm.isRefreshing}
+          >
+            {t('catalog.refresh')}
+          </Button>
+        </Box>
+      )}
+
+      {vm.isCatalogUnavailable && (
+        <Alert severity="info" variant="outlined" action={retryButton}>
+          <AlertTitle>{t('catalog.unavailableTitle')}</AlertTitle>
+          {t('catalog.unavailable')}
+        </Alert>
+      )}
 
       {vm.isLoadError && (
         <ErrorState
@@ -37,25 +65,19 @@ export const CatalogPage = () => {
                   {t('catalog.firstPage')}
                 </Button>
               )}
-              <Button color="inherit" size="small" onClick={vm.retry} disabled={vm.isFetching}>
-                {t('catalog.retry')}
-              </Button>
+              {retryButton}
             </>
           }
         />
       )}
 
-      {vm.catalog && !vm.isLoadError && (
+      {vm.catalog && !vm.isLoadError && !vm.isCatalogUnavailable && (
         <>
           {vm.isStale && (
             <Alert
               severity="warning"
               sx={{ mb: 2, borderRadius: 2 }}
-              action={
-                <Button color="inherit" size="small" onClick={vm.retry} disabled={vm.isFetching}>
-                  {t('catalog.retry')}
-                </Button>
-              }
+              action={retryButton}
             >
               {t('catalog.staleData')}
             </Alert>

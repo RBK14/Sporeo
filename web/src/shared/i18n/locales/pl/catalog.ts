@@ -1,9 +1,13 @@
 import { type Translation } from '../en'
 
 const catalog: Translation['catalog'] = {
-  description: 'Sporty i ligi oferowane przez dostawcę danych. Katalog jest przechowywany w cache do 12 godzin.',
+  description: 'Sporty i ligi oferowane przez dostawcę danych. Katalog jest odświeżany co 12 godzin.',
   info: 'Włączenie monitorowania importuje brakujący sport i ligę, a pierwsza synchronizacja wydarzeń rozpocznie się w tle.',
   empty: 'Katalog dostawcy jest pusty.',
+  unavailableTitle: 'Katalog jest niedostępny',
+  unavailable: 'Katalog dostawcy nie został jeszcze pobrany. Zwykle trwa to do minuty – spróbuj ponownie lub zleć odświeżenie.',
+  refresh: 'Odśwież katalog',
+  refreshRequested: 'Odświeżanie zlecone. Nowy katalog pojawi się za chwilę.',
   noLeagues: 'Ten sport nie ma lig.',
   importedSport: 'Zaimportowany',
   importedLeague: 'Zaimportowana',

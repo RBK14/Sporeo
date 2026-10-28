@@ -1,8 +1,12 @@
 // Plural keys list every Polish form (_one, _few, _many, _other) – the source locale defines the Translation type.
 export default {
-  description: 'Sports and leagues offered by the data provider. The catalog is cached for up to 12 hours.',
+  description: 'Sports and leagues offered by the data provider. The catalog is refreshed every 12 hours.',
   info: 'Enabling monitoring imports the missing sport and league, and the first fixture sync starts in the background.',
   empty: 'The provider catalog is empty.',
+  unavailableTitle: 'Catalog unavailable',
+  unavailable: 'The provider catalog has not been loaded yet. It usually takes up to a minute – try again or request a refresh.',
+  refresh: 'Refresh catalog',
+  refreshRequested: 'Refresh requested. The new catalog will appear shortly.',
   noLeagues: 'This sport has no leagues.',
   importedSport: 'Imported',
   importedLeague: 'Imported',
