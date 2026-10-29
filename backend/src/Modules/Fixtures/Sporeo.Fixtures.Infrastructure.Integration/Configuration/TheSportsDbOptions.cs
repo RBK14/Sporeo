@@ -30,10 +30,10 @@ public sealed class TheSportsDbOptions
     /// </summary>
     /// <remarks>
     /// The free-key Cloudflare limit measured at ~11 requests/min per IP (error 1015, <c>Retry-After</c> ~110 s),
-    /// not the documented 30. Default 10 leaves headroom for one health-check request per minute
-    /// (10 from the limiter + 1 health check). Before raising this for another key, measure the Cloudflare
-    /// window on the same IP.
+    /// not the documented 30. The worst case within a 60 s window is the token saved while idle, plus
+    /// RequestsPerMinute, plus one health-check request: 1 + 9 + 1 = 11 with the default. Before raising this for
+    /// another key, measure the Cloudflare window on the same IP.
     /// </remarks>
     [Range(1, 1000)]
-    public int RequestsPerMinute { get; init; } = 10;
+    public int RequestsPerMinute { get; init; } = 9;
 }
