@@ -1,4 +1,3 @@
-using System.Threading.RateLimiting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -51,25 +50,5 @@ public static class HttpClientBuilderExtensions
             .AddLogger(
                 sp => new ApiKeyHttpClientLogger(sp.GetRequiredService<ILoggerFactory>().CreateLogger(loggerCategory)),
                 wrapHandlersPipeline: true);
-    }
-
-    /// <summary>
-    /// Adds a <see cref="RateLimitingHandler"/> backed by one limiter per HTTP client, registered as a keyed singleton
-    /// under the client name so every handler instance of the client draws from the same permits.
-    /// </summary>
-    /// <param name="builder">The HTTP client builder.</param>
-    /// <param name="rateLimiterFactory">Creates the client's limiter once.</param>
-    /// <returns>The same <paramref name="builder"/> instance for chaining.</returns>
-    public static IHttpClientBuilder AddRateLimiting(
-        this IHttpClientBuilder builder,
-        Func<IServiceProvider, RateLimiter> rateLimiterFactory)
-    {
-        ArgumentNullException.ThrowIfNull(rateLimiterFactory);
-
-        var clientName = builder.Name;
-        builder.Services.AddKeyedSingleton(clientName, (sp, _) => rateLimiterFactory(sp));
-
-        return builder.AddHttpMessageHandler(sp =>
-            new RateLimitingHandler(sp.GetRequiredKeyedService<RateLimiter>(clientName)));
     }
 }

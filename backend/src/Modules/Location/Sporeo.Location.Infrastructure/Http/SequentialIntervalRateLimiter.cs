@@ -1,11 +1,11 @@
 using System.Threading.RateLimiting;
 
-namespace Sporeo.BuildingBlocks.Infrastructure.Http;
+namespace Sporeo.Location.Infrastructure.Http;
 
 /// <summary>
-/// Options for <see cref="MinIntervalRateLimiter"/>.
+/// Options for <see cref="SequentialIntervalRateLimiter"/>.
 /// </summary>
-public sealed class MinIntervalRateLimiterOptions
+internal sealed class SequentialIntervalRateLimiterOptions
 {
     /// <summary>
     /// Gets the minimum time between two granted permits, measured from the moment each permit is granted.
@@ -19,15 +19,16 @@ public sealed class MinIntervalRateLimiterOptions
 }
 
 /// <summary>
-/// Grants one permit at a time and at least <see cref="MinIntervalRateLimiterOptions.MinInterval"/> apart,
-/// for providers that forbid parallel requests and require a fixed pause between them (for example Nominatim).
+/// Grants one permit at a time, holds it until the lease is disposed (for the duration of the request), and enforces
+/// at least <see cref="SequentialIntervalRateLimiterOptions.MinInterval"/> between grants — for providers that forbid
+/// parallel requests and require a fixed pause between them (for example Nominatim).
 /// </summary>
 /// <remarks>
 /// Unlike <see cref="TokenBucketRateLimiter"/>, which replenishes on fixed clock ticks and can therefore grant two
 /// permits milliseconds apart around a tick, the interval here is measured from the previous grant.
 /// Waiters are served in FIFO order. Time is read from <see cref="TimeProvider"/>, so the limiter is testable.
 /// </remarks>
-public sealed class MinIntervalRateLimiter : RateLimiter
+internal sealed class SequentialIntervalRateLimiter : RateLimiter
 {
     private static readonly RateLimitLease FailedLease = new Lease(null, isAcquired: false);
     private static readonly RateLimitLease EmptySuccessfulLease = new Lease(null, isAcquired: true);
@@ -51,7 +52,7 @@ public sealed class MinIntervalRateLimiter : RateLimiter
     /// </summary>
     /// <param name="options">The interval and queue limit.</param>
     /// <param name="timeProvider">The clock used for the interval.</param>
-    public MinIntervalRateLimiter(MinIntervalRateLimiterOptions options, TimeProvider timeProvider)
+    public SequentialIntervalRateLimiter(SequentialIntervalRateLimiterOptions options, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(timeProvider);
@@ -64,7 +65,7 @@ public sealed class MinIntervalRateLimiter : RateLimiter
         _nextAllowedTimestamp = timeProvider.GetTimestamp();
         _idleSinceTimestamp = _nextAllowedTimestamp;
         _timer = timeProvider.CreateTimer(
-            static state => ((MinIntervalRateLimiter)state!).OnTimer(),
+            static state => ((SequentialIntervalRateLimiter)state!).OnTimer(),
             this,
             Timeout.InfiniteTimeSpan,
             Timeout.InfiniteTimeSpan);
@@ -172,7 +173,7 @@ public sealed class MinIntervalRateLimiter : RateLimiter
         foreach (var waiter in waiters)
         {
             waiter.Registration.Unregister();
-            waiter.Completion.TrySetException(new ObjectDisposedException(nameof(MinIntervalRateLimiter)));
+            waiter.Completion.TrySetException(new ObjectDisposedException(nameof(SequentialIntervalRateLimiter)));
         }
     }
 
@@ -272,7 +273,7 @@ public sealed class MinIntervalRateLimiter : RateLimiter
         return delay > TimeSpan.Zero ? delay : TimeSpan.FromTicks(1);
     }
 
-    private sealed class Waiter(MinIntervalRateLimiter limiter)
+    private sealed class Waiter(SequentialIntervalRateLimiter limiter)
     {
         public TaskCompletionSource<RateLimitLease> Completion { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -281,10 +282,10 @@ public sealed class MinIntervalRateLimiter : RateLimiter
 
         public CancellationTokenRegistration Registration { get; set; }
 
-        public MinIntervalRateLimiter Limiter { get; } = limiter;
+        public SequentialIntervalRateLimiter Limiter { get; } = limiter;
     }
 
-    private sealed class Lease(MinIntervalRateLimiter? limiter, bool isAcquired) : RateLimitLease
+    private sealed class Lease(SequentialIntervalRateLimiter? limiter, bool isAcquired) : RateLimitLease
     {
         private int _disposed;
 

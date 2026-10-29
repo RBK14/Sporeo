@@ -15,6 +15,7 @@ using Sporeo.Location.Core.Geocoding.Abstractions;
 using Sporeo.Location.Core.Search.Abstractions;
 using Sporeo.Location.Infrastructure.Caching;
 using Sporeo.Location.Infrastructure.Configuration;
+using Sporeo.Location.Infrastructure.Http;
 using Sporeo.Location.Infrastructure.Messaging;
 using Sporeo.Location.Infrastructure.Persistence;
 using Sporeo.Location.Infrastructure.Providers;
@@ -263,12 +264,12 @@ public static class DependencyInjection
                 pipeline.AddTimeout(options.RequestTimeout);
             });
 
-        nominatimClient.AddRateLimiting(sp =>
+        nominatimClient.AddOutgoingRateLimit(sp =>
         {
             var options = sp.GetRequiredService<IOptions<NominatimOptions>>().Value;
 
-            return new MinIntervalRateLimiter(
-                new MinIntervalRateLimiterOptions
+            return new SequentialIntervalRateLimiter(
+                new SequentialIntervalRateLimiterOptions
                 {
                     MinInterval = options.MinRequestInterval,
                     QueueLimit = options.RateLimitQueueLimit
@@ -329,7 +330,7 @@ public static class DependencyInjection
         });
 
         googleClient
-            .AddRateLimiting(sp =>
+            .AddOutgoingRateLimit(sp =>
             {
                 var options = sp.GetRequiredService<IOptions<GoogleGeocodingOptions>>().Value;
 
@@ -407,7 +408,7 @@ public static class DependencyInjection
         });
 
         placesClient
-            .AddRateLimiting(sp =>
+            .AddOutgoingRateLimit(sp =>
             {
                 var options = sp.GetRequiredService<IOptions<GooglePlacesOptions>>().Value;
 
