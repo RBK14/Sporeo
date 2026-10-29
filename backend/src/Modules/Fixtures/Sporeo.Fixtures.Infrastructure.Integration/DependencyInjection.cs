@@ -113,19 +113,11 @@ public static class DependencyInjection
                 AutomaticDecompression = DecompressionMethods.All
             });
 
-        // One token bucket per client, keyed by the client name, shared by every handler instance.
+        // One smoothed token bucket per client, keyed by the client name, shared by every handler instance.
         services.AddKeyedSingleton<RateLimiter>(theSportsDbClient.Name, (sp, _) =>
         {
             var options = sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value;
-
-            return new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
-            {
-                TokenLimit = options.RequestsPerMinute,
-                TokensPerPeriod = options.RequestsPerMinute,
-                ReplenishmentPeriod = TimeSpan.FromMinutes(1),
-                QueueLimit = 1000,
-                QueueProcessingOrder = QueueProcessingOrder.OldestFirst
-            });
+            return new TokenBucketRateLimiter(CreateRateLimiterOptions(options));
         });
 
         // Strategies run outermost first. The token bucket sits below the retry, so every attempt, including
@@ -176,6 +168,26 @@ public static class DependencyInjection
         services.AddScoped<IExternalProviderGateway, ExternalProviderGateway>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Builds the smoothed token-bucket options: one token every <c>60 s / RequestsPerMinute</c>, capacity 1.
+    /// Tests may copy these options, set <see cref="TokenBucketRateLimiterOptions.AutoReplenishment"/> to
+    /// <see langword="false"/>, and call <see cref="TokenBucketRateLimiter.TryReplenish"/>.
+    /// </summary>
+    internal static TokenBucketRateLimiterOptions CreateRateLimiterOptions(TheSportsDbOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentOutOfRangeException.ThrowIfLessThan(options.RequestsPerMinute, 1);
+
+        return new TokenBucketRateLimiterOptions
+        {
+            TokenLimit = 1,
+            TokensPerPeriod = 1,
+            ReplenishmentPeriod = TimeSpan.FromMinutes(1) / options.RequestsPerMinute,
+            QueueLimit = 1000,
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+        };
     }
 
     // TheSportsDB takes the key as a path segment, in place of the placeholder in the URL of every request.
