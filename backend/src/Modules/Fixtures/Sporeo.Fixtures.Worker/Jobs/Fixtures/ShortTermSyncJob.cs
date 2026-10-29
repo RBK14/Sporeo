@@ -130,8 +130,9 @@ internal sealed class ShortTermSyncJob(
         }
     }
 
-    // Unavailable is left out on purpose: an open circuit fails instantly, so refiring at once would spin in a hot loop.
+    // Unavailable and RateLimited are left out on purpose: an open circuit or a lasting provider block fails
+    // instantly, so refiring at once would spin in a hot loop. Short 429s are waited out inside the HTTP client;
+    // RateLimited here means that cooldown retries were exhausted, so the next dispatch should pick the league up.
     private static bool IsRetriable(Error error) =>
-        error.Code == Errors.ExternalProvider.Transient.Code
-        || error.Code == Errors.ExternalProvider.RateLimited.Code;
+        error.Code == Errors.ExternalProvider.Transient.Code;
 }

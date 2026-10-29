@@ -4,6 +4,7 @@ using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Worker.Observability;
+using Errors = Sporeo.Fixtures.Application.Common.Errors;
 
 namespace Sporeo.Fixtures.Worker.Jobs.Fixtures;
 
@@ -31,8 +32,9 @@ internal sealed class LongTermSyncJob(
 
         var hadFailures = false;
 
-        foreach (var target in targets)
+        for (var index = 0; index < targets.Count; index++)
         {
+            var target = targets[index];
             var leagueId = target.LeagueId.Value;
 
             try
@@ -55,6 +57,19 @@ internal sealed class LongTermSyncJob(
                         fetchResult.Error.Code,
                         fetchResult.Error.Message);
                     hadFailures = true;
+
+                    // Short 429s are waited out inside the HTTP client. RateLimited here is a lasting block after
+                    // those retries; remaining leagues would fail the same way, so abort the run.
+                    if (fetchResult.Error.Code == Errors.ExternalProvider.RateLimited.Code)
+                    {
+                        var skipped = targets.Count - index - 1;
+                        logger.LogWarning(
+                            "Long-term sync aborted after lasting TheSportsDB rate limit on league {LeagueId}; skipped {SkippedCount} remaining leagues.",
+                            leagueId,
+                            skipped);
+                        break;
+                    }
+
                     continue;
                 }
 
