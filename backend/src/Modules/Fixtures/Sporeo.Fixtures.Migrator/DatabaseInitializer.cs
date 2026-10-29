@@ -28,7 +28,8 @@ public static partial class DatabaseInitializer
     private const string RetiredOutboxJobGroup = "Outbox";
 
     /// <summary>
-    /// Applies Fixtures EF Core migrations and brings the Quartz schema up to the version the Worker runs.
+    /// Applies Fixtures EF Core migrations, seeds the development catalog in Development and brings the Quartz schema
+    /// up to the version the Worker runs.
     /// </summary>
     /// <param name="services">The root service provider.</param>
     /// <param name="logger">The logger used for initialization diagnostics.</param>
@@ -40,6 +41,16 @@ public static partial class DatabaseInitializer
             logger.LogInformation("Starting Fixtures database migrations.");
             await services.InitializeDatabaseAsync();
             logger.LogInformation("Fixtures database migrations completed.");
+
+            if (services.GetRequiredService<IHostEnvironment>().IsDevelopment())
+            {
+                await services.SeedDevelopmentDataAsync();
+                logger.LogInformation("Fixtures development data seeded.");
+            }
+            else
+            {
+                logger.LogInformation("Skipping the Fixtures development seed outside Development.");
+            }
 
             var configuration = services.GetRequiredService<IConfiguration>();
             var quartzConnectionString = configuration.GetConnectionString("quartz-db");

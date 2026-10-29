@@ -157,7 +157,29 @@ public static class DependencyInjection
         {
             var dbContext = services.GetRequiredService<FixturesDbContext>();
             await dbContext.Database.MigrateAsync();
+        }
+        catch (Exception ex)
+        {
+            var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("DatabaseInitialization");
+            logger.LogDatabaseMigrationError(ex);
+            throw;
+        }
+    }
 
+    /// <summary>
+    /// Seeds the development catalog: the sports, the leagues with their current seasons and the monitored leagues.
+    /// Only the migrator runs it, and only in Development; elsewhere the catalog is managed from the admin panel.
+    /// Safe to run on every migrator run: it only adds what is missing.
+    /// </summary>
+    /// <param name="serviceProvider">The root service provider.</param>
+    /// <returns>A task that completes when the seed has run.</returns>
+    public static async Task SeedDevelopmentDataAsync(this IServiceProvider serviceProvider)
+    {
+        using var scope = serviceProvider.CreateScope();
+        var services = scope.ServiceProvider;
+
+        try
+        {
             var seeder = services.GetRequiredService<FixturesDatabaseSeeder>();
             await seeder.SeedAsync();
         }
