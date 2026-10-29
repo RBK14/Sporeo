@@ -6,11 +6,13 @@ using System.Threading.RateLimiting;
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Sporeo.Fixtures.Infrastructure.Integration;
 using Sporeo.Fixtures.Infrastructure.Integration.Configuration;
 using Sporeo.Fixtures.Infrastructure.Integration.Http;
 using Sporeo.Fixtures.Infrastructure.Integration.Providers.TheSportsDb;
+using Sporeo.Fixtures.Infrastructure.Integration.Tests.Logging;
 
 namespace Sporeo.Fixtures.Infrastructure.Integration.Tests.Providers.TheSportsDb;
 
@@ -124,6 +126,39 @@ public sealed class TheSportsDbHttpClientCompositionTests
         result.Error.Code.Should().Be("ExternalFixtures.RateLimited");
         // Cooldown handler: 1 initial + MaxRetries; Polly must not add further attempts.
         callCount.Should().Be(RetryAfterCooldownHandler.MaxRetries + 1);
+    }
+
+    [Fact]
+    public async Task TheSportsDbApi_When429_ShouldWaitOutTheCooldownWithoutLoggingTheApiKey()
+    {
+        var responses = new Queue<HttpStatusCode>([HttpStatusCode.TooManyRequests, HttpStatusCode.OK]);
+        var handler = new StubHandler(_ =>
+        {
+            var response = new HttpResponseMessage(responses.Dequeue())
+            {
+                Content = new StringContent("""{"events":[]}""", Encoding.UTF8, "application/json")
+            };
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                response.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromSeconds(1));
+            return response;
+        });
+
+        var logs = new CapturingLoggerProvider();
+        var services = CreateServices(requestsPerMinute: 1000);
+        services.AddLogging(logging => logging
+            .SetMinimumLevel(LogLevel.Trace)
+            .AddProvider(logs)
+            .AddFilter<CapturingLoggerProvider>(null, LogLevel.Trace));
+        services.AddHttpClient<TheSportsDbApi>().ConfigurePrimaryHttpMessageHandler(() => handler);
+        await using var provider = services.BuildServiceProvider();
+
+        var result = await provider.GetRequiredService<TheSportsDbApi>()
+            .FetchAsync<TheSportsDbEventsResponse>("eventspastleague.php?id=4328", CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        // The cooldown handler logs after the key handler has written the key into the same request.
+        logs.Messages.Should().Contain(message => message.Contains("returned 429", StringComparison.Ordinal))
+            .And.NotContain(message => message.Contains("test-key", StringComparison.Ordinal));
     }
 
     [Fact]
