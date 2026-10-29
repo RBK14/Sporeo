@@ -1,11 +1,11 @@
 using System.Threading.RateLimiting;
 using FluentAssertions;
 using Microsoft.Extensions.Time.Testing;
-using Sporeo.BuildingBlocks.Infrastructure.Http;
+using Sporeo.Location.Infrastructure.Http;
 
 namespace Sporeo.Location.Infrastructure.Tests.Http;
 
-public sealed class MinIntervalRateLimiterTests
+public sealed class SequentialIntervalRateLimiterTests
 {
     private static readonly TimeSpan WaitTimeout = TimeSpan.FromSeconds(5);
 
@@ -145,9 +145,9 @@ public sealed class MinIntervalRateLimiterTests
             .Should().ThrowAsync<ObjectDisposedException>();
     }
 
-    private MinIntervalRateLimiter CreateLimiter(int queueLimit = 10) =>
+    private SequentialIntervalRateLimiter CreateLimiter(int queueLimit = 10) =>
         new(
-            new MinIntervalRateLimiterOptions
+            new SequentialIntervalRateLimiterOptions
             {
                 MinInterval = TimeSpan.FromSeconds(1),
                 QueueLimit = queueLimit
