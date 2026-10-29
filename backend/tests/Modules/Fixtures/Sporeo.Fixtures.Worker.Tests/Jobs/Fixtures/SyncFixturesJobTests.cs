@@ -80,17 +80,27 @@ public sealed class SyncFixturesJobTests
         await _sender.DidNotReceive().Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>());
     }
 
-    [Theory]
-    [InlineData("ExternalFixtures.Transient")]
-    [InlineData("ExternalFixtures.RateLimited")]
-    public async Task Execute_WhenProviderFailureIsTransient_ShouldAskQuartzToRefire(string errorCode)
+    [Fact]
+    public async Task Execute_WhenProviderFailureIsTransient_ShouldAskQuartzToRefire()
     {
-        ShortTermFetchReturns(Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(new Error(errorCode, "Provider failure.")));
+        ShortTermFetchReturns(Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(Errors.ExternalProvider.Transient));
 
         var act = async () => await CreateShortTermJob().Execute(CreateContext(LeagueId.Value.ToString()), CancellationToken.None);
 
         (await act.Should().ThrowAsync<JobExecutionException>())
             .Which.RefireImmediately.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Execute_WhenProviderIsRateLimited_ShouldThrowWithoutRefire()
+    {
+        ShortTermFetchReturns(Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(Errors.ExternalProvider.RateLimited));
+
+        var act = async () => await CreateShortTermJob().Execute(CreateContext(LeagueId.Value.ToString()), CancellationToken.None);
+
+        (await act.Should().ThrowAsync<JobExecutionException>())
+            .Which.RefireImmediately.Should().BeFalse();
+        await _sender.DidNotReceive().Send(Arg.Any<SyncFixturesBatchCommand>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -230,6 +240,52 @@ public sealed class SyncFixturesJobTests
 
         await act.Should().ThrowAsync<JobExecutionException>();
         await _sender.Received(1).Send(Arg.Is<SyncFixturesBatchCommand>(c => c.LeagueId == otherLeagueId), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task LongTermExecute_WhenLeagueIsRateLimited_ShouldAbortRemainingLeaguesAndThrow()
+    {
+        var secondLeagueId = LeagueId.New();
+        var thirdLeagueId = LeagueId.New();
+        _gateway.FetchLongTermFixturesAsync(LeagueId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success(Fixtures));
+        _gateway.FetchLongTermFixturesAsync(secondLeagueId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(Errors.ExternalProvider.RateLimited));
+        SaveReturns(Result.Success(SyncBatchResultDto.Create(1, 0, 0, 0)));
+
+        var act = async () => await CreateLongTermJob(
+                new LeagueWithCurrentSeasonReadModel(LeagueId, "2025-2026"),
+                new LeagueWithCurrentSeasonReadModel(secondLeagueId, "2025-2026"),
+                new LeagueWithCurrentSeasonReadModel(thirdLeagueId, "2025-2026"))
+            .Execute(Substitute.For<IJobExecutionContext>(), CancellationToken.None);
+
+        await act.Should().ThrowAsync<JobExecutionException>();
+        await _gateway.DidNotReceive().FetchLongTermFixturesAsync(thirdLeagueId, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _sender.Received(1).Send(Arg.Is<SyncFixturesBatchCommand>(c => c.LeagueId == LeagueId), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task LongTermExecute_WhenLeagueIsUnavailable_ShouldContinueWithRemainingLeaguesAndThrow()
+    {
+        var secondLeagueId = LeagueId.New();
+        var thirdLeagueId = LeagueId.New();
+        _gateway.FetchLongTermFixturesAsync(LeagueId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success(Fixtures));
+        _gateway.FetchLongTermFixturesAsync(secondLeagueId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<IReadOnlyList<ExternalProviderFixtureDto>>(Errors.ExternalProvider.Unavailable));
+        _gateway.FetchLongTermFixturesAsync(thirdLeagueId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success(Fixtures));
+        SaveReturns(Result.Success(SyncBatchResultDto.Create(1, 0, 0, 0)));
+
+        var act = async () => await CreateLongTermJob(
+                new LeagueWithCurrentSeasonReadModel(LeagueId, "2025-2026"),
+                new LeagueWithCurrentSeasonReadModel(secondLeagueId, "2025-2026"),
+                new LeagueWithCurrentSeasonReadModel(thirdLeagueId, "2025-2026"))
+            .Execute(Substitute.For<IJobExecutionContext>(), CancellationToken.None);
+
+        await act.Should().ThrowAsync<JobExecutionException>();
+        await _gateway.Received(1).FetchLongTermFixturesAsync(thirdLeagueId, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _sender.Received(1).Send(Arg.Is<SyncFixturesBatchCommand>(c => c.LeagueId == thirdLeagueId), Arg.Any<CancellationToken>());
     }
 
     private void ShortTermFetchReturns(Result<IReadOnlyList<ExternalProviderFixtureDto>> result) =>

@@ -1,19 +1,22 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http.Resilience;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Polly;
 using Polly.Timeout;
 using Sporeo.BuildingBlocks.Infrastructure.Health;
 using Sporeo.BuildingBlocks.Infrastructure.Http;
+using Sporeo.Fixtures.Application.Catalogs.Abstractions;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Infrastructure.Integration.Configuration;
+using Sporeo.Fixtures.Infrastructure.Integration.Http;
 using Sporeo.Fixtures.Infrastructure.Integration.Providers;
 using Sporeo.Fixtures.Infrastructure.Integration.Providers.TheSportsDb;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Threading.RateLimiting;
-using Sporeo.Fixtures.Application.Catalogs.Abstractions;
 
 namespace Sporeo.Fixtures.Infrastructure.Integration;
 
@@ -22,6 +25,12 @@ namespace Sporeo.Fixtures.Infrastructure.Integration;
 /// </summary>
 public static class DependencyInjection
 {
+    /// <summary>
+    /// Shared key for the TheSportsDB typed client and health-check client
+    /// <see cref="RetryAfterCooldown"/> singleton.
+    /// </summary>
+    internal const string TheSportsDbProviderKey = "thesportsdb";
+
     private static readonly TimeSpan TotalRequestTimeout = TimeSpan.FromSeconds(90);
     private static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(5);
 
@@ -65,8 +74,10 @@ public static class DependencyInjection
         // The key replaces the placeholder right before sending, and AddApiKey logs the request before that, so the
         // logs show the placeholder.
         // The check skips the rate limiter of the typed client: its result is cached for a minute, so it sends
-        // about one request a minute per process.
+        // about one request a minute per process. The shared cooldown sits outside the key handler: while blocked it
+        // answers with a local 429 (Degraded) without calling TheSportsDB, and its own 429 also closes the gate for sync.
         services.AddHttpClient(HttpEndpointHealthCheck.HttpClientName(name))
+            .AddRetryAfterCooldown(TheSportsDbProviderKey, waitForCooldown: false)
             .AddTheSportsDbApiKey();
 
         return services;
@@ -82,6 +93,8 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
+        services.TryAddSingleton(TimeProvider.System);
+
         services.AddOptions<TheSportsDbOptions>()
             .Bind(configuration.GetSection(TheSportsDbOptions.SectionName))
             .ValidateDataAnnotations()
@@ -108,62 +121,59 @@ public static class DependencyInjection
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             {
                 PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-                ConnectTimeout = TimeSpan.FromSeconds(5),
-                MaxConnectionsPerServer = 4,
                 AutomaticDecompression = DecompressionMethods.All
             });
 
-        // One token bucket per client, keyed by the client name, shared by every handler instance.
+        // One smoothed token bucket per client, keyed by the client name, shared by every handler instance.
         services.AddKeyedSingleton<RateLimiter>(theSportsDbClient.Name, (sp, _) =>
         {
             var options = sp.GetRequiredService<IOptions<TheSportsDbOptions>>().Value;
-
-            return new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
-            {
-                TokenLimit = options.RequestsPerMinute,
-                TokensPerPeriod = options.RequestsPerMinute,
-                ReplenishmentPeriod = TimeSpan.FromMinutes(1),
-                QueueLimit = 1000,
-                QueueProcessingOrder = QueueProcessingOrder.OldestFirst
-            });
+            return new TokenBucketRateLimiter(CreateRateLimiterOptions(options));
         });
 
-        // Strategies run outermost first. The token bucket sits below the retry, so every attempt, including
-        // a retry, takes a token and RequestsPerMinute counts every request actually sent to TheSportsDB.
-        // It sits above the attempt timeout, so waiting for a token (up to a minute once the bucket is empty)
-        // counts only toward the total timeout and never fails an attempt. An open circuit rejects a request
-        // before it takes a token. The key is added after the pipeline, right before sending.
+        // Handlers and Polly strategies run outermost first.
+        // Cooldown (outside Polly) → concurrency limiter → total timeout → retry (5xx) → circuit breaker →
+        // rate limiter → attempt timeout → API key.
+        // 429 is handled only by the cooldown handler (wait/retry with Retry-After). Polly retries and the breaker
+        // cover 5xx and transport faults. The rate limiter sits below retry so every attempt, including a retry,
+        // takes a token; it sits above the attempt timeout so waiting for a token (one every 60 s / RequestsPerMinute)
+        // counts only toward the total timeout. ConcurrencyLimiter caps in-flight work waiting on a token so the
+        // queue cannot grow past TotalRequestTimeout. An open circuit rejects before taking a token.
         var clientName = theSportsDbClient.Name;
-        theSportsDbClient.AddResilienceHandler("thesportsdb", (pipeline, context) =>
-        {
-            pipeline
-                .AddConcurrencyLimiter(new ConcurrencyLimiterOptions
-                {
-                    PermitLimit = 4,
-                    QueueLimit = 10,
-                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst
-                })
-                .AddTimeout(TotalRequestTimeout)
-                .AddRetry(new HttpRetryStrategyOptions
-                {
-                    ShouldHandle = CreateTransientHttpPredicate(),
-                    MaxRetryAttempts = 3,
-                    Delay = TimeSpan.FromSeconds(1),
-                    BackoffType = DelayBackoffType.Exponential,
-                    UseJitter = true,
-                    ShouldRetryAfterHeader = true
-                })
-                .AddCircuitBreaker(new HttpCircuitBreakerStrategyOptions
-                {
-                    ShouldHandle = CreateCircuitBreakerPredicate(),
-                    FailureRatio = 0.5,
-                    SamplingDuration = TimeSpan.FromSeconds(30),
-                    MinimumThroughput = 10,
-                    BreakDuration = TimeSpan.FromSeconds(30)
-                })
-                .AddRateLimiter(context.ServiceProvider.GetRequiredKeyedService<RateLimiter>(clientName))
-                .AddTimeout(AttemptTimeout);
-        });
+        theSportsDbClient
+            .AddRetryAfterCooldown(TheSportsDbProviderKey, waitForCooldown: true)
+            .AddResilienceHandler("thesportsdb", (pipeline, context) =>
+            {
+                pipeline
+                    .AddConcurrencyLimiter(new ConcurrencyLimiterOptions
+                    {
+                        PermitLimit = 4,
+                        QueueLimit = 10,
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+                    })
+                    .AddTimeout(TotalRequestTimeout)
+                    .AddRetry(new HttpRetryStrategyOptions
+                    {
+                        ShouldHandle = CreateTransientHttpPredicate(),
+                        MaxRetryAttempts = 3,
+                        Delay = TimeSpan.FromSeconds(1),
+                        BackoffType = DelayBackoffType.Exponential,
+                        UseJitter = true,
+                        // Retry-After is owned by the cooldown handler; Polly must not wait on a 503 header
+                        // inside TotalRequestTimeout.
+                        ShouldRetryAfterHeader = false
+                    })
+                    .AddCircuitBreaker(new HttpCircuitBreakerStrategyOptions
+                    {
+                        ShouldHandle = CreateCircuitBreakerPredicate(),
+                        FailureRatio = 0.5,
+                        SamplingDuration = TimeSpan.FromSeconds(30),
+                        MinimumThroughput = 10,
+                        BreakDuration = TimeSpan.FromSeconds(30)
+                    })
+                    .AddRateLimiter(context.ServiceProvider.GetRequiredKeyedService<RateLimiter>(clientName))
+                    .AddTimeout(AttemptTimeout);
+            });
 
         theSportsDbClient.AddTheSportsDbApiKey();
 
@@ -178,6 +188,26 @@ public static class DependencyInjection
         return services;
     }
 
+    /// <summary>
+    /// Builds the smoothed token-bucket options: one token every <c>60 s / RequestsPerMinute</c>, capacity 1.
+    /// Tests may copy these options, set <see cref="TokenBucketRateLimiterOptions.AutoReplenishment"/> to
+    /// <see langword="false"/>, and call <see cref="TokenBucketRateLimiter.TryReplenish"/>.
+    /// </summary>
+    internal static TokenBucketRateLimiterOptions CreateRateLimiterOptions(TheSportsDbOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentOutOfRangeException.ThrowIfLessThan(options.RequestsPerMinute, 1);
+
+        return new TokenBucketRateLimiterOptions
+        {
+            TokenLimit = 1,
+            TokensPerPeriod = 1,
+            ReplenishmentPeriod = TimeSpan.FromMinutes(1) / options.RequestsPerMinute,
+            QueueLimit = 1000,
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+        };
+    }
+
     // TheSportsDB takes the key as a path segment, in place of the placeholder in the URL of every request.
     private static IHttpClientBuilder AddTheSportsDbApiKey(this IHttpClientBuilder client) =>
         client.AddApiKey<TheSportsDbOptions>(
@@ -185,6 +215,26 @@ public static class DependencyInjection
             ApiKeyPlacement.PathPlaceholder(),
             "TheSportsDB");
 
+    private static IHttpClientBuilder AddRetryAfterCooldown(
+        this IHttpClientBuilder builder,
+        string key,
+        bool waitForCooldown)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+
+        builder.Services.TryAddKeyedSingleton<RetryAfterCooldown>(
+            key,
+            (sp, _) => new RetryAfterCooldown(sp.GetRequiredService<TimeProvider>()));
+
+        return builder.AddHttpMessageHandler(sp =>
+            new RetryAfterCooldownHandler(
+                sp.GetRequiredKeyedService<RetryAfterCooldown>(key),
+                sp.GetRequiredService<TimeProvider>(),
+                waitForCooldown,
+                sp.GetRequiredService<ILogger<RetryAfterCooldownHandler>>()));
+    }
+
+    // 429 is handled by RetryAfterCooldownHandler, not by Polly retry or the circuit breaker.
     private static PredicateBuilder<HttpResponseMessage> CreateTransientHttpPredicate() =>
         new PredicateBuilder<HttpResponseMessage>()
             .Handle<HttpRequestException>()
@@ -192,8 +242,7 @@ public static class DependencyInjection
                 HttpStatusCode.InternalServerError or
                 HttpStatusCode.BadGateway or
                 HttpStatusCode.ServiceUnavailable or
-                HttpStatusCode.GatewayTimeout or
-                HttpStatusCode.TooManyRequests);
+                HttpStatusCode.GatewayTimeout);
 
     private static PredicateBuilder<HttpResponseMessage> CreateCircuitBreakerPredicate() =>
         CreateTransientHttpPredicate()

@@ -25,8 +25,15 @@ public sealed class TheSportsDbOptions
     public string ApiKey { get; init; } = string.Empty;
 
     /// <summary>
-    /// Gets the number of requests per minute allowed.
+    /// Gets the smoothed request rate for the client-side token bucket (one token every
+    /// <c>60 s / RequestsPerMinute</c>). Range 1–1000 so a premium key only needs a config change.
     /// </summary>
+    /// <remarks>
+    /// The free-key Cloudflare limit measured at ~11 requests/min per IP (error 1015, <c>Retry-After</c> ~110 s),
+    /// not the documented 30. The worst case within a 60 s window is the token saved while idle, plus
+    /// RequestsPerMinute, plus one health-check request: 1 + 9 + 1 = 11 with the default. Before raising this for
+    /// another key, measure the Cloudflare window on the same IP.
+    /// </remarks>
     [Range(1, 1000)]
-    public int RequestsPerMinute { get; init; } = 30;
+    public int RequestsPerMinute { get; init; } = 9;
 }

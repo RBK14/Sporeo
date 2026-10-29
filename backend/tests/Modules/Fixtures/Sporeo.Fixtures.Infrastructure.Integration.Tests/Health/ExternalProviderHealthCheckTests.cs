@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Net;
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
@@ -6,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Infrastructure.Health;
+using Sporeo.Fixtures.Infrastructure.Integration.Tests.Logging;
 
 namespace Sporeo.Fixtures.Infrastructure.Integration.Tests.Health;
 
@@ -56,6 +56,22 @@ public sealed class ExternalProviderHealthCheckTests
             .And.NotContain(message => message.Contains("test-key", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task TheSportsDbHealthCheck_WhenRateLimited_ShouldBeDegradedWithoutLoggingTheApiKey()
+    {
+        var logs = new CapturingLoggerProvider();
+        await using var provider = BuildProvider(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests), logs);
+
+        var report = await CheckAsync(provider);
+
+        var entry = report.Entries.Should().ContainKey("thesportsdb").WhoseValue;
+        entry.Status.Should().Be(HealthStatus.Degraded);
+        entry.Description.Should().Contain("429");
+        // The cooldown handler logs the 429 after the key handler has written the key into the request.
+        logs.Messages.Should().Contain(message => message.Contains("returned 429", StringComparison.Ordinal))
+            .And.NotContain(message => message.Contains("test-key", StringComparison.Ordinal));
+    }
+
     private static ServiceProvider BuildProvider(
         Func<HttpRequestMessage, HttpResponseMessage> respond,
         ILoggerProvider? logs = null)
@@ -90,34 +106,6 @@ public sealed class ExternalProviderHealthCheckTests
     private static Task<HealthReport> CheckAsync(ServiceProvider provider) =>
         provider.GetRequiredService<HealthCheckService>()
             .CheckHealthAsync(registration => registration.Name == "thesportsdb");
-
-    private sealed class CapturingLoggerProvider : ILoggerProvider
-    {
-        private readonly ConcurrentQueue<string> _messages = new();
-
-        public IReadOnlyList<string> Messages => _messages.ToArray();
-
-        public ILogger CreateLogger(string categoryName) => new CapturingLogger(_messages);
-
-        public void Dispose()
-        {
-        }
-
-        private sealed class CapturingLogger(ConcurrentQueue<string> messages) : ILogger
-        {
-            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-
-            public bool IsEnabled(LogLevel logLevel) => true;
-
-            public void Log<TState>(
-                LogLevel logLevel,
-                EventId eventId,
-                TState state,
-                Exception? exception,
-                Func<TState, Exception?, string> formatter) =>
-                messages.Enqueue($"{formatter(state, exception)} {exception}");
-        }
-    }
 
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> factory) : HttpMessageHandler
     {

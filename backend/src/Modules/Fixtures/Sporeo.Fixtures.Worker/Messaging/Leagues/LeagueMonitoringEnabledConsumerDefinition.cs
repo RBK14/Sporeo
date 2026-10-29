@@ -23,7 +23,8 @@ namespace Sporeo.Fixtures.Worker.Messaging.Leagues;
 internal sealed class LeagueMonitoringEnabledConsumerDefinition
     : EventBusConsumerDefinition<DomainEventConsumer<LeagueMonitoringEnabledDomainEvent>>
 {
-    // A Retry-After of the provider is not honored: the pause duration applies to every outage.
+    // Retry-After is honored by the TheSportsDB HTTP client. RateLimited reaches this consumer only after a lasting
+    // block; the pause duration then applies as for any other provider outage.
     private readonly DependencyOutagePauseSettings _pause;
     private readonly TimeProvider _timeProvider;
 
