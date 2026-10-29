@@ -205,6 +205,7 @@ public static class DependencyInjection
                 server.AllowRefreshTokenFlow();
                 server.RegisterScopes(Scopes.OfflineAccess);
                 server.DisableAccessTokenEncryption();
+                server.AddEventHandler(AttachEndpointsToIssuer.Descriptor);
 
                 var aspNetCore = server.UseAspNetCore().EnableTokenEndpointPassthrough();
 
