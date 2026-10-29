@@ -12,8 +12,8 @@ public static class MigratorServices
 {
     /// <summary>
     /// Adds what <see cref="DatabaseInitializer.InitializeAsync"/> needs: the Fixtures database and the event bus
-    /// without consumers. The seeder saves the monitored leagues, whose events go to the outbox; the bus never starts
-    /// here, so fixtures-api and fixtures-worker deliver them.
+    /// without consumers. In Development the seeder saves the monitored leagues, whose events go to the outbox; the bus
+    /// never starts here, so fixtures-api and fixtures-worker deliver them.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">
