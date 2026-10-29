@@ -25,6 +25,9 @@ internal sealed class RetryAfterCooldownHandler(
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
+        // The API key handler below writes the key into this same request, so after sending its URI holds the key.
+        var loggedUri = request.RequestUri;
+
         for (var attempt = 0; ; attempt++)
         {
             var remaining = cooldown.Remaining;
@@ -37,7 +40,7 @@ internal sealed class RetryAfterCooldownHandler(
                     "Waiting {Remaining} for Retry-After cooldown before {Method} {Uri}.",
                     remaining,
                     request.Method,
-                    request.RequestUri);
+                    loggedUri);
 
                 await Task.Delay(remaining, timeProvider, cancellationToken);
             }
@@ -53,7 +56,7 @@ internal sealed class RetryAfterCooldownHandler(
             logger.LogWarning(
                 "Provider returned 429 for {Method} {Uri}. Cooldown extended by {RetryAfter} (attempt {Attempt}/{MaxAttempts}).",
                 request.Method,
-                request.RequestUri,
+                loggedUri,
                 retryAfter,
                 attempt + 1,
                 MaxRetries + 1);
