@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -260,6 +261,24 @@ public sealed class ConnectTokenEndpointTests(IdentityTokenApiFactory factory)
         configuration.Issuer.Should().Be(IdentityTokenApiFactory.Issuer);
         configuration.TokenEndpoint.Should().Be($"{IdentityTokenApiFactory.Issuer}connect/token");
         result.IsValid.Should().BeTrue(result.Exception?.Message);
+    }
+
+    [Fact]
+    public async Task Discovery_BehindGateway_ShouldListEndpointsUnderIssuer()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/.well-known/openid-configuration");
+        request.Headers.Host = "identity-api:8080";
+
+        using var response = await _client.SendAsync(request);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+
+        document.RootElement.GetProperty("issuer").GetString().Should().Be(IdentityTokenApiFactory.Issuer);
+        document.RootElement.GetProperty("token_endpoint").GetString()
+            .Should().Be($"{IdentityTokenApiFactory.Issuer}connect/token");
+        document.RootElement.GetProperty("revocation_endpoint").GetString()
+            .Should().Be($"{IdentityTokenApiFactory.Issuer}connect/revoke");
+        document.RootElement.GetProperty("jwks_uri").GetString()
+            .Should().Be($"{IdentityTokenApiFactory.Issuer}.well-known/jwks");
     }
 
     private async Task WithUserAsync(Guid id, Func<UserManager<User>, User, Task<IdentityResult>> action)
