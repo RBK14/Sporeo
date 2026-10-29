@@ -4,7 +4,7 @@ import { z } from 'zod'
 // The query of the links Identity e-mails (password reset, e-mail confirmation): ?userId=…&token=…
 // A broken value is dropped instead of failing the route, so the page can explain that the link is invalid.
 export const emailLinkSearchSchema = z.object({
-  userId: z.string().uuid().optional().catch(undefined),
+  userId: z.guid().optional().catch(undefined),
   token: z.string().min(1).optional().catch(undefined),
 })
 

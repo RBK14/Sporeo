@@ -11,7 +11,7 @@ export const leaguesSearchDefaults = { page: 1, pageSize: 25 } as const
 // URL search params of the leagues page: paging and every filter offered by GET /admin/leagues.
 export const leaguesSearchSchema = createPagingSearchSchema(LEAGUES_PAGE_SIZE_OPTIONS, leaguesSearchDefaults.pageSize).extend({
   search: optionalFilter(filterTextSchema),
-  sportId: optionalFilter(z.string().uuid()),
+  sportId: optionalFilter(z.guid()),
   // Both values filter, so the select offers "yes" and "no" besides "all".
   monitored: optionalFilter(z.boolean()),
   manual: optionalFilter(z.literal(true)),
