@@ -20,6 +20,20 @@ public static class PostgresTestDatabase
     public static Task EnsureAvailableAsync() => Container.Value;
 
     /// <summary>
+    /// Starts the shared container on first call and drops <paramref name="databaseName"/> if it exists, so the test
+    /// starts from an empty server; EF Core migrations create the database again.
+    /// </summary>
+    /// <param name="databaseName">The database name, unique per test class so test classes do not collide.</param>
+    /// <returns>The connection string of the database.</returns>
+    public static async Task<string> PrepareDatabaseAsync(string databaseName)
+    {
+        await EnsureAvailableAsync();
+        await RecreateDatabaseAsync(databaseName);
+
+        return CreateConnectionString(databaseName);
+    }
+
+    /// <summary>
     /// Creates the connection string of a database on the test server.
     /// </summary>
     /// <param name="databaseName">The database name, unique per test class so test classes do not collide.</param>

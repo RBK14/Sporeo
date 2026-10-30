@@ -23,7 +23,7 @@ public sealed class AccountDeletionTests(AccountDeletionTests.AccountDeletionApi
     // Tables of the message transport: the outbox holds the events of the account until the bus delivers them,
     // and the tests stop the bus. The Data Protection keys and the migration history hold no account data.
     private static readonly string[] TablesWithoutAccountData =
-        ["OutboxMessage", "OutboxState", "InboxState", "DataProtectionKeys", "__EFMigrationsHistory"];
+        ["outbox_message", "outbox_state", "inbox_state", "data_protection_keys", "__EFMigrationsHistory"];
 
     private readonly HttpClient _client = factory.CreateClient();
 

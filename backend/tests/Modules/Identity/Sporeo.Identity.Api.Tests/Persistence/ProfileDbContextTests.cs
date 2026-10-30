@@ -19,7 +19,7 @@ public sealed class ProfileDbContextTests(IdentityApiFactory factory) : IClassFi
 
         entity.Should().NotBeNull();
         entity!.GetSchema().Should().Be("profile");
-        entity.GetTableName().Should().Be("UserProfiles");
+        entity.GetTableName().Should().Be("user_profiles");
         entity.FindPrimaryKey()!.Properties.Should().ContainSingle()
             .Which.Name.Should().Be(nameof(UserProfile.UserId));
         // The profile knows the account only by its identifier, so it can move to a database of its own.

@@ -31,8 +31,7 @@ public sealed class PasswordResetPostgresTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await PostgresTestDatabase.EnsureAvailableAsync();
-        await PostgresTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await PostgresTestDatabase.PrepareDatabaseAsync(DatabaseName);
 
         _configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>

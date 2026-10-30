@@ -23,8 +23,7 @@ public sealed class IdentityMigratorTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await PostgresTestDatabase.EnsureAvailableAsync();
-        await PostgresTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await PostgresTestDatabase.PrepareDatabaseAsync(DatabaseName);
     }
 
     public Task DisposeAsync() => Task.CompletedTask;

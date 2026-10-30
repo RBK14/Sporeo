@@ -18,7 +18,7 @@ namespace Sporeo.Identity.Infrastructure.Tests.Accounts;
 
 /// <summary>
 /// Runs account creation with the real bus outbox on PostgreSQL. The bus is never started, as in the migrator:
-/// the event only has to reach <c>identity.OutboxMessage</c> in the same transaction as the account.
+/// the event only has to reach <c>identity.outbox_message</c> in the same transaction as the account.
 /// </summary>
 [Collection(IdentityPostgresCollection.Name)]
 public sealed class AccountServiceOutboxPostgresTests : IAsyncLifetime
@@ -32,8 +32,7 @@ public sealed class AccountServiceOutboxPostgresTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await PostgresTestDatabase.EnsureAvailableAsync();
-        await PostgresTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await PostgresTestDatabase.PrepareDatabaseAsync(DatabaseName);
 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>

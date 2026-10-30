@@ -67,8 +67,7 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
 
     public async Task InitializeAsync()
     {
-        await PostgresTestDatabase.EnsureAvailableAsync();
-        await PostgresTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await PostgresTestDatabase.PrepareDatabaseAsync(DatabaseName);
 
         await using var migrator = CreateMigratorServices();
         await migrator.InitializeDatabaseAsync();
@@ -185,7 +184,7 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
         }
 
         // No broker in tests: the bus and the outbox delivery stay stopped, so published events remain in
-        // identity.OutboxMessage, where the tests read them.
+        // identity.outbox_message, where the tests read them.
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IHostedService>();

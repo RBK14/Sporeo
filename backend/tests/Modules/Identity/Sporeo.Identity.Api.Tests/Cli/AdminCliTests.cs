@@ -136,7 +136,7 @@ public sealed class AdminCliTests(IdentityTokenApiFactory factory) : IAsyncLifet
         await using var scope = cli.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
 
-        var createTable = () => dbContext.Database.ExecuteSqlRawAsync("""CREATE TABLE identity."NoDdl" ("Id" int NOT NULL)""");
+        var createTable = () => dbContext.Database.ExecuteSqlRawAsync("CREATE TABLE identity.no_ddl (id int NOT NULL)");
 
         (await createTable.Should().ThrowAsync<PostgresException>()).Which.SqlState
             .Should().Be(PostgresErrorCodes.InsufficientPrivilege);
