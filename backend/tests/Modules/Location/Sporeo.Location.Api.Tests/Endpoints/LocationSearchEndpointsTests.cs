@@ -37,7 +37,7 @@ public sealed class LocationSearchEndpointsTests : IClassFixture<WebApplicationF
         {
             builder.UseSetting("Search:RateLimiting:Autocomplete:PermitLimit", autocompleteLimit.ToString());
             builder.UseSetting("Search:RateLimiting:Details:PermitLimit", detailsLimit.ToString());
-            builder.UseSetting("ConnectionStrings:location-db", "Server=127.0.0.1,1433;Database=Location;User ID=sa;Password=placeholder;TrustServerCertificate=true");
+            builder.UseSetting("ConnectionStrings:location-db", "Host=127.0.0.1;Database=location;Username=postgres;Password=placeholder");
             builder.UseSetting("ConnectionStrings:redis", "localhost:6379");
             builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
             builder.UseSetting("Geocoding:Google:ApiKey", "google-test-key");

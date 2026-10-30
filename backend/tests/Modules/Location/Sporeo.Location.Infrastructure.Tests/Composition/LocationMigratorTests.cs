@@ -5,22 +5,22 @@ using Microsoft.Extensions.DependencyInjection;
 using Sporeo.Location.Infrastructure.Persistence;
 using Sporeo.Location.Infrastructure.Tests.Infrastructure;
 using Sporeo.Location.Migrator;
-using Sporeo.Testing.SqlServer;
+using Sporeo.Testing.Postgres;
 
 namespace Sporeo.Location.Infrastructure.Tests.Composition;
 
 /// <summary>
 /// The composition of <c>Sporeo.Location.Migrator</c>: the database alone, without the bus or the providers.
 /// </summary>
-[Collection(LocationSqlServerCollection.Name)]
+[Collection(LocationPostgresCollection.Name)]
 public sealed class LocationMigratorTests : IAsyncLifetime
 {
     private const string DatabaseName = "Sporeo_Location_Migrator_Tests";
 
     public async Task InitializeAsync()
     {
-        await SqlServerTestDatabase.EnsureAvailableAsync();
-        await SqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await PostgresTestDatabase.EnsureAvailableAsync();
+        await PostgresTestDatabase.RecreateDatabaseAsync(DatabaseName);
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -56,7 +56,7 @@ public sealed class LocationMigratorTests : IAsyncLifetime
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:location-db"] = SqlServerTestDatabase.CreateConnectionString(DatabaseName)
+                ["ConnectionStrings:location-db"] = PostgresTestDatabase.CreateConnectionString(DatabaseName)
             })
             .Build();
 
