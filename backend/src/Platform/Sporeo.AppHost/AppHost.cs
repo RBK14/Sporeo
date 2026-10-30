@@ -15,17 +15,14 @@ var rabbitMq = builder.AddRabbitMQ("rabbitmq")
     .WithHttpEndpoint(targetPort: 15672, name: "management")
     .WithDataVolume("rabbitmq-data");
 
-// One PostgreSQL server for every service. The PostGIS image carries the extension the spatial queries need; it is
-// PG 18 like the image Aspire 13.6 defaults to (18.3), so the existing postgres-data volume stays readable.
 var postgres = builder.AddPostgres("postgres", password: postgresPassword)
     .WithImage("postgis/postgis")
     .WithImageTag("18-3.6-alpine")
     .WithDataVolume("postgres-data");
+
 var locationDb = postgres.AddDatabase("location-db", "location");
 var identityDb = postgres.AddDatabase("identity-db", "identity");
-
 var fixturesDb = postgres.AddDatabase("fixtures-db", "fixtures");
-// Quartz keeps its own database, apart from the Fixtures one.
 var quartzDb = postgres.AddDatabase("quartz-db", "quartz");
 
 // The migrators of Fixtures and Identity record the events of their seed in the outbox. They never start the bus, so
