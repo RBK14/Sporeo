@@ -87,7 +87,7 @@ public static class DependencyInjection
             throw new InvalidOperationException("Connection string 'location-db' was not found.");
         }
 
-        services.AddDbContext<LocationDbContext>(options => options.ConfigureSqlServer(connectionString));
+        services.AddDbContext<LocationDbContext>(options => options.ConfigureDatabase(connectionString));
 
         return services;
     }
@@ -122,7 +122,7 @@ public static class DependencyInjection
     /// <param name="configuration">The application configuration containing the <c>EventBus</c> section.</param>
     internal static void ConfigureBus(IBusRegistrationConfigurator bus, IConfiguration configuration)
     {
-        bus.AddEventBusOutbox<LocationDbContext>(configuration);
+        bus.AddEventBusOutbox<LocationDbContext>(OutboxDatabase.Postgres, configuration);
         bus.AddConsumer<GeocodeVenueConsumer, GeocodeVenueConsumerDefinition>();
     }
 

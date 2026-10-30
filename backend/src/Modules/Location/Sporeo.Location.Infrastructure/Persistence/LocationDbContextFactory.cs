@@ -11,7 +11,7 @@ namespace Sporeo.Location.Infrastructure.Persistence;
 public sealed class LocationDbContextFactory : IDesignTimeDbContextFactory<LocationDbContext>
 {
     private const string DesignTimeConnectionString =
-        "Server=localhost;Database=Location;Trusted_Connection=True;TrustServerCertificate=True";
+        "Host=localhost;Database=location;Username=postgres;Password=postgres";
 
     /// <inheritdoc />
     public LocationDbContext CreateDbContext(string[] args)
@@ -21,7 +21,7 @@ public sealed class LocationDbContextFactory : IDesignTimeDbContextFactory<Locat
             ?? DesignTimeConnectionString;
 
         var optionsBuilder = new DbContextOptionsBuilder<LocationDbContext>();
-        optionsBuilder.ConfigureSqlServer(connectionString);
+        optionsBuilder.ConfigureDatabase(connectionString);
 
         return new LocationDbContext(optionsBuilder.Options);
     }

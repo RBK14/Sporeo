@@ -1,6 +1,7 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
 var sqlPassword = builder.AddParameter("sql-password", secret: true);
+var postgresPassword = builder.AddParameter("postgres-password", secret: true);
 var theSportsDbApiKey = builder.AddParameter("thesportsdb-apikey", secret: true);
 var googleGeocodingApiKey = builder.AddParameter("google-geocoding-apikey", secret: true);
 var googlePlacesApiKey = builder.AddParameter("google-places-apikey", secret: true);
@@ -18,9 +19,13 @@ var rabbitMq = builder.AddRabbitMQ("rabbitmq")
 var sqlServer = builder.AddSqlServer("sql-server", password: sqlPassword)
     .WithDataVolume("sql-server-data");
 
+// Location is on PostgreSQL, while Fixtures and Identity stay on SQL Server until their own migrations move them.
+var postgres = builder.AddPostgres("postgres", password: postgresPassword)
+    .WithDataVolume("postgres-data");
+var locationDb = postgres.AddDatabase("location-db", "location");
+
 var fixturesDb = sqlServer.AddDatabase("fixtures-db", "Fixtures");
 var quartzDb = sqlServer.AddDatabase("quartz-db", "Quartz");
-var locationDb = sqlServer.AddDatabase("location-db", "Location");
 var identityDb = sqlServer.AddDatabase("identity-db", "Identity");
 
 // The migrators of Fixtures and Identity record the events of their seed in the outbox. They never start the bus, so
