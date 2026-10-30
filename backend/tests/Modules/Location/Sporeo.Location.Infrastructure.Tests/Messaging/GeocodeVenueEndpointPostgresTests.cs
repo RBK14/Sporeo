@@ -13,16 +13,16 @@ using Sporeo.Location.Messaging.Contracts.Events;
 using Sporeo.Location.Core.Model;
 using Sporeo.Location.Infrastructure.Tests.Infrastructure;
 using Errors = Sporeo.Location.Core.Common.Errors;
-using Sporeo.Testing.SqlServer;
+using Sporeo.Testing.Postgres;
 
 namespace Sporeo.Location.Infrastructure.Tests.Messaging;
 
 /// <summary>
 /// Runs the geocoding consumer with its production endpoint configuration: the Entity Framework inbox and outbox
-/// on SQL Server and the shared retry policy with short intervals.
+/// on PostgreSQL and the shared retry policy with short intervals.
 /// </summary>
-[Collection(LocationSqlServerCollection.Name)]
-public sealed class GeocodeVenueEndpointSqlServerTests : IAsyncLifetime
+[Collection(LocationPostgresCollection.Name)]
+public sealed class GeocodeVenueEndpointPostgresTests : IAsyncLifetime
 {
     private const string DatabaseName = "Sporeo_Location_EventBus_Tests";
     private const int ImmediateRetryLimit = 3;
@@ -41,8 +41,8 @@ public sealed class GeocodeVenueEndpointSqlServerTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await SqlServerTestDatabase.EnsureAvailableAsync();
-        await SqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await PostgresTestDatabase.EnsureAvailableAsync();
+        await PostgresTestDatabase.RecreateDatabaseAsync(DatabaseName);
     }
 
     public async Task DisposeAsync()
@@ -106,7 +106,7 @@ public sealed class GeocodeVenueEndpointSqlServerTests : IAsyncLifetime
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:location-db"] = SqlServerTestDatabase.CreateConnectionString(DatabaseName)
+                ["ConnectionStrings:location-db"] = PostgresTestDatabase.CreateConnectionString(DatabaseName)
             })
             .Build();
 

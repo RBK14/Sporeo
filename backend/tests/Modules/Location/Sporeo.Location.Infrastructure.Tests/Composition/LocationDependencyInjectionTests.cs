@@ -277,7 +277,7 @@ public sealed class LocationDependencyInjectionTests
     {
         var values = new Dictionary<string, string?>
         {
-            ["ConnectionStrings:location-db"] = "Server=127.0.0.1,1433;Database=Location;User ID=sa;Password=placeholder;TrustServerCertificate=true",
+            ["ConnectionStrings:location-db"] = "Host=127.0.0.1;Database=location;Username=postgres;Password=placeholder",
             ["ConnectionStrings:redis"] = "localhost:6379",
             ["ConnectionStrings:rabbitmq"] = "amqp://guest:guest@localhost:5672",
             ["Geocoding:Nominatim:BaseUrl"] = "https://nominatim.openstreetmap.org",

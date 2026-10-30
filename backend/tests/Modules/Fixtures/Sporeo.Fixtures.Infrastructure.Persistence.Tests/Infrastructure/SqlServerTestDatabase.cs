@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Sporeo.BuildingBlocks.Infrastructure;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging;
 using Sporeo.Fixtures.Application;
 using Sporeo.Fixtures.Infrastructure.Persistence;
 using Sporeo.Fixtures.Infrastructure.Persistence.Messaging;
@@ -42,7 +43,7 @@ internal static class SqlServerTestDatabase
         services.AddLogging();
         services.AddApplication();
         services.AddPersistence(configuration);
-        services.AddBuildingBlocksEventBus<FixturesDbContext>(configuration, FixturesDomainEventQueues.EndpointPrefix);
+        services.AddBuildingBlocksEventBus<FixturesDbContext>(configuration, OutboxDatabase.SqlServer, FixturesDomainEventQueues.EndpointPrefix);
 
         var provider = services.BuildServiceProvider();
         await provider.InitializeDatabaseAsync();

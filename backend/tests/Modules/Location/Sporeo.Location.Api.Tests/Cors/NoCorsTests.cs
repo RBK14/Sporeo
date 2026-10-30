@@ -17,7 +17,7 @@ public sealed class NoCorsTests : IClassFixture<WebApplicationFactory<Program>>
         _factory = factory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment(Environments.Development);
-            builder.UseSetting("ConnectionStrings:location-db", "Server=127.0.0.1,1433;Database=Location;User ID=sa;Password=placeholder;TrustServerCertificate=true");
+            builder.UseSetting("ConnectionStrings:location-db", "Host=127.0.0.1;Database=location;Username=postgres;Password=placeholder");
             builder.UseSetting("ConnectionStrings:redis", "localhost:6379");
             builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
             builder.UseSetting("Geocoding:Google:ApiKey", "google-test-key");

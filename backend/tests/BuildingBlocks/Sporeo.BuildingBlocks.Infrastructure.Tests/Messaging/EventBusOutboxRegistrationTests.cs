@@ -8,6 +8,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Application.Messaging;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 
 namespace Sporeo.BuildingBlocks.Infrastructure.Tests.Messaging;
@@ -92,6 +93,29 @@ public sealed class EventBusOutboxRegistrationTests
         act.Should().NotThrow();
     }
 
+    [Theory]
+    [InlineData(OutboxDatabase.SqlServer, typeof(SqlServerLockStatementProvider))]
+    [InlineData(OutboxDatabase.Postgres, typeof(PostgresLockStatementProvider))]
+    public async Task AddBuildingBlocksEventBus_ShouldLockOutboxRowsWithTheStatementsOfTheDatabase(
+        OutboxDatabase database,
+        Type expectedProvider)
+    {
+        // The lock statements are only built here, never run, so no database is needed to check them.
+        await using var provider = CreateServices(database: database).BuildServiceProvider();
+
+        provider.GetRequiredService<IOptions<EntityFrameworkOutboxOptions<TestOutboxDbContext>>>().Value.LockStatementProvider
+            .Should().BeOfType(expectedProvider);
+    }
+
+    [Fact]
+    public void AddBuildingBlocksEventBus_WithUndefinedDatabase_ShouldThrow()
+    {
+        var act = () => CreateServices(database: (OutboxDatabase)99);
+
+        act.Should().Throw<ArgumentOutOfRangeException>()
+            .Which.ParamName.Should().Be("database");
+    }
+
     [Fact]
     public async Task InboxWindow_ShouldComeFromTheConfigurationOnly()
     {
@@ -111,7 +135,8 @@ public sealed class EventBusOutboxRegistrationTests
 
     private static IServiceCollection CreateServices(
         Action<Dictionary<string, string?>>? configure = null,
-        Action<IBusRegistrationConfigurator>? configureConsumers = null)
+        Action<IBusRegistrationConfigurator>? configureConsumers = null,
+        OutboxDatabase database = OutboxDatabase.SqlServer)
     {
         var values = new Dictionary<string, string?>
         {
@@ -127,7 +152,7 @@ public sealed class EventBusOutboxRegistrationTests
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddDbContext<TestOutboxDbContext>(options => options.UseSqlServer(TestOutboxDbContext.ConnectionString));
-        services.AddBuildingBlocksEventBus<TestOutboxDbContext>(configuration, "tests", configureConsumers);
+        services.AddBuildingBlocksEventBus<TestOutboxDbContext>(configuration, database, "tests", configureConsumers);
 
         return services;
     }

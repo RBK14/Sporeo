@@ -89,7 +89,7 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration,
         Action<IBusRegistrationConfigurator>? configureConsumers = null) =>
-        services.AddBuildingBlocksEventBus<IdentityDbContext>(configuration, EventBusEndpointPrefix, configureConsumers);
+        services.AddBuildingBlocksEventBus<IdentityDbContext>(configuration, OutboxDatabase.SqlServer, EventBusEndpointPrefix, configureConsumers);
 
     /// <summary>
     /// Adds the account store: ASP.NET Core Identity without cookies or UI, the account rules,

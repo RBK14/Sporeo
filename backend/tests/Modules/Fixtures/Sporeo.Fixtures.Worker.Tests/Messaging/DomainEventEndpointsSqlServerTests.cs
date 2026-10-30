@@ -215,7 +215,7 @@ public sealed class DomainEventEndpointsSqlServerTests : IAsyncLifetime
             })
             .AddMassTransitTestHarness(bus =>
             {
-                bus.AddEventBusOutbox<FixturesDbContext>(new EventBusOutboxOptions());
+                bus.AddEventBusOutbox<FixturesDbContext>(OutboxDatabase.SqlServer, new EventBusOutboxOptions());
                 DependencyInjection.ConfigureBus(bus);
                 bus.AddConsumer<CreateTestVenueConsumer, EventBusOutboxConsumerDefinition<CreateTestVenueConsumer, FixturesDbContext>>();
 

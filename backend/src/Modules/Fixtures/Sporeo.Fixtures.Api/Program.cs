@@ -3,6 +3,7 @@ using Sporeo.BuildingBlocks.Api.Exceptions;
 using Sporeo.BuildingBlocks.Api.OpenApi;
 using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Infrastructure;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging;
 using Sporeo.Fixtures.Api;
 using Sporeo.Fixtures.Application;
 using Sporeo.Fixtures.Infrastructure.Persistence;
@@ -19,7 +20,7 @@ builder.Services
     .AddBuildingBlocksCaching(builder.Configuration, "fixtures-cache_")
     // Admin commands raise domain events and the catalog refresh request, which go to the outbox; the API only
     // publishes and delivers its outbox, the worker consumes.
-    .AddBuildingBlocksEventBus<FixturesDbContext>(builder.Configuration, FixturesDomainEventQueues.EndpointPrefix)
+    .AddBuildingBlocksEventBus<FixturesDbContext>(builder.Configuration, OutboxDatabase.SqlServer, FixturesDomainEventQueues.EndpointPrefix)
     .AddPresentation(builder.Configuration);
 
 builder.Services.AddCodedProblemDetails();
