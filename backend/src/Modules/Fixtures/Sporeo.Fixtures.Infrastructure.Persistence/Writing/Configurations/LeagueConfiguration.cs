@@ -14,10 +14,6 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Configurations;
 /// </summary>
 internal class LeagueConfiguration : IEntityTypeConfiguration<League>
 {
-    // Names are sorted and searched case-insensitively and linguistically, the way the SQL Server collation did;
-    // the default collation of a PostgreSQL database differs between hosts.
-    private const string NameCollation = "und-x-icu";
-
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<League> builder)
     {
@@ -43,7 +39,7 @@ internal class LeagueConfiguration : IEntityTypeConfiguration<League>
 
         builder.Property(x => x.Name)
             .HasMaxLength(FieldLengths.LeagueName)
-            .UseCollation(NameCollation)
+            .UseCollation(FixturesCollations.Name)
             .IsRequired();
 
         builder.Property(x => x.Country)

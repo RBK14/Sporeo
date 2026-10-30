@@ -13,10 +13,6 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Configurations;
 /// </summary>
 internal class VenueConfiguration : IEntityTypeConfiguration<Venue>
 {
-    // Names are sorted and searched case-insensitively and linguistically, the way the SQL Server collation did;
-    // the default collation of a PostgreSQL database differs between hosts.
-    private const string NameCollation = "und-x-icu";
-
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<Venue> builder)
     {
@@ -31,7 +27,7 @@ internal class VenueConfiguration : IEntityTypeConfiguration<Venue>
 
         builder.Property(x => x.Name)
            .HasMaxLength(FieldLengths.VenueName)
-           .UseCollation(NameCollation)
+           .UseCollation(FixturesCollations.Name)
            .IsRequired();
 
         builder.OwnsOne(x => x.Address, address =>

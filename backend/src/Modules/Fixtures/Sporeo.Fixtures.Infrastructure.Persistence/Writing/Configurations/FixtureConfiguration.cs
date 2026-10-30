@@ -20,10 +20,6 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Configurations;
 /// </summary>
 internal class FixtureConfiguration : IEntityTypeConfiguration<Fixture>
 {
-    // Names are sorted and searched case-insensitively and linguistically, the way the SQL Server collation did;
-    // the default collation of a PostgreSQL database differs between hosts.
-    private const string NameCollation = "und-x-icu";
-
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<Fixture> builder)
     {
@@ -82,7 +78,7 @@ internal class FixtureConfiguration : IEntityTypeConfiguration<Fixture>
 
         builder.Property(x => x.Name)
             .HasMaxLength(FieldLengths.FixtureName)
-            .UseCollation(NameCollation)
+            .UseCollation(FixturesCollations.Name)
             .IsRequired();
 
         builder.Property(x => x.StartDate)

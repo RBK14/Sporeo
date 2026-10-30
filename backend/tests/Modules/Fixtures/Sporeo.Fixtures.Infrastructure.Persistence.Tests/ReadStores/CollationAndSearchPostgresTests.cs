@@ -12,7 +12,8 @@ using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
 /// <summary>
-/// Keeps the case-insensitive ordering and searching that the SQL Server collation gave the name columns.
+/// Keeps the linguistic ordering (ICU) and the case-insensitive ILIKE search of the name columns, the behaviour the
+/// SQL Server collation gave them.
 /// </summary>
 [Collection(FixturesPostgresCollection.Name)]
 public sealed class CollationAndSearchPostgresTests
