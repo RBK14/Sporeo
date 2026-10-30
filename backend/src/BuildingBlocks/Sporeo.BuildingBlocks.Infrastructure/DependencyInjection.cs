@@ -146,7 +146,7 @@ public static class DependencyInjection
     /// passes none and needs none of their dependencies. Register them with
     /// <see cref="EventBusOutboxConsumerDefinition{TConsumer, TDbContext}"/>, so they get the consumer outbox and inbox.
     /// This overload only combines <see cref="AddBuildingBlocksEventBus"/>,
-    /// <see cref="BusRegistrationOutboxExtensions.AddEventBusOutbox{TDbContext}(IBusRegistrationConfigurator, IConfiguration)"/>
+    /// <see cref="BusRegistrationOutboxExtensions.AddEventBusOutbox{TDbContext}(IBusRegistrationConfigurator, OutboxDatabase, IConfiguration)"/>
     /// and the consumers; everything about the outbox, including reading and validating its options, lives in
     /// <c>AddEventBusOutbox</c>. Keep it that way, so a service that composes its bus itself from the same two calls
     /// gets the same standard.
@@ -156,20 +156,23 @@ public static class DependencyInjection
     /// <param name="configuration">
     /// The application configuration containing the <c>rabbitmq</c> connection string and the <c>EventBus</c> section.
     /// </param>
+    /// <param name="database">The database engine of <typeparamref name="TDbContext"/>.</param>
     /// <param name="endpointPrefix">The prefix of the queues named after consumers.</param>
     /// <param name="configureConsumers">Optional registration of the consumers; without it the bus only publishes.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     /// <exception cref="InvalidOperationException">Thrown when the <c>rabbitmq</c> connection string is missing or blank.</exception>
     /// <exception cref="OptionsValidationException">Thrown when <c>EventBus:Outbox</c> is invalid.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="database"/> is not a defined value.</exception>
     public static IServiceCollection AddBuildingBlocksEventBus<TDbContext>(
         this IServiceCollection services,
         IConfiguration configuration,
+        OutboxDatabase database,
         string endpointPrefix,
         Action<IBusRegistrationConfigurator>? configureConsumers = null)
         where TDbContext : DbContext =>
         services.AddBuildingBlocksEventBus(configuration, endpointPrefix, bus =>
         {
-            bus.AddEventBusOutbox<TDbContext>(configuration);
+            bus.AddEventBusOutbox<TDbContext>(database, configuration);
             configureConsumers?.Invoke(bus);
         });
 }

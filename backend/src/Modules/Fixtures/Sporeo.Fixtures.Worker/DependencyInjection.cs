@@ -63,7 +63,7 @@ public static class DependencyInjection
     {
         services.Configure<EventBusCommandRouteOptions>(MapCommandRoutes);
 
-        services.AddBuildingBlocksEventBus<FixturesDbContext>(configuration, EventBusEndpointPrefix, ConfigureBus);
+        services.AddBuildingBlocksEventBus<FixturesDbContext>(configuration, OutboxDatabase.SqlServer, EventBusEndpointPrefix, ConfigureBus);
 
         return services;
     }

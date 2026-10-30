@@ -16,7 +16,7 @@ namespace Sporeo.BuildingBlocks.Infrastructure.Messaging;
 /// through <see cref="EventBusConsumerDefinition{TConsumer}.ConfigureEndpoint"/> and
 /// <see cref="EventBusConsumerDefinition{TConsumer}.ConfigureImmediateRetry"/>.
 /// The bus must register the outbox of the same context with
-/// <see cref="BusRegistrationOutboxExtensions.AddEventBusOutbox{TDbContext}(IBusRegistrationConfigurator, Microsoft.Extensions.Configuration.IConfiguration)"/>.
+/// <see cref="BusRegistrationOutboxExtensions.AddEventBusOutbox{TDbContext}(IBusRegistrationConfigurator, OutboxDatabase, Microsoft.Extensions.Configuration.IConfiguration)"/>.
 /// </remarks>
 /// <typeparam name="TConsumer">The consumer type.</typeparam>
 /// <typeparam name="TDbContext">The context the consumer writes to, which holds the inbox and outbox tables.</typeparam>

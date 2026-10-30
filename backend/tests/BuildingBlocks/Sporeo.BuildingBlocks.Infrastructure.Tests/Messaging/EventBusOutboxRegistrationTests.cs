@@ -8,6 +8,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Application.Messaging;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 
 namespace Sporeo.BuildingBlocks.Infrastructure.Tests.Messaging;
@@ -111,7 +112,8 @@ public sealed class EventBusOutboxRegistrationTests
 
     private static IServiceCollection CreateServices(
         Action<Dictionary<string, string?>>? configure = null,
-        Action<IBusRegistrationConfigurator>? configureConsumers = null)
+        Action<IBusRegistrationConfigurator>? configureConsumers = null,
+        OutboxDatabase database = OutboxDatabase.SqlServer)
     {
         var values = new Dictionary<string, string?>
         {
@@ -127,7 +129,7 @@ public sealed class EventBusOutboxRegistrationTests
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddDbContext<TestOutboxDbContext>(options => options.UseSqlServer(TestOutboxDbContext.ConnectionString));
-        services.AddBuildingBlocksEventBus<TestOutboxDbContext>(configuration, "tests", configureConsumers);
+        services.AddBuildingBlocksEventBus<TestOutboxDbContext>(configuration, database, "tests", configureConsumers);
 
         return services;
     }

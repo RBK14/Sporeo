@@ -1,4 +1,5 @@
 using Sporeo.BuildingBlocks.Infrastructure;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging;
 using Sporeo.Fixtures.Infrastructure.Persistence;
 using Sporeo.Fixtures.Infrastructure.Persistence.Messaging;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
@@ -26,5 +27,5 @@ public static class MigratorServices
         IConfiguration configuration) =>
         services
             .AddDatabase(configuration)
-            .AddBuildingBlocksEventBus<FixturesDbContext>(configuration, FixturesDomainEventQueues.EndpointPrefix);
+            .AddBuildingBlocksEventBus<FixturesDbContext>(configuration, OutboxDatabase.SqlServer, FixturesDomainEventQueues.EndpointPrefix);
 }

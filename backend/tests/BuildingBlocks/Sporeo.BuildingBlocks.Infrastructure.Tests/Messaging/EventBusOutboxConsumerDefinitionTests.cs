@@ -55,7 +55,7 @@ public sealed partial class EventBusOutboxConsumerDefinitionTests
             .AddDbContext<TestOutboxDbContext>(options => options.UseSqlServer(TestOutboxDbContext.ConnectionString))
             .AddMassTransitTestHarness(bus =>
             {
-                bus.AddEventBusOutbox<TestOutboxDbContext>(new EventBusOutboxOptions());
+                bus.AddEventBusOutbox<TestOutboxDbContext>(OutboxDatabase.SqlServer, new EventBusOutboxOptions());
                 bus.AddConsumer<TestConsumer, TDefinition>();
                 bus.AddDelayedMessageScheduler();
                 bus.UsingInMemory((context, inMemory) =>
