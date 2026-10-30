@@ -93,6 +93,29 @@ public sealed class EventBusOutboxRegistrationTests
         act.Should().NotThrow();
     }
 
+    [Theory]
+    [InlineData(OutboxDatabase.SqlServer, typeof(SqlServerLockStatementProvider))]
+    [InlineData(OutboxDatabase.Postgres, typeof(PostgresLockStatementProvider))]
+    public async Task AddBuildingBlocksEventBus_ShouldLockOutboxRowsWithTheStatementsOfTheDatabase(
+        OutboxDatabase database,
+        Type expectedProvider)
+    {
+        // The lock statements are only built here, never run, so no database is needed to check them.
+        await using var provider = CreateServices(database: database).BuildServiceProvider();
+
+        provider.GetRequiredService<IOptions<EntityFrameworkOutboxOptions<TestOutboxDbContext>>>().Value.LockStatementProvider
+            .Should().BeOfType(expectedProvider);
+    }
+
+    [Fact]
+    public void AddBuildingBlocksEventBus_WithUndefinedDatabase_ShouldThrow()
+    {
+        var act = () => CreateServices(database: (OutboxDatabase)99);
+
+        act.Should().Throw<ArgumentOutOfRangeException>()
+            .Which.ParamName.Should().Be("database");
+    }
+
     [Fact]
     public async Task InboxWindow_ShouldComeFromTheConfigurationOnly()
     {
