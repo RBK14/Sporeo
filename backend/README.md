@@ -6,7 +6,7 @@ Modular .NET 10 backend for Sporeo fixtures: catalog administration, fixture que
 
 - `src/BuildingBlocks` — shared domain/application/infrastructure primitives (Result, MediatR behaviors, the event bus with its outbox)
 - `src/Modules/Fixtures` — Fixtures bounded context (Api, Application, Domain, Contracts, Infrastructure, Worker, Migrator)
-- `src/Modules/Location` — Location service: geocoding through Nominatim with a fallback to the Google Geocoding API when Nominatim cannot locate a venue, and one Redis cache shared by both providers (Api, Core, Infrastructure, Messaging.Contracts, Migrator). The Fixtures Worker sends it `GeocodeVenueIntegrationCommand` over RabbitMQ (MassTransit) and receives the outcome as an integration event. Those messages live in `Sporeo.Location.Messaging.Contracts`, the only Location project other services may reference; the Location inbox and outbox live in the `Location` database.
+- `src/Modules/Location` — Location service: geocoding through Nominatim with a fallback to the Google Geocoding API when Nominatim cannot locate a venue, and one Redis cache shared by both providers (Api, Core, Infrastructure, Messaging.Contracts, Migrator). The Fixtures Worker sends it `GeocodeVenueIntegrationCommand` over RabbitMQ (MassTransit) and receives the outcome as an integration event. Those messages live in `Sporeo.Location.Messaging.Contracts`, the only Location project other services may reference; the Location inbox and outbox live in the `location` database on PostgreSQL.
 - `src/Modules/Identity` — Identity service: user accounts and the tokens other services trust (Api, Contracts, Core, Infrastructure, Messaging.Contracts, Migrator, AdminCli). Its tables live in the `identity` schema of the `Identity` database, together with their own EF migrations history. The user profiles, kept apart to move to a future users service, live in the `profile` schema of the same database with a migrations history of their own (`ProfileDbContext`), so every `dotnet ef` command in `Sporeo.Identity.Infrastructure` names its context: `--context IdentityDbContext` or `--context ProfileDbContext`. `Sporeo.Identity.Messaging.Contracts` is the only Identity project other services may reference.
 - `src/Platform` — Aspire AppHost, ServiceDefaults and the API gateway (`Sporeo.Gateway`, see [Gateway](#gateway))
 - `tests` — unit and integration tests mirroring the source layout
@@ -14,7 +14,7 @@ Modular .NET 10 backend for Sporeo fixtures: catalog administration, fixture que
 ## Prerequisites
 
 - .NET 10 SDK
-- Docker (optional, for Aspire + SQL Server/Redis/RabbitMQ)
+- Docker (optional for Aspire: SQL Server, PostgreSQL, Redis, RabbitMQ; required for the Location integration tests)
 - SQL Server for the integration tests: LocalDB on Windows, or any SQL Server (e.g. a container) elsewhere
 
 ## Local development
@@ -34,6 +34,8 @@ export SPOREO_TEST_SQLSERVER='Server=localhost,1433;User ID=sa;Password=Sporeo_T
 dotnet test Sporeo.slnx
 ```
 
+The Location integration tests are the exception: they use a PostgreSQL container started by Testcontainers, so Docker must be running for them (CI runners have Docker). The SQL Server tests are unchanged.
+
 Run the full stack with Aspire:
 
 ```bash
@@ -41,7 +43,7 @@ cd backend/src/Platform/Sporeo.AppHost
 dotnet run
 ```
 
-The AppHost starts SQL Server, Redis, RabbitMQ, MailPit, the one-shot migrators `fixtures-migrator`, `location-migrator` and `identity-migrator`, then the Identity API, the Location API and the Fixtures API and Worker, and last the gateway at `http://localhost:5026`, the address the clients use. The `identity-admin-cli` resource stays stopped until started from the dashboard; see [Administrators](#administrators).
+The AppHost starts SQL Server, PostgreSQL (database `location`), Redis, RabbitMQ, MailPit, the one-shot migrators `fixtures-migrator`, `location-migrator` and `identity-migrator`, then the Identity API, the Location API and the Fixtures API and Worker, and last the gateway at `http://localhost:5026`, the address the clients use. The `identity-admin-cli` resource stays stopped until started from the dashboard; see [Administrators](#administrators).
 
 The migrators and the administrator CLI are console applications of their own (`Sporeo.Fixtures.Migrator`, `Sporeo.Location.Migrator`, `Sporeo.Identity.Migrator`, `Sporeo.Identity.AdminCli`): they have no endpoints, and the APIs and the Worker only serve. `Sporeo.AppHost.Tests` checks that every project is run by one resource only and that no two resources share a port.
 
@@ -64,6 +66,7 @@ Secrets and connection strings belong in user secrets or environment variables (
 - `ExternalProviders:TheSportsDb:ApiKey` — required by the Fixtures worker only, see [Admin catalog](#admin-catalog).
 - `Geocoding:Google:ApiKey` — required: the Location API does not start without it. The AppHost passes the `google-geocoding-apikey` secret parameter.
 - `Parameters:identity-admin-password` (AppHost user secret) — password of the development administrator `admin@sporeo.local`, seeded by `identity-migrator`. It must meet the password rules (`Identity:Accounts:Password`, by default at least 8 characters with a digit, a lowercase and an uppercase letter), or the migrator fails: `dotnet user-secrets set Parameters:identity-admin-password "<password>" --project src/Platform/Sporeo.AppHost`.
+- `Parameters:postgres-password` (AppHost user secret) — password of the `postgres` resource, which hosts the `location` database (data volume `postgres-data`). An existing volume keeps the password it was created with, so delete the volume to change it: `dotnet user-secrets set Parameters:postgres-password "<password>" --project src/Platform/Sporeo.AppHost`.
 - `Search:Google:ApiKey` — required: the Location API does not start without it. The AppHost passes the `google-places-apikey` secret parameter. The key needs Places API (New) enabled; restrict it to that API and set a daily quota in Google Cloud, because every location search request is billed.
 
 The location search endpoints (`api/v1/locations/*`) are public, so each client IP is limited separately (`Search:RateLimiting`, by default 30 suggestion requests per 10 seconds and 10 details requests per minute) and gets `429` with `Retry-After` above the limit. Behind the gateway the limit counts the real client only when the gateway is a trusted proxy of the service (see [Forwarded headers](#forwarded-headers)); otherwise all clients share one limit.
