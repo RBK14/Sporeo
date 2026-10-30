@@ -6,9 +6,14 @@ namespace Sporeo.Testing.Postgres;
 /// <summary>
 /// Gives tests their own PostgreSQL databases on one container per test process, started on first use in Docker.
 /// </summary>
+/// <remarks>
+/// The container runs PostGIS on the same PostgreSQL major version as the services, because Fixtures stores its
+/// venue locations with PostGIS types. The other services never create the extension, so for them it is plain
+/// PostgreSQL, and every service shares the one container.
+/// </remarks>
 public static class PostgresTestDatabase
 {
-    private const string Image = "postgres:17-alpine";
+    private const string Image = "postgis/postgis:18-3.6-alpine";
 
     // The container is never disposed here: the Testcontainers resource reaper removes it when the test process exits.
     private static readonly Lazy<Task<PostgreSqlContainer>> Container =

@@ -10,8 +10,8 @@ using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
-[Collection(SqlServerCollection.Name)]
-public sealed class ExternalProviderIdResolverSqlServerTests
+[Collection(FixturesPostgresCollection.Name)]
+public sealed class ExternalProviderIdResolverPostgresTests
 {
     private const string DatabaseName = "SporeoFixturesIdResolverTests";
     private static readonly DateTimeOffset StartDate = new(2025, 9, 14, 15, 0, 0, TimeSpan.Zero);
@@ -19,7 +19,7 @@ public sealed class ExternalProviderIdResolverSqlServerTests
     [Fact]
     public async Task ResolveFixtures_ShouldMapProviderIdsToInternalIdsOfThatProviderOnly()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Fixtures");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Fixtures");
 
         var sport = Sport.Create("Football").Value;
         var fixtureA = CreateFixture(sport, "provider", "fixture-a");
@@ -42,7 +42,7 @@ public sealed class ExternalProviderIdResolverSqlServerTests
     [Fact]
     public async Task ResolveVenues_ShouldMarkDeletedVenuesAndPreferAnActiveCopy()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Venues");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Venues");
 
         var deletedOnly = Venue.CreateFromProvider("Old", TestProviders.Ref("venue-1", "provider")).Value;
         deletedOnly.Delete();
@@ -63,7 +63,7 @@ public sealed class ExternalProviderIdResolverSqlServerTests
     [Fact]
     public async Task ResolveFixtures_WithMoreIdsThanOneQueryChunk_ShouldResolveAll()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Chunks");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Chunks");
 
         var sport = Sport.Create("Football").Value;
         var fixtures = Enumerable.Range(1, 1_100)
@@ -85,7 +85,7 @@ public sealed class ExternalProviderIdResolverSqlServerTests
     [Fact]
     public async Task Resolve_WithNoIds_ShouldReturnEmpty()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Empty");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Empty");
 
         await using var scope = provider.CreateAsyncScope();
         var resolver = scope.ServiceProvider.GetRequiredService<IExternalProviderIdResolver>();
@@ -97,7 +97,7 @@ public sealed class ExternalProviderIdResolverSqlServerTests
     [Fact]
     public async Task Resolve_ShouldNotTrackEntities()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Tracking");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Tracking");
 
         var venue = Venue.CreateFromProvider("Stadium", TestProviders.Ref("venue-1", "provider")).Value;
         await SaveAsync(provider, venue);

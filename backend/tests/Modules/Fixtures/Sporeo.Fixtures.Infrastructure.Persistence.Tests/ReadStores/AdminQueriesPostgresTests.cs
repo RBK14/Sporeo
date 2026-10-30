@@ -28,8 +28,8 @@ using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
-[Collection(SqlServerCollection.Name)]
-public sealed class AdminQueriesSqlServerTests
+[Collection(FixturesPostgresCollection.Name)]
+public sealed class AdminQueriesPostgresTests
 {
     private const string DatabaseName = "SporeoFixturesAdminQueryTests";
     private static readonly DateTimeOffset Now = new(2026, 9, 1, 12, 0, 0, TimeSpan.Zero);
@@ -37,7 +37,7 @@ public sealed class AdminQueriesSqlServerTests
     [Fact]
     public async Task GetAdminFixtures_ShouldFilterAndOptionallyIncludeDeleted()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Fixtures");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Fixtures");
         var seed = await SeedAsync(provider);
         var sender = provider.GetRequiredService<ISender>();
 
@@ -128,7 +128,7 @@ public sealed class AdminQueriesSqlServerTests
     [Fact]
     public async Task GetAdminFixtureDetails_ShouldExposeSyncAuditRelationsAndDeletedFixtures()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_FixtureDetails");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_FixtureDetails");
         var seed = await SeedAsync(provider);
         var sender = provider.GetRequiredService<ISender>();
 
@@ -160,7 +160,7 @@ public sealed class AdminQueriesSqlServerTests
     [Fact]
     public async Task GetAdminLeagues_ShouldExposeFlagsAndFilter()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Leagues");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Leagues");
         var seed = await SeedAsync(provider);
         var sender = provider.GetRequiredService<ISender>();
 
@@ -202,7 +202,7 @@ public sealed class AdminQueriesSqlServerTests
     [Fact]
     public async Task GetAdminLeagueDetails_ShouldReturnAllSeasonsWithStatuses()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_LeagueDetails");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_LeagueDetails");
         var seed = await SeedAsync(provider);
         var sender = provider.GetRequiredService<ISender>();
 
@@ -233,7 +233,7 @@ public sealed class AdminQueriesSqlServerTests
     [Fact]
     public async Task GetAdminSports_ShouldCountLeaguesAndFilter()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Sports");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Sports");
         var seed = await SeedAsync(provider);
         var sender = provider.GetRequiredService<ISender>();
 
@@ -289,7 +289,7 @@ public sealed class AdminQueriesSqlServerTests
     [Fact]
     public async Task GetAdminSportDetails_ShouldCountLeaguesAndIncludeDeleted()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_SportDetails");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_SportDetails");
         var seed = await SeedAsync(provider);
         var sender = provider.GetRequiredService<ISender>();
 
@@ -333,7 +333,7 @@ public sealed class AdminQueriesSqlServerTests
     [Fact]
     public async Task GetAdminVenues_ShouldFilterByMissingCoordinatesAndGeocodingErrors()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Venues");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Venues");
         var seed = await SeedAsync(provider);
         var sender = provider.GetRequiredService<ISender>();
 
@@ -378,7 +378,7 @@ public sealed class AdminQueriesSqlServerTests
     [Fact]
     public async Task GetAdminVenueDetails_ShouldReturnFullAddressAndGeocodingInfo()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_VenueDetails");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_VenueDetails");
         var seed = await SeedAsync(provider);
         var sender = provider.GetRequiredService<ISender>();
 

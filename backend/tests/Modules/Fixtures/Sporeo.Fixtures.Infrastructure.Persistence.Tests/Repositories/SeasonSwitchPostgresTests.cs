@@ -15,8 +15,8 @@ using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
-[Collection(SqlServerCollection.Name)]
-public sealed class SeasonSwitchSqlServerTests
+[Collection(FixturesPostgresCollection.Name)]
+public sealed class SeasonSwitchPostgresTests
 {
     private const string DatabaseName = "SporeoFixturesSeasonSwitchTests";
     private const string ProviderName = "provider";
@@ -42,7 +42,7 @@ public sealed class SeasonSwitchSqlServerTests
         var previousSeason = nextSeasonHasLowerId ? seasons[1] : seasons[0];
         previousSeason.MarkAsCurrent();
 
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync(
             $"{DatabaseName}_{(nextSeasonHasLowerId ? "Lower" : "Higher")}");
 
         await using (var scope = provider.CreateAsyncScope())
@@ -93,7 +93,7 @@ public sealed class SeasonSwitchSqlServerTests
     public async Task SetCurrentSeason_WhenAnotherSeasonIsCurrent_ShouldSwitchCurrentSeasonWithoutIndexViolation(
         bool nextSeasonHasLowerId)
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync(
             $"{DatabaseName}_Admin{(nextSeasonHasLowerId ? "Lower" : "Higher")}");
 
         var sport = Sport.Create("Football", TestProviders.Ref("sport-1", ProviderName)).Value;
@@ -139,7 +139,7 @@ public sealed class SeasonSwitchSqlServerTests
     [Fact]
     public async Task GetLeagueIdIncludingDeleted_ShouldResolveDeletedSeasonsAndReturnNullForUnknownOnes()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_LeagueId");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_LeagueId");
 
         var sport = Sport.Create("Football", TestProviders.Ref("sport-1", ProviderName)).Value;
         var league = League.CreateFromProvider(sport.Id, "Premier League", "England", TestProviders.Ref(ExternalLeagueId, ProviderName)).Value;

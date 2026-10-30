@@ -19,15 +19,15 @@ using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
-[Collection(SqlServerCollection.Name)]
-public sealed class RepositorySqlServerTests
+[Collection(FixturesPostgresCollection.Name)]
+public sealed class RepositoryPostgresTests
 {
     private const string DatabaseName = "SporeoFixturesRepositoryTests";
 
     [Fact]
     public async Task Repositories_ShouldAddGetByIdAndHideSoftDeletedAggregates()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(DatabaseName);
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync(DatabaseName);
 
         FixtureId fixtureId;
         VenueId venueId;
@@ -102,7 +102,7 @@ public sealed class RepositorySqlServerTests
     [Fact]
     public async Task FixturesAndVenues_ShouldGetActiveAggregatesByIds()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync(
             $"{DatabaseName}_Batch");
 
         await using var scope = provider.CreateAsyncScope();

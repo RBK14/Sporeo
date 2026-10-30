@@ -12,15 +12,15 @@ using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
-[Collection(SqlServerCollection.Name)]
-public sealed class CatalogQueriesSqlServerTests
+[Collection(FixturesPostgresCollection.Name)]
+public sealed class CatalogQueriesPostgresTests
 {
     private const string DatabaseName = "SporeoFixturesCatalogQueryTests";
 
     [Fact]
     public async Task GetActiveSports_ShouldReturnOnlySportsWithMonitoredLeagues()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(DatabaseName);
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync(DatabaseName);
         var seed = await SeedAsync(provider);
         var sender = provider.GetRequiredService<ISender>();
 
@@ -42,7 +42,7 @@ public sealed class CatalogQueriesSqlServerTests
     [Fact]
     public async Task GetActiveLeagues_ShouldFilterBySportAndExposeCurrentSeason()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Leagues");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Leagues");
         var seed = await SeedAsync(provider);
         var sender = provider.GetRequiredService<ISender>();
 

@@ -16,8 +16,8 @@ using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
-[Collection(SqlServerCollection.Name)]
-public sealed class AdminDashboardSqlServerTests
+[Collection(FixturesPostgresCollection.Name)]
+public sealed class AdminDashboardPostgresTests
 {
     private const string DatabaseName = "SporeoFixturesAdminDashboardTests";
     private static readonly DateTimeOffset Now = new(2026, 9, 1, 12, 0, 0, TimeSpan.Zero);
@@ -26,7 +26,7 @@ public sealed class AdminDashboardSqlServerTests
     [Fact]
     public async Task GetAdminDashboard_ShouldAggregateNonDeletedRecords()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Aggregates");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Aggregates");
         var sender = provider.GetRequiredService<ISender>();
 
         // The initialized database already holds reference catalog data, so counts are asserted as increments.
@@ -61,7 +61,7 @@ public sealed class AdminDashboardSqlServerTests
     [Fact]
     public async Task GetAdminDashboard_ShouldReturnMostRecentlyChangedFixturesFirst()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Recent");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Recent");
         var seed = await SeedAsync(provider);
         var sender = provider.GetRequiredService<ISender>();
 
@@ -100,7 +100,7 @@ public sealed class AdminDashboardSqlServerTests
     [Fact]
     public async Task GetAdminDashboard_WithoutFixtures_ShouldReturnZeroFixtureCounts()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_NoFixtures");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_NoFixtures");
         var sender = provider.GetRequiredService<ISender>();
 
         var result = await SendAtNowAsync(sender, new GetAdminDashboardQuery());
@@ -118,7 +118,7 @@ public sealed class AdminDashboardSqlServerTests
     [Fact]
     public async Task GetAdminDashboard_WithLimitOutOfRange_ShouldReturnValidationError()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Validation");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Validation");
         var sender = provider.GetRequiredService<ISender>();
 
         var result = await sender.Send(new GetAdminDashboardQuery(RecentFixturesLimit: 0));

@@ -1,18 +1,18 @@
 using FluentAssertions;
-using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging.Abstractions;
+using Npgsql;
 using Quartz;
 using Sporeo.Fixtures.Migrator;
-using Sporeo.Testing.SqlServer;
+using Sporeo.Testing.Postgres;
 
 namespace Sporeo.Fixtures.Migrator.Tests;
 
 /// <summary>
-/// Runs the Quartz part of the migrator against SQL Server, then starts a real scheduler with the production
+/// Runs the Quartz part of the migrator against PostgreSQL, then starts a real scheduler with the production
 /// store settings, whose schema validation refuses a database the migration did not bring up to date.
 /// </summary>
-[Collection(MigratorSqlServerCollection.Name)]
-public sealed class QuartzSchemaInitializerSqlServerTests : IAsyncLifetime
+[Collection(MigratorPostgresCollection.Name)]
+public sealed class QuartzSchemaInitializerPostgresTests : IAsyncLifetime
 {
     private const string DatabaseName = "Sporeo_Fixtures_Quartz_Schema_Tests";
     // The SCHED_NAME of the stored rows; each scheduler is shut down before the next one starts with the same name.
@@ -21,33 +21,34 @@ public sealed class QuartzSchemaInitializerSqlServerTests : IAsyncLifetime
     // The columns Quartz.NET 4.2 to 4.6 added, which 4.6 probes at startup.
     private static readonly (string Table, string Column)[] UpgradedColumns =
     [
-        ("QRTZ_TRIGGERS", "CONTINUES_TRIGGER_NAME"),
-        ("QRTZ_TRIGGERS", "CONTINUES_TRIGGER_GROUP"),
-        ("QRTZ_TRIGGERS", "CONTINUATION_CONDITION"),
-        ("QRTZ_TRIGGERS", "OVERLAP_POLICY"),
-        ("QRTZ_TRIGGERS", "PAUSE_REASON"),
-        ("QRTZ_TRIGGERS", "PAUSED_BY"),
-        ("QRTZ_TRIGGERS", "PAUSED_AT"),
-        ("QRTZ_TRIGGERS", "MISFIRE_THRESHOLD"),
-        ("QRTZ_FIRED_TRIGGERS", "PROGRESS"),
-        ("QRTZ_FIRED_TRIGGERS", "PROGRESS_MESSAGE"),
-        ("QRTZ_FIRED_TRIGGERS", "INTERRUPT_REQUESTED_TIME"),
-        ("QRTZ_PAUSED_TRIGGER_GRPS", "PAUSE_REASON"),
-        ("QRTZ_PAUSED_TRIGGER_GRPS", "PAUSED_BY"),
-        ("QRTZ_PAUSED_TRIGGER_GRPS", "PAUSED_AT"),
-        ("QRTZ_PAUSED_JOB_GRPS", "PAUSE_REASON"),
-        ("QRTZ_PAUSED_JOB_GRPS", "PAUSED_BY"),
-        ("QRTZ_PAUSED_JOB_GRPS", "PAUSED_AT"),
-        ("QRTZ_SCHEDULER_STATE", "QUARTZ_VERSION"),
+        ("qrtz_triggers", "continues_trigger_name"),
+        ("qrtz_triggers", "continues_trigger_group"),
+        ("qrtz_triggers", "continuation_condition"),
+        ("qrtz_triggers", "overlap_policy"),
+        ("qrtz_triggers", "pause_reason"),
+        ("qrtz_triggers", "paused_by"),
+        ("qrtz_triggers", "paused_at"),
+        ("qrtz_triggers", "misfire_threshold"),
+        ("qrtz_fired_triggers", "progress"),
+        ("qrtz_fired_triggers", "progress_message"),
+        ("qrtz_fired_triggers", "interrupt_requested_time"),
+        ("qrtz_paused_trigger_grps", "pause_reason"),
+        ("qrtz_paused_trigger_grps", "paused_by"),
+        ("qrtz_paused_trigger_grps", "paused_at"),
+        ("qrtz_paused_job_grps", "pause_reason"),
+        ("qrtz_paused_job_grps", "paused_by"),
+        ("qrtz_paused_job_grps", "paused_at"),
+        ("qrtz_scheduler_state", "quartz_version"),
     ];
 
-    private static readonly string ConnectionString = SqlServerTestDatabase.CreateConnectionString(DatabaseName);
+    private static readonly string ConnectionString = PostgresTestDatabase.CreateConnectionString(DatabaseName);
 
     public async Task InitializeAsync()
     {
-        await SqlServerTestDatabase.EnsureAvailableAsync();
-        await SqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
-        await ExecuteAsync(SqlServerTestDatabase.CreateConnectionString("master"), $"CREATE DATABASE [{DatabaseName}]");
+        await PostgresTestDatabase.PrepareDatabaseAsync(DatabaseName);
+
+        // PrepareDatabaseAsync only drops the database, and the schema script needs an existing one to run in.
+        await ExecuteAsync(PostgresTestDatabase.CreateConnectionString("postgres"), $"CREATE DATABASE \"{DatabaseName}\"");
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -82,16 +83,29 @@ public sealed class QuartzSchemaInitializerSqlServerTests : IAsyncLifetime
         (await StartSchedulerAsync(trigger.Key)).Should().NotBeNull();
     }
 
+    // The schema script creates qrtz_job_details first, then fails on the table that already exists. Its transaction
+    // must roll that back, or the next run would take the incomplete schema for a complete one.
+    [Fact]
+    public async Task InterruptedSchemaScript_ShouldRollBackAndLeaveNoQuartzSchema()
+    {
+        await ExecuteAsync(ConnectionString, "CREATE TABLE qrtz_triggers (trigger_name TEXT)");
+
+        var act = () => DatabaseInitializer.InitializeQuartzDatabaseAsync(ConnectionString, NullLogger.Instance);
+
+        await act.Should().ThrowAsync<PostgresException>();
+        (await QuartzSchemaExistsAsync()).Should().BeFalse();
+    }
+
     [Fact]
     public async Task MissingUpgradedColumn_ShouldBeRefusedBySchemaValidation()
     {
         await DatabaseInitializer.InitializeQuartzDatabaseAsync(ConnectionString, NullLogger.Instance);
-        await ExecuteAsync(ConnectionString, "ALTER TABLE [dbo].[QRTZ_TRIGGERS] DROP COLUMN [MISFIRE_THRESHOLD]");
+        await ExecuteAsync(ConnectionString, "ALTER TABLE qrtz_triggers DROP COLUMN misfire_threshold");
 
         var start = () => StartSchedulerAsync();
 
         (await start.Should().ThrowAsync<SchedulerException>())
-            .Which.ToString().Should().Contain("add_trigger_misfire_threshold_sqlServer.sql");
+            .Which.ToString().Should().Contain("add_trigger_misfire_threshold_postgres.sql");
     }
 
     // Starts a scheduler with the store settings of the Worker and schedules a job, so the trigger tables are written
@@ -103,7 +117,7 @@ public sealed class QuartzSchemaInitializerSqlServerTests : IAsyncLifetime
                 .ConfigureScheduler(options => options.InstanceName = SchedulerName)
                 .UsePersistentStore(store =>
                 {
-                    store.UseSqlServer(ConnectionString);
+                    store.UsePostgres(ConnectionString);
                     store.UseSystemTextJsonSerializer();
                     store.UseClustering();
                     store.ConfigureStore(options => options.SchemaProvisioning = SchemaProvisioning.Validate);
@@ -133,23 +147,37 @@ public sealed class QuartzSchemaInitializerSqlServerTests : IAsyncLifetime
 
     private static async Task AssertColumnsExistAsync()
     {
-        await using var connection = new SqlConnection(ConnectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
 
         foreach (var (table, column) in UpgradedColumns)
         {
             await using var command = connection.CreateCommand();
-            command.CommandText = "SELECT COL_LENGTH(@Table, @Column)";
-            command.Parameters.AddWithValue("@Table", table);
-            command.Parameters.AddWithValue("@Column", column);
+            command.CommandText = """
+                SELECT EXISTS (
+                    SELECT 1 FROM information_schema.columns
+                    WHERE table_schema = 'public' AND table_name = @table AND column_name = @column)
+                """;
+            command.Parameters.AddWithValue("table", table);
+            command.Parameters.AddWithValue("column", column);
 
-            (await command.ExecuteScalarAsync()).Should().NotBe(DBNull.Value, $"{table}.{column} should exist");
+            (await command.ExecuteScalarAsync()).Should().Be(true, $"{table}.{column} should exist");
         }
+    }
+
+    private static async Task<bool> QuartzSchemaExistsAsync()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT to_regclass('public.qrtz_job_details') IS NOT NULL";
+
+        return (bool)(await command.ExecuteScalarAsync())!;
     }
 
     private static async Task ExecuteAsync(string connectionString, string sql)
     {
-        await using var connection = new SqlConnection(connectionString);
+        await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
         command.CommandText = sql;

@@ -22,15 +22,15 @@ using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
-[Collection(SqlServerCollection.Name)]
-public sealed class FixtureQueriesSqlServerTests
+[Collection(FixturesPostgresCollection.Name)]
+public sealed class FixtureQueriesPostgresTests
 {
     private const string DatabaseName = "SporeoFixturesQueryTests";
 
     [Fact]
     public async Task GetFixtureDetails_ShouldMapNullableRelationsAndNotFound()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Details");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Details");
         var seed = await SeedAsync(provider);
         var sender = provider.GetRequiredService<ISender>();
 
@@ -81,7 +81,7 @@ public sealed class FixtureQueriesSqlServerTests
     [Fact]
     public async Task GetVenueDetails_ShouldReturnCoordinatesAndNotFound()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Venues");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Venues");
         var seed = await SeedAsync(provider);
         var sender = provider.GetRequiredService<ISender>();
 
@@ -108,7 +108,7 @@ public sealed class FixtureQueriesSqlServerTests
     [Fact]
     public async Task GetNearbyFixtures_ShouldFilterByRadiusAndExcludeMissingLocation()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Nearby");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Nearby");
         var seed = await SeedAsync(provider);
         var sender = provider.GetRequiredService<ISender>();
 
@@ -173,7 +173,7 @@ public sealed class FixtureQueriesSqlServerTests
     [Fact]
     public async Task GetNearbyFixtures_ShouldFilterByStatus()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_NearbyStatus");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_NearbyStatus");
         var seed = await SeedAsync(provider);
         var sender = provider.GetRequiredService<ISender>();
 
@@ -213,7 +213,7 @@ public sealed class FixtureQueriesSqlServerTests
     [Fact]
     public async Task GetNearbyFixtures_ShouldKeepSoonestFixturesAndOrderThemByDistance()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_NearbyLimit");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_NearbyLimit");
         var seed = await SeedAsync(provider);
         var readStore = provider.GetRequiredService<IFixtureReadStore>();
 

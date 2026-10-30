@@ -18,7 +18,7 @@ public sealed class MigratorServicesTests
         var builder = Host.CreateApplicationBuilder();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["ConnectionStrings:fixtures-db"] = "Server=127.0.0.1,1433;Database=fixtures;User ID=sa;Password=placeholder;TrustServerCertificate=true",
+            ["ConnectionStrings:fixtures-db"] = "Host=127.0.0.1;Port=5432;Database=fixtures;Username=postgres;Password=placeholder",
             ["ConnectionStrings:rabbitmq"] = "amqp://guest:guest@localhost:5672"
         });
         builder.ConfigureContainer(new DefaultServiceProviderFactory(new ServiceProviderOptions

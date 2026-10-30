@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using FluentAssertions;
 using MediatR;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Sporeo.BuildingBlocks.Application.Abstractions.Data;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.QueryFilters;
@@ -34,15 +34,15 @@ using AppErrors = Sporeo.Fixtures.Application.Common.Errors;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
-[Collection(SqlServerCollection.Name)]
-public sealed class SoftDeleteSqlServerTests
+[Collection(FixturesPostgresCollection.Name)]
+public sealed class SoftDeletePostgresTests
 {
     private const string DatabaseName = "SporeoFixturesSoftDeleteTests";
 
     [Fact]
     public async Task DeleteLeagueCommand_ShouldCascadeAtomicallyAndBeIdempotent()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(DatabaseName);
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync(DatabaseName);
 
         LeagueId leagueId;
         Fixture leagueFixture, seasonFixture, otherFixture;
@@ -103,7 +103,7 @@ public sealed class SoftDeleteSqlServerTests
     [Fact]
     public async Task DeleteVenueCommand_ShouldUnassignOnlyUpcomingFixtures()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Venue");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Venue");
 
         Venue venue;
         Fixture upcoming, past, finished, postponed;
@@ -164,9 +164,7 @@ public sealed class SoftDeleteSqlServerTests
         }
 
         // Simulates a sync chunk holding the league lock in its transaction.
-        await using (var holder = await LockHolder.StartAsync(
-            provider,
-            (catalogLock, ct) => catalogLock.AcquireLeaguesAsync([leagueId], LockPurpose.Synchronization, ct)))
+        await using (var holder = await AdvisoryLockHolder.StartAsync($"{DatabaseName}_Lock", "league", leagueId.Value))
         {
             await using var scope = provider.CreateAsyncScope();
             var sender = scope.ServiceProvider.GetRequiredService<ISender>();
@@ -199,9 +197,7 @@ public sealed class SoftDeleteSqlServerTests
             venueId = venue.Id;
         }
 
-        await using (var holder = await LockHolder.StartAsync(
-            provider,
-            (catalogLock, ct) => catalogLock.AcquireVenuesAsync([venueId], LockPurpose.Synchronization, ct)))
+        await using (var holder = await AdvisoryLockHolder.StartAsync($"{DatabaseName}_VenueLock", "venue", venueId.Value))
         {
             await using var scope = provider.CreateAsyncScope();
             var sender = scope.ServiceProvider.GetRequiredService<ISender>();
@@ -234,9 +230,7 @@ public sealed class SoftDeleteSqlServerTests
             sportId = sport.Id;
         }
 
-        await using (var holder = await LockHolder.StartAsync(
-            provider,
-            (catalogLock, ct) => catalogLock.AcquireSportsAsync([sportId], LockPurpose.AdminCommand, ct)))
+        await using (var holder = await AdvisoryLockHolder.StartAsync($"{DatabaseName}_SportLock", "sport", sportId.Value))
         {
             await using var scope = provider.CreateAsyncScope();
             var sender = scope.ServiceProvider.GetRequiredService<ISender>();
@@ -271,9 +265,7 @@ public sealed class SoftDeleteSqlServerTests
 
         // Whichever league sorts last is held, so the batched acquisition must stop part-way and report busy.
         var heldLeagueId = new[] { firstLeagueId, secondLeagueId }.MaxBy(id => id.Value)!;
-        await using (var holder = await LockHolder.StartAsync(
-            provider,
-            (catalogLock, ct) => catalogLock.AcquireLeaguesAsync([heldLeagueId], LockPurpose.Synchronization, ct)))
+        await using (var holder = await AdvisoryLockHolder.StartAsync($"{DatabaseName}_MultiLock", "league", heldLeagueId.Value))
         {
             await using var scope = provider.CreateAsyncScope();
             var sender = scope.ServiceProvider.GetRequiredService<ISender>();
@@ -296,18 +288,14 @@ public sealed class SoftDeleteSqlServerTests
     [Fact]
     public async Task AcquireLeagues_ShouldShareOneBudgetAcrossAllLocksOfTheCall()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync(
             $"{DatabaseName}_LockBudget",
             new Dictionary<string, string?> { ["CatalogLock:AdminCommandTimeoutMilliseconds"] = "1000" });
 
         var (first, second) = await CreateTwoLeaguesAsync(provider);
 
-        await using var holdFirst = await LockHolder.StartAsync(
-            provider,
-            (catalogLock, ct) => catalogLock.AcquireLeaguesAsync([first], LockPurpose.Synchronization, ct));
-        await using var holdSecond = await LockHolder.StartAsync(
-            provider,
-            (catalogLock, ct) => catalogLock.AcquireLeaguesAsync([second], LockPurpose.Synchronization, ct));
+        await using var holdFirst = await AdvisoryLockHolder.StartAsync($"{DatabaseName}_LockBudget", "league", first.Value);
+        await using var holdSecond = await AdvisoryLockHolder.StartAsync($"{DatabaseName}_LockBudget", "league", second.Value);
 
         // The first lock frees up after ~600 ms; only the rest of the 1 000 ms budget is left for the second one.
         var releaseFirst = Task.Delay(600).ContinueWith(_ => holdFirst.DisposeAsync().AsTask()).Unwrap();
@@ -333,7 +321,7 @@ public sealed class SoftDeleteSqlServerTests
     [Fact]
     public async Task AcquireLeagues_ShouldRestoreTheCommandTimeoutOfTheContext()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_LockTimeout");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_LockTimeout");
         var (leagueId, _) = await CreateTwoLeaguesAsync(provider);
 
         await using var scope = provider.CreateAsyncScope();
@@ -352,7 +340,7 @@ public sealed class SoftDeleteSqlServerTests
     [Fact]
     public async Task LockLookups_ShouldReturnActiveVenueIdsAndDeletedSportIds()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_LockLookups");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_LockLookups");
 
         Venue activeVenue;
         Sport activeSport, deletedSport;
@@ -394,16 +382,18 @@ public sealed class SoftDeleteSqlServerTests
     [Fact]
     public async Task DeletedExternalProviderIndexes_ShouldExistWithDeletedRowsFilter()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Indexes");
-        await using var connection = new SqlConnection(SqlServerTestDatabase.CreateConnectionString($"{DatabaseName}_Indexes"));
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Indexes");
+        await using var connection = new NpgsqlConnection(FixturesPostgresTestDatabase.CreateConnectionString($"{DatabaseName}_Indexes"));
         await connection.OpenAsync();
 
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT i.name, i.filter_definition
-            FROM sys.indexes AS i
-            WHERE i.name IN (N'IX_Fixtures_ExternalProvider_Deleted', N'IX_Venues_ExternalProvider_Deleted')
-            ORDER BY i.name
+            SELECT i.indexname, pg_get_expr(x.indpred, x.indrelid)
+            FROM pg_indexes AS i
+            INNER JOIN pg_class AS c ON c.relname = i.indexname
+            INNER JOIN pg_index AS x ON x.indexrelid = c.oid
+            WHERE i.indexname IN ('ix_fixtures_external_provider_deleted', 'ix_venues_external_provider_deleted')
+            ORDER BY i.indexname
             """;
 
         var indexes = new List<(string Name, string Filter)>();
@@ -414,15 +404,15 @@ public sealed class SoftDeleteSqlServerTests
         }
 
         indexes.Select(index => index.Name).Should().Equal(
-            "IX_Fixtures_ExternalProvider_Deleted",
-            "IX_Venues_ExternalProvider_Deleted");
-        indexes.Should().OnlyContain(index => index.Filter.Contains("[IsDeleted]=(1)"));
+            "ix_fixtures_external_provider_deleted",
+            "ix_venues_external_provider_deleted");
+        indexes.Should().OnlyContain(index => index.Filter.Contains("is_deleted") && !index.Filter.Contains("NOT is_deleted"));
     }
 
     [Fact]
     public async Task SyncFixturesBatch_ShouldRunChunksUnderLeagueLockAndSkipDeletedFixtures()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Sync");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Sync");
 
         LeagueId leagueId;
         await using (var scope = provider.CreateAsyncScope())
@@ -481,7 +471,7 @@ public sealed class SoftDeleteSqlServerTests
     [Fact]
     public async Task SyncLookups_ShouldReturnSoftDeletedProviderIdsAndSeasonNames()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Lookups");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Lookups");
 
         League league;
 
@@ -542,54 +532,11 @@ public sealed class SoftDeleteSqlServerTests
     }
 
     private static Task<ServiceProvider> CreateProviderWithShortLockTimeoutAsync(string databaseName) =>
-        SqlServerTestDatabase.CreateInitializedProviderAsync(
+        FixturesPostgresTestDatabase.CreateInitializedProviderAsync(
             databaseName,
             new Dictionary<string, string?>
             {
                 ["CatalogLock:AdminCommandTimeoutMilliseconds"] = "500",
                 ["CatalogLock:SynchronizationTimeoutMilliseconds"] = "500"
             });
-
-    /// <summary>
-    /// Holds a catalog lock in an open transaction on another scope until disposed, simulating a concurrent operation.
-    /// </summary>
-    private sealed class LockHolder : IAsyncDisposable
-    {
-        private readonly TaskCompletionSource _release = new();
-        private Task _holder = Task.CompletedTask;
-
-        public static async Task<LockHolder> StartAsync(
-            ServiceProvider provider,
-            Func<ICatalogLock, CancellationToken, Task<Result>> acquire)
-        {
-            var holder = new LockHolder();
-            var lockHeld = new TaskCompletionSource<Result>();
-
-            holder._holder = Task.Run(async () =>
-            {
-                await using var scope = provider.CreateAsyncScope();
-                var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-                var catalogLock = scope.ServiceProvider.GetRequiredService<ICatalogLock>();
-
-                await unitOfWork.ExecuteInTransactionAsync(
-                    async ct =>
-                    {
-                        var acquired = await acquire(catalogLock, ct);
-                        lockHeld.SetResult(acquired);
-                        await holder._release.Task;
-                        return acquired;
-                    },
-                    _ => false);
-            });
-
-            (await lockHeld.Task).IsSuccess.Should().BeTrue();
-            return holder;
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            _release.TrySetResult();
-            await _holder;
-        }
-    }
 }

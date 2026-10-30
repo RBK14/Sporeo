@@ -1,6 +1,6 @@
 using FluentAssertions;
-using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Sporeo.BuildingBlocks.Domain.Time;
 using Sporeo.Fixtures.Domain.Fixtures;
 using Sporeo.Fixtures.Domain.Sports;
@@ -11,14 +11,14 @@ using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
-[Collection(SqlServerCollection.Name)]
-public sealed class VenueOwnedTypesSqlServerTests
+[Collection(FixturesPostgresCollection.Name)]
+public sealed class VenueOwnedTypesPostgresTests
 {
     [Fact]
     public async Task SaveChanges_ShouldPersistAddressCoordinatesAndLocation()
     {
-        const string databaseName = "SporeoFixturesOwnedTypesTests";
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(databaseName);
+        const string databaseName = "sporeo_fixtures_owned_types_tests";
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync(databaseName);
 
         Guid venueId;
         await using (var scope = provider.CreateAsyncScope())
@@ -38,13 +38,13 @@ public sealed class VenueOwnedTypesSqlServerTests
     [Fact]
     public async Task SaveChanges_WithAddRangeGraph_ShouldPersistOwnedVenueTypes()
     {
-        const string databaseName = "SporeoFixturesOwnedTypesGraphTests";
+        const string databaseName = "sporeo_fixtures_owned_types_graph_tests";
         var original = SystemTimeProvider.Provider;
         SystemTimeProvider.Provider = new FixedTimeProvider(new DateTimeOffset(2026, 9, 1, 12, 0, 0, TimeSpan.Zero));
 
         try
         {
-            await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(databaseName);
+            await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync(databaseName);
             Guid venueId;
 
             await using (var scope = provider.CreateAsyncScope())
@@ -75,18 +75,52 @@ public sealed class VenueOwnedTypesSqlServerTests
         }
     }
 
-    private static async Task AssertVenuePersistedAsync(string databaseName, Guid venueId, bool expectLocation)
+    [Fact]
+    public async Task Migration_ShouldCreateVenueColumnsWithExpectedTypes()
     {
-        await using var connection = new SqlConnection(SqlServerTestDatabase.CreateConnectionString(databaseName));
+        const string databaseName = "sporeo_fixtures_owned_types_columns_tests";
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync(databaseName);
+
+        await using var connection = new NpgsqlConnection(FixturesPostgresTestDatabase.CreateConnectionString(databaseName));
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT Street, City, Country, Latitude, Longitude,
-                   CASE WHEN Location IS NULL THEN 1 ELSE 0 END AS LocationIsNull
-            FROM Venues
-            WHERE Id = @Id
+            SELECT column_name, udt_name, numeric_precision, numeric_scale
+            FROM information_schema.columns
+            WHERE table_name = 'venues' AND column_name IN ('latitude', 'longitude', 'location', 'street')
+            ORDER BY column_name
             """;
-        command.Parameters.AddWithValue("@Id", venueId);
+
+        var columns = new Dictionary<string, (string Type, int? Precision, int? Scale)>();
+        await using (var reader = await command.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+            {
+                columns[reader.GetString(0)] = (
+                    reader.GetString(1),
+                    reader.IsDBNull(2) ? null : reader.GetInt32(2),
+                    reader.IsDBNull(3) ? null : reader.GetInt32(3));
+            }
+        }
+
+        columns["latitude"].Should().Be(("numeric", 9, 6));
+        columns["longitude"].Should().Be(("numeric", 9, 6));
+        columns["location"].Type.Should().Be("geography");
+        columns["street"].Type.Should().Be("varchar");
+    }
+
+    private static async Task AssertVenuePersistedAsync(string databaseName, Guid venueId, bool expectLocation)
+    {
+        await using var connection = new NpgsqlConnection(FixturesPostgresTestDatabase.CreateConnectionString(databaseName));
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT street, city, country, latitude, longitude,
+                   CASE WHEN location IS NULL THEN 1 ELSE 0 END AS location_is_null
+            FROM venues
+            WHERE id = @id
+            """;
+        command.Parameters.AddWithValue("id", venueId);
 
         await using var reader = await command.ExecuteReaderAsync();
         reader.Read().Should().BeTrue();

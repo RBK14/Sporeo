@@ -6,7 +6,7 @@ using Sporeo.Fixtures.Application;
 using Sporeo.Fixtures.Infrastructure.Persistence;
 using Sporeo.Fixtures.Infrastructure.Persistence.Messaging;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
-using SharedDatabase = Sporeo.Testing.SqlServer.SqlServerTestDatabase;
+using SharedDatabase = Sporeo.Testing.Postgres.PostgresTestDatabase;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
@@ -18,22 +18,23 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 /// The bus is never started, so the RabbitMQ connection string is only a placeholder; the domain events stay in the
 /// MassTransit outbox tables, where the tests read them.
 /// </remarks>
-internal static class SqlServerTestDatabase
+internal static class FixturesPostgresTestDatabase
 {
+    // PostgreSQL folds unquoted names to lowercase; the databases are always addressed in lowercase.
     public static string CreateConnectionString(string databaseName) =>
-        SharedDatabase.CreateConnectionString(databaseName);
+        SharedDatabase.CreateConnectionString(databaseName.ToLowerInvariant());
 
     public static async Task<ServiceProvider> CreateInitializedProviderAsync(
         string databaseName,
-        IReadOnlyDictionary<string, string?>? settings = null)
+        IReadOnlyDictionary<string, string?>? settings = null,
+        string? connectionStringOptions = null)
     {
-        await SharedDatabase.EnsureAvailableAsync();
-        await SharedDatabase.RecreateDatabaseAsync(databaseName);
+        await SharedDatabase.PrepareDatabaseAsync(databaseName.ToLowerInvariant());
 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:fixtures-db"] = CreateConnectionString(databaseName),
+                ["ConnectionStrings:fixtures-db"] = CreateConnectionString(databaseName) + connectionStringOptions,
                 ["ConnectionStrings:rabbitmq"] = "amqp://guest:guest@localhost:5672"
             })
             .AddInMemoryCollection(settings ?? new Dictionary<string, string?>())
@@ -43,7 +44,7 @@ internal static class SqlServerTestDatabase
         services.AddLogging();
         services.AddApplication();
         services.AddPersistence(configuration);
-        services.AddBuildingBlocksEventBus<FixturesDbContext>(configuration, OutboxDatabase.SqlServer, FixturesDomainEventQueues.EndpointPrefix);
+        services.AddBuildingBlocksEventBus<FixturesDbContext>(configuration, FixturesDomainEventQueues.EndpointPrefix);
 
         var provider = services.BuildServiceProvider();
         await provider.InitializeDatabaseAsync();

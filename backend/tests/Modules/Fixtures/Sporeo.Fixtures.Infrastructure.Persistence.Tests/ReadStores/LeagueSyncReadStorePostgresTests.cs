@@ -10,8 +10,8 @@ using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
-[Collection(SqlServerCollection.Name)]
-public sealed class LeagueSyncReadStoreSqlServerTests
+[Collection(FixturesPostgresCollection.Name)]
+public sealed class LeagueSyncReadStorePostgresTests
 {
     private const string DatabaseName = "SporeoFixturesLeagueSyncReadStoreTests";
     private const string Provider = "test-provider";
@@ -19,7 +19,7 @@ public sealed class LeagueSyncReadStoreSqlServerTests
     [Fact]
     public async Task SyncLookups_ShouldExposeInternalLeagueIdsAndProviderIdentityOnlyToTheGateway()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync(DatabaseName);
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync(DatabaseName);
 
         var sport = Sport.Create("Football").Value;
         var withSeason = League.CreateFromProvider(sport.Id, "Premier League", "England", TestProviders.Ref("4328", Provider)).Value;

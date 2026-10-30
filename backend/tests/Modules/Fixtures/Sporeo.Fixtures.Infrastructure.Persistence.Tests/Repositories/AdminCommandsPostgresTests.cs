@@ -32,8 +32,8 @@ using Sporeo.Testing.MassTransit;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
-[Collection(SqlServerCollection.Name)]
-public sealed class AdminCommandsSqlServerTests
+[Collection(FixturesPostgresCollection.Name)]
+public sealed class AdminCommandsPostgresTests
 {
     private const string DatabaseName = "SporeoFixturesAdminCommandsTests";
     private static readonly DateTimeOffset StartDate = new(2026, 11, 1, 18, 0, 0, TimeSpan.Zero);
@@ -47,7 +47,7 @@ public sealed class AdminCommandsSqlServerTests
     [Fact]
     public async Task FixtureRepository_GetLockTargets_ShouldReturnLeagueAndVenueIncludingDeletedFixtures()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_LockTargets");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_LockTargets");
         var seeded = await SeedAsync(provider);
 
         await using (var scope = provider.CreateAsyncScope())
@@ -74,7 +74,7 @@ public sealed class AdminCommandsSqlServerTests
     [Fact]
     public async Task VenueRepository_GetByIdsAndGeocodingInput_ShouldSkipDeletedVenues()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_VenueReads");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_VenueReads");
 
         var address = Address.Create("Main St 1", "Warsaw", "Poland").Value;
         var active = Venue.CreateFromProvider("Active", TestProviders.Ref("venue-active", "provider"), address).Value;
@@ -110,7 +110,7 @@ public sealed class AdminCommandsSqlServerTests
     [Fact]
     public async Task SaveChanges_WithDomainEvent_ShouldWriteItToTheOutboxOfTheSameContext()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_DomainEventOutbox");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_DomainEventOutbox");
         var venue = Venue.CreateFromProvider("Stadium", TestProviders.Ref("venue-outbox", "provider")).Value;
         var domainEvent = venue.DomainEvents.OfType<VenueCreatedDomainEvent>().Single();
 
@@ -140,7 +140,7 @@ public sealed class AdminCommandsSqlServerTests
     [Fact]
     public async Task ExecuteInTransaction_WhenNotCommitted_ShouldWriteNeitherTheVenueNorItsDomainEvent()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_DomainEventRollback");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_DomainEventRollback");
         var venue = Venue.CreateFromProvider("Stadium", TestProviders.Ref("venue-rollback", "provider")).Value;
         var eventId = venue.DomainEvents.OfType<VenueCreatedDomainEvent>().Single().EventId;
 
@@ -172,7 +172,7 @@ public sealed class AdminCommandsSqlServerTests
     [Fact]
     public async Task ExecuteInTransaction_WhenJoiningAndNotCommitted_ShouldLeaveNothingForTheOuterSave()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_JoinedRollback");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_JoinedRollback");
         var failed = Venue.CreateFromProvider("Unknown Stadium", TestProviders.Ref("venue-joined", "provider")).Value;
         failed.MarkGeocodingFailed(GeocodingStatus.NotFound, "Geocoding.NotFound");
         var added = Venue.CreateManually("Added Stadium").Value;
@@ -225,7 +225,7 @@ public sealed class AdminCommandsSqlServerTests
     [Fact]
     public async Task ExecuteInTransaction_WhenJoiningAndNotCommitted_ShouldNotLetTheOuterSaveWriteOwnedChanges()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_JoinedOwnedRollback");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_JoinedOwnedRollback");
         var original = Address.Create("Old St 1", "Warsaw", "Poland").Value;
         var venue = Venue.CreateManually("Owned Stadium", original).Value;
 
@@ -276,7 +276,7 @@ public sealed class AdminCommandsSqlServerTests
     [Fact]
     public async Task UpdateFixtureMetadataAndChangeStatus_ShouldPersistThroughTransactionalPipeline()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Fixture");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Fixture");
         var seeded = await SeedAsync(provider);
         var newVenue = Venue.CreateManually("New Stadium").Value;
 
@@ -329,7 +329,7 @@ public sealed class AdminCommandsSqlServerTests
     [Fact]
     public async Task CreateFixture_ShouldPersistLocalFixtureThroughTransactionalPipeline()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_CreateFixture");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_CreateFixture");
         var seeded = await SeedAsync(provider);
 
         FixtureId fixtureId;
@@ -372,7 +372,7 @@ public sealed class AdminCommandsSqlServerTests
     [Fact]
     public async Task UpdateVenueCoordinates_ShouldPersistLocationAndSpatialColumn()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_VenueLocation");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_VenueLocation");
         var venue = Venue.CreateFromProvider("Stadium", TestProviders.Ref("venue-location", "provider")).Value;
 
         await using (var scope = provider.CreateAsyncScope())
@@ -411,7 +411,7 @@ public sealed class AdminCommandsSqlServerTests
     [Fact]
     public async Task RetryVenueGeocoding_ShouldResetStatusAndWriteOutboxMessage()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Retry");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_Retry");
         var failed = Venue.CreateFromProvider("Unknown Stadium", TestProviders.Ref("venue-failed", "provider")).Value;
         failed.MarkGeocodingFailed(GeocodingStatus.NotFound, "Geocoding.NotFound");
         var geocoded = Venue.CreateFromProvider("Known Stadium", TestProviders.Ref("venue-known", "provider"), coordinates: Coordinates.Create(52.2, 21.0).Value).Value;
@@ -449,7 +449,7 @@ public sealed class AdminCommandsSqlServerTests
     [Fact]
     public async Task CreateVenue_WithoutCoordinates_ShouldPersistManualVenueAndWriteOutboxMessage()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_CreateVenue");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_CreateVenue");
         VenueId venueId;
 
         await using (var scope = provider.CreateAsyncScope())
@@ -482,7 +482,7 @@ public sealed class AdminCommandsSqlServerTests
     [Fact]
     public async Task UpdateVenueMetadata_ShouldPersistNameAndLockVenueFromSync()
     {
-        await using var provider = await SqlServerTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_VenueMetadata");
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_VenueMetadata");
         var venue = Venue.CreateFromProvider("Stadium", TestProviders.Ref("venue-metadata", "provider"), coordinates: Coordinates.Create(52.2, 21.0).Value).Value;
 
         await using (var scope = provider.CreateAsyncScope())

@@ -26,7 +26,7 @@ using Sporeo.Fixtures.Worker.Messaging.Leagues;
 using Sporeo.Fixtures.Worker.Tests.Infrastructure;
 using Sporeo.Location.Messaging.Contracts;
 using Sporeo.Location.Messaging.Contracts.Commands;
-using Sporeo.Testing.SqlServer;
+using Sporeo.Testing.Postgres;
 using AppErrors = Sporeo.Fixtures.Application.Common.Errors;
 using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
 
@@ -34,10 +34,10 @@ namespace Sporeo.Fixtures.Worker.Tests.Messaging;
 
 /// <summary>
 /// Runs the consumers of the domain events with their production endpoint configuration: the Entity Framework inbox
-/// and outbox on SQL Server where the standard applies, and the shared retry policy with short intervals.
+/// and outbox on PostgreSQL where the standard applies, and the shared retry policy with short intervals.
 /// </summary>
-[Collection(WorkerSqlServerCollection.Name)]
-public sealed class DomainEventEndpointsSqlServerTests : IAsyncLifetime
+[Collection(WorkerPostgresCollection.Name)]
+public sealed class DomainEventEndpointsPostgresTests : IAsyncLifetime
 {
     private const string DatabaseName = "Sporeo_Fixtures_EventBus_Tests";
 
@@ -47,8 +47,7 @@ public sealed class DomainEventEndpointsSqlServerTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await SqlServerTestDatabase.EnsureAvailableAsync();
-        await SqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await PostgresTestDatabase.PrepareDatabaseAsync(DatabaseName);
 
         // The seeded leagues raise events of their own; without a provider they are skipped as not found.
         _gateway.FetchShortTermFixturesAsync(Arg.Any<LeagueId>(), Arg.Any<CancellationToken>())
@@ -190,7 +189,7 @@ public sealed class DomainEventEndpointsSqlServerTests : IAsyncLifetime
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:fixtures-db"] = SqlServerTestDatabase.CreateConnectionString(DatabaseName)
+                ["ConnectionStrings:fixtures-db"] = PostgresTestDatabase.CreateConnectionString(DatabaseName)
             })
             .Build();
 
@@ -215,7 +214,7 @@ public sealed class DomainEventEndpointsSqlServerTests : IAsyncLifetime
             })
             .AddMassTransitTestHarness(bus =>
             {
-                bus.AddEventBusOutbox<FixturesDbContext>(OutboxDatabase.SqlServer, new EventBusOutboxOptions());
+                bus.AddEventBusOutbox<FixturesDbContext>(new EventBusOutboxOptions());
                 DependencyInjection.ConfigureBus(bus);
                 bus.AddConsumer<CreateTestVenueConsumer, EventBusOutboxConsumerDefinition<CreateTestVenueConsumer, FixturesDbContext>>();
 
