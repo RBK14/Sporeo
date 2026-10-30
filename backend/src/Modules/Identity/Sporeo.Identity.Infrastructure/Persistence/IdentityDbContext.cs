@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.EntityFrameworkCore.Models;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.Conversions;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.Postgres;
 using Sporeo.Identity.Infrastructure.Accounts;
 
 namespace Sporeo.Identity.Infrastructure.Persistence;
@@ -22,6 +24,15 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
     /// still read the links already sent.
     /// </summary>
     public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
+
+    /// <inheritdoc />
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+
+        // PostgreSQL keeps only the instant; a lockout end with a local offset is stored in UTC instead of failing.
+        configurationBuilder.UseUtcDateTimeOffsets();
+    }
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -45,5 +56,9 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
         // Identity, OpenIddict, MassTransit and Data Protection map their tables without a schema,
         // so they follow the default one.
         modelBuilder.HasDefaultSchema(IdentitySchema.Name);
+
+        // Identity and OpenIddict name their tables and some indexes explicitly (AspNetUsers, EmailIndex), which the
+        // naming convention does not rewrite; this renames them in snake_case like every other name.
+        modelBuilder.UseSnakeCaseForExplicitNames();
     }
 }

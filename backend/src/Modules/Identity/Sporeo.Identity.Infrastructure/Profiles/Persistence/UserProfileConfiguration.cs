@@ -9,7 +9,7 @@ internal sealed class UserProfileConfiguration : IEntityTypeConfiguration<UserPr
 {
     public void Configure(EntityTypeBuilder<UserProfile> builder)
     {
-        builder.ToTable("UserProfiles");
+        builder.ToTable("user_profiles");
 
         // The key is the account identifier from the registration event, so a redelivered event hits the same row.
         builder.HasKey(profile => profile.UserId);

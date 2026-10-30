@@ -15,18 +15,18 @@ namespace Sporeo.Identity.Infrastructure.Profiles.Persistence.Migrations
                 name: "profile");
 
             migrationBuilder.CreateTable(
-                name: "UserProfiles",
+                name: "user_profiles",
                 schema: "profile",
                 columns: table => new
                 {
-                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    DisplayName = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
-                    CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                    UpdatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    display_name = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_UserProfiles", x => x.UserId);
+                    table.PrimaryKey("pk_user_profiles", x => x.user_id);
                 });
         }
 
@@ -34,7 +34,7 @@ namespace Sporeo.Identity.Infrastructure.Profiles.Persistence.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "UserProfiles",
+                name: "user_profiles",
                 schema: "profile");
         }
     }
