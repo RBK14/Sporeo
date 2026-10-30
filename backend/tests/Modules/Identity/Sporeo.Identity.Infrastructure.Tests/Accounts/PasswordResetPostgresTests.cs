@@ -12,31 +12,34 @@ using Sporeo.Identity.Core.Passwords.Abstractions;
 using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Infrastructure.Persistence.Seeding;
 using Sporeo.Identity.Infrastructure.Tests.Persistence;
-using Sporeo.Testing.SqlServer;
+using Sporeo.Testing.Postgres;
 
 namespace Sporeo.Identity.Infrastructure.Tests.Accounts;
 
 /// <summary>
-/// Runs the password reset on SQL Server with two separate service providers, as a restart or a second instance of
+/// Runs the password reset on PostgreSQL with two separate service providers, as a restart or a second instance of
 /// the service would: a link issued by one must work on the other, because the Data Protection keys are in the database.
 /// </summary>
-[Collection(IdentitySqlServerCollection.Name)]
-public sealed class PasswordResetSqlServerTests : IAsyncLifetime
+[Collection(IdentityPostgresCollection.Name)]
+public sealed class PasswordResetPostgresTests : IAsyncLifetime
 {
     private const string DatabaseName = "Sporeo_Identity_PasswordReset_Tests";
     private const string Email = "player@sporeo.local";
 
-    private readonly IConfiguration _configuration = new ConfigurationBuilder()
-        .AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["ConnectionStrings:identity-db"] = SqlServerTestDatabase.CreateConnectionString(DatabaseName)
-        })
-        .Build();
+    // Built in InitializeAsync: the connection string exists only once the container has started.
+    private IConfiguration _configuration = null!;
 
     public async Task InitializeAsync()
     {
-        await SqlServerTestDatabase.EnsureAvailableAsync();
-        await SqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await PostgresTestDatabase.EnsureAvailableAsync();
+        await PostgresTestDatabase.RecreateDatabaseAsync(DatabaseName);
+
+        _configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:identity-db"] = PostgresTestDatabase.CreateConnectionString(DatabaseName)
+            })
+            .Build();
     }
 
     public Task DisposeAsync() => Task.CompletedTask;

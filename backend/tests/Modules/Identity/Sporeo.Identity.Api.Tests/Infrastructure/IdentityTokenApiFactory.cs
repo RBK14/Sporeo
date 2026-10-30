@@ -23,14 +23,15 @@ using Sporeo.Identity.Messaging.Contracts.Events;
 using Sporeo.Identity.Migrator;
 using Sporeo.Testing.AspNetCore;
 using Sporeo.Testing.MassTransit;
-using Sporeo.Testing.SqlServer;
+using Sporeo.Testing.Postgres;
 
 namespace Sporeo.Identity.Api.Tests.Infrastructure;
 
 /// <summary>
-/// Hosts the Identity API over a fresh SQL Server test database (LocalDB, or the server from SPOREO_TEST_SQLSERVER),
-/// migrated and seeded by the composition of <c>Sporeo.Identity.Migrator</c>, with the development administrator. OpenIddict revokes token chains with bulk updates, which the EF Core
-/// in-memory provider does not support, so the token flow needs SQL Server.
+/// Hosts the Identity API over a fresh PostgreSQL test database (a Testcontainers container, see
+/// <see cref="PostgresTestDatabase"/>), migrated and seeded by the composition of <c>Sporeo.Identity.Migrator</c>,
+/// with the development administrator. OpenIddict revokes token chains with bulk updates, which the EF Core
+/// in-memory provider does not support, so the token flow needs a real database.
 /// </summary>
 public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -66,8 +67,8 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
 
     public async Task InitializeAsync()
     {
-        await SqlServerTestDatabase.EnsureAvailableAsync();
-        await SqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await PostgresTestDatabase.EnsureAvailableAsync();
+        await PostgresTestDatabase.RecreateDatabaseAsync(DatabaseName);
 
         await using var migrator = CreateMigratorServices();
         await migrator.InitializeDatabaseAsync();
@@ -197,7 +198,7 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
     /// <summary>
     /// Gets the connection string of the test database, shared by the API, the migrator and the CLI.
     /// </summary>
-    public string ConnectionString => SqlServerTestDatabase.CreateConnectionString(DatabaseName);
+    public string ConnectionString => PostgresTestDatabase.CreateConnectionString(DatabaseName);
 
     // The API, the migrator and the CLI share the database and the settings, as they do in the AppHost.
     private Dictionary<string, string?> CreateSettings()

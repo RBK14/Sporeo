@@ -1,11 +1,9 @@
-using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Sporeo.Identity.AdminCli;
 using Sporeo.Identity.Api.Tests.Infrastructure;
 using Sporeo.Identity.Contracts.Accounts;
@@ -14,7 +12,6 @@ using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Administrators.Emails;
 using Sporeo.Identity.Core.Sessions;
 using Sporeo.Identity.Infrastructure.Persistence;
-using Sporeo.Identity.Infrastructure.Profiles.Persistence;
 
 namespace Sporeo.Identity.Api.Tests.Cli;
 
@@ -22,16 +19,14 @@ namespace Sporeo.Identity.Api.Tests.Cli;
 /// Runs the administrator commands on the composition of the CLI host, over the database of the test API, and checks
 /// their effect through the token endpoint of the API.
 /// </summary>
-[Collection(IdentitySqlServerCollection.Name)]
+[Collection(IdentityPostgresCollection.Name)]
 public sealed class AdminCliTests(IdentityTokenApiFactory factory) : IAsyncLifetime
 {
     private const string AdminPassword = "NewAdmin123!";
 
-    // A database user with the rights of the CLI in production: it reads and writes rows but changes no schema.
+    // A database role with the rights of the CLI in production: it reads and writes rows but changes no schema.
     private const string CliDatabaseUser = "sporeo_admin_cli";
-
-    // CREATE TABLE permission denied in database.
-    private const int PermissionDeniedError = 262;
+    private const string CliDatabasePassword = "cli-test-password";
 
     private readonly HttpClient _client = factory.CreateClient();
     private readonly StringWriter _output = new();
@@ -118,7 +113,7 @@ public sealed class AdminCliTests(IdentityTokenApiFactory factory) : IAsyncLifet
             .Should().BeEquivalentTo([Roles.User]);
     }
 
-    // Every command runs under a database user without DDL rights, so none of them may need to change the schema.
+    // Every command runs under a database role without DDL rights, so none of them may need to change the schema.
     [Fact]
     public async Task Commands_ShouldNeedNoDdlRights()
     {
@@ -133,7 +128,7 @@ public sealed class AdminCliTests(IdentityTokenApiFactory factory) : IAsyncLifet
         (await factory.GetOutboxRegistrationsAsync(userId)).Should().ContainSingle();
     }
 
-    // Proves that the user of the test above really cannot change the schema, so its passing means something.
+    // Proves that the role of the test above really cannot change the schema, so its passing means something.
     [Fact]
     public async Task CliDatabaseUser_ShouldBeRefusedDdl()
     {
@@ -141,39 +136,49 @@ public sealed class AdminCliTests(IdentityTokenApiFactory factory) : IAsyncLifet
         await using var scope = cli.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
 
-        var createTable = () => dbContext.Database.ExecuteSqlRawAsync("CREATE TABLE [dbo].[NoDdl] ([Id] int NOT NULL)");
+        var createTable = () => dbContext.Database.ExecuteSqlRawAsync("""CREATE TABLE identity."NoDdl" ("Id" int NOT NULL)""");
 
-        (await createTable.Should().ThrowAsync<SqlException>()).Which.Number.Should().Be(PermissionDeniedError);
+        (await createTable.Should().ThrowAsync<PostgresException>()).Which.SqlState
+            .Should().Be(PostgresErrorCodes.InsufficientPrivilege);
     }
 
     private async Task<ServiceProvider> CreateCliWithoutDdlRightsAsync()
     {
-        await using (var connection = new SqlConnection(factory.ConnectionString))
+        var owner = new NpgsqlConnectionStringBuilder(factory.ConnectionString);
+
+        await using (var connection = new NpgsqlConnection(owner.ConnectionString))
         {
             await connection.OpenAsync();
             await using var command = connection.CreateCommand();
+
+            // Roles belong to the whole server, which the test classes of a process share, so the role is created
+            // only when missing. Its grants belong to the database, which every run recreates, so they are repeated.
             command.CommandText = $"""
-                IF DATABASE_PRINCIPAL_ID(N'{CliDatabaseUser}') IS NULL
+                DO $$
                 BEGIN
-                    CREATE USER [{CliDatabaseUser}] WITHOUT LOGIN;
-                    ALTER ROLE [db_datareader] ADD MEMBER [{CliDatabaseUser}];
-                    ALTER ROLE [db_datawriter] ADD MEMBER [{CliDatabaseUser}];
+                    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '{CliDatabaseUser}') THEN
+                        CREATE ROLE {CliDatabaseUser} LOGIN PASSWORD '{CliDatabasePassword}';
+                    END IF;
                 END
+                $$;
+                GRANT CONNECT ON DATABASE "{owner.Database!.Replace("\"", "\"\"")}" TO {CliDatabaseUser};
+                GRANT USAGE ON SCHEMA identity, profile TO {CliDatabaseUser};
+                GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA identity, profile TO {CliDatabaseUser};
+                GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA identity, profile TO {CliDatabaseUser};
                 """;
             await command.ExecuteNonQueryAsync();
         }
 
-        // Without pooling every connection is new, so the impersonation never meets a pooled connection being reset.
-        var connectionString = new SqlConnectionStringBuilder(factory.ConnectionString) { Pooling = false }.ConnectionString;
+        // The pool stays on: the pooled connections of the role are cleared with the others when a test class
+        // recreates its database, and a role that never had DDL rights has no session state to leak between uses.
+        var cli = new NpgsqlConnectionStringBuilder(owner.ConnectionString)
+        {
+            Username = CliDatabaseUser,
+            Password = CliDatabasePassword
+        };
 
         return factory.CreateAdminCliServices(
-            services =>
-            {
-                var interceptor = new ImpersonatingConnectionInterceptor(CliDatabaseUser);
-                services.ConfigureDbContext<IdentityDbContext>(options => options.AddInterceptors(interceptor));
-                services.ConfigureDbContext<ProfileDbContext>(options => options.AddInterceptors(interceptor));
-            },
-            new Dictionary<string, string?> { ["ConnectionStrings:identity-db"] = connectionString });
+            settings: new Dictionary<string, string?> { ["ConnectionStrings:identity-db"] = cli.ConnectionString });
     }
 
     private Task<int> RunAsync(AdminCliCommandKind kind, string email, string? displayName = null) =>
@@ -191,30 +196,4 @@ public sealed class AdminCliTests(IdentityTokenApiFactory factory) : IAsyncLifet
     }
 
     private static string NewEmail() => $"admin-{Guid.NewGuid():N}@sporeo.local";
-
-    // Switches every connection of the context to the database user once it opens.
-    private sealed class ImpersonatingConnectionInterceptor(string user) : DbConnectionInterceptor
-    {
-        public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
-        {
-            using var command = CreateCommand(connection);
-            command.ExecuteNonQuery();
-        }
-
-        public override async Task ConnectionOpenedAsync(
-            DbConnection connection,
-            ConnectionEndEventData eventData,
-            CancellationToken cancellationToken = default)
-        {
-            await using var command = CreateCommand(connection);
-            await command.ExecuteNonQueryAsync(cancellationToken);
-        }
-
-        private DbCommand CreateCommand(DbConnection connection)
-        {
-            var command = connection.CreateCommand();
-            command.CommandText = $"EXECUTE AS USER = N'{user}'";
-            return command;
-        }
-    }
 }

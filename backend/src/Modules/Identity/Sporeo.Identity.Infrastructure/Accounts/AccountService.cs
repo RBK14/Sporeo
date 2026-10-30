@@ -4,10 +4,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Application.Messaging;
 using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.Postgres;
 using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Accounts.Model;
 using Sporeo.Identity.Core.Common;
-using Sporeo.Identity.Infrastructure.Common;
 using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Messaging.Contracts.Events;
 
@@ -84,7 +84,7 @@ internal sealed class AccountService(
                 ? await attemptUserManager.CreateAsync(user)
                 : await attemptUserManager.CreateAsync(user, account.Password);
         }
-        catch (DbUpdateException exception) when (SqlServerErrors.IsUniqueKeyViolation(exception))
+        catch (DbUpdateException exception) when (PostgresErrors.IsUniqueKeyViolation(exception))
         {
             // The user validator checks the address before saving, so only a concurrent create of the same address
             // gets here: both pass the check, and the unique index rejects the second. That is the same outcome.

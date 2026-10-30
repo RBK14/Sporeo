@@ -1,31 +1,33 @@
 using System.Data.Common;
 using FluentAssertions;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Npgsql;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.Postgres;
 using Sporeo.Identity.Core.Profiles.Model;
 using Sporeo.Identity.Infrastructure.Profiles;
 using Sporeo.Identity.Infrastructure.Profiles.Persistence;
 using Sporeo.Identity.Infrastructure.Tests.Persistence;
-using Sporeo.Testing.SqlServer;
+using Sporeo.Testing.Postgres;
 
 namespace Sporeo.Identity.Infrastructure.Tests.Profiles;
 
 /// <summary>
-/// Runs the profile store on SQL Server, where the primary key settles a concurrent create as in production.
+/// Runs the profile store on PostgreSQL, where the primary key settles a concurrent create as in production.
 /// </summary>
-[Collection(IdentitySqlServerCollection.Name)]
-public sealed class UserProfileStoreSqlServerTests : IAsyncLifetime
+[Collection(IdentityPostgresCollection.Name)]
+public sealed class UserProfileStorePostgresTests : IAsyncLifetime
 {
     private const string DatabaseName = "Sporeo_Identity_Profiles_Tests";
     private static readonly DateTimeOffset CreatedAt = new(2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
 
-    private readonly string _connectionString = SqlServerTestDatabase.CreateConnectionString(DatabaseName);
+    // Read only after InitializeAsync has started the container, so it is a property, not a field initializer.
+    private static string ConnectionString => PostgresTestDatabase.CreateConnectionString(DatabaseName);
 
     public async Task InitializeAsync()
     {
-        await SqlServerTestDatabase.EnsureAvailableAsync();
-        await SqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await PostgresTestDatabase.EnsureAvailableAsync();
+        await PostgresTestDatabase.RecreateDatabaseAsync(DatabaseName);
 
         await using var dbContext = CreateDbContext();
         await dbContext.Database.MigrateAsync();
@@ -39,9 +41,9 @@ public sealed class UserProfileStoreSqlServerTests : IAsyncLifetime
         await using var dbContext = CreateDbContext();
 
         (await dbContext.Database.GetAppliedMigrationsAsync()).Should().ContainSingle()
-            .Which.Should().EndWith("_InitialProfile");
-        (await CountAsync("SELECT COUNT(*) FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id " +
-                          "WHERE s.name = 'profile' AND t.name IN ('UserProfiles', '__EFMigrationsHistory')"))
+            .Which.Should().EndWith("_InitialCreate");
+        (await CountAsync("SELECT COUNT(*) FROM information_schema.tables " +
+                          "WHERE table_schema = 'profile' AND table_name IN ('UserProfiles', '__EFMigrationsHistory')"))
             .Should().Be(2);
     }
 
@@ -76,14 +78,14 @@ public sealed class UserProfileStoreSqlServerTests : IAsyncLifetime
         // The other delivery inserts the profile right after this one has checked that it does not exist,
         // so only the primary key catches the duplicate.
         var profile = NewProfile();
-        var concurrentInsert = new InsertAfterFirstQueryInterceptor(_connectionString, profile.UserId);
+        var concurrentInsert = new InsertAfterFirstQueryInterceptor(ConnectionString, profile.UserId);
 
         await using var dbContext = CreateDbContext(concurrentInsert);
         var created = await new UserProfileStore(dbContext).TryCreateAsync(profile);
 
         created.Should().BeFalse();
         concurrentInsert.Inserted.Should().BeTrue();
-        (await CountAsync($"SELECT COUNT(*) FROM profile.UserProfiles WHERE UserId = '{profile.UserId}'")).Should().Be(1);
+        (await CountAsync($"""SELECT COUNT(*) FROM profile."UserProfiles" WHERE "UserId" = '{profile.UserId}'""")).Should().Be(1);
     }
 
     [Fact]
@@ -157,7 +159,7 @@ public sealed class UserProfileStoreSqlServerTests : IAsyncLifetime
     private ProfileDbContext CreateDbContext(params IInterceptor[] interceptors)
     {
         var options = new DbContextOptionsBuilder<ProfileDbContext>();
-        options.ConfigureProfileSqlServer(_connectionString);
+        options.UsePostgres(ConnectionString, ProfileSchema.Name);
         options.AddInterceptors(interceptors);
 
         return new ProfileDbContext(options.Options);
@@ -165,11 +167,12 @@ public sealed class UserProfileStoreSqlServerTests : IAsyncLifetime
 
     private async Task<int> CountAsync(string sql)
     {
-        await using var connection = new SqlConnection(_connectionString);
+        await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
-        await using var command = new SqlCommand(sql, connection);
+        await using var command = new NpgsqlCommand(sql, connection);
 
-        return (int)(await command.ExecuteScalarAsync())!;
+        // COUNT(*) is a bigint in PostgreSQL.
+        return Convert.ToInt32(await command.ExecuteScalarAsync());
     }
 
     /// <summary>
@@ -189,13 +192,15 @@ public sealed class UserProfileStoreSqlServerTests : IAsyncLifetime
             {
                 Inserted = true;
 
-                await using var connection = new SqlConnection(connectionString);
+                await using var connection = new NpgsqlConnection(connectionString);
                 await connection.OpenAsync(cancellationToken);
-                await using var insert = new SqlCommand(
-                    "INSERT INTO profile.UserProfiles (UserId, DisplayName, CreatedAt, UpdatedAt) " +
-                    "VALUES (@userId, N'Other Delivery', SYSDATETIMEOFFSET(), SYSDATETIMEOFFSET())",
+                await using var insert = new NpgsqlCommand(
+                    """
+                    INSERT INTO profile."UserProfiles" ("UserId", "DisplayName", "CreatedAt", "UpdatedAt")
+                    VALUES (@userId, 'Other Delivery', now(), now())
+                    """,
                     connection);
-                insert.Parameters.AddWithValue("@userId", userId);
+                insert.Parameters.AddWithValue("userId", userId);
                 await insert.ExecuteNonQueryAsync(cancellationToken);
             }
 

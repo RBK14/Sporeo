@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.Postgres;
 using Sporeo.Identity.Core.Profiles.Abstractions;
 using Sporeo.Identity.Core.Profiles.Model;
-using Sporeo.Identity.Infrastructure.Common;
 using Sporeo.Identity.Infrastructure.Profiles.Persistence;
 
 namespace Sporeo.Identity.Infrastructure.Profiles;
@@ -33,7 +33,7 @@ internal sealed class UserProfileStore(ProfileDbContext dbContext) : IUserProfil
             await dbContext.SaveChangesAsync(cancellationToken);
             return true;
         }
-        catch (DbUpdateException exception) when (SqlServerErrors.IsUniqueKeyViolation(exception))
+        catch (DbUpdateException exception) when (PostgresErrors.IsUniqueKeyViolation(exception))
         {
             // Another delivery of the same event created the profile in the meantime: the same outcome.
             dbContext.Entry(profile).State = EntityState.Detached;

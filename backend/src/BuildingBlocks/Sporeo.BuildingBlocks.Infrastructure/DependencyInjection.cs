@@ -34,11 +34,7 @@ public static class DependencyInjection
         IConfiguration configuration,
         string instanceName)
     {
-        var connectionString = configuration.GetConnectionString("redis");
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException("Connection string 'redis' was not found.");
-        }
+        var connectionString = configuration.GetRequiredConnectionString("redis");
 
         services.AddStackExchangeRedisCache(options =>
         {
@@ -78,11 +74,7 @@ public static class DependencyInjection
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(endpointPrefix);
 
-        var connectionString = configuration.GetConnectionString("rabbitmq");
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException("Connection string 'rabbitmq' was not found.");
-        }
+        var connectionString = configuration.GetRequiredConnectionString("rabbitmq");
 
         services.AddOptions<EventBusRetryOptions>()
             .Bind(configuration.GetSection(EventBusRetryOptions.SectionName))

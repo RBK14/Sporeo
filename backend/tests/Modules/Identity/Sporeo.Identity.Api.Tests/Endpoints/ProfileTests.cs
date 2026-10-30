@@ -9,7 +9,7 @@ using Sporeo.Identity.Core.Sessions;
 
 namespace Sporeo.Identity.Api.Tests.Endpoints;
 
-[Collection(IdentitySqlServerCollection.Name)]
+[Collection(IdentityPostgresCollection.Name)]
 public sealed class ProfileTests(IdentityTokenApiFactory factory)
 {
     private const string ProfilePath = "/api/v1/me/profile";

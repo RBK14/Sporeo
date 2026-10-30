@@ -12,7 +12,9 @@ internal static class AdministratorCount
 {
     /// <summary>
     /// Counts the user roles instead of loading the accounts, as <c>GetUsersInRoleAsync</c> would. Run it in the
-    /// serializable transaction of the change, so the range locks keep a parallel change from removing another one.
+    /// serializable transaction of the change: PostgreSQL records what the count read, and when a parallel change
+    /// removes another administrator after reading the same count, it aborts one of the two transactions with a
+    /// serialization failure instead of letting both remove an administrator.
     /// </summary>
     /// <param name="context">The context of the transaction.</param>
     /// <param name="manager">The account manager that normalizes the role name.</param>

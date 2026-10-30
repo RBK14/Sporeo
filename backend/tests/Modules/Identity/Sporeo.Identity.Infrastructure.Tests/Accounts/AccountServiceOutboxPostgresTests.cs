@@ -12,16 +12,16 @@ using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Infrastructure.Tests.Persistence;
 using Sporeo.Identity.Messaging.Contracts.Events;
 using Sporeo.Testing.MassTransit;
-using Sporeo.Testing.SqlServer;
+using Sporeo.Testing.Postgres;
 
 namespace Sporeo.Identity.Infrastructure.Tests.Accounts;
 
 /// <summary>
-/// Runs account creation with the real bus outbox on SQL Server. The bus is never started, as in the migrator:
+/// Runs account creation with the real bus outbox on PostgreSQL. The bus is never started, as in the migrator:
 /// the event only has to reach <c>identity.OutboxMessage</c> in the same transaction as the account.
 /// </summary>
-[Collection(IdentitySqlServerCollection.Name)]
-public sealed class AccountServiceOutboxSqlServerTests : IAsyncLifetime
+[Collection(IdentityPostgresCollection.Name)]
+public sealed class AccountServiceOutboxPostgresTests : IAsyncLifetime
 {
     private const string DatabaseName = "Sporeo_Identity_Outbox_Tests";
     private const string Email = "player@sporeo.local";
@@ -32,13 +32,13 @@ public sealed class AccountServiceOutboxSqlServerTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await SqlServerTestDatabase.EnsureAvailableAsync();
-        await SqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await PostgresTestDatabase.EnsureAvailableAsync();
+        await PostgresTestDatabase.RecreateDatabaseAsync(DatabaseName);
 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:identity-db"] = SqlServerTestDatabase.CreateConnectionString(DatabaseName),
+                ["ConnectionStrings:identity-db"] = PostgresTestDatabase.CreateConnectionString(DatabaseName),
                 ["ConnectionStrings:rabbitmq"] = "amqp://guest:guest@localhost:5672",
                 ["Identity:Seed:Enabled"] = "true",
                 ["Identity:Seed:AdminEmail"] = AdminEmail,
@@ -118,7 +118,7 @@ public sealed class AccountServiceOutboxSqlServerTests : IAsyncLifetime
     public async Task CreateAsync_WhenSavingTheEventFailsTransiently_ShouldRetryAndSaveEverythingOnce()
     {
         var statesBefore = await CountOutboxStatesAsync();
-        // The SQL Server retrying strategy treats a timeout as transient and repeats the whole attempt.
+        // The Npgsql retrying strategy treats a timeout as transient and repeats the whole attempt.
         _interceptor.FailWith(() => new TimeoutException("Transient failure while saving the outbox message."), times: 1);
 
         var result = await CreateAsync();

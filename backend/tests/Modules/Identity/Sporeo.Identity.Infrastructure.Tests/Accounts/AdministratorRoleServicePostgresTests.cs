@@ -15,16 +15,16 @@ using Sporeo.Identity.Infrastructure.Accounts;
 using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Infrastructure.Persistence.Seeding;
 using Sporeo.Identity.Infrastructure.Tests.Persistence;
-using Sporeo.Testing.SqlServer;
+using Sporeo.Testing.Postgres;
 
 namespace Sporeo.Identity.Infrastructure.Tests.Accounts;
 
 /// <summary>
-/// Runs the role changes on SQL Server: the last administrator check relies on a serializable transaction and the
+/// Runs the role changes on PostgreSQL: the last administrator check relies on a serializable transaction and the
 /// retries of the execution strategy, which the in-memory provider does not have.
 /// </summary>
-[Collection(IdentitySqlServerCollection.Name)]
-public sealed class AdministratorRoleServiceSqlServerTests : IAsyncLifetime
+[Collection(IdentityPostgresCollection.Name)]
+public sealed class AdministratorRoleServicePostgresTests : IAsyncLifetime
 {
     private const string DatabaseName = "Sporeo_Identity_AdministratorRoles_Tests";
 
@@ -32,13 +32,13 @@ public sealed class AdministratorRoleServiceSqlServerTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await SqlServerTestDatabase.EnsureAvailableAsync();
-        await SqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await PostgresTestDatabase.EnsureAvailableAsync();
+        await PostgresTestDatabase.RecreateDatabaseAsync(DatabaseName);
 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:identity-db"] = SqlServerTestDatabase.CreateConnectionString(DatabaseName)
+                ["ConnectionStrings:identity-db"] = PostgresTestDatabase.CreateConnectionString(DatabaseName)
             })
             .Build();
 

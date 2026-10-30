@@ -6,7 +6,7 @@ using Sporeo.Identity.Core.Sessions;
 
 namespace Sporeo.Identity.Api.Tests.Endpoints;
 
-[Collection(IdentitySqlServerCollection.Name)]
+[Collection(IdentityPostgresCollection.Name)]
 public sealed class LogoutTests(IdentityTokenApiFactory factory)
 {
     private const string UserPassword = IdentityTokenApiFactory.UserPassword;

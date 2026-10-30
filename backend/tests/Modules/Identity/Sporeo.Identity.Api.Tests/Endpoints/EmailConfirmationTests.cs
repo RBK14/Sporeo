@@ -12,7 +12,7 @@ using Sporeo.Identity.Infrastructure.Accounts;
 
 namespace Sporeo.Identity.Api.Tests.Endpoints;
 
-[Collection(IdentitySqlServerCollection.Name)]
+[Collection(IdentityPostgresCollection.Name)]
 public sealed class EmailConfirmationTests(IdentityTokenApiFactory factory)
 {
     private const string ConfirmEmailPath = "/api/v1/auth/confirm-email";

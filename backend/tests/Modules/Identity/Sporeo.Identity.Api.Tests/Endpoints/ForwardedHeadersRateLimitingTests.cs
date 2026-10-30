@@ -7,7 +7,7 @@ using Sporeo.Testing.AspNetCore;
 
 namespace Sporeo.Identity.Api.Tests.Endpoints;
 
-[Collection(IdentitySqlServerCollection.Name)]
+[Collection(IdentityPostgresCollection.Name)]
 public sealed class ForwardedHeadersRateLimitingTests(ForwardedHeadersRateLimitingTests.BehindGatewayApiFactory factory)
     : IClassFixture<ForwardedHeadersRateLimitingTests.BehindGatewayApiFactory>
 {

@@ -14,7 +14,7 @@ namespace Sporeo.Identity.Api.Tests.Endpoints;
 /// Outside Development OpenIddict accepts only HTTPS requests. Behind the gateway TLS ends before the service,
 /// so the scheme comes from the X-Forwarded-Proto header of the trusted proxy.
 /// </summary>
-[Collection(IdentitySqlServerCollection.Name)]
+[Collection(IdentityPostgresCollection.Name)]
 public sealed class TokenEndpointBehindProxyTests(TokenEndpointBehindProxyTests.ProductionApiFactory factory)
     : IClassFixture<TokenEndpointBehindProxyTests.ProductionApiFactory>
 {

@@ -6,7 +6,7 @@ using Sporeo.Identity.Contracts.Accounts;
 
 namespace Sporeo.Identity.Api.Tests.Endpoints;
 
-[Collection(IdentitySqlServerCollection.Name)]
+[Collection(IdentityPostgresCollection.Name)]
 public sealed class RegistrationRateLimitingTests(RegistrationRateLimitingTests.RateLimitedRegistrationApiFactory factory)
     : IClassFixture<RegistrationRateLimitingTests.RateLimitedRegistrationApiFactory>
 {

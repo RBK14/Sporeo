@@ -14,7 +14,7 @@ using Sporeo.Identity.Infrastructure.Persistence;
 
 namespace Sporeo.Identity.Api.Tests.Endpoints;
 
-[Collection(IdentitySqlServerCollection.Name)]
+[Collection(IdentityPostgresCollection.Name)]
 public sealed class AccountDeletionTests(AccountDeletionTests.AccountDeletionApiFactory factory)
     : IClassFixture<AccountDeletionTests.AccountDeletionApiFactory>
 {
@@ -193,10 +193,10 @@ public sealed class AccountDeletionTests(AccountDeletionTests.AccountDeletionApi
         await using (var command = connection.CreateCommand())
         {
             command.CommandText =
-                "SELECT c.TABLE_SCHEMA, c.TABLE_NAME, c.COLUMN_NAME, c.DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS c " +
-                "JOIN INFORMATION_SCHEMA.TABLES t ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME " +
-                "WHERE t.TABLE_TYPE = 'BASE TABLE' AND c.TABLE_SCHEMA IN ('identity', 'profile') " +
-                "AND c.DATA_TYPE IN ('uniqueidentifier', 'nvarchar', 'varchar')";
+                "SELECT c.table_schema, c.table_name, c.column_name, c.data_type FROM information_schema.columns c " +
+                "JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name " +
+                "WHERE t.table_type = 'BASE TABLE' AND c.table_schema IN ('identity', 'profile') " +
+                "AND c.data_type IN ('uuid', 'text', 'character varying')";
             await using var reader = await command.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
@@ -208,15 +208,22 @@ public sealed class AccountDeletionTests(AccountDeletionTests.AccountDeletionApi
         foreach (var column in columns.Where(column => !TablesWithoutAccountData.Contains(column.Table)))
         {
             await using var command = connection.CreateCommand();
-            command.CommandText = column.Type == "uniqueidentifier"
-                ? $"SELECT COUNT(*) FROM [{column.Schema}].[{column.Table}] WHERE [{column.Column}] = @id"
-                : $"SELECT COUNT(*) FROM [{column.Schema}].[{column.Table}] " +
-                  $"WHERE [{column.Column}] = @subject OR [{column.Column}] LIKE @email";
-            AddParameter(command, "@id", userId);
-            AddParameter(command, "@subject", userId.ToString());
-            AddParameter(command, "@email", $"%{email}%");
+            // ILIKE: SQL Server compared case-insensitively, and the normalized e-mail address is stored upper case.
+            command.CommandText = column.Type == "uuid"
+                ? $"SELECT COUNT(*) FROM \"{column.Schema}\".\"{column.Table}\" WHERE \"{column.Column}\" = @id"
+                : $"SELECT COUNT(*) FROM \"{column.Schema}\".\"{column.Table}\" " +
+                  $"WHERE \"{column.Column}\" = @subject OR \"{column.Column}\" ILIKE @email";
+            if (column.Type == "uuid")
+            {
+                AddParameter(command, "id", userId);
+            }
+            else
+            {
+                AddParameter(command, "subject", userId.ToString());
+                AddParameter(command, "email", $"%{email}%");
+            }
 
-            if ((int)(await command.ExecuteScalarAsync())! > 0)
+            if ((long)(await command.ExecuteScalarAsync())! > 0)
             {
                 found.Add($"{column.Schema}.{column.Table}.{column.Column}");
             }

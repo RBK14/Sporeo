@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Design;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.Postgres;
 
 namespace Sporeo.Identity.Infrastructure.Persistence;
 
@@ -8,21 +8,9 @@ namespace Sporeo.Identity.Infrastructure.Persistence;
 /// Prefer <c>ConnectionStrings__identity-db</c> when set; otherwise uses a local placeholder
 /// that is never used for a live connection during <c>migrations add</c> / <c>script</c>.
 /// </summary>
-public sealed class IdentityDbContextFactory : IDesignTimeDbContextFactory<IdentityDbContext>
+public sealed class IdentityDbContextFactory()
+    : PostgresDesignTimeDbContextFactory<IdentityDbContext>("identity-db", "identity", IdentitySchema.Name)
 {
-    private const string DesignTimeConnectionString =
-        "Server=localhost;Database=Identity;Trusted_Connection=True;TrustServerCertificate=True";
-
     /// <inheritdoc />
-    public IdentityDbContext CreateDbContext(string[] args)
-    {
-        var connectionString =
-            Environment.GetEnvironmentVariable("ConnectionStrings__identity-db")
-            ?? DesignTimeConnectionString;
-
-        var optionsBuilder = new DbContextOptionsBuilder<IdentityDbContext>();
-        optionsBuilder.ConfigureSqlServer(connectionString);
-
-        return new IdentityDbContext(optionsBuilder.Options);
-    }
+    protected override IdentityDbContext Create(DbContextOptions<IdentityDbContext> options) => new(options);
 }

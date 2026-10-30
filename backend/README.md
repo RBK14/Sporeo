@@ -7,15 +7,15 @@ Modular .NET 10 backend for Sporeo fixtures: catalog administration, fixture que
 - `src/BuildingBlocks` — shared domain/application/infrastructure primitives (Result, MediatR behaviors, the event bus with its outbox)
 - `src/Modules/Fixtures` — Fixtures bounded context (Api, Application, Domain, Contracts, Infrastructure, Worker, Migrator)
 - `src/Modules/Location` — Location service: geocoding through Nominatim with a fallback to the Google Geocoding API when Nominatim cannot locate a venue, and one Redis cache shared by both providers (Api, Core, Infrastructure, Messaging.Contracts, Migrator). The Fixtures Worker sends it `GeocodeVenueIntegrationCommand` over RabbitMQ (MassTransit) and receives the outcome as an integration event. Those messages live in `Sporeo.Location.Messaging.Contracts`, the only Location project other services may reference; the Location inbox and outbox live in the `location` database on PostgreSQL.
-- `src/Modules/Identity` — Identity service: user accounts and the tokens other services trust (Api, Contracts, Core, Infrastructure, Messaging.Contracts, Migrator, AdminCli). Its tables live in the `identity` schema of the `Identity` database, together with their own EF migrations history. The user profiles, kept apart to move to a future users service, live in the `profile` schema of the same database with a migrations history of their own (`ProfileDbContext`), so every `dotnet ef` command in `Sporeo.Identity.Infrastructure` names its context: `--context IdentityDbContext` or `--context ProfileDbContext`. `Sporeo.Identity.Messaging.Contracts` is the only Identity project other services may reference.
+- `src/Modules/Identity` — Identity service: user accounts and the tokens other services trust (Api, Contracts, Core, Infrastructure, Messaging.Contracts, Migrator, AdminCli). Its tables live in the `identity` schema of the `identity` database on PostgreSQL, together with their own EF migrations history. The user profiles, kept apart to move to a future users service, live in the `profile` schema of the same database with a migrations history of their own (`ProfileDbContext`), so every `dotnet ef` command in `Sporeo.Identity.Infrastructure` names its context: `--context IdentityDbContext` or `--context ProfileDbContext`. `Sporeo.Identity.Messaging.Contracts` is the only Identity project other services may reference.
 - `src/Platform` — Aspire AppHost, ServiceDefaults and the API gateway (`Sporeo.Gateway`, see [Gateway](#gateway))
 - `tests` — unit and integration tests mirroring the source layout
 
 ## Prerequisites
 
 - .NET 10 SDK
-- Docker (optional for Aspire: SQL Server, PostgreSQL, Redis, RabbitMQ; required for the Location integration tests)
-- SQL Server for the integration tests: LocalDB on Windows, or any SQL Server (e.g. a container) elsewhere
+- Docker (optional for Aspire: SQL Server, PostgreSQL, Redis, RabbitMQ; required for the Location and Identity integration tests)
+- SQL Server for the Fixtures integration tests: LocalDB on Windows, or any SQL Server (e.g. a container) elsewhere
 
 ## Local development
 
@@ -26,7 +26,7 @@ dotnet build Sporeo.slnx
 dotnet test Sporeo.slnx
 ```
 
-Integration tests create their own databases on a SQL Server (`tests/Shared/Sporeo.Testing.SqlServer`). They use LocalDB unless `SPOREO_TEST_SQLSERVER` holds the connection string of another server, without a database. That is how CI runs them, against a SQL Server container. To do the same locally, e.g. on Linux or macOS:
+The Fixtures integration tests create their own databases on a SQL Server (`tests/Shared/Sporeo.Testing.SqlServer`). They use LocalDB unless `SPOREO_TEST_SQLSERVER` holds the connection string of another server, without a database. That is how CI runs them, against a SQL Server container. To do the same locally, e.g. on Linux or macOS:
 
 ```bash
 docker run -d --name sporeo-test-sql -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Sporeo_Test_Pass1!' -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
@@ -34,7 +34,7 @@ export SPOREO_TEST_SQLSERVER='Server=localhost,1433;User ID=sa;Password=Sporeo_T
 dotnet test Sporeo.slnx
 ```
 
-The Location integration tests are the exception: they use a PostgreSQL container started by Testcontainers, so Docker must be running for them (CI runners have Docker). The SQL Server tests are unchanged.
+The Location and Identity integration tests are the exception: they use a PostgreSQL container started by Testcontainers (`tests/Shared/Sporeo.Testing.Postgres`), so Docker must be running for them (CI runners have Docker). The Fixtures tests on SQL Server are unchanged.
 
 Run the full stack with Aspire:
 
@@ -43,7 +43,7 @@ cd backend/src/Platform/Sporeo.AppHost
 dotnet run
 ```
 
-The AppHost starts SQL Server, PostgreSQL (database `location`), Redis, RabbitMQ, MailPit, the one-shot migrators `fixtures-migrator`, `location-migrator` and `identity-migrator`, then the Identity API, the Location API and the Fixtures API and Worker, and last the gateway at `http://localhost:5026`, the address the clients use. The `identity-admin-cli` resource stays stopped until started from the dashboard; see [Administrators](#administrators).
+The AppHost starts SQL Server (the `fixtures-db` and `quartz-db` databases), PostgreSQL (databases `location` and `identity`), Redis, RabbitMQ, MailPit, the one-shot migrators `fixtures-migrator`, `location-migrator` and `identity-migrator`, then the Identity API, the Location API and the Fixtures API and Worker, and last the gateway at `http://localhost:5026`, the address the clients use. The `identity-admin-cli` resource stays stopped until started from the dashboard; see [Administrators](#administrators).
 
 The migrators and the administrator CLI are console applications of their own (`Sporeo.Fixtures.Migrator`, `Sporeo.Location.Migrator`, `Sporeo.Identity.Migrator`, `Sporeo.Identity.AdminCli`): they have no endpoints, and the APIs and the Worker only serve. `Sporeo.AppHost.Tests` checks that every project is run by one resource only and that no two resources share a port.
 
@@ -66,7 +66,7 @@ Secrets and connection strings belong in user secrets or environment variables (
 - `ExternalProviders:TheSportsDb:ApiKey` — required by the Fixtures worker only, see [Admin catalog](#admin-catalog).
 - `Geocoding:Google:ApiKey` — required: the Location API does not start without it. The AppHost passes the `google-geocoding-apikey` secret parameter.
 - `Parameters:identity-admin-password` (AppHost user secret) — password of the development administrator `admin@sporeo.local`, seeded by `identity-migrator`. It must meet the password rules (`Identity:Accounts:Password`, by default at least 8 characters with a digit, a lowercase and an uppercase letter), or the migrator fails: `dotnet user-secrets set Parameters:identity-admin-password "<password>" --project src/Platform/Sporeo.AppHost`.
-- `Parameters:postgres-password` (AppHost user secret) — password of the `postgres` resource, which hosts the `location` database (data volume `postgres-data`). An existing volume keeps the password it was created with, so delete the volume to change it: `dotnet user-secrets set Parameters:postgres-password "<password>" --project src/Platform/Sporeo.AppHost`.
+- `Parameters:postgres-password` (AppHost user secret) — password of the `postgres` resource, which hosts the `location` and `identity` databases (data volume `postgres-data`). An existing volume keeps the password it was created with, so delete the volume to change it: `dotnet user-secrets set Parameters:postgres-password "<password>" --project src/Platform/Sporeo.AppHost`.
 - `Search:Google:ApiKey` — required: the Location API does not start without it. The AppHost passes the `google-places-apikey` secret parameter. The key needs Places API (New) enabled; restrict it to that API and set a daily quota in Google Cloud, because every location search request is billed.
 
 The location search endpoints (`api/v1/locations/*`) are public, so each client IP is limited separately (`Search:RateLimiting`, by default 30 suggestion requests per 10 seconds and 10 details requests per minute) and gets `429` with `Retry-After` above the limit. Behind the gateway the limit counts the real client only when the gateway is a trusted proxy of the service (see [Forwarded headers](#forwarded-headers)); otherwise all clients share one limit.
@@ -177,7 +177,7 @@ The `Admin` role is never granted or revoked over HTTP. The administrator CLI (`
 - `--grant-admin` keeps the password and the sessions: the role reaches the tokens of `sporeo-web` on their next refresh, at most 10 minutes later. Tokens of `sporeo-mobile` never carry it.
 - `--revoke-admin` ends every session of the account at once (access tokens already issued stay valid until they expire). It refuses to revoke the role of the last administrator (`Account.LastAdministrator`); the count and the removal share a serializable transaction, so two revocations at the same time cannot leave none. Account deletion follows the same rule.
 - Every command writes one audit entry at the `Warning` level (category `Sporeo.Identity.AdminCli`) with the command, the user id, the outcome and the operating system user that ran it. Neither the log nor the output names the e-mail address, since the output of a container ends up in its logs.
-- The CLI validates the configuration before it changes anything and needs the database migrated by `identity-migrator`. It neither migrates nor seeds, so it runs under a database user without DDL rights (`db_datareader` and `db_datawriter` are enough; `AdminCliTests` checks every command under such a user). It never starts the bus, so RabbitMQ only has to be configured, not running.
+- The CLI validates the configuration before it changes anything and needs the database migrated by `identity-migrator`. It neither migrates nor seeds, so it runs under a database user without DDL rights (on PostgreSQL a LOGIN role with `SELECT`, `INSERT`, `UPDATE` and `DELETE` on the tables and `USAGE` on the sequences of the `identity` and `profile` schemas is enough; `AdminCliTests` runs every command as such a role). It never starts the bus, so RabbitMQ only has to be configured, not running.
 - Administrators follow the same password rules as every account for now; a stronger rule for them, which `--grant-admin` would enforce by asking for a new password, is planned after the MVP.
 
 Locally, start the `identity-admin-cli` resource from the dashboard. It runs `--<identity-admin-cli-command> <identity-admin-cli-email>` (by default `--grant-admin admin@sporeo.local`) against the local database, with the e-mails going to MailPit. Change the parameters in the AppHost user secrets and restart the AppHost:
@@ -226,7 +226,7 @@ curl -X PUT http://localhost:5026/api/v1/me/profile -H "Authorization: Bearer <a
 - The consumer only maps the event to `CreateUserProfileCommand` (Identity Core), which brings the display name within the profile rules: it trims it, shortens one longer than 50 characters and replaces one that is missing or shorter than 2 with `User-` and the first four hexadecimal digits of the user id. The user can change it with `PUT`.
 - The consumer is idempotent by the profile key and needs no inbox: a redelivered event changes nothing. A failure to save is retried (`EventBus:Retry`) and then lands in `identity-user-registered_error`. The consumer of `UserDeletedIntegrationEvent` (`identity-user-deleted`) deletes the profile the same way, see [Account deletion](#account-deletion).
 - The profile code (`Profiles` folders of Core, Infrastructure and Api) knows the account only by its id and the integration events: no foreign key to `identity.AspNetUsers`, no reference to ASP.NET Core Identity, OpenIddict or `IdentityDbContext`. A future users service takes it over as a whole.
-- A local `Identity` database whose administrator was seeded before the registration event existed has no administrator profile: drop the database to have it seeded again.
+- A local `identity` database whose administrator was seeded before the registration event existed has no administrator profile: drop the database (or the `postgres-data` volume) to have it seeded again.
 
 Consumers of integration messages retry failures in memory and then redeliver them through the broker with growing delays (`EventBus:Retry`); a message that still fails is moved to the `_error` queue of its endpoint. Delayed redeliveries require the `rabbitmq_delayed_message_exchange` plugin on the broker. The AppHost uses the `masstransit/rabbitmq` image, which ships it.
 
