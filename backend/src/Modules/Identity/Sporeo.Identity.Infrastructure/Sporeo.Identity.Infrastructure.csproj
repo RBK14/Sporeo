@@ -16,11 +16,9 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="OpenIddict.AspNetCore" />
     <PackageReference Include="OpenIddict.EntityFrameworkCore" />
-    <!-- Lifts the transitive Pkcs from Microsoft.Data.SqlClient to a patched version (GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7). -->
-    <PackageReference Include="System.Security.Cryptography.Pkcs" />
     <!-- Lifts the transitive Xml from OpenIddict to a patched version (GHSA-c399-9853-6jmj, GHSA-r955-8q5j-3h83). -->
     <PackageReference Include="System.Security.Cryptography.Xml" />
   </ItemGroup>

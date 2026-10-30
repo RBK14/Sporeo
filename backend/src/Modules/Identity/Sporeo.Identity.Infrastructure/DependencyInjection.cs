@@ -12,6 +12,7 @@ using OpenIddict.Validation;
 using OpenIddict.Validation.AspNetCore;
 using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.Postgres;
 using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Administrators.Abstractions;
 using Sporeo.Identity.Core.EmailConfirmation.Abstractions;
@@ -55,13 +56,9 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("identity-db");
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException("Connection string 'identity-db' was not found.");
-        }
+        var connectionString = configuration.GetRequiredConnectionString("identity-db");
 
-        services.AddDbContext<IdentityDbContext>(options => options.ConfigureSqlServer(connectionString));
+        services.AddDbContext<IdentityDbContext>(options => options.UsePostgres(connectionString, IdentitySchema.Name));
 
         return services;
     }
@@ -89,7 +86,7 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration,
         Action<IBusRegistrationConfigurator>? configureConsumers = null) =>
-        services.AddBuildingBlocksEventBus<IdentityDbContext>(configuration, OutboxDatabase.SqlServer, EventBusEndpointPrefix, configureConsumers);
+        services.AddBuildingBlocksEventBus<IdentityDbContext>(configuration, OutboxDatabase.Postgres, EventBusEndpointPrefix, configureConsumers);
 
     /// <summary>
     /// Adds the account store: ASP.NET Core Identity without cookies or UI, the account rules,
@@ -396,8 +393,8 @@ public static class DependencyInjection
         await using var scope = serviceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
 
-        await dbContext.Database.MigrateAsync();
-        await scope.ServiceProvider.GetRequiredService<ProfileDbContext>().Database.MigrateAsync();
+        await dbContext.Database.MigratePostgresAsync();
+        await scope.ServiceProvider.GetRequiredService<ProfileDbContext>().Database.MigratePostgresAsync();
 
         await scope.ServiceProvider.GetRequiredService<IdentityDatabaseSeeder>().SeedAsync();
         await scope.ServiceProvider.GetRequiredService<TokenClientSeeder>().SeedAsync();

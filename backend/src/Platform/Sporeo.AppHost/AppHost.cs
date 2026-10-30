@@ -19,14 +19,14 @@ var rabbitMq = builder.AddRabbitMQ("rabbitmq")
 var sqlServer = builder.AddSqlServer("sql-server", password: sqlPassword)
     .WithDataVolume("sql-server-data");
 
-// Location is on PostgreSQL, while Fixtures and Identity stay on SQL Server until their own migrations move them.
+// Location and Identity are on PostgreSQL, while Fixtures stays on SQL Server until its own migrations move it.
 var postgres = builder.AddPostgres("postgres", password: postgresPassword)
     .WithDataVolume("postgres-data");
 var locationDb = postgres.AddDatabase("location-db", "location");
+var identityDb = postgres.AddDatabase("identity-db", "identity");
 
 var fixturesDb = sqlServer.AddDatabase("fixtures-db", "Fixtures");
 var quartzDb = sqlServer.AddDatabase("quartz-db", "Quartz");
-var identityDb = sqlServer.AddDatabase("identity-db", "Identity");
 
 // The migrators of Fixtures and Identity record the events of their seed in the outbox. They never start the bus, so
 // they do not wait for the broker; the services deliver the events. They still take its connection string, the same

@@ -2,7 +2,9 @@ using MassTransit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.Postgres;
 using Sporeo.Identity.Core.Profiles.Abstractions;
 using Sporeo.Identity.Infrastructure.Profiles.Messaging;
 using Sporeo.Identity.Infrastructure.Profiles.Persistence;
@@ -27,13 +29,9 @@ public static class ProfilesDependencyInjection
         IConfiguration configuration)
     {
         // The profiles share the Identity database for now; their tables live in the profile schema.
-        var connectionString = configuration.GetConnectionString("identity-db");
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException("Connection string 'identity-db' was not found.");
-        }
+        var connectionString = configuration.GetRequiredConnectionString("identity-db");
 
-        services.AddDbContext<ProfileDbContext>(options => options.ConfigureProfileSqlServer(connectionString));
+        services.AddDbContext<ProfileDbContext>(options => options.UsePostgres(connectionString, ProfileSchema.Name));
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IUserProfileStore, UserProfileStore>();

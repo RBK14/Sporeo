@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Design;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.Postgres;
 
 namespace Sporeo.Identity.Infrastructure.Profiles.Persistence;
 
@@ -7,22 +7,11 @@ namespace Sporeo.Identity.Infrastructure.Profiles.Persistence;
 /// Design-time factory for EF Core tools (<c>dotnet ef migrations --context ProfileDbContext</c>).
 /// Prefer <c>ConnectionStrings__identity-db</c> when set; otherwise uses a local placeholder
 /// that is never used for a live connection during <c>migrations add</c> / <c>script</c>.
+/// The profiles share the Identity database for now, with the history of their migrations in the profile schema.
 /// </summary>
-public sealed class ProfileDbContextFactory : IDesignTimeDbContextFactory<ProfileDbContext>
+public sealed class ProfileDbContextFactory()
+    : PostgresDesignTimeDbContextFactory<ProfileDbContext>("identity-db", "identity", ProfileSchema.Name)
 {
-    private const string DesignTimeConnectionString =
-        "Server=localhost;Database=Identity;Trusted_Connection=True;TrustServerCertificate=True";
-
     /// <inheritdoc />
-    public ProfileDbContext CreateDbContext(string[] args)
-    {
-        var connectionString =
-            Environment.GetEnvironmentVariable("ConnectionStrings__identity-db")
-            ?? DesignTimeConnectionString;
-
-        var optionsBuilder = new DbContextOptionsBuilder<ProfileDbContext>();
-        optionsBuilder.ConfigureProfileSqlServer(connectionString);
-
-        return new ProfileDbContext(optionsBuilder.Options);
-    }
+    protected override ProfileDbContext Create(DbContextOptions<ProfileDbContext> options) => new(options);
 }

@@ -57,8 +57,10 @@ internal sealed partial class AccountDeletionService(
     {
         // The token entries, the account and the deletion event share one transaction, so a failure never leaves
         // an account without its event, nor an event for an account that still exists. The transaction is
-        // serializable for the last administrator check, the same way as revoking the role: two deletions or
-        // revocations running at the same time deadlock, and the retrying execution strategy runs the victim again.
+        // serializable for the last administrator check, the same way as revoking the role: when two deletions or
+        // revocations running at the same time each remove an administrator the other counted, PostgreSQL aborts one
+        // with a serialization failure (40001), possibly only at the commit, and the retrying execution strategy runs
+        // it again in a fresh scope. Sign-ins and refreshes run at read committed and are never aborted by it.
         var strategy = dbContext.Database.CreateExecutionStrategy();
 
         var result = await strategy.ExecuteAsync(async () =>
@@ -101,7 +103,7 @@ internal sealed partial class AccountDeletionService(
             var administrators = await AdministratorCount.CountAsync(attemptDbContext, attemptUserManager, cancellationToken);
             if (!AdministratorRules.CanRemoveAdministrator(administrators))
             {
-                // Disposing the transaction without a commit releases the locks and changes nothing.
+                // Disposing the transaction without a commit rolls it back and changes nothing.
                 return Result.Failure<bool>(Errors.Account.LastAdministrator);
             }
         }
@@ -137,8 +139,11 @@ internal sealed partial class AccountDeletionService(
 
     // The entries are deleted rather than revoked, because they may hold the claims of the account. The tokens go
     // first, those of the authorizations included, as they reference them. Each bulk delete has a predicate one index
-    // serves: under the serializable transaction a scan would range-lock the whole token table until the commit and
-    // hold up every sign-in and refresh, so the predicates stay apart rather than joined with OR.
+    // serves. Under the serializable transaction PostgreSQL records what each statement read as predicate (SIREAD)
+    // locks: an index lookup locks only the entries of this subject, while a scan locks the whole table, which makes
+    // every concurrent serializable deletion conflict with this one, so one of them fails with 40001 although they
+    // share no rows. The locks block nobody and read-committed sign-ins and refreshes ignore them, but needless
+    // conflicts mean needless retries, so the predicates stay apart rather than joined with OR.
     private static async Task DeleteTokenEntriesAsync(
         IdentityDbContext context,
         string subject,

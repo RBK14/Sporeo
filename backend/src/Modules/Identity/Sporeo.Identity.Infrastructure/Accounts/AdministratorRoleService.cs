@@ -4,11 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.Postgres;
 using Sporeo.Identity.Core.Accounts;
 using Sporeo.Identity.Core.Administrators;
 using Sporeo.Identity.Core.Administrators.Abstractions;
 using Sporeo.Identity.Core.Common;
-using Sporeo.Identity.Infrastructure.Common;
 using Sporeo.Identity.Infrastructure.Persistence;
 
 namespace Sporeo.Identity.Infrastructure.Accounts;
@@ -48,7 +48,7 @@ internal sealed partial class AdministratorRoleService(
                 () => userManager.AddToRoleAsync(user, Roles.Admin),
                 "Granting the Admin role");
         }
-        catch (DbUpdateException exception) when (SqlServerErrors.IsUniqueKeyViolation(exception))
+        catch (DbUpdateException exception) when (PostgresErrors.IsUniqueKeyViolation(exception))
         {
             // A parallel grant got there first: both passed the check, and the key of the user role rejected this one.
             return false;
@@ -67,9 +67,12 @@ internal sealed partial class AdministratorRoleService(
     /// <inheritdoc />
     public async Task<Result<bool>> RevokeAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        // The count of administrators and the removal share a serializable transaction. Two revocations running at
-        // the same time both read the count under range locks, so their removals deadlock; SQL Server rolls one back,
-        // and the retrying execution strategy runs it again, now seeing that only one administrator is left.
+        // The count of administrators and the removal share a serializable transaction. PostgreSQL takes no range
+        // locks there, so two revocations running at the same time both read the count and both remove a role; each
+        // then wrote what the other read, and PostgreSQL aborts one of them with a serialization failure (40001),
+        // possibly only at the commit. The retrying execution strategy runs it again, now seeing that only one
+        // administrator is left. A parallel sign-in that changed the concurrency stamp of the account surfaces the
+        // same way: the serializable update of the stamp fails with 40001 rather than as a concurrency failure.
         var strategy = dbContext.Database.CreateExecutionStrategy();
 
         var result = await strategy.ExecuteAsync(async () =>
@@ -113,7 +116,7 @@ internal sealed partial class AdministratorRoleService(
         var administrators = await AdministratorCount.CountAsync(attemptDbContext, attemptUserManager, cancellationToken);
         if (!AdministratorRules.CanRemoveAdministrator(administrators))
         {
-            // Disposing the transaction without a commit releases the locks and changes nothing.
+            // Disposing the transaction without a commit rolls it back and changes nothing.
             return Result.Failure<bool>(Errors.Account.LastAdministrator);
         }
 
