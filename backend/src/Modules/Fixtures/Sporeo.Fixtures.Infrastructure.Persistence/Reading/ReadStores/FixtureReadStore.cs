@@ -33,10 +33,11 @@ internal sealed class FixtureReadStore(ISqlConnectionFactory sqlConnectionFactor
 
         var whereClauses = new List<string>
         {
-            "f.IsDeleted = 0",
-            "s.IsDeleted = 0",
-            "v.IsDeleted = 0",
-            "v.Location.STDistance(@Origin) <= @RadiusInMeters"
+            "NOT f.is_deleted",
+            "NOT s.is_deleted",
+            "NOT v.is_deleted",
+            "v.location IS NOT NULL",
+            "ST_DWithin(v.location, o.point, @RadiusInMeters)"
         };
 
         FixtureFilterSql.Append(whereClauses, parameters, filters);
@@ -44,30 +45,33 @@ internal sealed class FixtureReadStore(ISqlConnectionFactory sqlConnectionFactor
 
         // The limit keeps the soonest fixtures (by start date); the result is then ordered by distance.
         var sql = $"""
-            DECLARE @Origin geography = geography::Point(@Latitude, @Longitude, 4326);
-
-            WITH Soonest AS (
-                SELECT TOP (@MaxResults)
-                    f.Id,
-                    f.Name,
-                    f.StartDate,
-                    s.Name AS SportName,
-                    l.Name AS LeagueName,
-                    v.Location.STDistance(@Origin) AS DistanceInMeters,
-                    CAST(v.Latitude AS float) AS Latitude,
-                    CAST(v.Longitude AS float) AS Longitude,
-                    v.Name AS VenueName,
-                    v.City AS VenueCity
-                FROM Fixtures f
-                INNER JOIN Venues v ON f.VenueId = v.Id
-                INNER JOIN Sports s ON f.SportId = s.Id
-                LEFT JOIN Leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
+            WITH origin AS (
+                SELECT ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography AS point
+            ),
+            soonest AS (
+                SELECT
+                    f.id,
+                    f.name,
+                    f.start_date,
+                    s.name AS sport_name,
+                    l.name AS league_name,
+                    ST_Distance(v.location, o.point) AS distance_in_meters,
+                    v.latitude::double precision AS latitude,
+                    v.longitude::double precision AS longitude,
+                    v.name AS venue_name,
+                    v.city AS venue_city
+                FROM fixtures f
+                INNER JOIN venues v ON f.venue_id = v.id
+                INNER JOIN sports s ON f.sport_id = s.id
+                LEFT JOIN leagues l ON f.league_id = l.id AND NOT l.is_deleted
+                CROSS JOIN origin o
                 WHERE {whereSql}
-                ORDER BY f.StartDate ASC, f.Id ASC
+                ORDER BY f.start_date ASC, f.id ASC
+                LIMIT @MaxResults
             )
-            SELECT Id, Name, StartDate, SportName, LeagueName, DistanceInMeters, Latitude, Longitude, VenueName, VenueCity
-            FROM Soonest
-            ORDER BY DistanceInMeters ASC, StartDate ASC, Id ASC;
+            SELECT id, name, start_date, sport_name, league_name, distance_in_meters, latitude, longitude, venue_name, venue_city
+            FROM soonest
+            ORDER BY distance_in_meters ASC, start_date ASC, id ASC;
             """;
 
         var items = await connection.QueryAsync<NearbyFixtureListItemReadModel>(
@@ -84,29 +88,29 @@ internal sealed class FixtureReadStore(ISqlConnectionFactory sqlConnectionFactor
 
         const string sql = """
             SELECT
-                f.Id,
-                f.Name,
-                f.StartDate,
-                f.Status,
-                v.Id AS VenueRowId,
-                v.Name AS VenueName,
-                v.Street AS VenueStreet,
-                v.City AS VenueCity,
-                v.Country AS VenueCountry,
-                CAST(v.Latitude AS float) AS VenueLatitude,
-                CAST(v.Longitude AS float) AS VenueLongitude,
-                spo.Id AS SportId,
-                spo.Name AS SportName,
-                l.Id AS LeagueId,
-                l.Name AS LeagueName,
-                sea.Id AS SeasonId,
-                sea.Name AS SeasonName
-            FROM Fixtures f
-            LEFT JOIN Venues v ON f.VenueId = v.Id AND v.IsDeleted = 0
-            INNER JOIN Sports spo ON f.SportId = spo.Id AND spo.IsDeleted = 0
-            LEFT JOIN Leagues l ON f.LeagueId = l.Id AND l.IsDeleted = 0
-            LEFT JOIN Seasons sea ON f.SeasonId = sea.Id AND sea.IsDeleted = 0
-            WHERE f.Id = @FixtureId AND f.IsDeleted = 0
+                f.id,
+                f.name,
+                f.start_date,
+                f.status,
+                v.id AS venue_row_id,
+                v.name AS venue_name,
+                v.street AS venue_street,
+                v.city AS venue_city,
+                v.country AS venue_country,
+                v.latitude::double precision AS venue_latitude,
+                v.longitude::double precision AS venue_longitude,
+                spo.id AS sport_id,
+                spo.name AS sport_name,
+                l.id AS league_id,
+                l.name AS league_name,
+                sea.id AS season_id,
+                sea.name AS season_name
+            FROM fixtures f
+            LEFT JOIN venues v ON f.venue_id = v.id AND NOT v.is_deleted
+            INNER JOIN sports spo ON f.sport_id = spo.id AND NOT spo.is_deleted
+            LEFT JOIN leagues l ON f.league_id = l.id AND NOT l.is_deleted
+            LEFT JOIN seasons sea ON f.season_id = sea.id AND NOT sea.is_deleted
+            WHERE f.id = @FixtureId AND NOT f.is_deleted
             """;
 
         var row = await connection.QuerySingleOrDefaultAsync<FixtureDetailsRow>(

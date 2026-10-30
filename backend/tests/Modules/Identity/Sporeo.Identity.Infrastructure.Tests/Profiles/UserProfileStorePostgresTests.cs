@@ -26,8 +26,7 @@ public sealed class UserProfileStorePostgresTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await PostgresTestDatabase.EnsureAvailableAsync();
-        await PostgresTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await PostgresTestDatabase.PrepareDatabaseAsync(DatabaseName);
 
         await using var dbContext = CreateDbContext();
         await dbContext.Database.MigrateAsync();
@@ -43,7 +42,7 @@ public sealed class UserProfileStorePostgresTests : IAsyncLifetime
         (await dbContext.Database.GetAppliedMigrationsAsync()).Should().ContainSingle()
             .Which.Should().EndWith("_InitialCreate");
         (await CountAsync("SELECT COUNT(*) FROM information_schema.tables " +
-                          "WHERE table_schema = 'profile' AND table_name IN ('UserProfiles', '__EFMigrationsHistory')"))
+                          "WHERE table_schema = 'profile' AND table_name IN ('user_profiles', '__EFMigrationsHistory')"))
             .Should().Be(2);
     }
 
@@ -85,7 +84,7 @@ public sealed class UserProfileStorePostgresTests : IAsyncLifetime
 
         created.Should().BeFalse();
         concurrentInsert.Inserted.Should().BeTrue();
-        (await CountAsync($"""SELECT COUNT(*) FROM profile."UserProfiles" WHERE "UserId" = '{profile.UserId}'""")).Should().Be(1);
+        (await CountAsync($"SELECT COUNT(*) FROM profile.user_profiles WHERE user_id = '{profile.UserId}'")).Should().Be(1);
     }
 
     [Fact]
@@ -196,7 +195,7 @@ public sealed class UserProfileStorePostgresTests : IAsyncLifetime
                 await connection.OpenAsync(cancellationToken);
                 await using var insert = new NpgsqlCommand(
                     """
-                    INSERT INTO profile."UserProfiles" ("UserId", "DisplayName", "CreatedAt", "UpdatedAt")
+                    INSERT INTO profile.user_profiles (user_id, display_name, created_at, updated_at)
                     VALUES (@userId, 'Other Delivery', now(), now())
                     """,
                     connection);

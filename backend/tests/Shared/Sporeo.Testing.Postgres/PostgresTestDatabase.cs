@@ -6,9 +6,14 @@ namespace Sporeo.Testing.Postgres;
 /// <summary>
 /// Gives tests their own PostgreSQL databases on one container per test process, started on first use in Docker.
 /// </summary>
+/// <remarks>
+/// The container runs PostGIS on the same PostgreSQL major version as the services, because Fixtures stores its
+/// venue locations with PostGIS types. The other services never create the extension, so for them it is plain
+/// PostgreSQL, and every service shares the one container.
+/// </remarks>
 public static class PostgresTestDatabase
 {
-    private const string Image = "postgres:17-alpine";
+    private const string Image = "postgis/postgis:18-3.6-alpine";
 
     // The container is never disposed here: the Testcontainers resource reaper removes it when the test process exits.
     private static readonly Lazy<Task<PostgreSqlContainer>> Container =
@@ -18,6 +23,20 @@ public static class PostgresTestDatabase
     /// Starts the shared container on first call and fails with a clear message when Docker is not running.
     /// </summary>
     public static Task EnsureAvailableAsync() => Container.Value;
+
+    /// <summary>
+    /// Starts the shared container on first call and drops <paramref name="databaseName"/> if it exists, so the test
+    /// starts from an empty server; EF Core migrations create the database again.
+    /// </summary>
+    /// <param name="databaseName">The database name, unique per test class so test classes do not collide.</param>
+    /// <returns>The connection string of the database.</returns>
+    public static async Task<string> PrepareDatabaseAsync(string databaseName)
+    {
+        await EnsureAvailableAsync();
+        await RecreateDatabaseAsync(databaseName);
+
+        return CreateConnectionString(databaseName);
+    }
 
     /// <summary>
     /// Creates the connection string of a database on the test server.

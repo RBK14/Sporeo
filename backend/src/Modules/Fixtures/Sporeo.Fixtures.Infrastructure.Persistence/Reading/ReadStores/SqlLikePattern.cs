@@ -1,8 +1,11 @@
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Reading.ReadStores;
 
 /// <summary>
-/// Builds SQL Server <c>LIKE</c> patterns from user input. Use with <c>ESCAPE '\'</c>.
+/// Builds PostgreSQL <c>LIKE</c> / <c>ILIKE</c> patterns from user input. Use with <c>ESCAPE '\'</c>.
 /// </summary>
+/// <remarks>
+/// Escapes the backslash and the <c>%</c> and <c>_</c> wildcards. Unlike in SQL Server, <c>[</c> is not special.
+/// </remarks>
 internal static class SqlLikePattern
 {
     public const string EscapeClause = @"ESCAPE '\'";
@@ -13,6 +16,5 @@ internal static class SqlLikePattern
         value
             .Replace(@"\", @"\\")
             .Replace("%", @"\%")
-            .Replace("_", @"\_")
-            .Replace("[", @"\[");
+            .Replace("_", @"\_");
 }

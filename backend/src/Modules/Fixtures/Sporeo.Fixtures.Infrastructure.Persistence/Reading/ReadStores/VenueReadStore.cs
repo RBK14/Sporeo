@@ -16,15 +16,15 @@ internal sealed class VenueReadStore(ISqlConnectionFactory sqlConnectionFactory)
 
         const string sql = """
             SELECT
-                v.Id,
-                v.Name,
-                v.Street,
-                v.City,
-                v.Country,
-                CAST(v.Latitude AS float) AS Latitude,
-                CAST(v.Longitude AS float) AS Longitude
-            FROM Venues v
-            WHERE v.Id = @VenueId AND v.IsDeleted = 0
+                v.id,
+                v.name,
+                v.street,
+                v.city,
+                v.country,
+                v.latitude::double precision AS latitude,
+                v.longitude::double precision AS longitude
+            FROM venues v
+            WHERE v.id = @VenueId AND NOT v.is_deleted
             """;
 
         return await connection.QueryFirstOrDefaultAsync<VenueDetailsReadModel>(

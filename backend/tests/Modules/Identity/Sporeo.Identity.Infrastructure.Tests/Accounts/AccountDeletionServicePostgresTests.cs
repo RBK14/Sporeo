@@ -29,7 +29,7 @@ namespace Sporeo.Identity.Infrastructure.Tests.Accounts;
 /// <summary>
 /// Runs the account deletion with the real bus outbox on PostgreSQL: the token entries go with bulk deletes, the last
 /// administrator check relies on a serializable transaction and the retries of the execution strategy, and the event
-/// has to reach <c>identity.OutboxMessage</c> in the same transaction; the in-memory provider has none of these.
+/// has to reach <c>identity.outbox_message</c> in the same transaction; the in-memory provider has none of these.
 /// </summary>
 [Collection(IdentityPostgresCollection.Name)]
 public sealed class AccountDeletionServicePostgresTests : IAsyncLifetime
@@ -44,8 +44,7 @@ public sealed class AccountDeletionServicePostgresTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await PostgresTestDatabase.EnsureAvailableAsync();
-        await PostgresTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await PostgresTestDatabase.PrepareDatabaseAsync(DatabaseName);
 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -407,7 +406,7 @@ public sealed class AccountDeletionServicePostgresTests : IAsyncLifetime
             CancellationToken cancellationToken = default)
         {
             if (command.CommandText.Contains("DELETE", StringComparison.OrdinalIgnoreCase) &&
-                command.CommandText.Contains("OpenIddict", StringComparison.Ordinal))
+                command.CommandText.Contains("open_iddict", StringComparison.Ordinal))
             {
                 lock (_commands)
                 {

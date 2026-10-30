@@ -15,24 +15,24 @@ internal sealed class SportAdminReadStore(ISqlConnectionFactory sqlConnectionFac
     // deleted sport: its leagues were deleted with it, and are counted so the numbers match its leagues.
     private const string SportSelectSql = """
         SELECT
-            s.Id,
-            s.Name,
-            s.ExternalProviderName,
-            s.ExternalProviderId,
-            lc.LeaguesCount,
-            lc.MonitoredLeaguesCount,
-            s.CreatedOn,
-            s.ModifiedOn,
-            s.IsDeleted,
-            s.DeletedOn
-        FROM Sports s
-        OUTER APPLY (
+            s.id,
+            s.name,
+            s.external_provider_key AS external_provider_name,
+            s.external_provider_id,
+            lc.leagues_count,
+            lc.monitored_leagues_count,
+            s.created_on,
+            s.modified_on,
+            s.is_deleted,
+            s.deleted_on
+        FROM sports s
+        LEFT JOIN LATERAL (
             SELECT
-                COUNT(*) AS LeaguesCount,
-                ISNULL(SUM(CASE WHEN l.IsMonitored = 1 THEN 1 ELSE 0 END), 0) AS MonitoredLeaguesCount
-            FROM Leagues l
-            WHERE l.SportId = s.Id AND (l.IsDeleted = 0 OR s.IsDeleted = 1)
-        ) lc
+                COUNT(*)::int AS leagues_count,
+                COALESCE(SUM(CASE WHEN l.is_monitored THEN 1 ELSE 0 END), 0)::int AS monitored_leagues_count
+            FROM leagues l
+            WHERE l.sport_id = s.id AND (NOT l.is_deleted OR s.is_deleted)
+        ) lc ON true
         """;
 
     public async Task<PagedResult<AdminSportListItemReadModel>> GetAdminSportsAsync(
@@ -49,14 +49,14 @@ internal sealed class SportAdminReadStore(ISqlConnectionFactory sqlConnectionFac
         var whereSql = BuildWhereSql(filters, parameters);
 
         var sql = $"""
-            SELECT COUNT(*)
-            FROM Sports s
+            SELECT COUNT(*)::int
+            FROM sports s
             WHERE {whereSql};
 
             {SportSelectSql}
             WHERE {whereSql}
-            ORDER BY s.Name ASC, s.Id ASC
-            OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
+            ORDER BY s.name ASC, s.id ASC
+            LIMIT @PageSize OFFSET @Offset;
             """;
 
         using var multi = await connection.QueryMultipleAsync(
@@ -75,7 +75,7 @@ internal sealed class SportAdminReadStore(ISqlConnectionFactory sqlConnectionFac
 
         var sql = $"""
             {SportSelectSql}
-            WHERE s.Id = @SportId;
+            WHERE s.id = @SportId;
             """;
 
         var row = await connection.QuerySingleOrDefaultAsync<AdminSportRow>(
@@ -89,17 +89,17 @@ internal sealed class SportAdminReadStore(ISqlConnectionFactory sqlConnectionFac
         var whereClauses = new List<string> { "1 = 1" };
 
         if (!filters.IncludeDeleted)
-            whereClauses.Add("s.IsDeleted = 0");
+            whereClauses.Add("NOT s.is_deleted");
 
         if (filters.ProviderKey is not null)
         {
-            whereClauses.Add("s.ExternalProviderName = @ProviderKey");
+            whereClauses.Add("s.external_provider_key = @ProviderKey");
             parameters.Add("ProviderKey", filters.ProviderKey);
         }
 
         if (!string.IsNullOrWhiteSpace(filters.SearchTerm))
         {
-            whereClauses.Add($"s.Name LIKE @SearchTerm {SqlLikePattern.EscapeClause}");
+            whereClauses.Add($"s.name ILIKE @SearchTerm {SqlLikePattern.EscapeClause}");
             parameters.Add("SearchTerm", SqlLikePattern.Contains(filters.SearchTerm.Trim()));
         }
 

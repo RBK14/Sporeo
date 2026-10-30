@@ -16,7 +16,7 @@ internal class VenueConfiguration : IEntityTypeConfiguration<Venue>
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<Venue> builder)
     {
-        builder.ToTable("Venues");
+        builder.ToTable("venues");
 
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id)
@@ -27,22 +27,23 @@ internal class VenueConfiguration : IEntityTypeConfiguration<Venue>
 
         builder.Property(x => x.Name)
            .HasMaxLength(FieldLengths.VenueName)
+           .UseCollation(FixturesCollations.Name)
            .IsRequired();
 
         builder.OwnsOne(x => x.Address, address =>
         {
             address.Property(a => a.Street)
-                .HasColumnName("Street")
+                .HasColumnName("street")
                 .HasMaxLength(FieldLengths.Street)
                 .IsRequired(false);
 
             address.Property(a => a.City)
-                .HasColumnName("City")
+                .HasColumnName("city")
                 .HasMaxLength(FieldLengths.City)
                 .IsRequired(false);
 
             address.Property(a => a.Country)
-                .HasColumnName("Country")
+                .HasColumnName("country")
                 .HasMaxLength(FieldLengths.Country)
                 .IsRequired();
         });
@@ -51,16 +52,16 @@ internal class VenueConfiguration : IEntityTypeConfiguration<Venue>
         builder.OwnsOne(x => x.Coordinates, coordinates =>
         {
             coordinates.Property(c => c.Latitude)
-                .HasColumnName("Latitude")
-                .HasColumnType("decimal(9,6)")
+                .HasColumnName("latitude")
+                .HasColumnType("numeric(9,6)")
                 .HasConversion(
                     value => (decimal)value,
                     value => (double)value)
                 .IsRequired();
 
             coordinates.Property(c => c.Longitude)
-                .HasColumnName("Longitude")
-                .HasColumnType("decimal(9,6)")
+                .HasColumnName("longitude")
+                .HasColumnType("numeric(9,6)")
                 .HasConversion(
                     value => (decimal)value,
                     value => (double)value)
@@ -68,14 +69,15 @@ internal class VenueConfiguration : IEntityTypeConfiguration<Venue>
         });
         builder.Navigation(x => x.Coordinates).IsRequired(false);
 
-        // Regular geography column maintained by VenueLocationInterceptor.
-        // Spatial index is created manually in the InitialCreate migration.
+        // PostGIS geography column maintained by VenueLocationInterceptor; the GiST index serves the nearby search.
         builder.Property<Point>("Location")
-            .HasColumnType("geography");
+            .HasColumnType("geography (point, 4326)");
 
-        // The column keeps its original name; it now stores the provider key (for example "thesportsdb").
+        builder.HasIndex(["Location"], "ix_venues_location")
+            .HasDatabaseName("ix_venues_location")
+            .HasMethod("gist");
+
         builder.Property(x => x.ExternalProviderKey)
-            .HasColumnName("ExternalProviderName")
             .HasConversion(key => key!.Value, value => ExternalProviderKey.FromValue(value))
             .HasMaxLength(FieldLengths.ProviderKey);
 
@@ -86,12 +88,13 @@ internal class VenueConfiguration : IEntityTypeConfiguration<Venue>
 
         builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId })
             .IsUnique()
-            .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0")
-            .HasDatabaseName("IX_Venues_ExternalProvider");
+            .HasFilter("external_provider_key IS NOT NULL AND external_provider_id IS NOT NULL AND NOT is_deleted")
+            .HasDatabaseName("ix_venues_external_provider");
 
         // Lets synchronization find soft-deleted rows by provider id; the unique index above only covers active rows.
-        builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId }, "IX_Venues_ExternalProvider_Deleted")
-            .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 1");
+        builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId }, "ix_venues_external_provider_deleted")
+            .HasFilter("external_provider_key IS NOT NULL AND external_provider_id IS NOT NULL AND is_deleted")
+            .HasDatabaseName("ix_venues_external_provider_deleted");
 
         builder.Property(x => x.IsManuallyEdited)
             .IsRequired();

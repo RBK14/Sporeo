@@ -54,14 +54,8 @@ public static class DependencyInjection
     /// <exception cref="InvalidOperationException">Thrown when the <c>identity-db</c> connection string is missing or blank.</exception>
     public static IServiceCollection AddDatabase(
         this IServiceCollection services,
-        IConfiguration configuration)
-    {
-        var connectionString = configuration.GetRequiredConnectionString("identity-db");
-
-        services.AddDbContext<IdentityDbContext>(options => options.UsePostgres(connectionString, IdentitySchema.Name));
-
-        return services;
-    }
+        IConfiguration configuration) =>
+        services.AddPostgresDbContext<IdentityDbContext>(configuration, "identity-db", IdentitySchema.Name);
 
     /// <summary>
     /// Adds the standard event bus over the outbox of <see cref="IdentityDbContext"/>: events published while an
@@ -86,7 +80,7 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration,
         Action<IBusRegistrationConfigurator>? configureConsumers = null) =>
-        services.AddBuildingBlocksEventBus<IdentityDbContext>(configuration, OutboxDatabase.Postgres, EventBusEndpointPrefix, configureConsumers);
+        services.AddBuildingBlocksEventBus<IdentityDbContext>(configuration, EventBusEndpointPrefix, configureConsumers);
 
     /// <summary>
     /// Adds the account store: ASP.NET Core Identity without cookies or UI, the account rules,
@@ -390,12 +384,10 @@ public static class DependencyInjection
     /// <returns>A task that completes when migrations have been applied and the seed has run.</returns>
     public static async Task InitializeDatabaseAsync(this IServiceProvider serviceProvider)
     {
+        await serviceProvider.MigratePostgresAsync<IdentityDbContext>();
+        await serviceProvider.MigratePostgresAsync<ProfileDbContext>();
+
         await using var scope = serviceProvider.CreateAsyncScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
-
-        await dbContext.Database.MigratePostgresAsync();
-        await scope.ServiceProvider.GetRequiredService<ProfileDbContext>().Database.MigratePostgresAsync();
-
         await scope.ServiceProvider.GetRequiredService<IdentityDatabaseSeeder>().SeedAsync();
         await scope.ServiceProvider.GetRequiredService<TokenClientSeeder>().SeedAsync();
     }

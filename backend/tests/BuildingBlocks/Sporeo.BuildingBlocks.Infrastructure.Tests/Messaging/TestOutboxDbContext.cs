@@ -4,11 +4,14 @@ using Microsoft.EntityFrameworkCore;
 namespace Sporeo.BuildingBlocks.Infrastructure.Tests.Messaging;
 
 /// <summary>
-/// A context with only the MassTransit inbox and outbox, as a service would map them.
+/// A context with only the MassTransit inbox and outbox, as a service would map them. The tests only build the
+/// registrations and the outbox statements, so the connection string is never opened.
+/// Every test configures it with <c>UsePostgres</c>: MassTransit caches the outbox lock statements per entity for
+/// the whole process, so a test with other names would decide the statements the other tests see.
 /// </summary>
 public sealed class TestOutboxDbContext(DbContextOptions<TestOutboxDbContext> options) : DbContext(options)
 {
-    public const string ConnectionString = "Server=localhost;Database=Outbox;Trusted_Connection=True";
+    public const string ConnectionString = "Host=localhost;Database=outbox;Username=postgres;Password=postgres";
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

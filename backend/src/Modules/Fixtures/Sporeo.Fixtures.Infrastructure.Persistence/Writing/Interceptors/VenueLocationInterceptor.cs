@@ -7,7 +7,7 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Interceptors;
 
 /// <summary>
 /// Synchronizes the <c>Location</c> geography shadow property from venue coordinates
-/// so spatial queries can use the SQL Server spatial index.
+/// so spatial queries can use the PostGIS spatial index.
 /// </summary>
 public sealed class VenueLocationInterceptor : SaveChangesInterceptor
 {
@@ -60,7 +60,7 @@ public sealed class VenueLocationInterceptor : SaveChangesInterceptor
                 continue;
             }
 
-            // NetTopologySuite uses X = longitude, Y = latitude (opposite of SQL Server geography::Point).
+            // NetTopologySuite uses X = longitude, Y = latitude (the reverse of the latitude-first order of SQL Server geography::Point).
             locationProperty.CurrentValue = new Point(coordinates.Longitude, coordinates.Latitude)
             {
                 SRID = Wgs84Srid

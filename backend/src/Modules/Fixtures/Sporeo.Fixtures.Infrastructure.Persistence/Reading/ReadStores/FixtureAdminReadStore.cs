@@ -33,34 +33,34 @@ internal sealed class FixtureAdminReadStore(ISqlConnectionFactory sqlConnectionF
 
         // Related rows are joined regardless of soft-delete so administrators can see orphaned references.
         var sql = $"""
-            SELECT COUNT(*)
-            FROM Fixtures f
+            SELECT COUNT(*)::int
+            FROM fixtures f
             WHERE {whereSql};
 
             SELECT
-                f.Id,
-                f.Name,
-                f.StartDate,
-                f.Status,
-                s.Name AS SportName,
-                l.Name AS LeagueName,
-                sea.Name AS SeasonName,
-                v.Name AS VenueName,
-                f.ExternalProviderName,
-                f.ExternalProviderId,
-                f.IsManuallyEdited,
-                f.CreatedOn,
-                f.ModifiedOn,
-                f.IsDeleted,
-                f.DeletedOn
-            FROM Fixtures f
-            INNER JOIN Sports s ON f.SportId = s.Id
-            LEFT JOIN Leagues l ON f.LeagueId = l.Id
-            LEFT JOIN Seasons sea ON f.SeasonId = sea.Id
-            LEFT JOIN Venues v ON f.VenueId = v.Id
+                f.id,
+                f.name,
+                f.start_date,
+                f.status,
+                s.name AS sport_name,
+                l.name AS league_name,
+                sea.name AS season_name,
+                v.name AS venue_name,
+                f.external_provider_key AS external_provider_name,
+                f.external_provider_id,
+                f.is_manually_edited,
+                f.created_on,
+                f.modified_on,
+                f.is_deleted,
+                f.deleted_on
+            FROM fixtures f
+            INNER JOIN sports s ON f.sport_id = s.id
+            LEFT JOIN leagues l ON f.league_id = l.id
+            LEFT JOIN seasons sea ON f.season_id = sea.id
+            LEFT JOIN venues v ON f.venue_id = v.id
             WHERE {whereSql}
-            ORDER BY f.StartDate DESC, f.Id ASC
-            OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
+            ORDER BY f.start_date DESC, f.id ASC
+            LIMIT @PageSize OFFSET @Offset;
             """;
 
         using var multi = await connection.QueryMultipleAsync(
@@ -79,43 +79,43 @@ internal sealed class FixtureAdminReadStore(ISqlConnectionFactory sqlConnectionF
 
         const string sql = """
             SELECT
-                f.Id,
-                f.Name,
-                f.StartDate,
-                f.Status,
-                f.ExternalProviderName,
-                f.ExternalProviderId,
-                f.IsManuallyEdited,
-                f.CreatedOn,
-                f.ModifiedOn,
-                f.IsDeleted,
-                f.DeletedOn,
-                spo.Id AS SportId,
-                spo.Name AS SportName,
-                spo.IsDeleted AS SportIsDeleted,
-                l.Id AS LeagueId,
-                l.Name AS LeagueName,
-                l.IsMonitored AS LeagueIsMonitored,
-                l.IsDeleted AS LeagueIsDeleted,
-                sea.Id AS SeasonId,
-                sea.Name AS SeasonName,
-                sea.IsCurrent AS SeasonIsCurrent,
-                sea.IsDeleted AS SeasonIsDeleted,
-                v.Id AS VenueId,
-                v.Name AS VenueName,
-                v.Street AS VenueStreet,
-                v.City AS VenueCity,
-                v.Country AS VenueCountry,
-                CAST(v.Latitude AS float) AS VenueLatitude,
-                CAST(v.Longitude AS float) AS VenueLongitude,
-                v.GeocodingStatus AS VenueGeocodingStatus,
-                v.IsDeleted AS VenueIsDeleted
-            FROM Fixtures f
-            INNER JOIN Sports spo ON f.SportId = spo.Id
-            LEFT JOIN Leagues l ON f.LeagueId = l.Id
-            LEFT JOIN Seasons sea ON f.SeasonId = sea.Id
-            LEFT JOIN Venues v ON f.VenueId = v.Id
-            WHERE f.Id = @FixtureId
+                f.id,
+                f.name,
+                f.start_date,
+                f.status,
+                f.external_provider_key AS external_provider_name,
+                f.external_provider_id,
+                f.is_manually_edited,
+                f.created_on,
+                f.modified_on,
+                f.is_deleted,
+                f.deleted_on,
+                spo.id AS sport_id,
+                spo.name AS sport_name,
+                spo.is_deleted AS sport_is_deleted,
+                l.id AS league_id,
+                l.name AS league_name,
+                l.is_monitored AS league_is_monitored,
+                l.is_deleted AS league_is_deleted,
+                sea.id AS season_id,
+                sea.name AS season_name,
+                sea.is_current AS season_is_current,
+                sea.is_deleted AS season_is_deleted,
+                v.id AS venue_id,
+                v.name AS venue_name,
+                v.street AS venue_street,
+                v.city AS venue_city,
+                v.country AS venue_country,
+                v.latitude::double precision AS venue_latitude,
+                v.longitude::double precision AS venue_longitude,
+                v.geocoding_status AS venue_geocoding_status,
+                v.is_deleted AS venue_is_deleted
+            FROM fixtures f
+            INNER JOIN sports spo ON f.sport_id = spo.id
+            LEFT JOIN leagues l ON f.league_id = l.id
+            LEFT JOIN seasons sea ON f.season_id = sea.id
+            LEFT JOIN venues v ON f.venue_id = v.id
+            WHERE f.id = @FixtureId
             """;
 
         var row = await connection.QuerySingleOrDefaultAsync<AdminFixtureDetailsRow>(
@@ -129,59 +129,59 @@ internal sealed class FixtureAdminReadStore(ISqlConnectionFactory sqlConnectionF
         var whereClauses = new List<string> { "1 = 1" };
 
         if (!filters.IncludeDeleted)
-            whereClauses.Add("f.IsDeleted = 0");
+            whereClauses.Add("NOT f.is_deleted");
 
         if (filters.SportId is not null)
         {
-            whereClauses.Add("f.SportId = @SportId");
+            whereClauses.Add("f.sport_id = @SportId");
             parameters.Add("SportId", filters.SportId);
         }
 
         if (filters.LeagueId is not null)
         {
-            whereClauses.Add("f.LeagueId = @LeagueId");
+            whereClauses.Add("f.league_id = @LeagueId");
             parameters.Add("LeagueId", filters.LeagueId);
         }
 
         if (filters.SeasonId is not null)
         {
-            whereClauses.Add("f.SeasonId = @SeasonId");
+            whereClauses.Add("f.season_id = @SeasonId");
             parameters.Add("SeasonId", filters.SeasonId);
         }
 
         if (filters.VenueId is not null)
         {
-            whereClauses.Add("f.VenueId = @VenueId");
+            whereClauses.Add("f.venue_id = @VenueId");
             parameters.Add("VenueId", filters.VenueId);
         }
 
         if (filters.DateFrom.HasValue)
         {
-            whereClauses.Add("f.StartDate >= @DateFrom");
+            whereClauses.Add("f.start_date >= @DateFrom");
             parameters.Add("DateFrom", filters.DateFrom.Value);
         }
 
         if (filters.DateTo.HasValue)
         {
-            whereClauses.Add("f.StartDate <= @DateTo");
+            whereClauses.Add("f.start_date <= @DateTo");
             parameters.Add("DateTo", filters.DateTo.Value);
         }
 
         if (filters.Statuses is { Count: > 0 })
         {
-            whereClauses.Add("f.Status IN @Statuses");
+            whereClauses.Add("f.status = ANY(@Statuses)");
             parameters.Add("Statuses", filters.Statuses.Select(status => status.ToString()).ToArray());
         }
 
         if (filters.ProviderKey is not null)
         {
-            whereClauses.Add("f.ExternalProviderName = @ProviderKey");
+            whereClauses.Add("f.external_provider_key = @ProviderKey");
             parameters.Add("ProviderKey", filters.ProviderKey);
         }
 
         if (filters.ProviderId is not null)
         {
-            whereClauses.Add("f.ExternalProviderId = @ProviderId");
+            whereClauses.Add("f.external_provider_id = @ProviderId");
             parameters.Add("ProviderId", filters.ProviderId);
         }
 
@@ -192,13 +192,13 @@ internal sealed class FixtureAdminReadStore(ISqlConnectionFactory sqlConnectionF
 
         if (filters.IsManuallyEdited is not null)
         {
-            whereClauses.Add("f.IsManuallyEdited = @IsManuallyEdited");
+            whereClauses.Add("f.is_manually_edited = @IsManuallyEdited");
             parameters.Add("IsManuallyEdited", filters.IsManuallyEdited.Value);
         }
 
         if (!string.IsNullOrWhiteSpace(filters.SearchTerm))
         {
-            whereClauses.Add($"f.Name LIKE @SearchTerm {SqlLikePattern.EscapeClause}");
+            whereClauses.Add($"f.name ILIKE @SearchTerm {SqlLikePattern.EscapeClause}");
             parameters.Add("SearchTerm", SqlLikePattern.Contains(filters.SearchTerm.Trim()));
         }
 
@@ -208,9 +208,9 @@ internal sealed class FixtureAdminReadStore(ISqlConnectionFactory sqlConnectionF
     // Mirrors SyncStateResolver: a fixture without a provider is local, otherwise the manual-edit flag decides.
     private static string SyncStateSql(SyncState syncState) => syncState switch
     {
-        SyncState.LocalOnly => "f.ExternalProviderName IS NULL",
-        SyncState.ManuallyLocked => "(f.ExternalProviderName IS NOT NULL AND f.IsManuallyEdited = 1)",
-        SyncState.Synced => "(f.ExternalProviderName IS NOT NULL AND f.IsManuallyEdited = 0)",
+        SyncState.LocalOnly => "f.external_provider_key IS NULL",
+        SyncState.ManuallyLocked => "(f.external_provider_key IS NOT NULL AND f.is_manually_edited)",
+        SyncState.Synced => "(f.external_provider_key IS NOT NULL AND NOT f.is_manually_edited)",
         _ => throw new ArgumentOutOfRangeException(nameof(syncState), syncState, "Unknown synchronization state."),
     };
 

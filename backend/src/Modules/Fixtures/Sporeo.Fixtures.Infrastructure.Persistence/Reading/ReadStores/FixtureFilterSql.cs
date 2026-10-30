@@ -12,31 +12,31 @@ internal static class FixtureFilterSql
     {
         if (filters.SportId is not null)
         {
-            whereClauses.Add("f.SportId = @SportId");
+            whereClauses.Add("f.sport_id = @SportId");
             parameters.Add("SportId", filters.SportId);
         }
 
         if (filters.LeagueId is not null)
         {
-            whereClauses.Add("f.LeagueId = @LeagueId");
+            whereClauses.Add("f.league_id = @LeagueId");
             parameters.Add("LeagueId", filters.LeagueId);
         }
 
         if (filters.DateFrom.HasValue)
         {
-            whereClauses.Add("f.StartDate >= @DateFrom");
+            whereClauses.Add("f.start_date >= @DateFrom");
             parameters.Add("DateFrom", filters.DateFrom.Value);
         }
 
         if (filters.DateTo.HasValue)
         {
-            whereClauses.Add("f.StartDate <= @DateTo");
+            whereClauses.Add("f.start_date <= @DateTo");
             parameters.Add("DateTo", filters.DateTo.Value);
         }
 
         if (filters.Statuses is { Count: > 0 })
         {
-            whereClauses.Add("f.Status IN @Statuses");
+            whereClauses.Add("f.status = ANY(@Statuses)");
             parameters.Add("Statuses", filters.Statuses.Select(status => status.ToString()).ToArray());
         }
     }

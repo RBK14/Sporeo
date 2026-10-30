@@ -7,7 +7,7 @@ using Sporeo.Identity.Infrastructure.Tokens;
 namespace Sporeo.Identity.Infrastructure.Accounts;
 
 /// <summary>
-/// Encrypts the Data Protection keys kept in <c>identity.DataProtectionKeys</c> with the encryption certificate of the
+/// Encrypts the Data Protection keys kept in <c>identity.data_protection_keys</c> with the encryption certificate of the
 /// token server. Without it the keys lie in the database in plain text, and anyone who can read the database, where
 /// the security stamps are too, could forge a password reset link for any account.
 /// </summary>

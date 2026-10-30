@@ -11,8 +11,6 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Repositories;
 
 internal sealed class LeagueRepository(FixturesDbContext dbContext) : ILeagueRepository
 {
-    private const int ProviderIdChunkSize = 500;
-
     public Task<League?> GetByIdAsync(LeagueId id, CancellationToken cancellationToken = default) =>
         dbContext.Leagues.SingleOrDefaultAsync(league => league.Id == id, cancellationToken);
 
@@ -25,20 +23,11 @@ internal sealed class LeagueRepository(FixturesDbContext dbContext) : ILeagueRep
         if (ids.Count == 0)
             return [];
 
-        var results = new List<League>();
-        foreach (var chunk in ids.Chunk(ProviderIdChunkSize))
-        {
-            var chunkIds = chunk.ToArray();
-            var leagues = await dbContext.Leagues
-                .Where(league => league.ExternalProviderKey == providerKey
-                    && league.ExternalProviderId != null
-                    && chunkIds.Contains(league.ExternalProviderId))
-                .ToListAsync(cancellationToken);
-
-            results.AddRange(leagues);
-        }
-
-        return results;
+        return await dbContext.Leagues
+            .Where(league => league.ExternalProviderKey == providerKey
+                && league.ExternalProviderId != null
+                && ids.Contains(league.ExternalProviderId))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<League>> GetByIdsAsync(
@@ -49,18 +38,9 @@ internal sealed class LeagueRepository(FixturesDbContext dbContext) : ILeagueRep
         if (idList.Count == 0)
             return [];
 
-        var results = new List<League>();
-        foreach (var chunk in idList.Chunk(ProviderIdChunkSize))
-        {
-            var chunkIds = chunk.ToArray();
-            var leagues = await dbContext.Leagues
-                .Where(league => chunkIds.Contains(league.Id))
-                .ToListAsync(cancellationToken);
-
-            results.AddRange(leagues);
-        }
-
-        return results;
+        return await dbContext.Leagues
+            .Where(league => idList.Contains(league.Id))
+            .ToListAsync(cancellationToken);
     }
 
     public Task<League?> GetByIdIncludingDeletedAsync(LeagueId id, CancellationToken cancellationToken = default) =>
@@ -83,21 +63,12 @@ internal sealed class LeagueRepository(FixturesDbContext dbContext) : ILeagueRep
         if (idList.Count == 0)
             return [];
 
-        var results = new List<LeagueId>();
-        foreach (var chunk in idList.Chunk(ProviderIdChunkSize))
-        {
-            var chunkIds = chunk.ToArray();
-            var deletedIds = await dbContext.Leagues
-                .IncludeSoftDeleted()
-                .AsNoTracking()
-                .Where(league => league.IsDeleted && chunkIds.Contains(league.Id))
-                .Select(league => league.Id)
-                .ToListAsync(cancellationToken);
-
-            results.AddRange(deletedIds);
-        }
-
-        return results;
+        return await dbContext.Leagues
+            .IncludeSoftDeleted()
+            .AsNoTracking()
+            .Where(league => league.IsDeleted && idList.Contains(league.Id))
+            .Select(league => league.Id)
+            .ToListAsync(cancellationToken);
     }
 
     public void Add(League league) => dbContext.Leagues.Add(league);

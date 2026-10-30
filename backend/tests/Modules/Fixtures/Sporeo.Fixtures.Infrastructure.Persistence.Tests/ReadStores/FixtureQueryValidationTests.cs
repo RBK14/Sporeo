@@ -10,7 +10,7 @@ using Sporeo.Fixtures.Infrastructure.Persistence;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
-[Collection(SqlServerCollection.Name)]
+[Collection(FixturesPostgresCollection.Name)]
 public sealed class FixtureQueryValidationTests
 {
     [Fact]
@@ -68,6 +68,6 @@ public sealed class FixtureQueryValidationTests
     private static async Task<ServiceProvider> CreateProviderAsync()
     {
         const string databaseName = "SporeoFixturesValidationTests";
-        return await SqlServerTestDatabase.CreateInitializedProviderAsync(databaseName);
+        return await FixturesPostgresTestDatabase.CreateInitializedProviderAsync(databaseName);
     }
 }

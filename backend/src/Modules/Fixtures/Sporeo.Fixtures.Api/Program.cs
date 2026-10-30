@@ -20,7 +20,7 @@ builder.Services
     .AddBuildingBlocksCaching(builder.Configuration, "fixtures-cache_")
     // Admin commands raise domain events and the catalog refresh request, which go to the outbox; the API only
     // publishes and delivers its outbox, the worker consumes.
-    .AddBuildingBlocksEventBus<FixturesDbContext>(builder.Configuration, OutboxDatabase.SqlServer, FixturesDomainEventQueues.EndpointPrefix)
+    .AddBuildingBlocksEventBus<FixturesDbContext>(builder.Configuration, FixturesDomainEventQueues.EndpointPrefix)
     .AddPresentation(builder.Configuration);
 
 builder.Services.AddCodedProblemDetails();

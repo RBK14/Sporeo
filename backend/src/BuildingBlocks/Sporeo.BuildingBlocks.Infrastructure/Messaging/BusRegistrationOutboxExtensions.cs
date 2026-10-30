@@ -25,13 +25,10 @@ public static class BusRegistrationOutboxExtensions
     /// </remarks>
     /// <typeparam name="TDbContext">The context that holds the outbox and inbox tables.</typeparam>
     /// <param name="bus">The bus registration to configure.</param>
-    /// <param name="database">The database engine of <typeparamref name="TDbContext"/>.</param>
     /// <param name="configuration">The application configuration containing the <c>EventBus</c> section.</param>
     /// <exception cref="OptionsValidationException">Thrown when <c>EventBus:Outbox</c> is invalid.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="database"/> is not a defined value.</exception>
     public static void AddEventBusOutbox<TDbContext>(
         this IBusRegistrationConfigurator bus,
-        OutboxDatabase database,
         IConfiguration configuration)
         where TDbContext : DbContext
     {
@@ -52,42 +49,33 @@ public static class BusRegistrationOutboxExtensions
                 validation.Failures);
         }
 
-        bus.AddEventBusOutbox<TDbContext>(database, outboxOptions);
+        bus.AddEventBusOutbox<TDbContext>(outboxOptions);
     }
 
     /// <summary>
-    /// Adds the Entity Framework outbox on <paramref name="database"/> for <typeparamref name="TDbContext"/>, with publishing and sending
-    /// outside consumers going through it (bus outbox) and the inbox keeping consumed messages for the configured window.
+    /// Adds the Entity Framework outbox for <typeparamref name="TDbContext"/>, with publishing and sending outside
+    /// consumers going through it (bus outbox) and the inbox keeping consumed messages for the configured window.
     /// The context must map the MassTransit entities (<c>AddTransactionalOutboxEntities</c>); consumers get the
     /// consumer outbox and inbox from <see cref="EventBusOutboxConsumerDefinition{TConsumer, TDbContext}"/>.
     /// </summary>
+    /// <remarks>
+    /// Every service keeps its outbox in PostgreSQL, so the outbox always locks its rows with the PostgreSQL
+    /// statements (<c>FOR UPDATE</c>). A context on another engine would need its own lock statements here.
+    /// </remarks>
     /// <typeparam name="TDbContext">The context that holds the outbox and inbox tables.</typeparam>
     /// <param name="bus">The bus registration to configure.</param>
-    /// <param name="database">
-    /// The database engine of <typeparamref name="TDbContext"/>, which decides the row lock statements of the outbox.
-    /// </param>
     /// <param name="options">The validated outbox options.</param>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="database"/> is not a defined value.</exception>
     public static void AddEventBusOutbox<TDbContext>(
         this IBusRegistrationConfigurator bus,
-        OutboxDatabase database,
         EventBusOutboxOptions options)
         where TDbContext : DbContext
     {
         ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(options);
 
-        // Resolved before anything is registered, so an undefined value leaves the bus untouched.
-        Action<IEntityFrameworkOutboxConfigurator> useDatabase = database switch
-        {
-            OutboxDatabase.SqlServer => outbox => outbox.UseSqlServer(),
-            OutboxDatabase.Postgres => outbox => outbox.UsePostgres(),
-            _ => throw new ArgumentOutOfRangeException(nameof(database), database, "The outbox database is not supported.")
-        };
-
         bus.AddEntityFrameworkOutbox<TDbContext>(outbox =>
         {
-            useDatabase(outbox);
+            outbox.UsePostgres();
             outbox.UseBusOutbox();
 
             // Must outlast the sender's retries: another service may send the same message again

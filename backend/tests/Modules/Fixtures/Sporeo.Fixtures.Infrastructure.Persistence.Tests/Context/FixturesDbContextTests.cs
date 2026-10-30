@@ -27,8 +27,8 @@ using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
-// Uses an in-memory database, but replaces the static SystemTimeProvider, so it must not run in parallel with the SQL Server tests.
-[Collection(SqlServerCollection.Name)]
+// Uses an in-memory database, but replaces the static SystemTimeProvider, so it must not run in parallel with the PostgreSQL tests.
+[Collection(FixturesPostgresCollection.Name)]
 public sealed class FixturesDbContextTests : IDisposable
 {
     private readonly TimeProvider _originalTimeProvider;
@@ -68,7 +68,7 @@ public sealed class FixturesDbContextTests : IDisposable
         var location = entityType!.FindProperty("Location");
         location.Should().NotBeNull();
         location!.ClrType.Should().Be(typeof(Point));
-        location.GetColumnType().Should().Be("geography");
+        location.GetColumnType().Should().Be("geography (point, 4326)");
     }
 
     [Fact]
@@ -76,9 +76,9 @@ public sealed class FixturesDbContextTests : IDisposable
     {
         var venueIndexes = _dbContext.Model.FindEntityType(typeof(Venue))!.GetIndexes();
         venueIndexes.Should().Contain(index =>
-            index.GetDatabaseName() == "IX_Venues_ExternalProvider"
+            index.GetDatabaseName() == "ix_venues_external_provider"
             && index.IsUnique
-            && index.GetFilter()!.Contains("IsDeleted", StringComparison.Ordinal));
+            && index.GetFilter()!.Contains("is_deleted", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -154,7 +154,7 @@ public sealed class FixturesDbContextTests : IDisposable
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:fixtures-db"] = "Server=(localdb)\\mssqllocaldb;Database=SporeoFixturesTests;Trusted_Connection=True;"
+                ["ConnectionStrings:fixtures-db"] = "Host=localhost;Database=sporeo_fixtures_tests;Username=postgres;Password=postgres"
             })
             .Build();
 
@@ -194,9 +194,9 @@ public sealed class FixturesDbContextTests : IDisposable
         services.AddSingleton<VenueLocationInterceptor>();
         services.AddDbContext<FixturesDbContext>((sp, options) =>
         {
-            options.UseSqlServer(
-                "Server=(localdb)\\mssqllocaldb;Database=SporeoFixturesModelTests;Trusted_Connection=True;",
-                sql => sql.UseNetTopologySuite());
+            options.UseNpgsql(
+                "Host=localhost;Database=sporeo_fixtures_model_tests;Username=postgres;Password=postgres",
+                npgsql => npgsql.UseNetTopologySuite());
             options.AddInterceptors(
                 sp.GetRequiredService<AuditableEntityInterceptor>(),
                 sp.GetRequiredService<VenueLocationInterceptor>());

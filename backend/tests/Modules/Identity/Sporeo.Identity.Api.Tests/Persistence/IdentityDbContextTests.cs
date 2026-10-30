@@ -49,9 +49,9 @@ public sealed class IdentityDbContextTests(IdentityApiFactory factory) : IClassF
     }
 
     [Theory]
-    [InlineData(typeof(OutboxMessage), "OutboxMessage")]
-    [InlineData(typeof(OutboxState), "OutboxState")]
-    [InlineData(typeof(InboxState), "InboxState")]
+    [InlineData(typeof(OutboxMessage), "outbox_message")]
+    [InlineData(typeof(OutboxState), "outbox_state")]
+    [InlineData(typeof(InboxState), "inbox_state")]
     public void MassTransitEntities_ShouldMapToIdentitySchema(Type entityType, string tableName)
     {
         // The registration event is saved in the same transaction as the account, so the outbox lives beside it.
@@ -66,12 +66,12 @@ public sealed class IdentityDbContextTests(IdentityApiFactory factory) : IClassF
     }
 
     [Theory]
-    [InlineData(typeof(User), "AspNetUsers")]
-    [InlineData(typeof(IdentityRole<Guid>), "AspNetRoles")]
-    [InlineData(typeof(OpenIddictEntityFrameworkCoreApplication<Guid>), "OpenIddictApplications")]
-    [InlineData(typeof(OpenIddictEntityFrameworkCoreAuthorization<Guid>), "OpenIddictAuthorizations")]
-    [InlineData(typeof(OpenIddictEntityFrameworkCoreScope<Guid>), "OpenIddictScopes")]
-    [InlineData(typeof(OpenIddictEntityFrameworkCoreToken<Guid>), "OpenIddictTokens")]
+    [InlineData(typeof(User), "asp_net_users")]
+    [InlineData(typeof(IdentityRole<Guid>), "asp_net_roles")]
+    [InlineData(typeof(OpenIddictEntityFrameworkCoreApplication<Guid>), "open_iddict_applications")]
+    [InlineData(typeof(OpenIddictEntityFrameworkCoreAuthorization<Guid>), "open_iddict_authorizations")]
+    [InlineData(typeof(OpenIddictEntityFrameworkCoreScope<Guid>), "open_iddict_scopes")]
+    [InlineData(typeof(OpenIddictEntityFrameworkCoreToken<Guid>), "open_iddict_tokens")]
     public void Entities_ShouldMapToIdentitySchemaWithGuidKeys(Type entityType, string tableName)
     {
         using var scope = factory.Services.CreateScope();

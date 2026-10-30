@@ -13,31 +13,26 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Translation;
 /// </summary>
 internal sealed class ExternalProviderIdResolver(FixturesDbContext dbContext) : IExternalProviderIdResolver
 {
-    private const int ProviderIdChunkSize = 500;
-
     /// <inheritdoc />
     public async Task<IReadOnlyDictionary<string, ResolvedId<FixtureId>>> ResolveFixturesAsync(
         ExternalProviderKey providerKey,
         IEnumerable<string> providerIds,
         CancellationToken cancellationToken = default)
     {
-        var rows = new List<(string ProviderId, FixtureId Id, bool IsDeleted)>();
+        var ids = Distinct(providerIds);
+        if (ids.Length == 0)
+            return new Dictionary<string, ResolvedId<FixtureId>>();
 
-        foreach (var chunk in Distinct(providerIds).Chunk(ProviderIdChunkSize))
-        {
-            var chunkRows = await dbContext.Fixtures
-                .IncludeSoftDeleted()
-                .AsNoTracking()
-                .Where(fixture => fixture.ExternalProviderKey == providerKey
-                    && fixture.ExternalProviderId != null
-                    && chunk.Contains(fixture.ExternalProviderId))
-                .Select(fixture => new { ProviderId = fixture.ExternalProviderId!, fixture.Id, fixture.IsDeleted })
-                .ToListAsync(cancellationToken);
+        var rows = await dbContext.Fixtures
+            .IncludeSoftDeleted()
+            .AsNoTracking()
+            .Where(fixture => fixture.ExternalProviderKey == providerKey
+                && fixture.ExternalProviderId != null
+                && ids.Contains(fixture.ExternalProviderId))
+            .Select(fixture => new { ProviderId = fixture.ExternalProviderId!, fixture.Id, fixture.IsDeleted })
+            .ToListAsync(cancellationToken);
 
-            rows.AddRange(chunkRows.Select(row => (row.ProviderId, row.Id, row.IsDeleted)));
-        }
-
-        return ToResolved(rows);
+        return ToResolved(rows.Select(row => (row.ProviderId, row.Id, row.IsDeleted)));
     }
 
     /// <inheritdoc />
@@ -46,23 +41,20 @@ internal sealed class ExternalProviderIdResolver(FixturesDbContext dbContext) : 
         IEnumerable<string> providerIds,
         CancellationToken cancellationToken = default)
     {
-        var rows = new List<(string ProviderId, VenueId Id, bool IsDeleted)>();
+        var ids = Distinct(providerIds);
+        if (ids.Length == 0)
+            return new Dictionary<string, ResolvedId<VenueId>>();
 
-        foreach (var chunk in Distinct(providerIds).Chunk(ProviderIdChunkSize))
-        {
-            var chunkRows = await dbContext.Venues
-                .IncludeSoftDeleted()
-                .AsNoTracking()
-                .Where(venue => venue.ExternalProviderKey == providerKey
-                    && venue.ExternalProviderId != null
-                    && chunk.Contains(venue.ExternalProviderId))
-                .Select(venue => new { ProviderId = venue.ExternalProviderId!, venue.Id, venue.IsDeleted })
-                .ToListAsync(cancellationToken);
+        var rows = await dbContext.Venues
+            .IncludeSoftDeleted()
+            .AsNoTracking()
+            .Where(venue => venue.ExternalProviderKey == providerKey
+                && venue.ExternalProviderId != null
+                && ids.Contains(venue.ExternalProviderId))
+            .Select(venue => new { ProviderId = venue.ExternalProviderId!, venue.Id, venue.IsDeleted })
+            .ToListAsync(cancellationToken);
 
-            rows.AddRange(chunkRows.Select(row => (row.ProviderId, row.Id, row.IsDeleted)));
-        }
-
-        return ToResolved(rows);
+        return ToResolved(rows.Select(row => (row.ProviderId, row.Id, row.IsDeleted)));
     }
 
     private static string[] Distinct(IEnumerable<string> providerIds) =>

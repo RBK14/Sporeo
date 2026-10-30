@@ -63,7 +63,7 @@ public static class DependencyInjection
     {
         services.Configure<EventBusCommandRouteOptions>(MapCommandRoutes);
 
-        services.AddBuildingBlocksEventBus<FixturesDbContext>(configuration, OutboxDatabase.SqlServer, EventBusEndpointPrefix, ConfigureBus);
+        services.AddBuildingBlocksEventBus<FixturesDbContext>(configuration, EventBusEndpointPrefix, ConfigureBus);
 
         return services;
     }
@@ -93,7 +93,7 @@ public static class DependencyInjection
         routes.Map<GeocodeVenueIntegrationCommand>(LocationQueues.GeocodeVenue);
 
     /// <summary>
-    /// Registers Quartz with a persistent SQL Server store, clustering,
+    /// Registers Quartz with a persistent PostgreSQL store, clustering,
     /// and one durable sync job/trigger per configured <see cref="WorkerOptions"/>.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -101,11 +101,7 @@ public static class DependencyInjection
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     public static IServiceCollection AddServices(this IServiceCollection services, IConfiguration configuration)
     {
-        var quartzConnectionString = configuration.GetConnectionString("quartz-db");
-        if (string.IsNullOrWhiteSpace(quartzConnectionString))
-        {
-            throw new InvalidOperationException("Connection string 'quartz-db' was not found.");
-        }
+        var quartzConnectionString = configuration.GetRequiredConnectionString("quartz-db");
 
         var workerOptions = configuration.GetSection(WorkerOptions.SectionName).Get<WorkerOptions>()
                             ?? new WorkerOptions();
@@ -116,7 +112,7 @@ public static class DependencyInjection
 
             q.UsePersistentStore(store =>
             {
-                store.UseSqlServer(quartzConnectionString);
+                store.UsePostgres(quartzConnectionString);
                 store.UseSystemTextJsonSerializer();
                 // Sporeo.Fixtures.Migrator owns the schema; validation refuses to start on a schema it has not
                 // brought up to date. CreateIfMissing is not an option: it never adds columns to existing tables.

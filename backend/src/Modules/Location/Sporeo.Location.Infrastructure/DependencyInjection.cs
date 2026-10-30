@@ -79,14 +79,8 @@ public static class DependencyInjection
     /// <exception cref="InvalidOperationException">Thrown when the <c>location-db</c> connection string is missing or blank.</exception>
     public static IServiceCollection AddDatabase(
         this IServiceCollection services,
-        IConfiguration configuration)
-    {
-        var connectionString = configuration.GetRequiredConnectionString("location-db");
-
-        services.AddDbContext<LocationDbContext>(options => options.UsePostgres(connectionString));
-
-        return services;
-    }
+        IConfiguration configuration) =>
+        services.AddPostgresDbContext<LocationDbContext>(configuration, "location-db");
 
     /// <summary>
     /// Adds the event bus with the geocoding consumer behind the Entity Framework inbox and outbox.
@@ -118,7 +112,7 @@ public static class DependencyInjection
     /// <param name="configuration">The application configuration containing the <c>EventBus</c> section.</param>
     internal static void ConfigureBus(IBusRegistrationConfigurator bus, IConfiguration configuration)
     {
-        bus.AddEventBusOutbox<LocationDbContext>(OutboxDatabase.Postgres, configuration);
+        bus.AddEventBusOutbox<LocationDbContext>(configuration);
         bus.AddConsumer<GeocodeVenueConsumer, GeocodeVenueConsumerDefinition>();
     }
 
@@ -127,13 +121,8 @@ public static class DependencyInjection
     /// </summary>
     /// <param name="serviceProvider">The root service provider.</param>
     /// <returns>A task that completes when migrations have been applied.</returns>
-    public static async Task InitializeDatabaseAsync(this IServiceProvider serviceProvider)
-    {
-        await using var scope = serviceProvider.CreateAsyncScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<LocationDbContext>();
-
-        await dbContext.Database.MigratePostgresAsync();
-    }
+    public static Task InitializeDatabaseAsync(this IServiceProvider serviceProvider) =>
+        serviceProvider.MigratePostgresAsync<LocationDbContext>();
 
     /// <summary>
     /// Registers the readiness health check for the upstream Nominatim status endpoint.

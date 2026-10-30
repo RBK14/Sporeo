@@ -23,7 +23,7 @@ internal class FixtureConfiguration : IEntityTypeConfiguration<Fixture>
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<Fixture> builder)
     {
-        builder.ToTable("Fixtures");
+        builder.ToTable("fixtures");
 
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id)
@@ -78,22 +78,21 @@ internal class FixtureConfiguration : IEntityTypeConfiguration<Fixture>
 
         builder.Property(x => x.Name)
             .HasMaxLength(FieldLengths.FixtureName)
+            .UseCollation(FixturesCollations.Name)
             .IsRequired();
 
         builder.Property(x => x.StartDate)
             .IsRequired();
 
         builder.HasIndex(x => x.StartDate)
-            .HasDatabaseName("IX_Fixtures_StartDate");
+            .HasDatabaseName("ix_fixtures_start_date");
 
         builder.Property(x => x.Status)
             .HasConversion<string>()
             .HasMaxLength(50)
             .IsRequired();
 
-        // The column keeps its original name; it now stores the provider key (for example "thesportsdb").
         builder.Property(x => x.ExternalProviderKey)
-            .HasColumnName("ExternalProviderName")
             .HasConversion(key => key!.Value, value => ExternalProviderKey.FromValue(value))
             .HasMaxLength(FieldLengths.ProviderKey);
 
@@ -104,12 +103,13 @@ internal class FixtureConfiguration : IEntityTypeConfiguration<Fixture>
 
         builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId })
             .IsUnique()
-            .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0")
-            .HasDatabaseName("IX_Fixtures_ExternalProvider");
+            .HasFilter("external_provider_key IS NOT NULL AND external_provider_id IS NOT NULL AND NOT is_deleted")
+            .HasDatabaseName("ix_fixtures_external_provider");
 
         // Lets synchronization find soft-deleted rows by provider id; the unique index above only covers active rows.
-        builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId }, "IX_Fixtures_ExternalProvider_Deleted")
-            .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 1");
+        builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId }, "ix_fixtures_external_provider_deleted")
+            .HasFilter("external_provider_key IS NOT NULL AND external_provider_id IS NOT NULL AND is_deleted")
+            .HasDatabaseName("ix_fixtures_external_provider_deleted");
 
         builder.Property(x => x.IsManuallyEdited)
             .IsRequired();

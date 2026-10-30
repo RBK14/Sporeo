@@ -14,8 +14,6 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Repositories;
 
 internal sealed class FixtureRepository(FixturesDbContext dbContext) : IFixtureRepository
 {
-    private const int IdChunkSize = 500;
-
     public Task<Fixture?> GetByIdAsync(FixtureId id, CancellationToken cancellationToken = default) =>
         dbContext.Fixtures.SingleOrDefaultAsync(fixture => fixture.Id == id, cancellationToken);
 
@@ -27,17 +25,9 @@ internal sealed class FixtureRepository(FixturesDbContext dbContext) : IFixtureR
         if (fixtureIds.Length == 0)
             return [];
 
-        var results = new List<Fixture>(fixtureIds.Length);
-        foreach (var chunk in fixtureIds.Chunk(IdChunkSize))
-        {
-            var fixtures = await dbContext.Fixtures
-                .Where(fixture => chunk.Contains(fixture.Id))
-                .ToListAsync(cancellationToken);
-
-            results.AddRange(fixtures);
-        }
-
-        return results;
+        return await dbContext.Fixtures
+            .Where(fixture => fixtureIds.Contains(fixture.Id))
+            .ToListAsync(cancellationToken);
     }
 
     public Task<Fixture?> GetByIdIncludingDeletedAsync(FixtureId id, CancellationToken cancellationToken = default) =>
@@ -60,19 +50,11 @@ internal sealed class FixtureRepository(FixturesDbContext dbContext) : IFixtureR
         if (leagueIds.Count == 0)
             return [];
 
-        var results = new List<Fixture>();
-        foreach (var chunk in leagueIds.Chunk(IdChunkSize))
-        {
-            var chunkIds = chunk.Cast<LeagueId?>().ToArray();
-            var fixtures = await ExcludingSport(
-                    dbContext.Fixtures.Where(fixture => chunkIds.Contains(fixture.LeagueId)),
-                    excludingSportId)
-                .ToListAsync(cancellationToken);
-
-            results.AddRange(fixtures);
-        }
-
-        return results;
+        var ids = leagueIds.Cast<LeagueId?>().ToArray();
+        return await ExcludingSport(
+                dbContext.Fixtures.Where(fixture => ids.Contains(fixture.LeagueId)),
+                excludingSportId)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<Fixture>> GetBySeasonIdsAsync(
@@ -83,19 +65,11 @@ internal sealed class FixtureRepository(FixturesDbContext dbContext) : IFixtureR
         if (seasonIds.Count == 0)
             return [];
 
-        var results = new List<Fixture>();
-        foreach (var chunk in seasonIds.Chunk(IdChunkSize))
-        {
-            var chunkIds = chunk.Cast<SeasonId?>().ToArray();
-            var fixtures = await ExcludingSport(
-                    dbContext.Fixtures.Where(fixture => chunkIds.Contains(fixture.SeasonId)),
-                    excludingSportId)
-                .ToListAsync(cancellationToken);
-
-            results.AddRange(fixtures);
-        }
-
-        return results;
+        var ids = seasonIds.Cast<SeasonId?>().ToArray();
+        return await ExcludingSport(
+                dbContext.Fixtures.Where(fixture => ids.Contains(fixture.SeasonId)),
+                excludingSportId)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<Fixture>> GetUpcomingByVenueIdAsync(

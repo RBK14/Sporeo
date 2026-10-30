@@ -7,6 +7,7 @@ using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.DomainEvents;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.Dapper;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.Interceptors;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.Postgres;
 using Sporeo.Fixtures.Application.Catalogs.Refresh;
 using Sporeo.Fixtures.Application.Common.Locking;
 using Sporeo.Fixtures.Application.Dashboard.Data;
@@ -22,7 +23,6 @@ using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 using Sporeo.Fixtures.Domain.Venues.Events;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
-using Sporeo.Fixtures.Infrastructure.Persistence.Reading;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Exceptions;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Interceptors;
@@ -60,6 +60,7 @@ public static class DependencyInjection
         TypedIdTypeHandlerRegistration.Register(SportId.FromValue);
         TypedIdTypeHandlerRegistration.Register(LeagueId.FromValue);
         TypedIdTypeHandlerRegistration.Register(SeasonId.FromValue);
+        PostgresDapperConventions.Register();
 
         services.AddSingleton<AuditableEntityInterceptor>();
         services.AddSingleton<VenueLocationInterceptor>();
@@ -72,7 +73,7 @@ public static class DependencyInjection
             routes.Map<CatalogRefreshRequestedMessage>(FixturesDomainEventQueues.CatalogRefreshRequested);
         });
         services.AddScoped<FixturesDatabaseSeeder>();
-        services.AddSqlServer(configuration);
+        services.AddFixturesDbContext(configuration);
 
         return services;
     }
@@ -86,36 +87,30 @@ public static class DependencyInjection
     public static IServiceCollection AddPersistence(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddDatabase(configuration);
-        services.AddSingleton<IDatabaseExceptionClassifier, SqlServerDatabaseExceptionClassifier>();
+        services.AddSingleton<IDatabaseExceptionClassifier, PostgresDatabaseExceptionClassifier>();
         services.AddOptions<CatalogLockOptions>()
             .Bind(configuration.GetSection(CatalogLockOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
-        services.AddScoped<ICatalogLock, SqlServerCatalogLock>();
+        services.AddScoped<ICatalogLock, PostgresCatalogLock>();
         services.AddRepositories();
 
         return services;
     }
 
-    private static IServiceCollection AddSqlServer(this IServiceCollection services, IConfiguration configuration)
+    private static IServiceCollection AddFixturesDbContext(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("fixtures-db");
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException("Connection string 'fixtures-db' was not found.");
-        }
+        services.AddPostgresSqlConnectionFactory(configuration, "fixtures-db");
 
-        services.AddSingleton<ISqlConnectionFactory>(_ => new SqlConnectionFactory(connectionString));
-
-        services.AddDbContext<FixturesDbContext>((sp, options) =>
-        {
-            options.AddInterceptors(
+        services.AddPostgresDbContext<FixturesDbContext>(
+            configuration,
+            "fixtures-db",
+            migrationsHistorySchema: null,
+            configure: (sp, options) => options.AddInterceptors(
                 sp.GetRequiredService<AuditableEntityInterceptor>(),
                 sp.GetRequiredService<VenueLocationInterceptor>(),
-                sp.GetRequiredService<DomainEventOutboxInterceptor>());
-
-            options.ConfigureFixturesSqlServer(connectionString);
-        });
+                sp.GetRequiredService<DomainEventOutboxInterceptor>()),
+            configureNpgsql: npgsql => npgsql.UseNetTopologySuite());
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<FixturesDbContext>());
 
@@ -150,17 +145,14 @@ public static class DependencyInjection
     /// <returns>A task that completes when migrations have been applied.</returns>
     public static async Task InitializeDatabaseAsync(this IServiceProvider serviceProvider)
     {
-        using var scope = serviceProvider.CreateScope();
-        var services = scope.ServiceProvider;
-
         try
         {
-            var dbContext = services.GetRequiredService<FixturesDbContext>();
-            await dbContext.Database.MigrateAsync();
+            await serviceProvider.MigratePostgresAsync<FixturesDbContext>();
         }
         catch (Exception ex)
         {
-            var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("DatabaseInitialization");
+            using var scope = serviceProvider.CreateScope();
+            var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DatabaseInitialization");
             logger.LogDatabaseMigrationError(ex);
             throw;
         }

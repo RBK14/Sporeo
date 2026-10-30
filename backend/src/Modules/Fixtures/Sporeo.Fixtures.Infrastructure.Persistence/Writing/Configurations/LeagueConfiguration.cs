@@ -17,7 +17,7 @@ internal class LeagueConfiguration : IEntityTypeConfiguration<League>
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<League> builder)
     {
-        builder.ToTable("Leagues");
+        builder.ToTable("leagues");
 
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id)
@@ -39,14 +39,13 @@ internal class LeagueConfiguration : IEntityTypeConfiguration<League>
 
         builder.Property(x => x.Name)
             .HasMaxLength(FieldLengths.LeagueName)
+            .UseCollation(FixturesCollations.Name)
             .IsRequired();
 
         builder.Property(x => x.Country)
             .HasMaxLength(FieldLengths.Country);
 
-        // The column keeps its original name; it now stores the provider key (for example "thesportsdb").
         builder.Property(x => x.ExternalProviderKey)
-            .HasColumnName("ExternalProviderName")
             .HasConversion(key => key!.Value, value => ExternalProviderKey.FromValue(value))
             .HasMaxLength(FieldLengths.ProviderKey);
 
@@ -57,18 +56,19 @@ internal class LeagueConfiguration : IEntityTypeConfiguration<League>
 
         builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId })
             .IsUnique()
-            .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0")
-            .HasDatabaseName("IX_Leagues_ExternalProvider");
+            .HasFilter("external_provider_key IS NOT NULL AND external_provider_id IS NOT NULL AND NOT is_deleted")
+            .HasDatabaseName("ix_leagues_external_provider");
 
         builder.Property(x => x.IsMonitored)
             .IsRequired();
 
         // Conventional FK index retained explicitly so the filtered index below does not replace it.
         builder.HasIndex(x => x.SportId)
-            .HasDatabaseName("IX_Leagues_SportId");
+            .HasDatabaseName("ix_leagues_sport_id");
 
-        builder.HasIndex(x => x.SportId, "IX_Leagues_ActiveMonitored_SportId")
-            .HasFilter("[IsMonitored] = 1 AND [IsDeleted] = 0");
+        builder.HasIndex(x => x.SportId, "ix_leagues_active_monitored_sport_id")
+            .HasFilter("is_monitored AND NOT is_deleted")
+            .HasDatabaseName("ix_leagues_active_monitored_sport_id");
 
         builder.Property(x => x.IsManuallyEdited)
             .IsRequired();

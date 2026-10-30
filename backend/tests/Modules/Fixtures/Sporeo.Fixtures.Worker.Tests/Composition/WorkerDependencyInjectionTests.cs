@@ -69,8 +69,8 @@ public sealed class WorkerDependencyInjectionTests
     {
         var values = new Dictionary<string, string?>
         {
-            ["ConnectionStrings:fixtures-db"] = "Server=127.0.0.1,1433;Database=fixtures;User ID=sa;Password=placeholder;TrustServerCertificate=true",
-            ["ConnectionStrings:quartz-db"] = "Server=127.0.0.1,1433;Database=quartz;User ID=sa;Password=placeholder;TrustServerCertificate=true",
+            ["ConnectionStrings:fixtures-db"] = "Host=127.0.0.1;Port=5432;Database=fixtures;Username=postgres;Password=placeholder",
+            ["ConnectionStrings:quartz-db"] = "Host=127.0.0.1;Port=5432;Database=quartz;Username=postgres;Password=placeholder",
             ["ConnectionStrings:redis"] = "localhost:6379",
             ["ConnectionStrings:rabbitmq"] = "amqp://guest:guest@localhost:5672",
             ["Worker:DispatcherCron"] = "0 30 * * * ?",

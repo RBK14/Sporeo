@@ -3,6 +3,7 @@ using MassTransit.EntityFrameworkCoreIntegration;
 using Microsoft.EntityFrameworkCore;
 using Sporeo.BuildingBlocks.Application.Abstractions.Data;
 using Sporeo.BuildingBlocks.Domain.Events;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.Conversions;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.DomainEvents;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.QueryFilters;
 using Sporeo.Fixtures.Domain.Fixtures;
@@ -88,8 +89,20 @@ public class FixturesDbContext : DbContext, IUnitOfWork
     }
 
     /// <inheritdoc />
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+
+        // PostgreSQL keeps only the instant, so every offset is stored in UTC instead of failing on a local one.
+        configurationBuilder.UseUtcDateTimeOffsets();
+    }
+
+    /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // The geography column of the venues and its GiST index need PostGIS.
+        modelBuilder.HasPostgresExtension("postgis");
+
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(FixturesDbContext).Assembly);
         modelBuilder.AddTransactionalOutboxEntities();
 

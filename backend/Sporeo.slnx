@@ -75,6 +75,5 @@
     <Project Path="tests/Shared/Sporeo.Testing.AspNetCore/Sporeo.Testing.AspNetCore.csproj" />
     <Project Path="tests/Shared/Sporeo.Testing.MassTransit/Sporeo.Testing.MassTransit.csproj" />
     <Project Path="tests/Shared/Sporeo.Testing.Postgres/Sporeo.Testing.Postgres.csproj" />
-    <Project Path="tests/Shared/Sporeo.Testing.SqlServer/Sporeo.Testing.SqlServer.csproj" />
   </Folder>
 </Solution>
