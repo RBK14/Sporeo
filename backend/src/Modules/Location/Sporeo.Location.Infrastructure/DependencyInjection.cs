@@ -1,8 +1,4 @@
 using MassTransit;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -14,6 +10,7 @@ using Sporeo.BuildingBlocks.Infrastructure;
 using Sporeo.BuildingBlocks.Infrastructure.Health;
 using Sporeo.BuildingBlocks.Infrastructure.Http;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.Postgres;
 using Sporeo.Location.Core.Geocoding.Abstractions;
 using Sporeo.Location.Core.Search.Abstractions;
 using Sporeo.Location.Infrastructure.Caching;
@@ -84,13 +81,9 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("location-db");
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException("Connection string 'location-db' was not found.");
-        }
+        var connectionString = configuration.GetRequiredConnectionString("location-db");
 
-        services.AddDbContext<LocationDbContext>(options => options.ConfigureDatabase(connectionString));
+        services.AddDbContext<LocationDbContext>(options => options.UsePostgres(connectionString));
 
         return services;
     }
@@ -139,15 +132,7 @@ public static class DependencyInjection
         await using var scope = serviceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<LocationDbContext>();
 
-        // On an empty PostgreSQL database EF Core reads the migrations history before it creates the table, and logs
-        // the failed read as an error although it recovers. Creating the database and the table first keeps that log
-        // clean; the migrations themselves still run under the EF Core migration lock.
-        var databaseCreator = dbContext.GetService<IRelationalDatabaseCreator>();
-        if (!await databaseCreator.ExistsAsync())
-            await databaseCreator.CreateAsync();
-
-        await dbContext.GetService<IHistoryRepository>().CreateIfNotExistsAsync();
-        await dbContext.Database.MigrateAsync();
+        await dbContext.Database.MigratePostgresAsync();
     }
 
     /// <summary>

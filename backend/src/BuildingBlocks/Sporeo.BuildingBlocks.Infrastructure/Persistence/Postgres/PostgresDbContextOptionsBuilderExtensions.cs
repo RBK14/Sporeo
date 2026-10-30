@@ -1,0 +1,56 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace Sporeo.BuildingBlocks.Infrastructure.Persistence.Postgres;
+
+/// <summary>
+/// The standard PostgreSQL configuration of a context, shared by runtime DI and EF Core design-time tooling, so the
+/// migrations are generated against the same provider options the services run with.
+/// </summary>
+public static class PostgresDbContextOptionsBuilderExtensions
+{
+    /// <summary>
+    /// The name of the EF Core migrations history table, the provider default.
+    /// </summary>
+    public const string MigrationsHistoryTableName = "__EFMigrationsHistory";
+
+    /// <summary>
+    /// Configures the context for PostgreSQL with the retrying execution strategy and, optionally, the migrations
+    /// history table in a schema of its own.
+    /// </summary>
+    /// <remarks>
+    /// The retrying execution strategy treats every transient <c>NpgsqlException</c> and <see cref="TimeoutException"/>
+    /// as worth another attempt. Among the server errors that covers connection failures, an unavailable server,
+    /// <c>40001</c> (serialization_failure) and <c>40P01</c> (deadlock_detected), so a serializable transaction that
+    /// PostgreSQL aborts runs again. A user-initiated transaction must then run inside
+    /// <c>CreateExecutionStrategy().ExecuteAsync</c>, which repeats the whole block.
+    /// </remarks>
+    /// <param name="optionsBuilder">The options builder of the context.</param>
+    /// <param name="connectionString">The Npgsql connection string.</param>
+    /// <param name="migrationsHistorySchema">
+    /// The schema of the migrations history table, or <see langword="null"/> for the default <c>public</c> schema.
+    /// Contexts that share a database keep their histories apart this way. EF Core creates the schema together with
+    /// the table when it does not exist yet.
+    /// </param>
+    /// <returns>The same <paramref name="optionsBuilder"/> instance for chaining.</returns>
+    public static DbContextOptionsBuilder UsePostgres(
+        this DbContextOptionsBuilder optionsBuilder,
+        string connectionString,
+        string? migrationsHistorySchema = null)
+    {
+        ArgumentNullException.ThrowIfNull(optionsBuilder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+
+        return optionsBuilder.UseNpgsql(connectionString, npgsql =>
+        {
+            if (migrationsHistorySchema is not null)
+            {
+                npgsql.MigrationsHistoryTable(MigrationsHistoryTableName, migrationsHistorySchema);
+            }
+
+            npgsql.EnableRetryOnFailure(
+                maxRetryCount: 3,
+                maxRetryDelay: TimeSpan.FromSeconds(5),
+                errorCodesToAdd: null);
+        });
+    }
+}
