@@ -17,7 +17,7 @@ public sealed class IdentityApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment(Environments.Development);
         builder.UseSetting(
             "ConnectionStrings:identity-db",
-            "Server=127.0.0.1,1433;Database=Identity;User ID=sa;Password=placeholder;TrustServerCertificate=true");
+            "Host=127.0.0.1;Database=identity;Username=postgres;Password=placeholder");
         builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
         builder.UseSetting("Identity:Tokens:Issuer", "http://localhost/");
         builder.UseSetting("Email:Smtp:Host", "localhost");

@@ -16,15 +16,15 @@ using Sporeo.Identity.Infrastructure.Accounts;
 using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Infrastructure.Persistence.Seeding;
 using Sporeo.Identity.Infrastructure.Tests.Persistence;
-using Sporeo.Testing.SqlServer;
+using Sporeo.Testing.Postgres;
 
 namespace Sporeo.Identity.Infrastructure.Tests.Accounts;
 
 /// <summary>
-/// Runs the account store on SQL Server, where unique indexes and transactions behave as in production.
+/// Runs the account store on PostgreSQL, where unique indexes and transactions behave as in production.
 /// </summary>
-[Collection(IdentitySqlServerCollection.Name)]
-public sealed class AccountServiceSqlServerTests : IAsyncLifetime
+[Collection(IdentityPostgresCollection.Name)]
+public sealed class AccountServicePostgresTests : IAsyncLifetime
 {
     private const string DatabaseName = "Sporeo_Identity_Accounts_Tests";
     private const string Email = "player@sporeo.local";
@@ -33,13 +33,13 @@ public sealed class AccountServiceSqlServerTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await SqlServerTestDatabase.EnsureAvailableAsync();
-        await SqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await PostgresTestDatabase.EnsureAvailableAsync();
+        await PostgresTestDatabase.RecreateDatabaseAsync(DatabaseName);
 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:identity-db"] = SqlServerTestDatabase.CreateConnectionString(DatabaseName)
+                ["ConnectionStrings:identity-db"] = PostgresTestDatabase.CreateConnectionString(DatabaseName)
             })
             .Build();
 

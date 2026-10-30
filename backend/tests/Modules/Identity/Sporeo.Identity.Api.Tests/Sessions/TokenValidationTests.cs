@@ -25,7 +25,7 @@ public sealed class TokenValidationRegistrationTests(IdentityApiFactory factory)
 /// <summary>
 /// Signs copies of a real access token with the server key to check what the local validation accepts.
 /// </summary>
-[Collection(IdentitySqlServerCollection.Name)]
+[Collection(IdentityPostgresCollection.Name)]
 public sealed class TokenValidationTests(IdentityTokenApiFactory factory)
 {
     private readonly HttpClient _client = factory.CreateClient();

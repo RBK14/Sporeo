@@ -12,7 +12,7 @@ using Sporeo.Identity.Infrastructure.Accounts;
 
 namespace Sporeo.Identity.Api.Tests.Endpoints;
 
-[Collection(IdentitySqlServerCollection.Name)]
+[Collection(IdentityPostgresCollection.Name)]
 public sealed class RegistrationTests(IdentityTokenApiFactory factory) : IClassFixture<IdentityTokenApiFactory>
 {
     private const string RegisterPath = "/api/v1/auth/register";

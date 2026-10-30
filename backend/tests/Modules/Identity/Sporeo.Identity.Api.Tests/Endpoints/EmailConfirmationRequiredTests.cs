@@ -15,7 +15,7 @@ namespace Sporeo.Identity.Api.Tests.Endpoints;
 /// <summary>
 /// The flows while confirmed addresses are required (<c>Identity:Accounts:EmailConfirmation:Required</c>).
 /// </summary>
-[Collection(IdentitySqlServerCollection.Name)]
+[Collection(IdentityPostgresCollection.Name)]
 public sealed class EmailConfirmationRequiredTests(EmailConfirmationRequiredTests.EmailConfirmationRequiredApiFactory factory)
     : IClassFixture<EmailConfirmationRequiredTests.EmailConfirmationRequiredApiFactory>
 {

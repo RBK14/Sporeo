@@ -15,16 +15,16 @@ using Sporeo.Identity.Infrastructure.Accounts;
 using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Infrastructure.Persistence.Seeding;
 using Sporeo.Identity.Infrastructure.Tests.Persistence;
-using Sporeo.Testing.SqlServer;
+using Sporeo.Testing.Postgres;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Sporeo.Identity.Infrastructure.Tests.Sessions;
 
 /// <summary>
-/// Runs the session revocation on SQL Server: OpenIddict revokes by subject with bulk updates,
+/// Runs the session revocation on PostgreSQL: OpenIddict revokes by subject with bulk updates,
 /// which the EF Core in-memory provider does not support.
 /// </summary>
-[Collection(IdentitySqlServerCollection.Name)]
+[Collection(IdentityPostgresCollection.Name)]
 public sealed class SessionRevokerTests : IAsyncLifetime
 {
     private const string DatabaseName = "Sporeo_Identity_Sessions_Tests";
@@ -33,13 +33,13 @@ public sealed class SessionRevokerTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await SqlServerTestDatabase.EnsureAvailableAsync();
-        await SqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await PostgresTestDatabase.EnsureAvailableAsync();
+        await PostgresTestDatabase.RecreateDatabaseAsync(DatabaseName);
 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:identity-db"] = SqlServerTestDatabase.CreateConnectionString(DatabaseName)
+                ["ConnectionStrings:identity-db"] = PostgresTestDatabase.CreateConnectionString(DatabaseName)
             })
             .Build();
 

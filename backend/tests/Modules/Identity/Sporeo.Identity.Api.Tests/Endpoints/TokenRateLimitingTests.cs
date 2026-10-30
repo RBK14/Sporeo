@@ -4,7 +4,7 @@ using Sporeo.Identity.Api.Tests.Infrastructure;
 
 namespace Sporeo.Identity.Api.Tests.Endpoints;
 
-[Collection(IdentitySqlServerCollection.Name)]
+[Collection(IdentityPostgresCollection.Name)]
 public sealed class TokenRateLimitingTests(TokenRateLimitingTests.RateLimitedTokenApiFactory factory)
     : IClassFixture<TokenRateLimitingTests.RateLimitedTokenApiFactory>
 {

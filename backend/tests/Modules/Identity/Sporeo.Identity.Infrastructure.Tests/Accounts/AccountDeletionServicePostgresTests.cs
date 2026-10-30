@@ -21,18 +21,18 @@ using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Infrastructure.Tests.Persistence;
 using Sporeo.Identity.Messaging.Contracts.Events;
 using Sporeo.Testing.MassTransit;
-using Sporeo.Testing.SqlServer;
+using Sporeo.Testing.Postgres;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Sporeo.Identity.Infrastructure.Tests.Accounts;
 
 /// <summary>
-/// Runs the account deletion with the real bus outbox on SQL Server: the token entries go with bulk deletes, the last
+/// Runs the account deletion with the real bus outbox on PostgreSQL: the token entries go with bulk deletes, the last
 /// administrator check relies on a serializable transaction and the retries of the execution strategy, and the event
 /// has to reach <c>identity.OutboxMessage</c> in the same transaction; the in-memory provider has none of these.
 /// </summary>
-[Collection(IdentitySqlServerCollection.Name)]
-public sealed class AccountDeletionServiceSqlServerTests : IAsyncLifetime
+[Collection(IdentityPostgresCollection.Name)]
+public sealed class AccountDeletionServicePostgresTests : IAsyncLifetime
 {
     private const string DatabaseName = "Sporeo_Identity_AccountDeletion_Tests";
     private const string Password = "Player123";
@@ -44,13 +44,13 @@ public sealed class AccountDeletionServiceSqlServerTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await SqlServerTestDatabase.EnsureAvailableAsync();
-        await SqlServerTestDatabase.RecreateDatabaseAsync(DatabaseName);
+        await PostgresTestDatabase.EnsureAvailableAsync();
+        await PostgresTestDatabase.RecreateDatabaseAsync(DatabaseName);
 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:identity-db"] = SqlServerTestDatabase.CreateConnectionString(DatabaseName),
+                ["ConnectionStrings:identity-db"] = PostgresTestDatabase.CreateConnectionString(DatabaseName),
                 ["ConnectionStrings:rabbitmq"] = "amqp://guest:guest@localhost:5672",
                 ["Identity:Accounts:Lockout:MaxFailedAccessAttempts"] = MaxFailedAccessAttempts.ToString()
             })
@@ -247,7 +247,7 @@ public sealed class AccountDeletionServiceSqlServerTests : IAsyncLifetime
     {
         var (userId, _) = await CreateAccountAsync(Roles.User);
         await CreateSessionAsync(userId);
-        // The SQL Server retrying strategy treats a timeout as transient and repeats the whole attempt.
+        // The Npgsql retrying strategy treats a timeout as transient and repeats the whole attempt.
         _interceptor.FailWith(() => new TimeoutException("Transient failure while saving the outbox message."), times: 1);
 
         var result = await DeleteAsync(userId);

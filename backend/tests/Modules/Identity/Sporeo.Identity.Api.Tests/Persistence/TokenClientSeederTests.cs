@@ -8,7 +8,7 @@ using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Sporeo.Identity.Api.Tests.Persistence;
 
-[Collection(IdentitySqlServerCollection.Name)]
+[Collection(IdentityPostgresCollection.Name)]
 public sealed class TokenClientSeederTests(IdentityTokenApiFactory factory)
 {
     [Theory]

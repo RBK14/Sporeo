@@ -58,7 +58,7 @@ public sealed class AdminCliCompositionTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:identity-db"] = "Server=localhost;Database=Identity;Trusted_Connection=True",
+                ["ConnectionStrings:identity-db"] = "Host=127.0.0.1;Database=identity;Username=postgres;Password=placeholder",
                 ["ConnectionStrings:rabbitmq"] = "amqp://guest:guest@localhost:5672"
             })
             .Build();

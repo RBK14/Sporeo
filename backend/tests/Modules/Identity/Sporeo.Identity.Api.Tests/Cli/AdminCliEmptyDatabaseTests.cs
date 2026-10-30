@@ -15,7 +15,7 @@ namespace Sporeo.Identity.Api.Tests.Cli;
 /// <summary>
 /// A database with the seed disabled, as in production: the CLI alone creates the first administrator.
 /// </summary>
-[Collection(IdentitySqlServerCollection.Name)]
+[Collection(IdentityPostgresCollection.Name)]
 public sealed class AdminCliEmptyDatabaseTests(AdminCliEmptyDatabaseTests.UnseededApiFactory factory)
     : IClassFixture<AdminCliEmptyDatabaseTests.UnseededApiFactory>
 {
