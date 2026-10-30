@@ -24,18 +24,18 @@ internal sealed class SportReadStore(ISqlConnectionFactory sqlConnectionFactory)
 
         const string sql = """
             SELECT
-                s.ExternalProviderId,
-                s.Id
-            FROM Sports s
-            WHERE ExternalProviderName = @ProviderName
-              AND ExternalProviderId IN @ProviderIds
-              AND IsDeleted = 0
+                s.external_provider_id,
+                s.id
+            FROM sports s
+            WHERE s.external_provider_key = @ProviderName
+              AND s.external_provider_id = ANY(@ProviderIds)
+              AND NOT s.is_deleted
             """;
 
         var result = await connection.QueryAsync<SportStatusDto>(
             new CommandDefinition(
                 sql,
-                new { ProviderName = providerKey.Value, ProviderIds = providerIds },
+                new { ProviderName = providerKey.Value, ProviderIds = providerIds.ToArray() },
                 cancellationToken: cancellationToken));
 
         return result.ToDictionary(
@@ -50,17 +50,17 @@ internal sealed class SportReadStore(ISqlConnectionFactory sqlConnectionFactory)
 
         const string sql = """
             SELECT
-                s.Id,
-                s.Name
-            FROM Sports s
-            WHERE s.IsDeleted = 0
+                s.id,
+                s.name
+            FROM sports s
+            WHERE NOT s.is_deleted
               AND EXISTS (
                   SELECT 1
-                  FROM Leagues l
-                  WHERE l.SportId = s.Id
-                    AND l.IsMonitored = 1
-                    AND l.IsDeleted = 0)
-            ORDER BY s.Name ASC
+                  FROM leagues l
+                  WHERE l.sport_id = s.id
+                    AND l.is_monitored
+                    AND NOT l.is_deleted)
+            ORDER BY s.name ASC
             """;
 
         var rows = await connection.QueryAsync<ActiveSportRow>(

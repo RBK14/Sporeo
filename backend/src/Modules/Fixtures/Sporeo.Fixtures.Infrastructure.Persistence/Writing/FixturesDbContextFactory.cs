@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Design;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.Postgres;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 
@@ -8,21 +9,12 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 /// Prefer <c>ConnectionStrings__fixtures-db</c> when set; otherwise uses a local placeholder
 /// that is never used for a live connection during <c>migrations add</c> / <c>script</c>.
 /// </summary>
-public sealed class FixturesDbContextFactory : IDesignTimeDbContextFactory<FixturesDbContext>
+public sealed class FixturesDbContextFactory()
+    : PostgresDesignTimeDbContextFactory<FixturesDbContext>("fixtures-db", "fixtures")
 {
-    private const string DesignTimeConnectionString =
-        "Server=localhost;Database=Fixtures;Trusted_Connection=True;TrustServerCertificate=True";
+    /// <inheritdoc />
+    protected override void ConfigureNpgsql(NpgsqlDbContextOptionsBuilder npgsql) => npgsql.UseNetTopologySuite();
 
     /// <inheritdoc />
-    public FixturesDbContext CreateDbContext(string[] args)
-    {
-        var connectionString =
-            Environment.GetEnvironmentVariable("ConnectionStrings__fixtures-db")
-            ?? DesignTimeConnectionString;
-
-        var optionsBuilder = new DbContextOptionsBuilder<FixturesDbContext>();
-        optionsBuilder.ConfigureFixturesSqlServer(connectionString);
-
-        return new FixturesDbContext(optionsBuilder.Options);
-    }
+    protected override FixturesDbContext Create(DbContextOptions<FixturesDbContext> options) => new(options);
 }

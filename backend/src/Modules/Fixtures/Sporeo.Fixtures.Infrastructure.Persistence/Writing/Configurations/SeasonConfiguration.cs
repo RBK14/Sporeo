@@ -13,10 +13,14 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Configurations;
 /// </summary>
 internal class SeasonConfiguration : IEntityTypeConfiguration<Season>
 {
+    // Names are sorted and searched case-insensitively and linguistically, the way the SQL Server collation did;
+    // the default collation of a PostgreSQL database differs between hosts.
+    private const string NameCollation = "und-x-icu";
+
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<Season> builder)
     {
-        builder.ToTable("Seasons");
+        builder.ToTable("seasons");
 
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id)
@@ -38,6 +42,7 @@ internal class SeasonConfiguration : IEntityTypeConfiguration<Season>
 
         builder.Property(x => x.Name)
             .HasMaxLength(FieldLengths.SeasonName)
+            .UseCollation(NameCollation)
             .IsRequired();
 
         builder.Property(x => x.IsCurrent)
@@ -45,11 +50,12 @@ internal class SeasonConfiguration : IEntityTypeConfiguration<Season>
 
         builder.HasIndex(x => x.LeagueId)
             .IsUnique()
-            .HasFilter("[IsCurrent] = 1 AND [IsDeleted] = 0")
-            .HasDatabaseName("IX_Seasons_LeagueId_UniqueCurrentSeason");
+            .HasFilter("is_current AND NOT is_deleted")
+            .HasDatabaseName("ix_seasons_league_id_unique_current_season");
 
         // Named overload: an unnamed HasIndex(x => x.LeagueId) would resolve to the filtered index above.
-        builder.HasIndex(x => x.LeagueId, "IX_Seasons_LeagueId");
+        builder.HasIndex(x => x.LeagueId, "ix_seasons_league_id")
+            .HasDatabaseName("ix_seasons_league_id");
 
         builder.Property(x => x.CreatedOn).IsRequired();
         builder.Property(x => x.ModifiedOn);

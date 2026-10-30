@@ -10,8 +10,6 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Repositories;
 
 internal sealed class SeasonRepository(FixturesDbContext dbContext) : ISeasonRepository
 {
-    private const int IdChunkSize = 500;
-
     public Task<Season?> GetByIdAsync(SeasonId id, CancellationToken cancellationToken = default) =>
         dbContext.Seasons.SingleOrDefaultAsync(season => season.Id == id, cancellationToken);
 
@@ -40,17 +38,10 @@ internal sealed class SeasonRepository(FixturesDbContext dbContext) : ISeasonRep
         if (leagueIds.Count == 0)
             return [];
 
-        var results = new List<Season>();
-        foreach (var chunk in leagueIds.Chunk(IdChunkSize))
-        {
-            var seasons = await dbContext.Seasons
-                .Where(season => chunk.Contains(season.LeagueId))
-                .ToListAsync(cancellationToken);
-
-            results.AddRange(seasons);
-        }
-
-        return results;
+        var ids = leagueIds.ToArray();
+        return await dbContext.Seasons
+            .Where(season => ids.Contains(season.LeagueId))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<IReadOnlySet<string>> GetDeletedNamesByLeagueIdAsync(

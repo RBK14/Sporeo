@@ -27,5 +27,5 @@ public static class MigratorServices
         IConfiguration configuration) =>
         services
             .AddDatabase(configuration)
-            .AddBuildingBlocksEventBus<FixturesDbContext>(configuration, OutboxDatabase.SqlServer, FixturesDomainEventQueues.EndpointPrefix);
+            .AddBuildingBlocksEventBus<FixturesDbContext>(configuration, FixturesDomainEventQueues.EndpointPrefix);
 }

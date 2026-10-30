@@ -12,10 +12,14 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Configurations;
 /// </summary>
 internal class SportConfiguration : IEntityTypeConfiguration<Sport>
 {
+    // Names are sorted and searched case-insensitively and linguistically, the way the SQL Server collation did;
+    // the default collation of a PostgreSQL database differs between hosts.
+    private const string NameCollation = "und-x-icu";
+
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<Sport> builder)
     {
-        builder.ToTable("Sports");
+        builder.ToTable("sports");
 
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id)
@@ -26,11 +30,10 @@ internal class SportConfiguration : IEntityTypeConfiguration<Sport>
 
         builder.Property(x => x.Name)
             .HasMaxLength(FieldLengths.SportName)
+            .UseCollation(NameCollation)
             .IsRequired();
 
-        // The column keeps its original name; it now stores the provider key (for example "thesportsdb").
         builder.Property(x => x.ExternalProviderKey)
-            .HasColumnName("ExternalProviderName")
             .HasConversion(key => key!.Value, value => ExternalProviderKey.FromValue(value))
             .HasMaxLength(FieldLengths.ProviderKey);
 
@@ -41,8 +44,8 @@ internal class SportConfiguration : IEntityTypeConfiguration<Sport>
 
         builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId })
             .IsUnique()
-            .HasFilter("[ExternalProviderName] IS NOT NULL AND [ExternalProviderId] IS NOT NULL AND [IsDeleted] = 0")
-            .HasDatabaseName("IX_Sports_ExternalProvider");
+            .HasFilter("external_provider_key IS NOT NULL AND external_provider_id IS NOT NULL AND NOT is_deleted")
+            .HasDatabaseName("ix_sports_external_provider");
 
         builder.Property(x => x.CreatedOn).IsRequired();
         builder.Property(x => x.ModifiedOn);

@@ -26,20 +26,20 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
         using var connection = sqlConnectionFactory.CreateConnection();
 
         const string sql = """
-            SELECT 
-                l.ExternalProviderId,
-                l.Id,
-                l.IsMonitored
-            FROM Leagues l
-            WHERE ExternalProviderName = @ProviderName 
-              AND ExternalProviderId IN @ProviderIds
-              AND IsDeleted = 0
+            SELECT
+                l.external_provider_id,
+                l.id,
+                l.is_monitored
+            FROM leagues l
+            WHERE l.external_provider_key = @ProviderName
+              AND l.external_provider_id = ANY(@ProviderIds)
+              AND NOT l.is_deleted
             """;
 
         var result = await connection.QueryAsync<LeagueStatusDto>(
             new CommandDefinition(
                 sql,
-                new { ProviderName = providerKey.Value, ProviderIds = providerIds},
+                new { ProviderName = providerKey.Value, ProviderIds = providerIds.ToArray() },
                 cancellationToken: cancellationToken));
 
         return result.ToDictionary(
@@ -54,11 +54,11 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
 
         const string sql = """
         SELECT
-            l.Id AS LeagueId
-        FROM Leagues l
-        WHERE l.IsMonitored = 1
-          AND l.IsDeleted = 0
-          AND l.ExternalProviderId IS NOT NULL
+            l.id AS league_id
+        FROM leagues l
+        WHERE l.is_monitored
+          AND NOT l.is_deleted
+          AND l.external_provider_id IS NOT NULL
         """;
 
         var result = await connection.QueryAsync<MonitoredLeagueForSyncReadModel>(
@@ -75,15 +75,15 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
 
         const string sql = """
         SELECT
-            l.Id AS LeagueId,
-            s.Name AS CurrentSeasonName
-        FROM Leagues l
-        INNER JOIN Seasons s ON s.LeagueId = l.Id
-          AND s.IsCurrent = 1
-          AND s.IsDeleted = 0
-        WHERE l.IsMonitored = 1
-          AND l.IsDeleted = 0
-          AND l.ExternalProviderId IS NOT NULL
+            l.id AS league_id,
+            s.name AS current_season_name
+        FROM leagues l
+        INNER JOIN seasons s ON s.league_id = l.id
+          AND s.is_current
+          AND NOT s.is_deleted
+        WHERE l.is_monitored
+          AND NOT l.is_deleted
+          AND l.external_provider_id IS NOT NULL
         """;
 
         var result = await connection.QueryAsync<LeagueWithCurrentSeasonReadModel>(
@@ -100,11 +100,11 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
 
         const string sql = """
         SELECT
-            l.ExternalProviderName AS ProviderKey,
-            l.ExternalProviderId AS ProviderId
-        FROM Leagues l
-        WHERE l.Id = @LeagueId
-          AND l.IsDeleted = 0
+            l.external_provider_key AS provider_key,
+            l.external_provider_id AS provider_id
+        FROM leagues l
+        WHERE l.id = @LeagueId
+          AND NOT l.is_deleted
         """;
 
         return await connection.QueryFirstOrDefaultAsync<LeagueExternalProviderDataReadModel>(
@@ -120,13 +120,13 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
         var parameters = new DynamicParameters();
         var whereClauses = new List<string>
         {
-            "l.IsMonitored = 1",
-            "l.IsDeleted = 0"
+            "l.is_monitored",
+            "NOT l.is_deleted"
         };
 
         if (sportId is not null)
         {
-            whereClauses.Add("l.SportId = @SportId");
+            whereClauses.Add("l.sport_id = @SportId");
             parameters.Add("SportId", sportId);
         }
 
@@ -134,18 +134,18 @@ internal sealed class LeagueReadStore(ISqlConnectionFactory sqlConnectionFactory
 
         var sql = $"""
             SELECT
-                l.Id,
-                l.Name,
-                l.Country,
-                s.Id AS SportId,
-                s.Name AS SportName,
-                sea.Id AS CurrentSeasonId,
-                sea.Name AS CurrentSeasonName
-            FROM Leagues l
-            INNER JOIN Sports s ON l.SportId = s.Id AND s.IsDeleted = 0
-            LEFT JOIN Seasons sea ON sea.LeagueId = l.Id AND sea.IsCurrent = 1 AND sea.IsDeleted = 0
+                l.id,
+                l.name,
+                l.country,
+                s.id AS sport_id,
+                s.name AS sport_name,
+                sea.id AS current_season_id,
+                sea.name AS current_season_name
+            FROM leagues l
+            INNER JOIN sports s ON l.sport_id = s.id AND NOT s.is_deleted
+            LEFT JOIN seasons sea ON sea.league_id = l.id AND sea.is_current AND NOT sea.is_deleted
             WHERE {whereSql}
-            ORDER BY s.Name ASC, l.Name ASC
+            ORDER BY s.name ASC, l.name ASC
             """;
 
         var rows = await connection.QueryAsync<ActiveLeagueRow>(

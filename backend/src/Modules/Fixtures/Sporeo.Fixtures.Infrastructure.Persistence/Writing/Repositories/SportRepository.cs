@@ -10,8 +10,6 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Repositories;
 
 internal sealed class SportRepository(FixturesDbContext dbContext) : ISportRepository
 {
-    private const int ProviderIdChunkSize = 500;
-
     public Task<Sport?> GetByIdAsync(SportId id, CancellationToken cancellationToken = default) =>
         dbContext.Sports.SingleOrDefaultAsync(sport => sport.Id == id, cancellationToken);
 
@@ -24,20 +22,11 @@ internal sealed class SportRepository(FixturesDbContext dbContext) : ISportRepos
         if (ids.Count == 0)
             return [];
 
-        var results = new List<Sport>();
-        foreach (var chunk in ids.Chunk(ProviderIdChunkSize))
-        {
-            var chunkIds = chunk.ToArray();
-            var sports = await dbContext.Sports
-                .Where(sport => sport.ExternalProviderKey == providerKey
-                    && sport.ExternalProviderId != null
-                    && chunkIds.Contains(sport.ExternalProviderId))
-                .ToListAsync(cancellationToken);
-
-            results.AddRange(sports);
-        }
-
-        return results;
+        return await dbContext.Sports
+            .Where(sport => sport.ExternalProviderKey == providerKey
+                && sport.ExternalProviderId != null
+                && ids.Contains(sport.ExternalProviderId))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<Sport>> GetByIdsAsync(
@@ -48,18 +37,9 @@ internal sealed class SportRepository(FixturesDbContext dbContext) : ISportRepos
         if (idList.Count == 0)
             return [];
 
-        var results = new List<Sport>();
-        foreach (var chunk in idList.Chunk(ProviderIdChunkSize))
-        {
-            var chunkIds = chunk.ToArray();
-            var sports = await dbContext.Sports
-                .Where(sport => chunkIds.Contains(sport.Id))
-                .ToListAsync(cancellationToken);
-
-            results.AddRange(sports);
-        }
-
-        return results;
+        return await dbContext.Sports
+            .Where(sport => idList.Contains(sport.Id))
+            .ToListAsync(cancellationToken);
     }
 
     public Task<Sport?> GetByIdIncludingDeletedAsync(SportId id, CancellationToken cancellationToken = default) =>
@@ -75,21 +55,12 @@ internal sealed class SportRepository(FixturesDbContext dbContext) : ISportRepos
         if (idList.Count == 0)
             return [];
 
-        var results = new List<SportId>();
-        foreach (var chunk in idList.Chunk(ProviderIdChunkSize))
-        {
-            var chunkIds = chunk.ToArray();
-            var deletedIds = await dbContext.Sports
-                .IncludeSoftDeleted()
-                .AsNoTracking()
-                .Where(sport => sport.IsDeleted && chunkIds.Contains(sport.Id))
-                .Select(sport => sport.Id)
-                .ToListAsync(cancellationToken);
-
-            results.AddRange(deletedIds);
-        }
-
-        return results;
+        return await dbContext.Sports
+            .IncludeSoftDeleted()
+            .AsNoTracking()
+            .Where(sport => sport.IsDeleted && idList.Contains(sport.Id))
+            .Select(sport => sport.Id)
+            .ToListAsync(cancellationToken);
     }
 
     public void Add(Sport sport) => dbContext.Sports.Add(sport);

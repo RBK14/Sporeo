@@ -112,7 +112,7 @@ public static class DependencyInjection
     /// <param name="configuration">The application configuration containing the <c>EventBus</c> section.</param>
     internal static void ConfigureBus(IBusRegistrationConfigurator bus, IConfiguration configuration)
     {
-        bus.AddEventBusOutbox<LocationDbContext>(OutboxDatabase.Postgres, configuration);
+        bus.AddEventBusOutbox<LocationDbContext>(configuration);
         bus.AddConsumer<GeocodeVenueConsumer, GeocodeVenueConsumerDefinition>();
     }
 

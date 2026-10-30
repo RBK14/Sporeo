@@ -27,37 +27,38 @@ internal sealed class LeagueAdminReadStore(ISqlConnectionFactory sqlConnectionFa
         var whereSql = BuildWhereSql(filters, parameters);
 
         var sql = $"""
-            SELECT COUNT(*)
-            FROM Leagues l
+            SELECT COUNT(*)::int
+            FROM leagues l
             WHERE {whereSql};
 
             SELECT
-                l.Id,
-                l.Name,
-                l.Country,
-                s.Id AS SportId,
-                s.Name AS SportName,
-                l.ExternalProviderName,
-                l.ExternalProviderId,
-                l.IsMonitored,
-                l.IsManuallyEdited,
-                cur.Name AS CurrentSeasonName,
-                (SELECT COUNT(*) FROM Seasons sc WHERE sc.LeagueId = l.Id AND sc.IsDeleted = 0) AS SeasonsCount,
-                l.CreatedOn,
-                l.ModifiedOn,
-                l.IsDeleted,
-                l.DeletedOn
-            FROM Leagues l
-            INNER JOIN Sports s ON l.SportId = s.Id
-            OUTER APPLY (
-                SELECT TOP (1) sea.Name
-                FROM Seasons sea
-                WHERE sea.LeagueId = l.Id AND sea.IsCurrent = 1 AND sea.IsDeleted = 0
-                ORDER BY sea.CreatedOn DESC
-            ) cur
+                l.id,
+                l.name,
+                l.country,
+                s.id AS sport_id,
+                s.name AS sport_name,
+                l.external_provider_key AS external_provider_name,
+                l.external_provider_id,
+                l.is_monitored,
+                l.is_manually_edited,
+                cur.name AS current_season_name,
+                (SELECT COUNT(*)::int FROM seasons sc WHERE sc.league_id = l.id AND NOT sc.is_deleted) AS seasons_count,
+                l.created_on,
+                l.modified_on,
+                l.is_deleted,
+                l.deleted_on
+            FROM leagues l
+            INNER JOIN sports s ON l.sport_id = s.id
+            LEFT JOIN LATERAL (
+                SELECT sea.name
+                FROM seasons sea
+                WHERE sea.league_id = l.id AND sea.is_current AND NOT sea.is_deleted
+                ORDER BY sea.created_on DESC
+                LIMIT 1
+            ) cur ON true
             WHERE {whereSql}
-            ORDER BY s.Name ASC, l.Name ASC, l.Id ASC
-            OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
+            ORDER BY s.name ASC, l.name ASC, l.id ASC
+            LIMIT @PageSize OFFSET @Offset;
             """;
 
         using var multi = await connection.QueryMultipleAsync(
@@ -76,36 +77,36 @@ internal sealed class LeagueAdminReadStore(ISqlConnectionFactory sqlConnectionFa
 
         const string sql = """
             SELECT
-                l.Id,
-                l.Name,
-                l.Country,
-                s.Id AS SportId,
-                s.Name AS SportName,
-                s.IsDeleted AS SportIsDeleted,
-                l.ExternalProviderName,
-                l.ExternalProviderId,
-                l.IsMonitored,
-                l.IsManuallyEdited,
-                l.CreatedOn,
-                l.ModifiedOn,
-                l.IsDeleted,
-                l.DeletedOn
-            FROM Leagues l
-            INNER JOIN Sports s ON l.SportId = s.Id
-            WHERE l.Id = @LeagueId;
+                l.id,
+                l.name,
+                l.country,
+                s.id AS sport_id,
+                s.name AS sport_name,
+                s.is_deleted AS sport_is_deleted,
+                l.external_provider_key AS external_provider_name,
+                l.external_provider_id,
+                l.is_monitored,
+                l.is_manually_edited,
+                l.created_on,
+                l.modified_on,
+                l.is_deleted,
+                l.deleted_on
+            FROM leagues l
+            INNER JOIN sports s ON l.sport_id = s.id
+            WHERE l.id = @LeagueId;
 
             SELECT
-                sea.Id,
-                sea.Name,
-                sea.IsCurrent,
-                (SELECT COUNT(*) FROM Fixtures f WHERE f.SeasonId = sea.Id AND f.IsDeleted = 0) AS FixturesCount,
-                sea.CreatedOn,
-                sea.ModifiedOn,
-                sea.IsDeleted,
-                sea.DeletedOn
-            FROM Seasons sea
-            WHERE sea.LeagueId = @LeagueId
-            ORDER BY sea.IsCurrent DESC, sea.CreatedOn DESC, sea.Id ASC;
+                sea.id,
+                sea.name,
+                sea.is_current,
+                (SELECT COUNT(*)::int FROM fixtures f WHERE f.season_id = sea.id AND NOT f.is_deleted) AS fixtures_count,
+                sea.created_on,
+                sea.modified_on,
+                sea.is_deleted,
+                sea.deleted_on
+            FROM seasons sea
+            WHERE sea.league_id = @LeagueId
+            ORDER BY sea.is_current DESC, sea.created_on DESC, sea.id ASC;
             """;
 
         using var multi = await connection.QueryMultipleAsync(
@@ -124,35 +125,35 @@ internal sealed class LeagueAdminReadStore(ISqlConnectionFactory sqlConnectionFa
         var whereClauses = new List<string> { "1 = 1" };
 
         if (!filters.IncludeDeleted)
-            whereClauses.Add("l.IsDeleted = 0");
+            whereClauses.Add("NOT l.is_deleted");
 
         if (filters.SportId is not null)
         {
-            whereClauses.Add("l.SportId = @SportId");
+            whereClauses.Add("l.sport_id = @SportId");
             parameters.Add("SportId", filters.SportId);
         }
 
         if (filters.IsMonitored is not null)
         {
-            whereClauses.Add("l.IsMonitored = @IsMonitored");
+            whereClauses.Add("l.is_monitored = @IsMonitored");
             parameters.Add("IsMonitored", filters.IsMonitored.Value);
         }
 
         if (filters.IsManuallyEdited is not null)
         {
-            whereClauses.Add("l.IsManuallyEdited = @IsManuallyEdited");
+            whereClauses.Add("l.is_manually_edited = @IsManuallyEdited");
             parameters.Add("IsManuallyEdited", filters.IsManuallyEdited.Value);
         }
 
         if (filters.ProviderKey is not null)
         {
-            whereClauses.Add("l.ExternalProviderName = @ProviderKey");
+            whereClauses.Add("l.external_provider_key = @ProviderKey");
             parameters.Add("ProviderKey", filters.ProviderKey);
         }
 
         if (!string.IsNullOrWhiteSpace(filters.SearchTerm))
         {
-            whereClauses.Add($"l.Name LIKE @SearchTerm {SqlLikePattern.EscapeClause}");
+            whereClauses.Add($"l.name ILIKE @SearchTerm {SqlLikePattern.EscapeClause}");
             parameters.Add("SearchTerm", SqlLikePattern.Contains(filters.SearchTerm.Trim()));
         }
 

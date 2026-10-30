@@ -14,7 +14,7 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Reading.ReadStores;
 internal sealed class DashboardAdminReadStore(ISqlConnectionFactory sqlConnectionFactory) : IDashboardAdminReadStore
 {
     // Upcoming means "will still take place": the start is in the future and the fixture is not cancelled or finished.
-    private const string UpcomingCondition = "f.StartDate > @Now AND f.Status NOT IN @NotUpcomingStatuses";
+    private const string UpcomingCondition = "f.start_date > @Now AND NOT (f.status = ANY(@NotUpcomingStatuses))";
 
     public async Task<AdminDashboardReadModel> GetAdminDashboardAsync(
         int recentFixturesLimit,
@@ -34,60 +34,61 @@ internal sealed class DashboardAdminReadStore(ISqlConnectionFactory sqlConnectio
         // Fixture and league counters use conditional sums, so each table is scanned once; SUM over no rows is NULL.
         var sql = $"""
             SELECT
-                fx.Fixtures,
-                fx.UpcomingFixtures,
-                (SELECT COUNT(*) FROM Sports s WHERE s.IsDeleted = 0) AS Sports,
-                lg.Leagues,
-                (SELECT COUNT(*) FROM Seasons sea WHERE sea.IsDeleted = 0) AS Seasons,
-                lg.MonitoredLeagues,
-                (SELECT COUNT(*) FROM Venues v
-                    WHERE v.IsDeleted = 0
-                      AND (v.Latitude IS NULL OR v.GeocodingStatus <> @ResolvedGeocodingStatus)) AS VenuesNeedingReview,
-                fx.ManuallyLockedFixtures,
-                fx.PostponedOrCancelledFixtures
+                fx.fixtures,
+                fx.upcoming_fixtures,
+                (SELECT COUNT(*)::int FROM sports s WHERE NOT s.is_deleted) AS sports,
+                lg.leagues,
+                (SELECT COUNT(*)::int FROM seasons sea WHERE NOT sea.is_deleted) AS seasons,
+                lg.monitored_leagues,
+                (SELECT COUNT(*)::int FROM venues v
+                    WHERE NOT v.is_deleted
+                      AND (v.latitude IS NULL OR v.geocoding_status <> @ResolvedGeocodingStatus)) AS venues_needing_review,
+                fx.manually_locked_fixtures,
+                fx.postponed_or_cancelled_fixtures
             FROM
                 (SELECT
-                    COUNT(*) AS Fixtures,
-                    COALESCE(SUM(CASE WHEN {UpcomingCondition} THEN 1 ELSE 0 END), 0) AS UpcomingFixtures,
-                    COALESCE(SUM(CASE WHEN f.IsManuallyEdited = 1 AND f.ExternalProviderName IS NOT NULL
-                        THEN 1 ELSE 0 END), 0) AS ManuallyLockedFixtures,
-                    COALESCE(SUM(CASE WHEN f.Status IN @PostponedOrCancelledStatuses
-                        THEN 1 ELSE 0 END), 0) AS PostponedOrCancelledFixtures
-                 FROM Fixtures f
-                 WHERE f.IsDeleted = 0) fx
+                    COUNT(*)::int AS fixtures,
+                    COALESCE(SUM(CASE WHEN {UpcomingCondition} THEN 1 ELSE 0 END), 0)::int AS upcoming_fixtures,
+                    COALESCE(SUM(CASE WHEN f.is_manually_edited AND f.external_provider_key IS NOT NULL
+                        THEN 1 ELSE 0 END), 0)::int AS manually_locked_fixtures,
+                    COALESCE(SUM(CASE WHEN f.status = ANY(@PostponedOrCancelledStatuses)
+                        THEN 1 ELSE 0 END), 0)::int AS postponed_or_cancelled_fixtures
+                 FROM fixtures f
+                 WHERE NOT f.is_deleted) fx
             CROSS JOIN
                 (SELECT
-                    COUNT(*) AS Leagues,
-                    COALESCE(SUM(CASE WHEN l.IsMonitored = 1 THEN 1 ELSE 0 END), 0) AS MonitoredLeagues
-                 FROM Leagues l
-                 WHERE l.IsDeleted = 0) lg;
-
-            SELECT TOP (@RecentFixturesLimit)
-                f.Id,
-                f.Name,
-                f.StartDate,
-                f.Status,
-                s.Name AS SportName,
-                l.Name AS LeagueName,
-                f.ExternalProviderName,
-                f.IsManuallyEdited,
-                COALESCE(f.ModifiedOn, f.CreatedOn) AS LastChangedOn
-            FROM Fixtures f
-            INNER JOIN Sports s ON f.SportId = s.Id
-            LEFT JOIN Leagues l ON f.LeagueId = l.Id
-            WHERE f.IsDeleted = 0
-            ORDER BY LastChangedOn DESC, f.Id ASC;
+                    COUNT(*)::int AS leagues,
+                    COALESCE(SUM(CASE WHEN l.is_monitored THEN 1 ELSE 0 END), 0)::int AS monitored_leagues
+                 FROM leagues l
+                 WHERE NOT l.is_deleted) lg;
 
             SELECT
-                s.Id AS SportId,
-                s.Name AS SportName,
-                COUNT(f.Id) AS Fixtures,
-                COALESCE(SUM(CASE WHEN {UpcomingCondition} THEN 1 ELSE 0 END), 0) AS UpcomingFixtures
-            FROM Sports s
-            LEFT JOIN Fixtures f ON f.SportId = s.Id AND f.IsDeleted = 0
-            WHERE s.IsDeleted = 0
-            GROUP BY s.Id, s.Name
-            ORDER BY s.Name ASC, s.Id ASC;
+                f.id,
+                f.name,
+                f.start_date,
+                f.status,
+                s.name AS sport_name,
+                l.name AS league_name,
+                f.external_provider_key AS external_provider_name,
+                f.is_manually_edited,
+                COALESCE(f.modified_on, f.created_on) AS last_changed_on
+            FROM fixtures f
+            INNER JOIN sports s ON f.sport_id = s.id
+            LEFT JOIN leagues l ON f.league_id = l.id
+            WHERE NOT f.is_deleted
+            ORDER BY last_changed_on DESC, f.id ASC
+            LIMIT @RecentFixturesLimit;
+
+            SELECT
+                s.id AS sport_id,
+                s.name AS sport_name,
+                COUNT(f.id)::int AS fixtures,
+                COALESCE(SUM(CASE WHEN {UpcomingCondition} THEN 1 ELSE 0 END), 0)::int AS upcoming_fixtures
+            FROM sports s
+            LEFT JOIN fixtures f ON f.sport_id = s.id AND NOT f.is_deleted
+            WHERE NOT s.is_deleted
+            GROUP BY s.id, s.name
+            ORDER BY s.name ASC, s.id ASC;
             """;
 
         using var multi = await connection.QueryMultipleAsync(

@@ -27,32 +27,32 @@ internal sealed class VenueAdminReadStore(ISqlConnectionFactory sqlConnectionFac
         var whereSql = BuildWhereSql(filters, parameters);
 
         var sql = $"""
-            SELECT COUNT(*)
-            FROM Venues v
+            SELECT COUNT(*)::int
+            FROM venues v
             WHERE {whereSql};
 
             SELECT
-                v.Id,
-                v.Name,
-                v.City,
-                v.Country,
-                CAST(v.Latitude AS float) AS Latitude,
-                CAST(v.Longitude AS float) AS Longitude,
-                v.GeocodingStatus,
-                v.GeocodingErrorCode,
-                v.LastGeocodingAttemptOn,
-                v.IsManuallyEdited,
-                v.ExternalProviderName,
-                v.ExternalProviderId,
-                (SELECT COUNT(*) FROM Fixtures f WHERE f.VenueId = v.Id AND f.IsDeleted = 0) AS FixturesCount,
-                v.CreatedOn,
-                v.ModifiedOn,
-                v.IsDeleted,
-                v.DeletedOn
-            FROM Venues v
+                v.id,
+                v.name,
+                v.city,
+                v.country,
+                v.latitude::double precision AS latitude,
+                v.longitude::double precision AS longitude,
+                v.geocoding_status,
+                v.geocoding_error_code,
+                v.last_geocoding_attempt_on,
+                v.is_manually_edited,
+                v.external_provider_key AS external_provider_name,
+                v.external_provider_id,
+                (SELECT COUNT(*)::int FROM fixtures f WHERE f.venue_id = v.id AND NOT f.is_deleted) AS fixtures_count,
+                v.created_on,
+                v.modified_on,
+                v.is_deleted,
+                v.deleted_on
+            FROM venues v
             WHERE {whereSql}
-            ORDER BY v.Name ASC, v.Id ASC
-            OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
+            ORDER BY v.name ASC, v.id ASC
+            LIMIT @PageSize OFFSET @Offset;
             """;
 
         using var multi = await connection.QueryMultipleAsync(
@@ -71,28 +71,28 @@ internal sealed class VenueAdminReadStore(ISqlConnectionFactory sqlConnectionFac
 
         const string sql = """
             SELECT
-                v.Id,
-                v.Name,
-                v.Street,
-                v.City,
-                v.Country,
-                CAST(v.Latitude AS float) AS Latitude,
-                CAST(v.Longitude AS float) AS Longitude,
-                v.GeocodingStatus,
-                v.GeocodingErrorCode,
-                v.LastGeocodingAttemptOn,
-                v.IsManuallyEdited,
-                v.ExternalProviderName,
-                v.ExternalProviderId,
-                (SELECT COUNT(*) FROM Fixtures f WHERE f.VenueId = v.Id AND f.IsDeleted = 0) AS FixturesCount,
-                (SELECT MIN(f.StartDate) FROM Fixtures f
-                    WHERE f.VenueId = v.Id AND f.IsDeleted = 0 AND f.StartDate >= @Now) AS NextFixtureStartDate,
-                v.CreatedOn,
-                v.ModifiedOn,
-                v.IsDeleted,
-                v.DeletedOn
-            FROM Venues v
-            WHERE v.Id = @VenueId
+                v.id,
+                v.name,
+                v.street,
+                v.city,
+                v.country,
+                v.latitude::double precision AS latitude,
+                v.longitude::double precision AS longitude,
+                v.geocoding_status,
+                v.geocoding_error_code,
+                v.last_geocoding_attempt_on,
+                v.is_manually_edited,
+                v.external_provider_key AS external_provider_name,
+                v.external_provider_id,
+                (SELECT COUNT(*)::int FROM fixtures f WHERE f.venue_id = v.id AND NOT f.is_deleted) AS fixtures_count,
+                (SELECT MIN(f.start_date) FROM fixtures f
+                    WHERE f.venue_id = v.id AND NOT f.is_deleted AND f.start_date >= @Now) AS next_fixture_start_date,
+                v.created_on,
+                v.modified_on,
+                v.is_deleted,
+                v.deleted_on
+            FROM venues v
+            WHERE v.id = @VenueId
             """;
 
         var row = await connection.QuerySingleOrDefaultAsync<AdminVenueDetailsRow>(
@@ -109,38 +109,38 @@ internal sealed class VenueAdminReadStore(ISqlConnectionFactory sqlConnectionFac
         var whereClauses = new List<string> { "1 = 1" };
 
         if (!filters.IncludeDeleted)
-            whereClauses.Add("v.IsDeleted = 0");
+            whereClauses.Add("NOT v.is_deleted");
 
         if (filters.HasCoordinates is not null)
-            whereClauses.Add(filters.HasCoordinates.Value ? "v.Latitude IS NOT NULL" : "v.Latitude IS NULL");
+            whereClauses.Add(filters.HasCoordinates.Value ? "v.latitude IS NOT NULL" : "v.latitude IS NULL");
 
         if (filters.GeocodingStatuses is { Count: > 0 })
         {
-            whereClauses.Add("v.GeocodingStatus IN @GeocodingStatuses");
+            whereClauses.Add("v.geocoding_status = ANY(@GeocodingStatuses)");
             parameters.Add("GeocodingStatuses", filters.GeocodingStatuses.Select(status => status.ToString()).ToArray());
         }
 
         if (filters.IsManuallyEdited is not null)
         {
-            whereClauses.Add("v.IsManuallyEdited = @IsManuallyEdited");
+            whereClauses.Add("v.is_manually_edited = @IsManuallyEdited");
             parameters.Add("IsManuallyEdited", filters.IsManuallyEdited.Value);
         }
 
         if (!string.IsNullOrWhiteSpace(filters.Country))
         {
-            whereClauses.Add("v.Country = @Country");
+            whereClauses.Add("v.country = @Country");
             parameters.Add("Country", filters.Country.Trim());
         }
 
         if (!string.IsNullOrWhiteSpace(filters.City))
         {
-            whereClauses.Add("v.City = @City");
+            whereClauses.Add("v.city = @City");
             parameters.Add("City", filters.City.Trim());
         }
 
         if (!string.IsNullOrWhiteSpace(filters.SearchTerm))
         {
-            whereClauses.Add($"v.Name LIKE @SearchTerm {SqlLikePattern.EscapeClause}");
+            whereClauses.Add($"v.name ILIKE @SearchTerm {SqlLikePattern.EscapeClause}");
             parameters.Add("SearchTerm", SqlLikePattern.Contains(filters.SearchTerm.Trim()));
         }
 
