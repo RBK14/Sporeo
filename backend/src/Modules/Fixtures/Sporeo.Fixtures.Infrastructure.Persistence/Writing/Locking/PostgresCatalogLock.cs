@@ -39,10 +39,12 @@ internal sealed class PostgresCatalogLock(
     private const int CommandTimeoutMarginSeconds = 10;
 
     // The budget is set transaction-locally inside the savepoint, so rolling back to the savepoint also restores the
-    // setting. The replaced value is returned, so the success path can restore it for the rest of the transaction.
+    // setting. The replaced value is read by its own statement before the budget is set, so the result does not depend
+    // on the evaluation order of a select list; the success path restores it for the rest of the transaction.
     private const string BeginSql =
         "SAVEPOINT fixtures_catalog_lock;\n" +
-        "SELECT current_setting('statement_timeout'), set_config('statement_timeout', @budget, true);";
+        "SELECT current_setting('statement_timeout');\n" +
+        "SELECT set_config('statement_timeout', @budget, true);";
 
     // Sorting by the key itself (not by the name) gives every caller the same order even when two names share a key,
     // which prevents deadlocks. PostgreSQL evaluates a volatile function of the select list after the ORDER BY sort
