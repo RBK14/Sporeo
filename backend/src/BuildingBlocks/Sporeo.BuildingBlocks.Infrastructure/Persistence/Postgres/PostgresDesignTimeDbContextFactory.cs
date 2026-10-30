@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 
 namespace Sporeo.BuildingBlocks.Infrastructure.Persistence.Postgres;
 
@@ -11,7 +12,8 @@ namespace Sporeo.BuildingBlocks.Infrastructure.Persistence.Postgres;
 /// </summary>
 /// <remarks>
 /// The tools only find a public non-abstract factory with a parameterless constructor in the assembly of the context,
-/// so each context keeps a sealed one of its own that passes its names to this constructor.
+/// so each context keeps a sealed one of its own that passes its names to this constructor. A context with further
+/// Npgsql options at runtime, such as NetTopologySuite, overrides <see cref="ConfigureNpgsql"/> with the same ones.
 /// </remarks>
 /// <typeparam name="TContext">The context the factory creates.</typeparam>
 /// <param name="connectionStringName">The name of the runtime connection string, for example <c>location-db</c>.</param>
@@ -33,9 +35,19 @@ public abstract class PostgresDesignTimeDbContextFactory<TContext>(
             ?? $"Host=localhost;Database={databaseName};Username=postgres;Password=postgres";
 
         var optionsBuilder = new DbContextOptionsBuilder<TContext>();
-        optionsBuilder.UsePostgres(connectionString, migrationsHistorySchema);
+        optionsBuilder.UsePostgres(connectionString, migrationsHistorySchema, ConfigureNpgsql);
 
         return Create(optionsBuilder.Options);
+    }
+
+    /// <summary>
+    /// Adds the further Npgsql options the context is registered with at runtime (the <c>configureNpgsql</c> of
+    /// <see cref="PostgresDbContextOptionsBuilderExtensions.UsePostgres"/>), so the migrations see the same model.
+    /// Adds nothing by default.
+    /// </summary>
+    /// <param name="npgsql">The Npgsql options of the context.</param>
+    protected virtual void ConfigureNpgsql(NpgsqlDbContextOptionsBuilder npgsql)
+    {
     }
 
     /// <summary>
