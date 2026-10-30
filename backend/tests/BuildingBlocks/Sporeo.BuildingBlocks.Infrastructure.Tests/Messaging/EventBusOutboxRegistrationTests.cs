@@ -10,6 +10,7 @@ using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Application.Messaging;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.Postgres;
 
 namespace Sporeo.BuildingBlocks.Infrastructure.Tests.Messaging;
 
@@ -93,27 +94,34 @@ public sealed class EventBusOutboxRegistrationTests
         act.Should().NotThrow();
     }
 
-    [Theory]
-    [InlineData(OutboxDatabase.SqlServer, typeof(SqlServerLockStatementProvider))]
-    [InlineData(OutboxDatabase.Postgres, typeof(PostgresLockStatementProvider))]
-    public async Task AddBuildingBlocksEventBus_ShouldLockOutboxRowsWithTheStatementsOfTheDatabase(
-        OutboxDatabase database,
-        Type expectedProvider)
+    [Fact]
+    public async Task AddBuildingBlocksEventBus_ShouldLockOutboxRowsWithThePostgresStatements()
     {
         // The lock statements are only built here, never run, so no database is needed to check them.
-        await using var provider = CreateServices(database: database).BuildServiceProvider();
+        await using var provider = CreateServices().BuildServiceProvider();
 
         provider.GetRequiredService<IOptions<EntityFrameworkOutboxOptions<TestOutboxDbContext>>>().Value.LockStatementProvider
-            .Should().BeOfType(expectedProvider);
+            .Should().BeOfType<PostgresLockStatementProvider>();
     }
 
     [Fact]
-    public void AddBuildingBlocksEventBus_WithUndefinedDatabase_ShouldThrow()
+    public async Task OutboxLockStatements_ShouldUseTheSnakeCaseNamesOfTheModel()
     {
-        var act = () => CreateServices(database: (OutboxDatabase)99);
+        // The statements are built from the table and column names of the EF Core model, so the naming convention of
+        // UsePostgres reaches them; with the MassTransit default names they would query tables that do not exist.
+        await using var provider = CreateServices().BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<TestOutboxDbContext>();
+        var lockStatements = provider.GetRequiredService<IOptions<EntityFrameworkOutboxOptions<TestOutboxDbContext>>>()
+            .Value.LockStatementProvider;
 
-        act.Should().Throw<ArgumentOutOfRangeException>()
-            .Which.ParamName.Should().Be("database");
+        var outboxStatement = lockStatements.GetOutboxStatement(dbContext);
+        var inboxStatement = lockStatements.GetRowLockStatement<InboxState>(
+            dbContext, nameof(InboxState.MessageId), nameof(InboxState.ConsumerId));
+
+        outboxStatement.Should().Contain("outbox_state").And.Contain("FOR UPDATE").And.NotContain("OutboxState");
+        inboxStatement.Should().Contain("inbox_state").And.Contain("message_id").And.Contain("consumer_id")
+            .And.NotContain("InboxState");
     }
 
     [Fact]
@@ -135,8 +143,7 @@ public sealed class EventBusOutboxRegistrationTests
 
     private static IServiceCollection CreateServices(
         Action<Dictionary<string, string?>>? configure = null,
-        Action<IBusRegistrationConfigurator>? configureConsumers = null,
-        OutboxDatabase database = OutboxDatabase.SqlServer)
+        Action<IBusRegistrationConfigurator>? configureConsumers = null)
     {
         var values = new Dictionary<string, string?>
         {
@@ -151,8 +158,8 @@ public sealed class EventBusOutboxRegistrationTests
 
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddDbContext<TestOutboxDbContext>(options => options.UseSqlServer(TestOutboxDbContext.ConnectionString));
-        services.AddBuildingBlocksEventBus<TestOutboxDbContext>(configuration, database, "tests", configureConsumers);
+        services.AddDbContext<TestOutboxDbContext>(options => options.UsePostgres(TestOutboxDbContext.ConnectionString));
+        services.AddBuildingBlocksEventBus<TestOutboxDbContext>(configuration, "tests", configureConsumers);
 
         return services;
     }

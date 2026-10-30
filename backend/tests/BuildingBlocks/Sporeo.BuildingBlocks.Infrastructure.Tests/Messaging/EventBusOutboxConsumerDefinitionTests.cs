@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging;
+using Sporeo.BuildingBlocks.Infrastructure.Persistence.Postgres;
 
 namespace Sporeo.BuildingBlocks.Infrastructure.Tests.Messaging;
 
@@ -52,10 +53,10 @@ public sealed partial class EventBusOutboxConsumerDefinitionTests
         await using var provider = new ServiceCollection()
             .AddLogging()
             .AddOptions<EventBusRetryOptions>().Services
-            .AddDbContext<TestOutboxDbContext>(options => options.UseSqlServer(TestOutboxDbContext.ConnectionString))
+            .AddDbContext<TestOutboxDbContext>(options => options.UsePostgres(TestOutboxDbContext.ConnectionString))
             .AddMassTransitTestHarness(bus =>
             {
-                bus.AddEventBusOutbox<TestOutboxDbContext>(OutboxDatabase.SqlServer, new EventBusOutboxOptions());
+                bus.AddEventBusOutbox<TestOutboxDbContext>(new EventBusOutboxOptions());
                 bus.AddConsumer<TestConsumer, TDefinition>();
                 bus.AddDelayedMessageScheduler();
                 bus.UsingInMemory((context, inMemory) =>
