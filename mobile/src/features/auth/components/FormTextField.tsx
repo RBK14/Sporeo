@@ -1,12 +1,14 @@
-import { type ComponentRef, type Ref } from 'react'
+import { type Ref } from 'react'
 import { type Control, Controller, type FieldValues, type Path } from 'react-hook-form'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, type TextInputInstance, View } from 'react-native'
 import { HelperText, TextInput, type TextInputProps } from 'react-native-paper'
 import { useTranslation } from 'react-i18next'
 
 import { fieldErrorText } from '@/shared/utils/fieldErrorText'
 
-export type FormTextInputRef = ComponentRef<typeof TextInput>
+// The handles Paper's TextInput exposes. Built from the React Native instance: Paper's own ref type resolves to
+// unknown under the strict React Native types.
+export type FormTextInputRef = Pick<TextInputInstance, 'focus' | 'blur' | 'clear' | 'isFocused'>
 
 interface FormTextFieldProps<TValues extends FieldValues> extends Omit<
   TextInputProps,
@@ -44,7 +46,9 @@ export function FormTextField<TValues extends FieldValues>({
             <TextInput
               mode="outlined"
               {...inputProps}
-              ref={(instance: FormTextInputRef | null) => {
+              // Typed as unknown: Paper's ref type has unknown members (see FormTextInputRef).
+              ref={(handles: unknown) => {
+                const instance = handles as FormTextInputRef | null
                 field.ref(instance)
 
                 if (typeof inputRef === 'function') {

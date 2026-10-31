@@ -30,7 +30,12 @@ export function ComingSoon({ title, description, icon, onBack }: ComingSoonProps
   // Slowly spinning dashed ring around the icon, as in the design.
   useEffect(() => {
     const spin = Animated.loop(
-      Animated.timing(rotation, { toValue: 1, duration: 18000, easing: Easing.linear, useNativeDriver: true }),
+      Animated.timing(rotation, {
+        toValue: 1,
+        duration: 18000,
+        easing: (progress) => Easing.linear(progress),
+        useNativeDriver: true,
+      }),
     )
     spin.start()
     return () => spin.stop()
