@@ -5,7 +5,7 @@ import {
 } from 'expo-router'
 import { MD3DarkTheme, MD3LightTheme, type MD3Theme, useTheme } from 'react-native-paper'
 
-// Brand palette – kept in sync with web/src/shared/themes/index.ts (no shared package yet).
+// Brand palette – kept in sync with web-admin/src/shared/themes/index.ts (no shared package yet).
 export const colors = {
   brand: {
     primary: '#2584FF',

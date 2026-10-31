@@ -8,7 +8,7 @@ type Components = Record<string, Record<string, unknown> | undefined>
 /**
  * Keeps only the public endpoints (paths without `/admin/`) and prunes every
  * component that is no longer reachable from them, so admin DTOs are not generated.
- * Mirror of web/orval/adminOnlyTransformer.ts.
+ * Mirror of web-admin/orval/adminOnlyTransformer.ts.
  */
 export const publicOnlyTransformer = defineTransformer((spec) => {
   const paths = Object.fromEntries(
