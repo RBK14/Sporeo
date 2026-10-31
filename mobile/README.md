@@ -1,6 +1,6 @@
 # Sporeo mobile
 
-The Sporeo app for iOS and Android, built with Expo (SDK 57), Expo Router and React Native Paper. It uses the public Fixtures API. The web app uses the `/admin/` endpoints.
+The Sporeo app for iOS and Android, built with Expo (SDK 58), Expo Router and React Native Paper. It uses the public Fixtures API. The web app uses the `/admin/` endpoints.
 
 ## Setup
 

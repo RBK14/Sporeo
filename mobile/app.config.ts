@@ -23,6 +23,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: BUNDLE_ID,
+    versionCode: 1,
     adaptiveIcon: {
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
@@ -38,7 +39,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         // Pinned explicitly so an SDK upgrade cannot move them silently.
         android: {
           minSdkVersion: 24,
-          compileSdkVersion: 36,
+          // SDK 58 modules require compiling against 37; the target stays at 36.
+          compileSdkVersion: 37,
           targetSdkVersion: 36,
         },
       },

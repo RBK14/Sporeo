@@ -17,7 +17,14 @@ interface TabIconProps {
 // Filled icon for the active tab, outlined for the rest.
 const tabIcon = (active: IconName, inactive: IconName) =>
   function TabIcon({ focused, color, size }: TabIconProps) {
-    return <MaterialCommunityIcons name={focused ? active : inactive} color={color} size={size} />
+    // The theme colours are strings; the icon does not accept the other ColorValue forms.
+    return (
+      <MaterialCommunityIcons
+        name={focused ? active : inactive}
+        color={typeof color === 'string' ? color : undefined}
+        size={size}
+      />
+    )
   }
 
 // Bottom navigation. Every screen renders the shared ScreenHeader itself.
