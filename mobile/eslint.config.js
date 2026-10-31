@@ -23,7 +23,7 @@ module.exports = defineConfig([
       },
     },
     rules: {
-      // Same rules as web/eslint.config.js.
+      // Same rules as web-admin/eslint.config.js.
       '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       '@typescript-eslint/no-floating-promises': 'error',

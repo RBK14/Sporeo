@@ -150,7 +150,7 @@ console.log(
 
 // Second pass: a feature model generated identically by an errors project (src/shared/api/generated/errors/<api>/models,
 // e.g. IdentityProblem in both the auth feature and identityErrors) is removed and pointed at that copy, so the error
-// contract of a service has a single source. Mirror of web/orval/hoistSharedModels.ts.
+// contract of a service has a single source. Mirror of web-admin/orval/hoistSharedModels.ts.
 const ERRORS_DIR = path.resolve('src/shared/api/generated/errors')
 const ERRORS_IMPORT = '@/shared/api/generated/errors'
 
