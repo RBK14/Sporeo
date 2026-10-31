@@ -1,6 +1,9 @@
 import common from './common'
+import download from './download'
+import landing from './landing'
+import layout from './layout'
 
-const en = { common }
+const en = { common, download, landing, layout }
 
 export default en
 
