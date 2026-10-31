@@ -1,5 +1,5 @@
 import { type PropsWithChildren } from 'react'
-import { ImageBackground, type StyleProp, StyleSheet, useColorScheme, type ViewStyle } from 'react-native'
+import { Image, type StyleProp, StyleSheet, useColorScheme, View, type ViewStyle } from 'react-native'
 
 import backgroundLight from '../../../assets/images/background-light.jpg'
 import backgroundDark from '../../../assets/images/background-dark.jpg'
@@ -9,17 +9,15 @@ interface BrandBackgroundProps extends PropsWithChildren {
 }
 
 // Full-screen brand gradient for auth / onboarding screens – follows the device colour scheme.
+// A View with an image behind the content – ImageBackground is deprecated since React Native 0.88.
 export function BrandBackground({ children, style }: BrandBackgroundProps) {
   const isDark = useColorScheme() === 'dark'
 
   return (
-    <ImageBackground
-      source={isDark ? backgroundDark : backgroundLight}
-      style={[styles.container, style]}
-      resizeMode="cover"
-    >
+    <View style={[styles.container, style]}>
+      <Image source={isDark ? backgroundDark : backgroundLight} style={StyleSheet.absoluteFill} resizeMode="cover" />
       {children}
-    </ImageBackground>
+    </View>
   )
 }
 
