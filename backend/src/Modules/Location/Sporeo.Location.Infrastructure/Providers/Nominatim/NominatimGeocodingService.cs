@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Location.Core.Geocoding.Abstractions;
 using Sporeo.Location.Core.Model;
+using Sporeo.Location.Infrastructure.Configuration;
 using Errors = Sporeo.Location.Core.Common.Errors;
 using System.Globalization;
 using System.Net;
@@ -17,6 +19,7 @@ namespace Sporeo.Location.Infrastructure.Providers.Nominatim;
 /// </summary>
 internal sealed class NominatimGeocodingService(
     HttpClient httpClient,
+    IOptions<NominatimOptions> options,
     ILogger<NominatimGeocodingService> logger) : IGeocodingService
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -37,7 +40,9 @@ internal sealed class NominatimGeocodingService(
         var normalizedAddress = GeocodingAddressNormalizer.Normalize(venueName, street, city, country);
 
         var requestUri =
-            $"search?q={Uri.EscapeDataString(normalizedAddress)}&format=json&limit=1&addressdetails=1";
+            $"search?q={Uri.EscapeDataString(normalizedAddress)}&format=json&limit=5&addressdetails=1";
+        if (!string.IsNullOrWhiteSpace(options.Value.Language))
+            requestUri += $"&accept-language={Uri.EscapeDataString(options.Value.Language)}";
 
         try
         {
@@ -54,10 +59,21 @@ internal sealed class NominatimGeocodingService(
 
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
             var results = await JsonSerializer.DeserializeAsync<NominatimResponse[]>(stream, JsonOptions, cancellationToken);
-            var location = results?.FirstOrDefault();
+            if (results is null || results.Length == 0)
+                return Result.Failure<GeocodedLocation>(Errors.Geocoding.NotFound);
+
+            // The first hit may be an area (city, region, country): take the first one that is a place.
+            var location = results.FirstOrDefault(
+                candidate => GeocodingPrecisionPolicy.IsPreciseNominatim(candidate.Class, candidate.Type, candidate.AddressType));
 
             if (location is null)
-                return Result.Failure<GeocodedLocation>(Errors.Geocoding.NotFound);
+            {
+                logger.LogInformation(
+                    "Nominatim located only an area for venue {VenueName} (address type {AddressType}).",
+                    venueName,
+                    results[0].AddressType);
+                return Result.Failure<GeocodedLocation>(Errors.Geocoding.Imprecise);
+            }
 
             if (!double.TryParse(location.Latitude, CultureInfo.InvariantCulture, out var latitude) ||
                 !double.TryParse(location.Longitude, CultureInfo.InvariantCulture, out var longitude))

@@ -24,6 +24,8 @@ internal sealed class GeocodeVenueConsumer(
     private static readonly Dictionary<string, GeocodingFailureReason> PermanentFailures = new(StringComparer.Ordinal)
     {
         [Errors.Geocoding.NotFound.Code] = GeocodingFailureReason.NotFound,
+        // The contract has no separate reason: an area-only hit is stored as not found, with its own error code.
+        [Errors.Geocoding.Imprecise.Code] = GeocodingFailureReason.NotFound,
         [Errors.Geocoding.ParseError.Code] = GeocodingFailureReason.Failed,
         [Errors.Coordinates.InvalidLatitude.Code] = GeocodingFailureReason.Failed,
         [Errors.Coordinates.InvalidLongitude.Code] = GeocodingFailureReason.Failed

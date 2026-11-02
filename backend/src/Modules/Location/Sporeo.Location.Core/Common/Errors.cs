@@ -57,6 +57,13 @@ public static class Errors
             "Failed to contact the geocoding API.");
 
         /// <summary>
+        /// Returned when the geocoding API only locates an area (city, region or country) instead of the venue itself.
+        /// </summary>
+        public static readonly Error Imprecise = new(
+            "Geocoding.Imprecise",
+            "The geocoding provider only located the area (city, region or country), not the venue.");
+
+        /// <summary>
         /// Returned when the geocoding API finds no location for the venue.
         /// </summary>
         public static readonly Error NotFound = new(

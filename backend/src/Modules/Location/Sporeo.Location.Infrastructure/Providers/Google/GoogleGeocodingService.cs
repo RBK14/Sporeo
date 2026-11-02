@@ -61,10 +61,21 @@ internal sealed class GoogleGeocodingService(
             switch (payload.Status)
             {
                 case "OK":
-                    var result = payload.Results?.FirstOrDefault();
-                    return result is null
-                        ? Result.Failure<GeocodedLocation>(Errors.Geocoding.NotFound)
-                        : MapResult(result);
+                    var results = payload.Results;
+                    if (results is null || results.Count == 0)
+                        return Result.Failure<GeocodedLocation>(Errors.Geocoding.NotFound);
+
+                    var result = results.FirstOrDefault(candidate => GeocodingPrecisionPolicy.IsPreciseGoogle(candidate.Types));
+                    if (result is null)
+                    {
+                        logger.LogInformation(
+                            "Google located only an area for venue {VenueName} (types {Types}).",
+                            venueName,
+                            string.Join(',', results[0].Types ?? []));
+                        return Result.Failure<GeocodedLocation>(Errors.Geocoding.Imprecise);
+                    }
+
+                    return MapResult(result);
                 case "ZERO_RESULTS":
                     return Result.Failure<GeocodedLocation>(Errors.Geocoding.NotFound);
                 case "OVER_QUERY_LIMIT":

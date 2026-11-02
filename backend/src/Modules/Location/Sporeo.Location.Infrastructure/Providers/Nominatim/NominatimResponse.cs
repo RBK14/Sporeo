@@ -5,7 +5,10 @@ namespace Sporeo.Location.Infrastructure.Providers.Nominatim;
 internal sealed record NominatimResponse(
     [property: JsonPropertyName("lat")] string? Latitude,
     [property: JsonPropertyName("lon")] string? Longitude,
-    [property: JsonPropertyName("address")] NominatimAddress? Address);
+    [property: JsonPropertyName("address")] NominatimAddress? Address,
+    [property: JsonPropertyName("class")] string? Class = null,
+    [property: JsonPropertyName("type")] string? Type = null,
+    [property: JsonPropertyName("addresstype")] string? AddressType = null);
 
 internal sealed record NominatimAddress(
     [property: JsonPropertyName("road")] string? Road,

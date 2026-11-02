@@ -20,7 +20,9 @@ namespace Sporeo.Location.Infrastructure.Providers;
 /// <item>When Google rejects the request because of its configuration (<c>Geocoding.ProviderRejected</c>),
 /// the Nominatim outcome is returned instead: a venue Nominatim did not find stays not found rather than being
 /// retried against a fallback that cannot answer, and a transient Nominatim error is still retried.</item>
-/// <item>A miss is cached only when both providers report the venue as not found.</item>
+/// <item>A result that only locates an area (<c>Geocoding.Imprecise</c>) is treated like a miss: Nominatim's falls back to
+/// Google, and when Google finds nothing precise either, the venue stays unlocated.</item>
+/// <item>A miss is cached only when both providers report the venue as not found or imprecise (any combination).</item>
 /// </list>
 /// </remarks>
 internal sealed class FallbackGeocodingDecorator(
@@ -85,14 +87,16 @@ internal sealed class FallbackGeocodingDecorator(
             primaryResult.Error.Code,
             fallbackResult.Error.Code);
 
-        if (primaryResult.Error.Code == Errors.Geocoding.NotFound.Code &&
-            fallbackResult.Error.Code == Errors.Geocoding.NotFound.Code)
+        if (IsMiss(primaryResult.Error) && IsMiss(fallbackResult.Error))
         {
             await TryCacheAsync(token => cache.SetMissAsync(cacheKey, token), cacheKey, cancellationToken);
         }
 
         return fallbackResult;
     }
+
+    private static bool IsMiss(Error error) =>
+        error.Code == Errors.Geocoding.NotFound.Code || error.Code == Errors.Geocoding.Imprecise.Code;
 
     private async Task<Result<GeocodedLocation>> CacheFoundAsync(
         string cacheKey,
