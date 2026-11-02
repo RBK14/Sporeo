@@ -167,6 +167,71 @@ public class VenueTests
     }
 
     [Fact]
+    public void RelinkToProvider_ShouldReplaceIdAndKeepVenueData()
+    {
+        var venue = CreateProviderVenue();
+        venue.UpdateManually("Manual Arena").IsSuccess.Should().BeTrue();
+        var address = venue.Address;
+        var coordinates = venue.Coordinates;
+
+        var result = venue.RelinkToProvider(TestProviders.Ref("real-456", "provider-a"));
+
+        result.IsSuccess.Should().BeTrue();
+        venue.ExternalProviderId.Should().Be("real-456");
+        venue.ExternalProviderKey!.Value.Should().Be("provider-a");
+        venue.Name.Should().Be("Manual Arena");
+        venue.Address.Should().Be(address);
+        venue.Coordinates.Should().Be(coordinates);
+        venue.IsManuallyEdited.Should().BeTrue();
+    }
+
+    [Fact]
+    public void RelinkToProvider_WithSameId_ShouldSucceedWithoutChange()
+    {
+        var venue = CreateProviderVenue();
+
+        var result = venue.RelinkToProvider(TestProviders.Ref("external-123", "provider-a"));
+
+        result.IsSuccess.Should().BeTrue();
+        venue.ExternalProviderId.Should().Be("external-123");
+    }
+
+    [Fact]
+    public void RelinkToProvider_OnDeletedVenue_ShouldFail()
+    {
+        var venue = CreateProviderVenue();
+        venue.Delete();
+
+        var result = venue.RelinkToProvider(TestProviders.Ref("real-456", "provider-a"));
+
+        result.Error.Should().Be(Errors.Venue.Deleted);
+        venue.ExternalProviderId.Should().Be("external-123");
+    }
+
+    [Fact]
+    public void RelinkToProvider_ForManuallyCreatedVenue_ShouldFail()
+    {
+        var venue = CreateManualVenue();
+
+        var result = venue.RelinkToProvider(TestProviders.Ref("real-456", "provider-a"));
+
+        result.Error.Should().Be(Errors.Venue.NotLinkedToProvider);
+        venue.ExternalProviderId.Should().BeNull();
+    }
+
+    [Fact]
+    public void RelinkToProvider_WithDifferentProvider_ShouldFail()
+    {
+        var venue = CreateProviderVenue();
+
+        var result = venue.RelinkToProvider(TestProviders.Ref("real-456", "provider-b"));
+
+        result.Error.Should().Be(Errors.Venue.ProviderMismatch);
+        venue.ExternalProviderId.Should().Be("external-123");
+        venue.ExternalProviderKey!.Value.Should().Be("provider-a");
+    }
+
+    [Fact]
     public void SetLocationManually_ShouldSetLocationKeepNameAndLockFromSync()
     {
         var venue = VenueAggregate.CreateFromProvider("Stadium Arena", TestProviders.Ref("external-123", "provider-a")).Value;
