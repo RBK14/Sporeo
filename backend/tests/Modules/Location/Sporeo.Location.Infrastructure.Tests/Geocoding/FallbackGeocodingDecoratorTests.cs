@@ -149,14 +149,14 @@ public sealed class FallbackGeocodingDecoratorTests
     }
 
     [Fact]
-    public async Task GetVenueLocationAsync_WhenNominatimImpreciseAndGoogleNotFound_ShouldCacheMiss()
+    public async Task GetVenueLocationAsync_WhenNominatimImpreciseAndGoogleNotFound_ShouldCacheMissAndReturnImprecise()
     {
         var sut = CreateSut(RecordingHandler.Json(NominatimAreaOnly), RecordingHandler.Json(GoogleZeroResults));
 
         var result = await GeocodeAsync(sut);
 
         result.IsFailure.Should().BeTrue();
-        result.Error.Code.Should().Be("Geocoding.NotFound");
+        result.Error.Code.Should().Be("Geocoding.Imprecise");
         await _cacheService.Received(1).SetAsync(
             ExpectedCacheKey,
             Arg.Is<CacheEntry>(entry => !entry.IsFound),
