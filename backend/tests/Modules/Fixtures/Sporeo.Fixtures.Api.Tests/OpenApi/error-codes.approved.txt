@@ -103,3 +103,4 @@ Venue.InvalidGeocodingFailureStatus
 Venue.LockedForSync
 Venue.NotFound
 Venue.NotLinkedToProvider
+Venue.ProviderMismatch

@@ -96,6 +96,11 @@ public static class Errors
         public static readonly Error NotLinkedToProvider = new("Venue.NotLinkedToProvider", "The venue is not linked to an external provider, so it cannot be synchronized.");
 
         /// <summary>
+        /// Returned when a venue is relinked to an identity at a different external provider than the one it is linked to.
+        /// </summary>
+        public static readonly Error ProviderMismatch = new("Venue.ProviderMismatch", "The venue is linked to a different external provider.");
+
+        /// <summary>
         /// Stable code for venue-not-found failures.
         /// </summary>
         public const string NotFoundCode = "Venue.NotFound";

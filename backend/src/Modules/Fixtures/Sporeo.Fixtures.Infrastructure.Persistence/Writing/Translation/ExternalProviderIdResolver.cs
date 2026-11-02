@@ -57,6 +57,35 @@ internal sealed class ExternalProviderIdResolver(FixturesDbContext dbContext) : 
         return ToResolved(rows.Select(row => (row.ProviderId, row.Id, row.IsDeleted)));
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<VenueNameCandidate>> ResolveVenuesByNameAsync(
+        ExternalProviderKey providerKey,
+        IEnumerable<string> names,
+        CancellationToken cancellationToken = default)
+    {
+        var normalized = names
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => name.Trim().ToLowerInvariant())
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        if (normalized.Length == 0)
+            return [];
+
+        return await dbContext.Venues
+            .IncludeSoftDeleted()
+            .AsNoTracking()
+            .Where(venue => venue.ExternalProviderKey == providerKey
+                && venue.ExternalProviderId != null
+                && normalized.Contains(venue.Name.Trim().ToLower()))
+            .Select(venue => new VenueNameCandidate(
+                venue.Id,
+                venue.ExternalProviderId!,
+                venue.Name,
+                venue.Address == null ? null : venue.Address.Country,
+                venue.IsDeleted))
+            .ToListAsync(cancellationToken);
+    }
+
     private static string[] Distinct(IEnumerable<string> providerIds) =>
         providerIds
             .Where(id => !string.IsNullOrWhiteSpace(id))

@@ -9,7 +9,6 @@ using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Application.Seasons.Data;
 using Sporeo.Fixtures.Application.Venues.Data;
 using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
-using Sporeo.Fixtures.Domain.Venues;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
@@ -51,42 +50,29 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
 
         var seasonMap = await GetActiveSeasonMapAsync(request, cancellationToken);
         var prepared = Prepare(request.ProviderKey, request.Fixtures);
-        var venues = prepared.Fixtures
-            .Where(fixture => fixture.Venue is not null &&
-                              !string.IsNullOrWhiteSpace(fixture.Venue.ProviderId))
-            .Select(fixture => fixture.Venue!)
-            .DistinctBy(venue => venue.ProviderId, StringComparer.Ordinal)
-            .ToList();
 
-        // Translate provider identifiers to internal ones; everything below works on internal ids.
-        var resolvedVenues = await idResolver.ResolveVenuesAsync(
+        // Decide which provider id each venue is synchronized under (real, matched by name, or fallback key);
+        // everything below works on these effective ids only.
+        var venueResolution = await new VenueIdentityResolver(idResolver, logger).ResolveAsync(
             request.ProviderKey,
-            venues.Select(venue => venue.ProviderId),
+            prepared.Fixtures.Select(fixture => fixture.Venue).OfType<ExternalProviderFixtureVenueDto>().ToList(),
             cancellationToken);
+        var fixtures = prepared.Fixtures.Select(venueResolution.Rewrite).ToList();
 
         // Lock the venues before loading them for modification, so a venue deleted meanwhile is seen as deleted
         // (a tracked entity loaded earlier would keep its stale state). League before venues: the documented lock order.
-        var venueIdsToLock = resolvedVenues.Values
-            .Where(resolved => !resolved.IsDeleted)
-            .Select(resolved => resolved.Id)
-            .ToList();
+        var venueIdsToLock = venueResolution.IdsToLock;
         var venueLockResult = await catalogLock.AcquireVenuesAsync(venueIdsToLock, LockPurpose.Synchronization, cancellationToken);
         if (venueLockResult.IsFailure)
             return Result.Failure<SyncBatchResultDto>(venueLockResult.Error);
 
         var lockedVenues = (await venueRepository.GetByIdsAsync(venueIdsToLock, cancellationToken))
             .ToDictionary(venue => venue.Id);
-        var existingVenues = MapByExternalId(resolvedVenues, lockedVenues);
-
-        // A venue resolved as active but missing after the lock was deleted in between: treat it as deleted.
-        var deletedVenueIds = resolvedVenues
-            .Where(entry => entry.Value.IsDeleted || !lockedVenues.ContainsKey(entry.Value.Id))
-            .Select(entry => entry.Key)
-            .ToHashSet(StringComparer.Ordinal);
+        var venuePlan = venueResolution.Bind(lockedVenues);
 
         var resolvedFixtures = await idResolver.ResolveFixturesAsync(
             request.ProviderKey,
-            prepared.Fixtures.Select(fixture => fixture.ProviderId),
+            fixtures.Select(fixture => fixture.ProviderId),
             cancellationToken);
 
         var activeFixtureIds = resolvedFixtures.Values
@@ -103,19 +89,14 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
             .ToHashSet(StringComparer.Ordinal);
 
         var venueIdMap = new Dictionary<string, VenueId>(StringComparer.Ordinal);
-        new VenueBatchUpsert(venueRepository, logger).Process(
-            request.ProviderKey,
-            venues,
-            existingVenues,
-            deletedVenueIds,
-            venueIdMap);
+        new VenueBatchUpsert(venueRepository, logger).Process(request.ProviderKey, venuePlan, venueIdMap);
 
         var fixtureReport = new FixtureBatchUpsert(fixtureRepository, logger).Process(
             request.SportId,
             request.LeagueId,
             seasonMap,
             request.ProviderKey,
-            prepared.Fixtures,
+            fixtures,
             existingFixtures,
             deletedFixtureIds,
             venueIdMap);
@@ -185,13 +166,13 @@ internal sealed class SyncFixturesBatchChunkCommandHandler(
                 fixture.ProviderKey != providerKey ||
                 (fixture.Venue is not null &&
                  (fixture.Venue.ProviderKey != providerKey ||
-                  string.IsNullOrWhiteSpace(fixture.Venue.ProviderId) ||
                   string.IsNullOrWhiteSpace(fixture.Venue.Name))))
             {
                 failed++;
                 continue;
             }
 
+            // A venue without ProviderId is valid: the venue identity resolver matches it by name.
             if (!seen.Add(fixture.ProviderId))
             {
                 duplicateSkipped++;
