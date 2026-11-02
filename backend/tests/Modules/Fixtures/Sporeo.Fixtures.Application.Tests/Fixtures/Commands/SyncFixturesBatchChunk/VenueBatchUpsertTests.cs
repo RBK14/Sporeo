@@ -88,6 +88,38 @@ public sealed class VenueBatchUpsertTests
         venueIdMap.Should().ContainKey(RealId).WhoseValue.Should().Be(fallbackVenue.Id);
     }
 
+    [Fact]
+    public async Task Process_FallbackVenueAlreadyRelinkedToOtherId_ShouldCreateSeparateVenue()
+    {
+        var fallbackVenue = FallbackVenue("Spain");
+        _resolved[VenueFallbackKey.From(Name)] = new ResolvedId<VenueId>(fallbackVenue.Id, IsDeleted: false);
+        var plan = await PlanAsync([VenueDto(RealId, Name, country: "Spain")], fallbackVenue);
+
+        // Another chunk relinked the venue between the resolution and the lock.
+        fallbackVenue.RelinkToProvider(TestProviders.Ref("99999")).IsSuccess.Should().BeTrue();
+
+        var venueIdMap = Process(plan);
+
+        fallbackVenue.ExternalProviderId.Should().Be("99999");
+        _venueRepository.Received(1).Add(Arg.Is<Venue>(venue => venue.ExternalProviderId == RealId));
+        venueIdMap.Should().ContainKey(RealId).WhoseValue.Should().Be(_added!.Id);
+    }
+
+    [Fact]
+    public async Task Process_RelinkOfDeletedFallbackVenueFails_ShouldSkipVenueWithoutCreating()
+    {
+        var fallbackVenue = FallbackVenue("Spain");
+        _resolved[VenueFallbackKey.From(Name)] = new ResolvedId<VenueId>(fallbackVenue.Id, IsDeleted: false);
+        var plan = await PlanAsync([VenueDto(RealId, Name, country: "Spain")], fallbackVenue);
+        fallbackVenue.Delete().IsSuccess.Should().BeTrue();
+
+        var venueIdMap = Process(plan);
+
+        fallbackVenue.ExternalProviderId.Should().Be(VenueFallbackKey.From(Name));
+        _venueRepository.DidNotReceive().Add(Arg.Any<Venue>());
+        venueIdMap.Should().NotContainKey(RealId);
+    }
+
     private static Venue FallbackVenue(string country, Coordinates? coordinates = null) =>
         Venue.CreateFromProvider(
             Name,

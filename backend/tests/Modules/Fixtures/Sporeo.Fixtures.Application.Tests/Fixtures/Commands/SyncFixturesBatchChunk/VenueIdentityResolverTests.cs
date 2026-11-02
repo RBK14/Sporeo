@@ -105,6 +105,37 @@ public sealed class VenueIdentityResolverTests
     }
 
     [Fact]
+    public async Task ResolveAsync_TwoNewRealIdsClaimingOneFallbackVenue_ShouldNotPlanRelink()
+    {
+        _resolved[VenueFallbackKey.From(Name)] = new ResolvedId<VenueId>(VenueId.New(), IsDeleted: false);
+        var first = Venue("16202", Name);
+        var second = Venue("99999", Name);
+
+        var resolution = await ResolveAsync(first, second);
+
+        resolution.RelinkSources.Should().BeEmpty();
+        resolution.EffectiveIdOf(first).Should().Be("16202");
+        resolution.EffectiveIdOf(second).Should().Be("99999");
+        resolution.IdsToLock.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ResolveAsync_FallbackVenueStillUsedWithoutIdInChunk_ShouldNotPlanRelink()
+    {
+        var fallbackVenueId = VenueId.New();
+        _resolved[VenueFallbackKey.From(Name)] = new ResolvedId<VenueId>(fallbackVenueId, IsDeleted: false);
+        var withId = Venue("16202", Name, country: "Spain");
+        var withoutId = Venue(null, Name, country: "France");
+
+        var resolution = await ResolveAsync(withId, withoutId);
+
+        resolution.RelinkSources.Should().BeEmpty();
+        resolution.EffectiveIdOf(withId).Should().Be("16202");
+        resolution.EffectiveIdOf(withoutId).Should().Be(VenueFallbackKey.From(Name));
+        resolution.ActiveVenueIds.Should().ContainKey(VenueFallbackKey.From(Name)).WhoseValue.Should().Be(fallbackVenueId);
+    }
+
+    [Fact]
     public async Task ResolveAsync_KnownRealId_ShouldNotLookUpFallbackKey()
     {
         var venueId = VenueId.New();
