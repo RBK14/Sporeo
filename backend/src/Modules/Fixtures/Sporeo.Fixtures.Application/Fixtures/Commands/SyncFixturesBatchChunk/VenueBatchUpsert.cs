@@ -82,6 +82,20 @@ internal sealed class VenueBatchUpsert(
         }
 
         var previousProviderId = fallbackVenue.ExternalProviderId;
+        if (previousProviderId is not null &&
+            !VenueFallbackKey.IsFallback(previousProviderId) &&
+            !string.Equals(previousProviderId, providerId, StringComparison.Ordinal))
+        {
+            // Another chunk relinked it to a different real id after the resolution; that is another venue.
+            logger.LogWarning(
+                "Venue {ProviderKey}/{ProviderId} not relinked: fallback venue {VenueId} was already relinked to {CurrentProviderId}",
+                providerKey,
+                providerId,
+                fallbackVenue.Id.Value,
+                previousProviderId);
+            return RelinkOutcome.NotApplicable;
+        }
+
         var providerRefResult = ExternalProviderRef.Create(providerKey, providerId);
         var relinkResult = providerRefResult.IsFailure
             ? Result.Failure(providerRefResult.Error)
