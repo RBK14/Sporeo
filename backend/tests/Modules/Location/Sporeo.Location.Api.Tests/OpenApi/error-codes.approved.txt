@@ -6,6 +6,7 @@ Error.NullValue
 Error.ValidationFailure
 Geocoding.Exception
 Geocoding.HttpError
+Geocoding.Imprecise
 Geocoding.NotFound
 Geocoding.ParseError
 Geocoding.ProviderRejected

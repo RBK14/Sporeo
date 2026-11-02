@@ -13,6 +13,16 @@ namespace Sporeo.Fixtures.Application.Fixtures.Abstractions;
 public sealed record ResolvedId<TId>(TId Id, bool IsDeleted);
 
 /// <summary>
+/// A venue of a provider found by name, with the data a caller needs to choose between several matches.
+/// </summary>
+/// <param name="Id">The internal venue identifier.</param>
+/// <param name="ProviderId">The venue identifier assigned by the provider.</param>
+/// <param name="Name">The stored venue name.</param>
+/// <param name="Country">The country of the venue address, or <see langword="null"/> when the venue has no address.</param>
+/// <param name="IsDeleted">Whether the venue is soft-deleted.</param>
+public sealed record VenueNameCandidate(VenueId Id, string ProviderId, string Name, string? Country, bool IsDeleted);
+
+/// <summary>
 /// Inbound translation layer: maps identifiers received from an external provider to internal identifiers.
 /// </summary>
 /// <remarks>
@@ -43,5 +53,25 @@ public interface IExternalProviderIdResolver
     Task<IReadOnlyDictionary<string, ResolvedId<VenueId>>> ResolveVenuesAsync(
         ExternalProviderKey providerKey,
         IEnumerable<string> providerIds,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds venues linked to the provider by name, including soft-deleted venues.
+    /// </summary>
+    /// <remarks>
+    /// Names match ignoring case and surrounding whitespace. Empty or whitespace names are ignored, and empty
+    /// input returns an empty list without querying. Several venues may share a name: the caller decides
+    /// between multiple candidates.
+    /// </remarks>
+    /// <param name="providerKey">The key of the external provider.</param>
+    /// <param name="names">The venue names to look for.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>
+    /// Every active and soft-deleted venue linked to the provider (with a provider identifier) whose name equals
+    /// one of <paramref name="names"/>. Unknown names are omitted.
+    /// </returns>
+    Task<IReadOnlyList<VenueNameCandidate>> ResolveVenuesByNameAsync(
+        ExternalProviderKey providerKey,
+        IEnumerable<string> names,
         CancellationToken cancellationToken = default);
 }

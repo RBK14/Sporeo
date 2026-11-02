@@ -326,6 +326,35 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
     }
 
     /// <summary>
+    /// Replaces the provider identity of the venue, for example when a venue stored under a synthetic fallback identifier
+    /// is now reported by the provider with its real identifier. Only the provider identifier changes; the venue data
+    /// and the manual-edit lock stay untouched, so this is allowed for manually edited venues.
+    /// </summary>
+    /// <param name="providerRef">The new identity of the venue at the same external data provider.</param>
+    /// <returns>
+    /// A successful result when the identity is replaced or already equal (idempotent); otherwise, a failure when the venue is deleted,
+    /// not linked to an external provider, or the provider differs.
+    /// </returns>
+    public Result RelinkToProvider(ExternalProviderRef providerRef)
+    {
+        ArgumentNullException.ThrowIfNull(providerRef);
+
+        var guard = EnsureModifiable();
+        if (guard.IsFailure)
+            return guard;
+
+        if (ExternalProviderRef is null)
+            return Result.Failure(Errors.Venue.NotLinkedToProvider);
+
+        if (providerRef.ProviderKey != ExternalProviderKey)
+            return Result.Failure(Errors.Venue.ProviderMismatch);
+
+        ExternalProviderId = providerRef.ProviderId;
+
+        return Result.Success();
+    }
+
+    /// <summary>
     /// Soft-deletes the venue.
     /// </summary>
     /// <returns>A successful result. Idempotent when the venue is already deleted.</returns>

@@ -9,7 +9,8 @@ internal sealed record GoogleGeocodingResponse(
 
 internal sealed record GoogleGeocodingResult(
     [property: JsonPropertyName("geometry")] GoogleGeometry? Geometry,
-    [property: JsonPropertyName("address_components")] IReadOnlyList<GoogleAddressComponent>? AddressComponents);
+    [property: JsonPropertyName("address_components")] IReadOnlyList<GoogleAddressComponent>? AddressComponents,
+    [property: JsonPropertyName("types")] IReadOnlyList<string>? Types = null);
 
 internal sealed record GoogleGeometry(
     [property: JsonPropertyName("location")] GoogleLatLng? Location);

@@ -26,7 +26,7 @@ public sealed record ExternalProviderFixtureDto(
 /// Provider-agnostic venue payload nested under an external fixture.
 /// </summary>
 /// <param name="ProviderKey">The key of the external provider.</param>
-/// <param name="ProviderId">The venue identifier assigned by the external provider.</param>
+/// <param name="ProviderId">The venue identifier assigned by the external provider, or null when the provider did not send one.</param>
 /// <param name="Name">The venue display name.</param>
 /// <param name="Street">The street address, if known.</param>
 /// <param name="City">The city, if known.</param>
@@ -35,7 +35,7 @@ public sealed record ExternalProviderFixtureDto(
 /// <param name="Longitude">The longitude, if known.</param>
 public sealed record ExternalProviderFixtureVenueDto(
     ExternalProviderKey ProviderKey,
-    string ProviderId,
+    string? ProviderId,
     string Name,
     string? Street,
     string? City,

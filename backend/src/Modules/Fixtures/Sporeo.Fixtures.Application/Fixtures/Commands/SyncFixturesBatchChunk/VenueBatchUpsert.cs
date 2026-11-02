@@ -15,87 +15,181 @@ internal sealed class VenueBatchUpsert(
     IVenueRepository venueRepository,
     ILogger logger)
 {
+    /// <summary>
+    /// Upserts the venues of a plan and records the internal id of every venue a fixture may link to.
+    /// </summary>
+    /// <param name="providerKey">The provider of the chunk.</param>
+    /// <param name="plan">The venues with their effective provider ids and the locked entities.</param>
+    /// <param name="venueIdMap">Receives the internal venue id per effective provider id.</param>
     public void Process(
         ExternalProviderKey providerKey,
-        IReadOnlyList<ExternalProviderFixtureVenueDto> incomingVenues,
-        Dictionary<string, Venue> existingVenues,
-        IReadOnlySet<string> deletedVenueIds,
+        VenueUpsertPlan plan,
         Dictionary<string, VenueId> venueIdMap)
     {
-        foreach (var incomingVenue in incomingVenues)
+        foreach (var (providerId, incomingVenue) in plan.Venues)
         {
-            if (existingVenues.TryGetValue(incomingVenue.ProviderId, out var existingVenue))
+            var existingVenue = plan.ExistingVenues.GetValueOrDefault(providerId);
+
+            if (existingVenue is null && plan.RelinkSources.TryGetValue(providerId, out var fallbackVenue))
             {
-                venueIdMap[incomingVenue.ProviderId] = existingVenue.Id;
-
-                if (!TryResolveCoordinates(incomingVenue, existingVenue.Coordinates, out var coordinates, out var coordError))
-                {
-                    logger.LogWarning(
-                        "Skipping venue sync for {ProviderKey}/{ProviderId}: {ErrorCode}",
-                        providerKey,
-                        incomingVenue.ProviderId,
-                        coordError);
+                var relinkOutcome = TryRelink(providerKey, providerId, incomingVenue, fallbackVenue);
+                if (relinkOutcome == RelinkOutcome.Failed)
                     continue;
-                }
 
-                if (!TryResolveAddress(incomingVenue, existingVenue.Address, out var address, out var addressError))
-                {
-                    logger.LogWarning(
-                        "Skipping venue sync for {ProviderKey}/{ProviderId}: {ErrorCode}",
-                        providerKey,
-                        incomingVenue.ProviderId,
-                        addressError);
-                    continue;
-                }
+                if (relinkOutcome == RelinkOutcome.Relinked)
+                    existingVenue = fallbackVenue;
+            }
 
-                var syncResult = existingVenue.SyncExternalData(incomingVenue.Name, address, coordinates);
-                if (syncResult.IsFailure)
-                {
-                    logger.LogInformation(
-                        "Venue {ProviderKey}/{ProviderId} was skipped during sync: {ErrorCode}",
-                        providerKey,
-                        incomingVenue.ProviderId,
-                        syncResult.Error.Code);
-                }
-
+            if (existingVenue is not null)
+            {
+                venueIdMap[providerId] = existingVenue.Id;
+                SyncExisting(providerKey, providerId, incomingVenue, existingVenue);
                 continue;
             }
 
-            if (deletedVenueIds.Contains(incomingVenue.ProviderId))
+            if (plan.DeletedProviderIds.Contains(providerId))
             {
                 // Deleted on purpose; do not re-create it and keep fixtures from being re-pointed to it.
                 logger.LogDebug(
                     "Venue {ProviderKey}/{ProviderId} was skipped during sync: venue is deleted",
                     providerKey,
-                    incomingVenue.ProviderId);
+                    providerId);
                 continue;
             }
 
-            TryResolveCoordinates(incomingVenue, existing: null, out var newCoordinates, out _);
-            TryResolveAddress(incomingVenue, existing: null, out var newAddress, out _);
-
-            var providerRefResult = ExternalProviderRef.Create(providerKey, incomingVenue.ProviderId);
-            var newVenueResult = providerRefResult.IsFailure
-                ? Result.Failure<Venue>(providerRefResult.Error)
-                : Venue.CreateFromProvider(
-                    incomingVenue.Name,
-                    providerRefResult.Value,
-                    newAddress,
-                    newCoordinates);
-
-            if (newVenueResult.IsFailure)
-            {
-                logger.LogWarning(
-                    "Failed to create venue {ProviderKey}/{ProviderId}: {ErrorCode}",
-                    providerKey,
-                    incomingVenue.ProviderId,
-                    newVenueResult.Error.Code);
-                continue;
-            }
-
-            venueRepository.Add(newVenueResult.Value);
-            venueIdMap[incomingVenue.ProviderId] = newVenueResult.Value.Id;
+            Create(providerKey, providerId, incomingVenue, venueIdMap);
         }
+    }
+
+    /// <summary>
+    /// Moves a venue stored under its fallback key to the real id the provider now sends, instead of creating a duplicate.
+    /// </summary>
+    private RelinkOutcome TryRelink(
+        ExternalProviderKey providerKey,
+        string providerId,
+        ExternalProviderFixtureVenueDto incomingVenue,
+        Venue fallbackVenue)
+    {
+        if (!VenueMatching.CountriesCompatible(fallbackVenue.Address?.Country, incomingVenue.Country))
+        {
+            // Same name in another country is another venue; the real id gets its own.
+            logger.LogDebug(
+                "Venue {ProviderKey}/{ProviderId} not relinked to fallback venue {VenueId}: countries differ",
+                providerKey,
+                providerId,
+                fallbackVenue.Id.Value);
+            return RelinkOutcome.NotApplicable;
+        }
+
+        var previousProviderId = fallbackVenue.ExternalProviderId;
+        if (previousProviderId is not null &&
+            !VenueFallbackKey.IsFallback(previousProviderId) &&
+            !string.Equals(previousProviderId, providerId, StringComparison.Ordinal))
+        {
+            // Another chunk relinked it to a different real id after the resolution; that is another venue.
+            logger.LogWarning(
+                "Venue {ProviderKey}/{ProviderId} not relinked: fallback venue {VenueId} was already relinked to {CurrentProviderId}",
+                providerKey,
+                providerId,
+                fallbackVenue.Id.Value,
+                previousProviderId);
+            return RelinkOutcome.NotApplicable;
+        }
+
+        var providerRefResult = ExternalProviderRef.Create(providerKey, providerId);
+        var relinkResult = providerRefResult.IsFailure
+            ? Result.Failure(providerRefResult.Error)
+            : fallbackVenue.RelinkToProvider(providerRefResult.Value);
+
+        if (relinkResult.IsFailure)
+        {
+            // Skipped rather than created: a new venue would duplicate the fallback one. Its fixtures stay
+            // without a venue mapping until the relink succeeds on a later sync.
+            logger.LogWarning(
+                "Venue {ProviderKey}/{ProviderId} skipped: relinking fallback venue {VenueId} failed with {ErrorCode}",
+                providerKey,
+                providerId,
+                fallbackVenue.Id.Value,
+                relinkResult.Error.Code);
+            return RelinkOutcome.Failed;
+        }
+
+        logger.LogInformation(
+            "Venue {VenueId} of {ProviderKey} relinked from {PreviousProviderId} to {ProviderId}",
+            fallbackVenue.Id.Value,
+            providerKey,
+            previousProviderId,
+            providerId);
+        return RelinkOutcome.Relinked;
+    }
+
+    private void SyncExisting(
+        ExternalProviderKey providerKey,
+        string providerId,
+        ExternalProviderFixtureVenueDto incomingVenue,
+        Venue existingVenue)
+    {
+        if (!TryResolveCoordinates(incomingVenue, existingVenue.Coordinates, out var coordinates, out var coordError))
+        {
+            logger.LogWarning(
+                "Skipping venue sync for {ProviderKey}/{ProviderId}: {ErrorCode}",
+                providerKey,
+                providerId,
+                coordError);
+            return;
+        }
+
+        if (!TryResolveAddress(incomingVenue, existingVenue.Address, out var address, out var addressError))
+        {
+            logger.LogWarning(
+                "Skipping venue sync for {ProviderKey}/{ProviderId}: {ErrorCode}",
+                providerKey,
+                providerId,
+                addressError);
+            return;
+        }
+
+        var syncResult = existingVenue.SyncExternalData(incomingVenue.Name, address, coordinates);
+        if (syncResult.IsFailure)
+        {
+            logger.LogInformation(
+                "Venue {ProviderKey}/{ProviderId} was skipped during sync: {ErrorCode}",
+                providerKey,
+                providerId,
+                syncResult.Error.Code);
+        }
+    }
+
+    private void Create(
+        ExternalProviderKey providerKey,
+        string providerId,
+        ExternalProviderFixtureVenueDto incomingVenue,
+        Dictionary<string, VenueId> venueIdMap)
+    {
+        TryResolveCoordinates(incomingVenue, existing: null, out var newCoordinates, out _);
+        TryResolveAddress(incomingVenue, existing: null, out var newAddress, out _);
+
+        var providerRefResult = ExternalProviderRef.Create(providerKey, providerId);
+        var newVenueResult = providerRefResult.IsFailure
+            ? Result.Failure<Venue>(providerRefResult.Error)
+            : Venue.CreateFromProvider(
+                incomingVenue.Name,
+                providerRefResult.Value,
+                newAddress,
+                newCoordinates);
+
+        if (newVenueResult.IsFailure)
+        {
+            logger.LogWarning(
+                "Failed to create venue {ProviderKey}/{ProviderId}: {ErrorCode}",
+                providerKey,
+                providerId,
+                newVenueResult.Error.Code);
+            return;
+        }
+
+        venueRepository.Add(newVenueResult.Value);
+        venueIdMap[providerId] = newVenueResult.Value.Id;
     }
 
     private static bool TryResolveCoordinates(
@@ -163,5 +257,12 @@ internal sealed class VenueBatchUpsert(
             return fallback;
 
         return null;
+    }
+
+    private enum RelinkOutcome
+    {
+        NotApplicable,
+        Relinked,
+        Failed,
     }
 }

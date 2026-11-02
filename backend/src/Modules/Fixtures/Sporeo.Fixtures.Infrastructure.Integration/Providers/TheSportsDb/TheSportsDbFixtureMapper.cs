@@ -85,18 +85,14 @@ internal sealed class TheSportsDbFixtureMapper(ILogger<TheSportsDbFixtureMapper>
         if (!TryParseStartDate(apiEvent.StrTimestamp, apiEvent.DateEvent, apiEvent.StrTime, out var startDate))
             return MapResult.Dropped(DropReasonInvalidDate);
 
-        // Venue external id is not used for venue upsert; name/address matching is preferred.
+        // When idVenue is missing the venue is still sent, without an id; synchronization resolves it by name.
         ExternalProviderFixtureVenueDto? venueDto = null;
         if (!string.IsNullOrWhiteSpace(apiEvent.StrVenue))
         {
-            var venueProviderId = string.IsNullOrWhiteSpace(apiEvent.IdVenue)
-                ? $"fallback-{apiEvent.StrVenue.Trim().Replace(" ", "-").ToLowerInvariant()}"
-                : apiEvent.IdVenue;
-
             var country = string.IsNullOrWhiteSpace(apiEvent.StrCountry) ? null : apiEvent.StrCountry.Trim();
 
             venueDto = new ExternalProviderFixtureVenueDto(
-                ProviderId: venueProviderId,
+                ProviderId: string.IsNullOrWhiteSpace(apiEvent.IdVenue) ? null : apiEvent.IdVenue,
                 ProviderKey: ProviderKey,
                 Name: apiEvent.StrVenue,
                 Street: null,

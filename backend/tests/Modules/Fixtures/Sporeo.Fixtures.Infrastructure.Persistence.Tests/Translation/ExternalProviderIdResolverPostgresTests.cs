@@ -111,6 +111,99 @@ public sealed class ExternalProviderIdResolverPostgresTests
         db.ChangeTracker.Entries().Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task ResolveVenuesByName_ShouldMatchIgnoringCaseAndSurroundingWhitespace()
+    {
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_ByName");
+
+        var venue = Venue.CreateFromProvider("Old Trafford", TestProviders.Ref("venue-1", "provider")).Value;
+        var other = Venue.CreateFromProvider("Anfield", TestProviders.Ref("venue-2", "provider")).Value;
+        await SaveAsync(provider, venue, other);
+
+        await using var scope = provider.CreateAsyncScope();
+        var resolver = scope.ServiceProvider.GetRequiredService<IExternalProviderIdResolver>();
+
+        var candidates = await resolver.ResolveVenuesByNameAsync(
+            TestProviders.Key("provider"),
+            ["  OLD trafford ", "missing", "   "]);
+
+        candidates.Should().BeEquivalentTo([new VenueNameCandidate(venue.Id, "venue-1", "Old Trafford", null, IsDeleted: false)]);
+    }
+
+    [Fact]
+    public async Task ResolveVenuesByName_ShouldReturnDeletedVenuesFlagged()
+    {
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_ByNameDeleted");
+
+        var active = Venue.CreateFromProvider("Arena", TestProviders.Ref("venue-1", "provider")).Value;
+        var deleted = Venue.CreateFromProvider("Arena", TestProviders.Ref("venue-2", "provider")).Value;
+        deleted.Delete();
+        await SaveAsync(provider, active, deleted);
+
+        await using var scope = provider.CreateAsyncScope();
+        var resolver = scope.ServiceProvider.GetRequiredService<IExternalProviderIdResolver>();
+
+        var candidates = await resolver.ResolveVenuesByNameAsync(TestProviders.Key("provider"), ["arena"]);
+
+        candidates.Should().BeEquivalentTo(
+        [
+            new VenueNameCandidate(active.Id, "venue-1", "Arena", null, IsDeleted: false),
+            new VenueNameCandidate(deleted.Id, "venue-2", "Arena", null, IsDeleted: true)
+        ]);
+    }
+
+    [Fact]
+    public async Task ResolveVenuesByName_ShouldExcludeOtherProvidersAndManualVenues()
+    {
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_ByNameScope");
+
+        var mine = Venue.CreateFromProvider("Arena", TestProviders.Ref("venue-1", "provider")).Value;
+        var otherProvider = Venue.CreateFromProvider("Arena", TestProviders.Ref("venue-1", "other-provider")).Value;
+        var manual = Venue.CreateManually("Arena").Value;
+        await SaveAsync(provider, mine, otherProvider, manual);
+
+        await using var scope = provider.CreateAsyncScope();
+        var resolver = scope.ServiceProvider.GetRequiredService<IExternalProviderIdResolver>();
+
+        var candidates = await resolver.ResolveVenuesByNameAsync(TestProviders.Key("provider"), ["Arena"]);
+
+        candidates.Select(candidate => candidate.Id).Should().BeEquivalentTo([mine.Id]);
+    }
+
+    [Fact]
+    public async Task ResolveVenuesByName_ShouldReturnAddressCountry()
+    {
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_ByNameCountry");
+
+        var address = Address.Create(null, "Manchester", "England").Value;
+        var withAddress = Venue.CreateFromProvider("Old Trafford", TestProviders.Ref("venue-1", "provider"), address).Value;
+        var withoutAddress = Venue.CreateFromProvider("Anfield", TestProviders.Ref("venue-2", "provider")).Value;
+        await SaveAsync(provider, withAddress, withoutAddress);
+
+        await using var scope = provider.CreateAsyncScope();
+        var resolver = scope.ServiceProvider.GetRequiredService<IExternalProviderIdResolver>();
+
+        var candidates = await resolver.ResolveVenuesByNameAsync(TestProviders.Key("provider"), ["Old Trafford", "Anfield"]);
+
+        candidates.Should().BeEquivalentTo(
+        [
+            new VenueNameCandidate(withAddress.Id, "venue-1", "Old Trafford", "England", IsDeleted: false),
+            new VenueNameCandidate(withoutAddress.Id, "venue-2", "Anfield", null, IsDeleted: false)
+        ]);
+    }
+
+    [Fact]
+    public async Task ResolveVenuesByName_WithNoNames_ShouldReturnEmpty()
+    {
+        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_ByNameEmpty");
+
+        await using var scope = provider.CreateAsyncScope();
+        var resolver = scope.ServiceProvider.GetRequiredService<IExternalProviderIdResolver>();
+
+        (await resolver.ResolveVenuesByNameAsync(TestProviders.Key("provider"), [])).Should().BeEmpty();
+        (await resolver.ResolveVenuesByNameAsync(TestProviders.Key("provider"), [" ", ""])).Should().BeEmpty();
+    }
+
     private static Fixture CreateFixture(Sport sport, string providerName, string providerId) =>
         Fixture.CreateFromProvider(sport.Id, null, null, $"Match {providerId}", StartDate, TestProviders.Ref(providerId, providerName)).Value;
 

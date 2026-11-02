@@ -93,6 +93,66 @@ public sealed class GoogleGeocodingServiceTests
         result.Value.Address.City.Should().Be("Manchester");
     }
 
+    [Fact]
+    public async Task GetVenueLocationAsync_WhenFirstResultIsLocalityAndSecondIsEstablishment_ShouldReturnEstablishment()
+    {
+        var sut = CreateSut(RecordingHandler.Json(
+            """
+            {
+              "status": "OK",
+              "results": [
+                {
+                  "geometry": { "location": { "lat": 52.2297, "lng": 21.0122 } },
+                  "address_components": [
+                    { "long_name": "Warsaw", "types": ["locality", "political"] },
+                    { "long_name": "Poland", "types": ["country", "political"] }
+                  ],
+                  "types": ["locality", "political"]
+                },
+                {
+                  "geometry": { "location": { "lat": 52.2395, "lng": 21.0458 } },
+                  "address_components": [
+                    { "long_name": "Warsaw", "types": ["locality", "political"] },
+                    { "long_name": "Poland", "types": ["country", "political"] }
+                  ],
+                  "types": ["establishment", "point_of_interest", "stadium"]
+                }
+              ]
+            }
+            """));
+
+        var result = await sut.GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland");
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Coordinates.Latitude.Should().BeApproximately(52.2395, 0.0001);
+        result.Value.Coordinates.Longitude.Should().BeApproximately(21.0458, 0.0001);
+    }
+
+    [Fact]
+    public async Task GetVenueLocationAsync_WhenOnlyCountryResult_ShouldReturnImprecise()
+    {
+        var sut = CreateSut(RecordingHandler.Json(
+            """
+            {
+              "status": "OK",
+              "results": [
+                {
+                  "geometry": { "location": { "lat": 51.919438, "lng": 19.145136 } },
+                  "address_components": [
+                    { "long_name": "Poland", "types": ["country", "political"] }
+                  ],
+                  "types": ["country", "political"]
+                }
+              ]
+            }
+            """));
+
+        var result = await sut.GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland");
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Geocoding.Imprecise");
+    }
+
     [Theory]
     [InlineData("""{"status":"ZERO_RESULTS","results":[]}""", "Geocoding.NotFound")]
     [InlineData("""{"status":"OK","results":[]}""", "Geocoding.NotFound")]

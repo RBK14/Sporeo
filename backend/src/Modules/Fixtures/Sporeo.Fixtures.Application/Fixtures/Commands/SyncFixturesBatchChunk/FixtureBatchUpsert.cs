@@ -41,8 +41,9 @@ internal sealed class FixtureBatchUpsert(
         foreach (var incomingFixture in incomingFixtures)
         {
             VenueId? venueId = null;
-            if (incomingFixture.Venue is not null &&
-                venueIdMap.TryGetValue(incomingFixture.Venue.ProviderId, out var mappedVenueId))
+            // The handler rewrote the venue to its effective provider id; an unmapped one stays without a venue.
+            if (incomingFixture.Venue?.ProviderId is { } venueProviderId &&
+                venueIdMap.TryGetValue(venueProviderId, out var mappedVenueId))
             {
                 venueId = mappedVenueId;
             }

@@ -25,6 +25,12 @@ public sealed class NominatimOptions
     public string UserAgent { get; init; } = "Sporeo/1.0 (location-api; contact@sporeo.app)";
 
     /// <summary>
+    /// Gets the optional language of the returned address, for example <c>en</c>, sent as <c>accept-language</c>.
+    /// Without it Nominatim returns local names (for example <c>España</c>), which differ from the provider's country names.
+    /// </summary>
+    public string? Language { get; init; }
+
+    /// <summary>
     /// Gets the minimum interval between geocoding requests for the process-wide limiter.
     /// Must be at least one second to comply with Nominatim usage policy.
     /// </summary>
