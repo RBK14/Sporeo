@@ -30,8 +30,8 @@
 --   The whole script is ONE transaction. Without -v apply=1 it is a full rehearsal that ends with ROLLBACK:
 --   it prints the dry run, performs every step, prints the counts and checks, and changes nothing.
 --   1. TAKE A BACKUP FIRST (e.g. pg_dump -Fc). Pause the sync jobs while the script runs.
---   2. Rehearse:   psql "<connection string>" -v ON_ERROR_STOP=1 -f 2026-11-01_merge_fallback_venues.sql
---   3. Apply:      psql "<connection string>" -v ON_ERROR_STOP=1 -v apply=1 -f 2026-11-01_merge_fallback_venues.sql
+--   2. Rehearse:   psql "<connection string>" -v ON_ERROR_STOP=1 -f 2026-11-02_merge_fallback_venues.sql
+--   3. Apply:      psql "<connection string>" -v ON_ERROR_STOP=1 -v apply=1 -f 2026-11-02_merge_fallback_venues.sql
 --   ON_ERROR_STOP makes psql stop at the first error; the open transaction is then rolled back.
 --   Use psql, not a GUI client (\if and \echo are psql commands), and connect DIRECTLY to the database or
 --   through a session-mode pooler: the helper views are session-local TEMP objects, so a transaction-mode

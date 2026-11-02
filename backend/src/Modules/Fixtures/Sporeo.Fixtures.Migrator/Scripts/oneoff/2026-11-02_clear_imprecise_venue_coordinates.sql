@@ -25,16 +25,16 @@
 --   The address (street, city, country) and last_geocoding_attempt_on are kept. Nothing is deleted.
 --
 -- HOW TO RUN (psql 10+, against the Fixtures database; the whole file, never section by section)
---   Run it AFTER 2026-11-01_merge_fallback_venues.sql (the merge keeps the better location first) and only
+--   Run it AFTER 2026-11-02_merge_fallback_venues.sql (the merge keeps the better location first) and only
 --   once the code with 'Geocoding.Imprecise' is deployed (the old code would accept the same area hits again).
 --   The whole script is ONE transaction. Without -v apply=1 it is a full rehearsal that ends with ROLLBACK.
 --   1. TAKE A BACKUP FIRST (e.g. pg_dump -Fc). Pause the sync jobs while the script runs.
 --   2. Rehearse and review lists A, B and the shared coordinates (1d: many venues on one point = area hit):
---        psql "<connection string>" -v ON_ERROR_STOP=1 -f 2026-11-01_clear_imprecise_venue_coordinates.sql
+--        psql "<connection string>" -v ON_ERROR_STOP=1 -f 2026-11-02_clear_imprecise_venue_coordinates.sql
 --   3. Apply (list A only):
---        psql "<connection string>" -v ON_ERROR_STOP=1 -v apply=1 -f 2026-11-01_clear_imprecise_venue_coordinates.sql
+--        psql "<connection string>" -v ON_ERROR_STOP=1 -v apply=1 -f 2026-11-02_clear_imprecise_venue_coordinates.sql
 --      Apply lists A and B:
---        psql "<connection string>" -v ON_ERROR_STOP=1 -v apply=1 -v clear_missing_street=1 -f 2026-11-01_clear_imprecise_venue_coordinates.sql
+--        psql "<connection string>" -v ON_ERROR_STOP=1 -v apply=1 -v clear_missing_street=1 -f 2026-11-02_clear_imprecise_venue_coordinates.sql
 --      Pass the variables as 0 or 1. ON_ERROR_STOP makes psql stop at the first error; the transaction is rolled back.
 --   4. Afterwards: in the admin panel run the bulk "retry geocoding" on the cleared venues (hint in 3b).
 --   Use psql, not a GUI client (\if and \echo are psql commands), and connect DIRECTLY to the database or
