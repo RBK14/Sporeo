@@ -15,9 +15,13 @@ namespace Sporeo.Location.Infrastructure.Tests.Geocoding;
 
 public sealed class FallbackGeocodingDecoratorTests
 {
-    private const string ExpectedCacheKey = "location:venues:national stadium, warsaw, poland";
+    private const string ExpectedCacheKey = "location:venues:v2:national stadium, warsaw, poland";
     private const string NominatimFound =
         """[{"lat":"52.2297","lon":"21.0122","address":{"city":"Warsaw","country":"Poland"}}]""";
+    private const string NominatimAreaOnly =
+        """[{"lat":"52.2297","lon":"21.0122","class":"place","type":"city","addresstype":"city","address":{"city":"Warsaw","country":"Poland"}}]""";
+    private const string GoogleAreaOnly =
+        """{"status":"OK","results":[{"geometry":{"location":{"lat":51.919438,"lng":19.145136}},"address_components":[{"long_name":"Poland","types":["country","political"]}],"types":["country","political"]}]}""";
     private const string GoogleZeroResults = """{"status":"ZERO_RESULTS","results":[]}""";
     private const string GoogleRequestDenied =
         """{"status":"REQUEST_DENIED","error_message":"The provided API key is invalid.","results":[]}""";
@@ -141,6 +145,68 @@ public sealed class FallbackGeocodingDecoratorTests
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be(expectedErrorCode);
         google.CallCount.Should().Be(1);
+        await _cacheService.DidNotReceiveWithAnyArgs().SetAsync<CacheEntry>(default!, default!, default, default);
+    }
+
+    [Fact]
+    public async Task GetVenueLocationAsync_WhenNominatimImpreciseAndGoogleNotFound_ShouldCacheMiss()
+    {
+        var sut = CreateSut(RecordingHandler.Json(NominatimAreaOnly), RecordingHandler.Json(GoogleZeroResults));
+
+        var result = await GeocodeAsync(sut);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Geocoding.NotFound");
+        await _cacheService.Received(1).SetAsync(
+            ExpectedCacheKey,
+            Arg.Is<CacheEntry>(entry => !entry.IsFound),
+            TimeSpan.FromDays(30),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GetVenueLocationAsync_WhenNominatimNotFoundAndGoogleImprecise_ShouldCacheMiss()
+    {
+        var sut = CreateSut(RecordingHandler.Json("[]"), RecordingHandler.Json(GoogleAreaOnly));
+
+        var result = await GeocodeAsync(sut);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Geocoding.Imprecise");
+        await _cacheService.Received(1).SetAsync(
+            ExpectedCacheKey,
+            Arg.Is<CacheEntry>(entry => !entry.IsFound),
+            TimeSpan.FromDays(30),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GetVenueLocationAsync_WhenNominatimImpreciseAndGoogleFinds_ShouldReturnGoogleAndCacheAsFound()
+    {
+        var google = RecordingHandler.Json(GoogleGeocodingServiceTests.FoundResponse);
+        var sut = CreateSut(RecordingHandler.Json(NominatimAreaOnly), google);
+
+        var result = await GeocodeAsync(sut);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Coordinates.Latitude.Should().BeApproximately(52.2395, 0.0001);
+        google.CallCount.Should().Be(1);
+        await _cacheService.Received(1).SetAsync(
+            ExpectedCacheKey,
+            Arg.Is<CacheEntry>(entry => entry.IsFound && entry.Provider == GeocodingProviders.Google),
+            TimeSpan.FromDays(90),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GetVenueLocationAsync_WhenNominatimImpreciseAndGoogleRejected_ShouldReturnImpreciseWithoutCaching()
+    {
+        var sut = CreateSut(RecordingHandler.Json(NominatimAreaOnly), RecordingHandler.Json(GoogleRequestDenied));
+
+        var result = await GeocodeAsync(sut);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Geocoding.Imprecise");
         await _cacheService.DidNotReceiveWithAnyArgs().SetAsync<CacheEntry>(default!, default!, default, default);
     }
 

@@ -88,6 +88,22 @@ public sealed class GeocodeVenueConsumerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Consume_WhenLocationIsImprecise_ShouldPublishNotFoundWithImpreciseErrorCodeWithoutRetrying()
+    {
+        ArrangeGeocoding(Result.Failure<GeocodedLocation>(Errors.Geocoding.Imprecise));
+
+        await SendCommandAsync();
+
+        (await _harness.Published.Any<VenueGeocodingFailedIntegrationEvent>(message =>
+                message.Context.Message == new VenueGeocodingFailedIntegrationEvent(
+                    _venueId,
+                    GeocodingFailureReason.NotFound,
+                    "Geocoding.Imprecise")))
+            .Should().BeTrue();
+        (await _harness.Published.Any<Fault<GeocodeVenueIntegrationCommand>>()).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Consume_WhenProviderAnswerCannotBeParsed_ShouldPublishFailed()
     {
         ArrangeGeocoding(Result.Failure<GeocodedLocation>(Errors.Geocoding.ParseError));
