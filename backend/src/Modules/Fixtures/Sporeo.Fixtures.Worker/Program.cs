@@ -10,7 +10,6 @@ var builder = Host.CreateApplicationBuilder(args);
 builder.AddServiceDefaults();
 
 builder.Services
-    .AddConfiguration(builder.Configuration)
     .AddApplication(includeDomainEventHandlers: true)
     .AddCatalogRefresh()
     .AddPersistence(builder.Configuration)

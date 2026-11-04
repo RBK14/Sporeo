@@ -51,18 +51,22 @@ public sealed class WorkerDependencyInjectionTests
         host.Services.GetServices<IHostedService>().Should().ContainSingle(service => service is CatalogWarmupService);
     }
 
-    [Fact]
-    public void WorkerOptions_WithInvalidCron_ShouldFailValidation()
+    [Theory]
+    [InlineData(nameof(WorkerOptions.DispatcherCron), "not-a-cron")]
+    [InlineData(nameof(WorkerOptions.LongTermSyncCron), "not-a-cron")]
+    [InlineData(nameof(WorkerOptions.CatalogRefreshCron), "not-a-cron")]
+    [InlineData(nameof(WorkerOptions.DispatcherCron), " ")]
+    public void WorkerOptions_WithInvalidCron_ShouldFailValidation(string property, string value)
     {
         using var host = CreateHost(values =>
         {
-            values["Worker:DispatcherCron"] = "not-a-cron";
+            values[$"Worker:{property}"] = value;
         });
 
         var act = () => _ = host.Services.GetRequiredService<IOptions<WorkerOptions>>().Value;
 
         act.Should().Throw<OptionsValidationException>()
-            .Which.Message.Should().Contain(nameof(WorkerOptions.DispatcherCron));
+            .Which.Message.Should().Contain(property);
     }
 
     private static IHost CreateHost(Action<Dictionary<string, string?>>? configure = null)
@@ -93,7 +97,6 @@ public sealed class WorkerDependencyInjectionTests
             ValidateOnBuild = true
         }));
 
-        builder.Services.AddConfiguration(builder.Configuration);
         builder.Services.AddApplication(includeDomainEventHandlers: true);
         builder.Services.AddCatalogRefresh();
         builder.Services.AddPersistence(builder.Configuration);
