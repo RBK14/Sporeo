@@ -131,17 +131,10 @@ internal sealed class FixtureAdminReadStore(ISqlConnectionFactory sqlConnectionF
         if (!filters.IncludeDeleted)
             whereClauses.Add("NOT f.is_deleted");
 
-        if (filters.SportId is not null)
-        {
-            whereClauses.Add("f.sport_id = @SportId");
-            parameters.Add("SportId", filters.SportId);
-        }
-
-        if (filters.LeagueId is not null)
-        {
-            whereClauses.Add("f.league_id = @LeagueId");
-            parameters.Add("LeagueId", filters.LeagueId);
-        }
+        FixtureFilterSql.Append(
+            whereClauses,
+            parameters,
+            new FixtureFilters(filters.SportId, filters.LeagueId, filters.DateFrom, filters.DateTo, filters.Statuses));
 
         if (filters.SeasonId is not null)
         {
@@ -153,24 +146,6 @@ internal sealed class FixtureAdminReadStore(ISqlConnectionFactory sqlConnectionF
         {
             whereClauses.Add("f.venue_id = @VenueId");
             parameters.Add("VenueId", filters.VenueId);
-        }
-
-        if (filters.DateFrom.HasValue)
-        {
-            whereClauses.Add("f.start_date >= @DateFrom");
-            parameters.Add("DateFrom", filters.DateFrom.Value);
-        }
-
-        if (filters.DateTo.HasValue)
-        {
-            whereClauses.Add("f.start_date <= @DateTo");
-            parameters.Add("DateTo", filters.DateTo.Value);
-        }
-
-        if (filters.Statuses is { Count: > 0 })
-        {
-            whereClauses.Add("f.status = ANY(@Statuses)");
-            parameters.Add("Statuses", filters.Statuses.Select(status => status.ToString()).ToArray());
         }
 
         if (filters.ProviderKey is not null)
