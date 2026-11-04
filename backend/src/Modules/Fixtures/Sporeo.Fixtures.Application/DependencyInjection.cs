@@ -1,6 +1,6 @@
-using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using Sporeo.BuildingBlocks.Application;
 using Sporeo.BuildingBlocks.Application.Behaviors;
 using Sporeo.BuildingBlocks.Application.Messaging.DomainEvents;
 using Sporeo.Fixtures.Application.Catalogs.Refresh;
@@ -30,23 +30,15 @@ public static class DependencyInjection
         this IServiceCollection services,
         bool includeDomainEventHandlers = false)
     {
-        services.AddMediatR(configuration =>
-        {
-            configuration.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly);
-            configuration.TypeEvaluator = type => includeDomainEventHandlers || !IsDomainEventHandler(type);
-            configuration.AddOpenBehavior(typeof(LoggingBehavior<,>));
-            configuration.AddOpenBehavior(typeof(ValidationBehavior<,>));
-            configuration.AddOpenBehavior(typeof(PerformanceBehavior<,>));
-            // QueryCachingBehavior is kept in BuildingBlocks but disabled until a query implements ICachedQuery.
-            // configuration.AddOpenBehavior(typeof(QueryCachingBehavior<,>));
-            // Transaction must wrap Commit so SaveChanges runs inside the explicit transaction.
-            configuration.AddOpenBehavior(typeof(TransactionBehavior<,>));
-            configuration.AddOpenBehavior(typeof(CommitBehavior<,>));
-        });
-
-        services.AddValidatorsFromAssembly(
+        services.AddBuildingBlocksMediatR(
             typeof(DependencyInjection).Assembly,
-            includeInternalTypes: true);
+            configuration =>
+            {
+                configuration.TypeEvaluator = type => includeDomainEventHandlers || !IsDomainEventHandler(type);
+                // Transaction must wrap Commit so SaveChanges runs inside the explicit transaction.
+                configuration.AddOpenBehavior(typeof(TransactionBehavior<,>));
+                configuration.AddOpenBehavior(typeof(CommitBehavior<,>));
+            });
 
         services.AddTransient<SyncChunkIsolationExecutor>();
         services.AddScoped<CatalogDeletionCascade>();
