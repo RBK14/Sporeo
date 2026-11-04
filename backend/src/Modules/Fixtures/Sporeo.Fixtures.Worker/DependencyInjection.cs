@@ -24,11 +24,6 @@ namespace Sporeo.Fixtures.Worker;
 /// </summary>
 public static class DependencyInjection
 {
-    /// <summary>
-    /// The prefix of the Fixtures queues named after consumers.
-    /// </summary>
-    public const string EventBusEndpointPrefix = FixturesDomainEventQueues.EndpointPrefix;
-
     private const string SyncJobsGroup = "SyncJobs";
 
     /// <summary>
@@ -44,7 +39,7 @@ public static class DependencyInjection
     {
         services.Configure<EventBusCommandRouteOptions>(MapCommandRoutes);
 
-        services.AddBuildingBlocksEventBus<FixturesDbContext>(configuration, EventBusEndpointPrefix, ConfigureBus);
+        services.AddBuildingBlocksEventBus<FixturesDbContext>(configuration, FixturesDomainEventQueues.EndpointPrefix, ConfigureBus);
 
         return services;
     }
