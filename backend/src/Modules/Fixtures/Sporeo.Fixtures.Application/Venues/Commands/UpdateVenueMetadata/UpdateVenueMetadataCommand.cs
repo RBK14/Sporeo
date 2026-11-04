@@ -10,6 +10,6 @@ namespace Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueMetadata;
 /// Idempotent: repeating the request with the same data leaves the venue unchanged.
 /// </summary>
 /// <param name="VenueId">The identifier of the venue to update.</param>
-/// <param name="Metadata">The manually entered venue data.</param>
-public sealed record UpdateVenueMetadataCommand(VenueId VenueId, UpdateVenueMetadataDto Metadata)
+/// <param name="Name">The display name of the venue.</param>
+public sealed record UpdateVenueMetadataCommand(VenueId VenueId, string Name)
     : ICommand, ITransactionalCommand;

@@ -35,7 +35,7 @@ public sealed class AdminVenueCommandsTests
         var venue = ArrangeVenue(CreateProviderVenue());
 
         var result = await UpdateCoordinatesHandler().Handle(
-            new UpdateVenueCoordinatesCommand(venue.Id, new UpdateVenueCoordinatesDto(52.2, 21.0, "Main St 1", "Warsaw", "Poland")),
+            new UpdateVenueCoordinatesCommand(venue.Id, 52.2, 21.0, "Main St 1", "Warsaw", "Poland"),
             CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
@@ -52,7 +52,7 @@ public sealed class AdminVenueCommandsTests
         var venue = ArrangeVenue(CreateProviderVenue());
 
         await UpdateCoordinatesHandler().Handle(
-            new UpdateVenueCoordinatesCommand(venue.Id, new UpdateVenueCoordinatesDto(52.2, 21.0, null, null, null)),
+            new UpdateVenueCoordinatesCommand(venue.Id, 52.2, 21.0, null, null, null),
             CancellationToken.None);
 
         Received.InOrder(() =>
@@ -71,7 +71,7 @@ public sealed class AdminVenueCommandsTests
         var venue = ArrangeVenue(CreateProviderVenue());
 
         var result = await UpdateCoordinatesHandler().Handle(
-            new UpdateVenueCoordinatesCommand(venue.Id, new UpdateVenueCoordinatesDto(91, 21.0, null, null, null)),
+            new UpdateVenueCoordinatesCommand(venue.Id, 91, 21.0, null, null, null),
             CancellationToken.None);
 
         result.Error.Should().Be(Errors.Venue.Coordinates.InvalidLatitude);
@@ -86,7 +86,7 @@ public sealed class AdminVenueCommandsTests
         ArrangeVenue(venue);
 
         var result = await UpdateCoordinatesHandler().Handle(
-            new UpdateVenueCoordinatesCommand(venue.Id, new UpdateVenueCoordinatesDto(52.2, 21.0, null, null, null)),
+            new UpdateVenueCoordinatesCommand(venue.Id, 52.2, 21.0, null, null, null),
             CancellationToken.None);
 
         result.Error.Should().Be(Errors.Venue.Deleted);
@@ -99,7 +99,7 @@ public sealed class AdminVenueCommandsTests
         var venueId = VenueId.New();
 
         var result = await UpdateCoordinatesHandler().Handle(
-            new UpdateVenueCoordinatesCommand(venueId, new UpdateVenueCoordinatesDto(52.2, 21.0, null, null, null)),
+            new UpdateVenueCoordinatesCommand(venueId, 52.2, 21.0, null, null, null),
             CancellationToken.None);
 
         result.Error.Should().Be(Errors.Venue.NotFound(venueId));
@@ -198,7 +198,7 @@ public sealed class AdminVenueCommandsTests
         var venue = ArrangeVenue(Venue.CreateFromProvider("National Stadium", TestProviders.Ref("venue-1", "thesportsdb"), coordinates: coordinates).Value);
 
         var result = await UpdateMetadataHandler().Handle(
-            new UpdateVenueMetadataCommand(venue.Id, new UpdateVenueMetadataDto("PGE Narodowy")),
+            new UpdateVenueMetadataCommand(venue.Id, "PGE Narodowy"),
             CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
@@ -213,7 +213,7 @@ public sealed class AdminVenueCommandsTests
         var venue = ArrangeVenue(CreateProviderVenue());
 
         await UpdateMetadataHandler().Handle(
-            new UpdateVenueMetadataCommand(venue.Id, new UpdateVenueMetadataDto("PGE Narodowy")),
+            new UpdateVenueMetadataCommand(venue.Id, "PGE Narodowy"),
             CancellationToken.None);
 
         Received.InOrder(() =>
@@ -234,7 +234,7 @@ public sealed class AdminVenueCommandsTests
             .Returns(Result.Failure(AppErrors.Locking.ResourceBusy));
 
         var result = await UpdateMetadataHandler().Handle(
-            new UpdateVenueMetadataCommand(venue.Id, new UpdateVenueMetadataDto("PGE Narodowy")),
+            new UpdateVenueMetadataCommand(venue.Id, "PGE Narodowy"),
             CancellationToken.None);
 
         result.Error.Should().Be(AppErrors.Locking.ResourceBusy);
@@ -250,7 +250,7 @@ public sealed class AdminVenueCommandsTests
         ArrangeVenue(venue);
 
         var result = await UpdateMetadataHandler().Handle(
-            new UpdateVenueMetadataCommand(venue.Id, new UpdateVenueMetadataDto("PGE Narodowy")),
+            new UpdateVenueMetadataCommand(venue.Id, "PGE Narodowy"),
             CancellationToken.None);
 
         result.Error.Should().Be(Errors.Venue.Deleted);
@@ -263,7 +263,7 @@ public sealed class AdminVenueCommandsTests
         var venueId = VenueId.New();
 
         var result = await UpdateMetadataHandler().Handle(
-            new UpdateVenueMetadataCommand(venueId, new UpdateVenueMetadataDto("PGE Narodowy")),
+            new UpdateVenueMetadataCommand(venueId, "PGE Narodowy"),
             CancellationToken.None);
 
         result.Error.Should().Be(Errors.Venue.NotFound(venueId));

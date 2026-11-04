@@ -19,6 +19,7 @@ using Sporeo.Fixtures.Contracts.Fixtures.Requests;
 using Sporeo.Fixtures.Contracts.Fixtures.Responses;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Domain.Fixtures.ValueObjects;
+using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 using AppErrors = Sporeo.Fixtures.Application.Common.Errors;
 
 namespace Sporeo.Fixtures.Api.Endpoints.Fixtures;
@@ -243,7 +244,6 @@ public sealed class FixtureAdminEndpoints : IEndpoint
         Guid fixtureId,
         [FromBody] UpdateFixtureMetadataRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
         var errors = new List<Error>();
@@ -258,7 +258,9 @@ public sealed class FixtureAdminEndpoints : IEndpoint
 
         var command = new UpdateFixtureMetadataCommand(
             FixtureId.FromValue(fixtureId),
-            mapper.Map<UpdateFixtureMetadataDto>(request));
+            request.Name,
+            request.StartDate!.Value,
+            request.VenueId.HasValue ? VenueId.FromValue(request.VenueId.Value) : null);
 
         var result = await sender.Send(command, cancellationToken);
 

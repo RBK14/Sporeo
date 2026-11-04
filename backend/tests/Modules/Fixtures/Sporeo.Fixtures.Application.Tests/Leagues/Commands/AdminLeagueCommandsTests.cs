@@ -43,7 +43,7 @@ public sealed class AdminLeagueCommandsTests
         var sportId = league.SportId;
 
         var result = await new UpdateLeagueMetadataCommandHandler(_leagueLock).Handle(
-            new UpdateLeagueMetadataCommand(league.Id, new UpdateLeagueMetadataDto("Ekstraklasa", null)),
+            new UpdateLeagueMetadataCommand(league.Id, "Ekstraklasa", null),
             CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
@@ -59,7 +59,7 @@ public sealed class AdminLeagueCommandsTests
         var league = ArrangeLeague(CreateProviderLeague(isMonitored: true));
 
         await new UpdateLeagueMetadataCommandHandler(_leagueLock).Handle(
-            new UpdateLeagueMetadataCommand(league.Id, new UpdateLeagueMetadataDto("Ekstraklasa", "Poland")),
+            new UpdateLeagueMetadataCommand(league.Id, "Ekstraklasa", "Poland"),
             CancellationToken.None);
 
         Received.InOrder(() =>
@@ -80,7 +80,7 @@ public sealed class AdminLeagueCommandsTests
             .Returns(Result.Failure(AppErrors.Locking.ResourceBusy));
 
         var result = await new UpdateLeagueMetadataCommandHandler(_leagueLock).Handle(
-            new UpdateLeagueMetadataCommand(league.Id, new UpdateLeagueMetadataDto("Ekstraklasa", null)),
+            new UpdateLeagueMetadataCommand(league.Id, "Ekstraklasa", null),
             CancellationToken.None);
 
         result.Error.Should().Be(AppErrors.Locking.ResourceBusy);
@@ -95,7 +95,7 @@ public sealed class AdminLeagueCommandsTests
         ArrangeLeague(league);
 
         var result = await new UpdateLeagueMetadataCommandHandler(_leagueLock).Handle(
-            new UpdateLeagueMetadataCommand(league.Id, new UpdateLeagueMetadataDto("Ekstraklasa", null)),
+            new UpdateLeagueMetadataCommand(league.Id, "Ekstraklasa", null),
             CancellationToken.None);
 
         result.Error.Should().Be(Errors.League.Deleted);
@@ -107,7 +107,7 @@ public sealed class AdminLeagueCommandsTests
         var leagueId = LeagueId.New();
 
         var result = await new UpdateLeagueMetadataCommandHandler(_leagueLock).Handle(
-            new UpdateLeagueMetadataCommand(leagueId, new UpdateLeagueMetadataDto("Ekstraklasa", null)),
+            new UpdateLeagueMetadataCommand(leagueId, "Ekstraklasa", null),
             CancellationToken.None);
 
         result.Error.Should().Be(Errors.League.NotFound(leagueId));
@@ -200,8 +200,8 @@ public sealed class AdminLeagueCommandsTests
         var sport = Sport.Create("Soccer", TestProviders.Ref("sport-1", "thesportsdb")).Value;
         _sportRepository.GetByIdIncludingDeletedAsync(sport.Id, Arg.Any<CancellationToken>()).Returns(sport);
 
-        var result = await new UpdateSportCommandHandler(_sportRepository, _catalogLock)
-            .Handle(new UpdateSportCommand(sport.Id, new UpdateSportDto("Football")), CancellationToken.None);
+        var result = await new UpdateSportCommandHandler(_sportRepository, _aggregateLock)
+            .Handle(new UpdateSportCommand(sport.Id, "Football"), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         sport.Name.Should().Be("Football");
@@ -222,8 +222,8 @@ public sealed class AdminLeagueCommandsTests
         sport.Delete();
         _sportRepository.GetByIdIncludingDeletedAsync(sport.Id, Arg.Any<CancellationToken>()).Returns(sport);
 
-        var result = await new UpdateSportCommandHandler(_sportRepository, _catalogLock)
-            .Handle(new UpdateSportCommand(sport.Id, new UpdateSportDto("Football")), CancellationToken.None);
+        var result = await new UpdateSportCommandHandler(_sportRepository, _aggregateLock)
+            .Handle(new UpdateSportCommand(sport.Id, "Football"), CancellationToken.None);
 
         result.Error.Should().Be(Errors.Sport.Deleted);
         sport.Name.Should().Be("Soccer");
@@ -234,8 +234,8 @@ public sealed class AdminLeagueCommandsTests
     {
         var sportId = SportId.New();
 
-        var result = await new UpdateSportCommandHandler(_sportRepository, _catalogLock)
-            .Handle(new UpdateSportCommand(sportId, new UpdateSportDto("Football")), CancellationToken.None);
+        var result = await new UpdateSportCommandHandler(_sportRepository, _aggregateLock)
+            .Handle(new UpdateSportCommand(sportId, "Football"), CancellationToken.None);
 
         result.Error.Should().Be(Errors.Sport.NotFound(sportId));
     }

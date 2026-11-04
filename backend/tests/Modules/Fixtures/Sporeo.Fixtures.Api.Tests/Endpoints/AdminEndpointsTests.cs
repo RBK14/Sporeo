@@ -232,7 +232,7 @@ public sealed class AdminEndpointsTests : IClassFixture<FixturesApiFactory>
         using var _ = await AssertValidationProblemAsync(
             HttpMethod.Put,
             $"/api/v1/admin/venues/{Guid.NewGuid()}",
-            "metadata.name",
+            "name",
             "Venue.EmptyName",
             """{"name":""}""");
     }

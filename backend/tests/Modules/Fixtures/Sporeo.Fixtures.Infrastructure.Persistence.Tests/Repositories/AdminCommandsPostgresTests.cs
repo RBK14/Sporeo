@@ -295,7 +295,9 @@ public sealed class AdminCommandsPostgresTests
             var sender = scope.ServiceProvider.GetRequiredService<ISender>();
             var result = await sender.Send(new UpdateFixtureMetadataCommand(
                 seeded.Fixture.Id,
-                new UpdateFixtureMetadataDto("Renamed", StartDate.AddDays(1), newVenue.Id)));
+                "Renamed",
+                StartDate.AddDays(1),
+                newVenue.Id));
             result.IsSuccess.Should().BeTrue();
         }
 
@@ -390,7 +392,7 @@ public sealed class AdminCommandsPostgresTests
             var sender = scope.ServiceProvider.GetRequiredService<ISender>();
             var result = await sender.Send(new UpdateVenueCoordinatesCommand(
                 venue.Id,
-                new UpdateVenueCoordinatesDto(52.2, 21.0, null, "Warsaw", "Poland")));
+                52.2, 21.0, null, "Warsaw", "Poland"));
             result.IsSuccess.Should().BeTrue();
         }
 
@@ -501,7 +503,7 @@ public sealed class AdminCommandsPostgresTests
         await using (var scope = provider.CreateAsyncScope())
         {
             var sender = scope.ServiceProvider.GetRequiredService<ISender>();
-            var result = await sender.Send(new UpdateVenueMetadataCommand(venue.Id, new UpdateVenueMetadataDto("PGE Narodowy")));
+            var result = await sender.Send(new UpdateVenueMetadataCommand(venue.Id, "PGE Narodowy"));
             result.IsSuccess.Should().BeTrue();
         }
 

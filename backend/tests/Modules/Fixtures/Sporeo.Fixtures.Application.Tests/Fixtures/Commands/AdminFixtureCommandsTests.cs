@@ -295,7 +295,7 @@ public sealed class AdminFixtureCommandsTests
         new(_fixtureLock, _venueRepository);
 
     private static UpdateFixtureMetadataCommand UpdateCommand(FixtureId fixtureId, string name, VenueId? venueId) =>
-        new(fixtureId, new UpdateFixtureMetadataDto(name, NewStartDate, venueId));
+        new(fixtureId, name, NewStartDate, venueId);
 
     private Fixture ArrangeProviderFixture(VenueId? venueId = null)
     {

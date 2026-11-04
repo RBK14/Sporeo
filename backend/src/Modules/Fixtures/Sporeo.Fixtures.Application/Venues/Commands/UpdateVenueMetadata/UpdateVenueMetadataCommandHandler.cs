@@ -22,6 +22,6 @@ internal sealed class UpdateVenueMetadataCommandHandler(
         if (venue is null)
             return Result.Failure(Errors.Venue.NotFound(request.VenueId));
 
-        return venue.UpdateManually(request.Metadata.Name);
+        return venue.UpdateManually(request.Name);
     }
 }

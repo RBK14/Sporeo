@@ -22,6 +22,6 @@ internal sealed class UpdateSportCommandHandler(
         if (sport is null)
             return Result.Failure(Errors.Sport.NotFound(request.SportId));
 
-        return sport.Update(request.Sport.Name);
+        return sport.Update(request.Name);
     }
 }

@@ -13,6 +13,6 @@ internal sealed class UpdateLeagueMetadataCommandHandler(LeagueLock leagueLock)
         if (leagueResult.IsFailure)
             return leagueResult;
 
-        return leagueResult.Value.UpdateManually(request.Metadata.Name, request.Metadata.Country);
+        return leagueResult.Value.UpdateManually(request.Name, request.Country);
     }
 }

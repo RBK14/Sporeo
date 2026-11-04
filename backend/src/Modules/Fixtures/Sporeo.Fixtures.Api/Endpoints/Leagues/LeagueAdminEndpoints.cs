@@ -228,7 +228,6 @@ public sealed class LeagueAdminEndpoints : IEndpoint
         Guid leagueId,
         [FromBody] UpdateLeagueMetadataRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
         var errors = new List<Error>();
@@ -241,7 +240,8 @@ public sealed class LeagueAdminEndpoints : IEndpoint
 
         var command = new UpdateLeagueMetadataCommand(
             LeagueId.FromValue(leagueId),
-            mapper.Map<UpdateLeagueMetadataDto>(request));
+            request.Name,
+            request.Country);
 
         var result = await sender.Send(command, cancellationToken);
 

@@ -5,10 +5,12 @@ namespace Sporeo.Fixtures.Application.Leagues.Commands.UpdateLeagueMetadata;
 
 /// <summary>
 /// Corrects the name and country of a league and locks it from external synchronization.
+/// The manually entered values replace the current ones as a whole.
 /// Runs in an explicit transaction because the league is locked against concurrent deletion and catalog updates.
 /// Idempotent: repeating the request with the same data leaves the league unchanged.
 /// </summary>
 /// <param name="LeagueId">The identifier of the league to update.</param>
-/// <param name="Metadata">The manually entered league data.</param>
-public sealed record UpdateLeagueMetadataCommand(LeagueId LeagueId, UpdateLeagueMetadataDto Metadata)
+/// <param name="Name">The display name of the league.</param>
+/// <param name="Country">The country in which the league operates, or <see langword="null"/> to clear it.</param>
+public sealed record UpdateLeagueMetadataCommand(LeagueId LeagueId, string Name, string? Country)
     : ICommand, ITransactionalCommand;
