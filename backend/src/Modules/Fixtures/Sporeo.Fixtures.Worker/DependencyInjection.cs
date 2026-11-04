@@ -122,28 +122,19 @@ public static class DependencyInjection
                 });
             });
 
-            var dispatcherJobKey = new JobKey(nameof(SyncDispatcherJob), SyncJobsGroup);
-            q.AddJob<SyncDispatcherJob>(opts => opts.WithIdentity(dispatcherJobKey).StoreDurably());
-            q.AddTrigger(opts => opts
-                .ForJob(dispatcherJobKey)
-                .WithIdentity($"{nameof(SyncDispatcherJob)}-trigger", SyncJobsGroup)
-                .WithCronSchedule(workerOptions.DispatcherCron));
+            void AddCronJob<TJob>(JobKey key, string cron) where TJob : IJob
+            {
+                q.AddJob<TJob>(opts => opts.WithIdentity(key).StoreDurably());
+                q.AddTrigger(opts => opts
+                    .ForJob(key)
+                    .WithIdentity($"{key.Name}-trigger", key.Group)
+                    .WithCronSchedule(cron));
+            }
 
-            var shortTermJobKey = new JobKey(nameof(ShortTermSyncJob), SyncJobsGroup);
-            q.AddJob<ShortTermSyncJob>(opts => opts.WithIdentity(shortTermJobKey).StoreDurably());
-
-            var longTermJobKey = new JobKey(nameof(LongTermSyncJob), SyncJobsGroup);
-            q.AddJob<LongTermSyncJob>(opts => opts.WithIdentity(longTermJobKey).StoreDurably());
-            q.AddTrigger(opts => opts
-                .ForJob(longTermJobKey)
-                .WithIdentity($"{nameof(LongTermSyncJob)}-trigger", SyncJobsGroup)
-                .WithCronSchedule(workerOptions.LongTermSyncCron));
-
-            q.AddJob<CatalogRefreshJob>(opts => opts.WithIdentity(CatalogRefreshJob.Key).StoreDurably());
-            q.AddTrigger(opts => opts
-                .ForJob(CatalogRefreshJob.Key)
-                .WithIdentity($"{nameof(CatalogRefreshJob)}-trigger", CatalogRefreshJob.Key.Group)
-                .WithCronSchedule(workerOptions.CatalogRefreshCron));
+            AddCronJob<SyncDispatcherJob>(new JobKey(nameof(SyncDispatcherJob), SyncJobsGroup), workerOptions.DispatcherCron);
+            q.AddJob<ShortTermSyncJob>(opts => opts.WithIdentity(ShortTermSyncJob.Key).StoreDurably());
+            AddCronJob<LongTermSyncJob>(new JobKey(nameof(LongTermSyncJob), SyncJobsGroup), workerOptions.LongTermSyncCron);
+            AddCronJob<CatalogRefreshJob>(CatalogRefreshJob.Key, workerOptions.CatalogRefreshCron);
         });
 
         services.AddQuartzHostedService(options =>

@@ -24,6 +24,9 @@ internal sealed class ShortTermSyncJob(
     ISender sender,
     ILogger<ShortTermSyncJob> logger) : IJob
 {
+    /// <summary>Quartz key of the job, shared by the registration and the dispatcher.</summary>
+    public static readonly JobKey Key = new(nameof(ShortTermSyncJob), "SyncJobs");
+
     /// <summary>
     /// Job data key holding the internal identifier of the league to synchronize.
     /// </summary>

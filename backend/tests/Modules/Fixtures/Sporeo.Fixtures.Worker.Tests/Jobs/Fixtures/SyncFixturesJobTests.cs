@@ -43,7 +43,7 @@ public sealed class SyncFixturesJobTests
         await job.Execute(context, CancellationToken.None);
 
         await scheduler.Received(1).TriggerJob(
-            new JobKey(nameof(ShortTermSyncJob), "SyncJobs"),
+            ShortTermSyncJob.Key,
             Arg.Is<JobDataMap>(data =>
                 data.Count == 1 &&
                 data.GetString(ShortTermSyncJob.LeagueIdKey) == LeagueId.Value.ToString()),

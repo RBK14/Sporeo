@@ -21,8 +21,6 @@ internal sealed class SyncDispatcherJob(
 
         logger.LogInformation("Found {Count} monitored leagues. Dispatching ShortTerm sync jobs.", monitoredLeagues.Count);
 
-        var shortTermJobKey = new JobKey(nameof(ShortTermSyncJob), "SyncJobs");
-
         foreach (var league in monitoredLeagues)
         {
             var jobDataMap = new JobDataMap
@@ -31,7 +29,7 @@ internal sealed class SyncDispatcherJob(
             };
 
             await context.Scheduler.TriggerJob(
-                shortTermJobKey,
+                ShortTermSyncJob.Key,
                 jobDataMap,
                 cancellationToken);
         }
