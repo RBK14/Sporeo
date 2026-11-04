@@ -41,9 +41,6 @@ internal class SeasonConfiguration : IEntityTypeConfiguration<Season>
             .UseCollation(FixturesCollations.Name)
             .IsRequired();
 
-        builder.Property(x => x.IsCurrent)
-            .IsRequired();
-
         builder.HasIndex(x => x.LeagueId)
             .IsUnique()
             .HasFilter("is_current AND NOT is_deleted")
@@ -52,10 +49,5 @@ internal class SeasonConfiguration : IEntityTypeConfiguration<Season>
         // Named overload: an unnamed HasIndex(x => x.LeagueId) would resolve to the filtered index above.
         builder.HasIndex(x => x.LeagueId, "ix_seasons_league_id")
             .HasDatabaseName("ix_seasons_league_id");
-
-        builder.Property(x => x.CreatedOn).IsRequired();
-        builder.Property(x => x.ModifiedOn);
-        builder.Property(x => x.IsDeleted).IsRequired();
-        builder.Property(x => x.DeletedOn);
     }
 }

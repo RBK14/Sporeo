@@ -81,9 +81,6 @@ internal class FixtureConfiguration : IEntityTypeConfiguration<Fixture>
             .UseCollation(FixturesCollations.Name)
             .IsRequired();
 
-        builder.Property(x => x.StartDate)
-            .IsRequired();
-
         builder.HasIndex(x => x.StartDate)
             .HasDatabaseName("ix_fixtures_start_date");
 
@@ -110,13 +107,5 @@ internal class FixtureConfiguration : IEntityTypeConfiguration<Fixture>
         builder.HasIndex(x => new { x.ExternalProviderKey, x.ExternalProviderId }, "ix_fixtures_external_provider_deleted")
             .HasFilter("external_provider_key IS NOT NULL AND external_provider_id IS NOT NULL AND is_deleted")
             .HasDatabaseName("ix_fixtures_external_provider_deleted");
-
-        builder.Property(x => x.IsManuallyEdited)
-            .IsRequired();
-
-        builder.Property(x => x.CreatedOn).IsRequired();
-        builder.Property(x => x.ModifiedOn);
-        builder.Property(x => x.IsDeleted).IsRequired();
-        builder.Property(x => x.DeletedOn);
     }
 }

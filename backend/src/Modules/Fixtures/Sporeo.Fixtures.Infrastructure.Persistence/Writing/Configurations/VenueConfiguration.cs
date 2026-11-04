@@ -96,9 +96,6 @@ internal class VenueConfiguration : IEntityTypeConfiguration<Venue>
             .HasFilter("external_provider_key IS NOT NULL AND external_provider_id IS NOT NULL AND is_deleted")
             .HasDatabaseName("ix_venues_external_provider_deleted");
 
-        builder.Property(x => x.IsManuallyEdited)
-            .IsRequired();
-
         builder.Property(x => x.GeocodingStatus)
             .HasConversion<string>()
             .HasMaxLength(50)
@@ -106,12 +103,5 @@ internal class VenueConfiguration : IEntityTypeConfiguration<Venue>
 
         builder.Property(x => x.GeocodingErrorCode)
             .HasMaxLength(100);
-
-        builder.Property(x => x.LastGeocodingAttemptOn);
-
-        builder.Property(x => x.CreatedOn).IsRequired();
-        builder.Property(x => x.ModifiedOn);
-        builder.Property(x => x.IsDeleted).IsRequired();
-        builder.Property(x => x.DeletedOn);
     }
 }
