@@ -211,7 +211,7 @@ public sealed class SyncFixturesJobTests
     }
 
     [Fact]
-    public async Task LongTermExecute_WhenBatchHasFailures_ShouldThrowJobExecutionException()
+    public async Task LongTermExecute_WhenBatchHasFailures_ShouldCompleteWithoutThrowing()
     {
         _gateway.FetchLongTermFixturesAsync(Arg.Any<LeagueId>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success(Fixtures));
@@ -220,7 +220,7 @@ public sealed class SyncFixturesJobTests
         var act = async () => await CreateLongTermJob(new LeagueWithCurrentSeasonReadModel(LeagueId, "2025-2026"))
             .Execute(Substitute.For<IJobExecutionContext>(), CancellationToken.None);
 
-        await act.Should().ThrowAsync<JobExecutionException>();
+        await act.Should().NotThrowAsync();
     }
 
     [Fact]

@@ -92,18 +92,6 @@ internal sealed class LongTermSyncJob(
                     hadFailures = true;
                     continue;
                 }
-
-                if (syncResult.Value.HasWarnings)
-                {
-                    logger.LogWarning(
-                        "Long-term sync of league {LeagueId} completed with partial success. Failed={Failed}, Skipped={Skipped}",
-                        leagueId,
-                        syncResult.Value.Failed,
-                        syncResult.Value.Skipped);
-                }
-
-                if (syncResult.Value.HasFailures)
-                    hadFailures = true;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {

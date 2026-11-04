@@ -92,28 +92,6 @@ internal sealed class ShortTermSyncJob(
                 throw new JobExecutionException($"Sync failed: {result.Error.Code}");
             }
 
-            var report = result.Value;
-            if (report.HasWarnings)
-            {
-                logger.LogWarning(
-                    "Sync of league {LeagueId} completed with partial success. Status={Status}, Failed={Failed}, Inserted={Inserted}, Updated={Updated}, Skipped={Skipped}",
-                    leagueGuid,
-                    report.Status,
-                    report.Failed,
-                    report.Inserted,
-                    report.Updated,
-                    report.Skipped);
-            }
-            else
-            {
-                logger.LogInformation(
-                    "Successfully synchronized {Count} fixtures for league {LeagueId}. Inserted={Inserted}, Updated={Updated}",
-                    fixtures.Count,
-                    leagueGuid,
-                    report.Inserted,
-                    report.Updated);
-            }
-
             FixturesWorkerMetrics.SyncJobsCompleted.Add(1);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

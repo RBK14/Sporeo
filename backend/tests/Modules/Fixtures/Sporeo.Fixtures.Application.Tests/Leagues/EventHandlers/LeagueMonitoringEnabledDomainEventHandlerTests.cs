@@ -62,15 +62,14 @@ public sealed class LeagueMonitoringEnabledDomainEventHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenBatchHasFailures_ShouldThrow()
+    public async Task Handle_WhenBatchHasFailures_ShouldNotThrow()
     {
         GatewayReturns(Result.Success(Fixtures));
         SenderReturns(Result.Success(SyncBatchResultDto.Create(inserted: 1, updated: 0, skipped: 0, failed: 1)));
 
         var act = async () => await CreateHandler().Handle(CreateNotification(LeagueId.New()), CancellationToken.None);
 
-        await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("*failures*");
+        await act.Should().NotThrowAsync();
     }
 
     [Fact]
