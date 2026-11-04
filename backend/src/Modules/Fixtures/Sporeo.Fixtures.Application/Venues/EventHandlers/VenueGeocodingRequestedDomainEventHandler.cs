@@ -9,12 +9,13 @@ using Sporeo.Location.Messaging.Contracts.Commands;
 namespace Sporeo.Fixtures.Application.Venues.EventHandlers;
 
 /// <summary>
-/// Handles an administrator's request to geocode a venue again by asking the Location service to geocode it.
+/// Handles a geocoding request for a venue (its first geocoding after creation, or an administrator's retry)
+/// by asking the Location service to geocode it.
 /// </summary>
 /// <remarks>
 /// The command carries the domain event identifier as its message identifier, so a command sent again by a redelivery
-/// is recognized as a duplicate by the Location service, while every new request from an administrator is not.
-/// A failure propagates, so the event is redelivered.
+/// is recognized as a duplicate by the Location service, while every new request (for example each administrator's retry)
+/// is not. A failure propagates, so the event is redelivered.
 /// </remarks>
 internal sealed class VenueGeocodingRequestedDomainEventHandler(
     IVenueRepository venueRepository,
@@ -31,22 +32,24 @@ internal sealed class VenueGeocodingRequestedDomainEventHandler(
         var input = await venueRepository.GetGeocodingInputAsync(domainEvent.VenueId, cancellationToken);
         if (input is null)
         {
-            logger.LogWarning("Venue {VenueId} no longer exists; the geocoding retry is dropped.", domainEvent.VenueId);
+            logger.LogWarning("Venue {VenueId} no longer exists; the geocoding request is dropped.", domainEvent.VenueId);
             return;
         }
 
-        // Coordinates stored since the retry was requested make it unnecessary.
+        // Coordinates stored since the request was raised make it unnecessary. Skipping here only saves
+        // the geocoding call; the venue itself refuses to overwrite its coordinates.
         if (input.HasCoordinates)
             return;
 
-        // A retry must reach the provider even when an earlier lookup of the same address was cached as not found.
+        // A retry must reach the provider even when an earlier lookup of the same address was cached as not found;
+        // the first geocoding of a new venue may use that cached miss.
         var command = new GeocodeVenueIntegrationCommand(
             domainEvent.VenueId.Value,
             input.Name,
             input.Street,
             input.City,
             input.Country,
-            IgnoreCachedMiss: true);
+            domainEvent.IgnoreCachedMiss);
 
         await eventBus.SendAsync(command, domainEvent.EventId, cancellationToken);
     }

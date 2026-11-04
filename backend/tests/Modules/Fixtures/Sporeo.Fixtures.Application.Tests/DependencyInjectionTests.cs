@@ -47,7 +47,6 @@ public sealed class DependencyInjectionTests
 
         DomainEventHandlerTypes(services).Should().BeEquivalentTo(
         [
-            typeof(VenueCreatedDomainEventHandler),
             typeof(VenueGeocodingRequestedDomainEventHandler),
             typeof(LeagueMonitoringEnabledDomainEventHandler)
         ]);

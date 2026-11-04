@@ -65,17 +65,17 @@ public sealed class DomainEventEndpointsPostgresTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task VenueCreated_SentTwiceWithSameMessageId_ShouldSendOneGeocodingCommandWithTheEventId()
+    public async Task VenueGeocodingRequested_SentTwiceWithSameMessageId_ShouldSendOneGeocodingCommandWithTheEventId()
     {
         await StartBusAsync(redeliveryLimit: 1);
         var venue = Venue.CreateManually("National Stadium", Address.Create(null, "Warsaw", "Poland").Value).Value;
-        var domainEvent = venue.DomainEvents.OfType<VenueCreatedDomainEvent>().Single();
+        var domainEvent = venue.DomainEvents.OfType<VenueGeocodingRequestedDomainEvent>().Single();
         await SaveAsync(venue);
 
-        await SendDomainEventAsync(FixturesDomainEventQueues.VenueCreated, domainEvent);
+        await SendDomainEventAsync(FixturesDomainEventQueues.VenueGeocodingRequested, domainEvent);
         (await _harness.Consumed.Any<GeocodeVenueIntegrationCommand>()).Should().BeTrue();
 
-        await SendDomainEventAsync(FixturesDomainEventQueues.VenueCreated, domainEvent);
+        await SendDomainEventAsync(FixturesDomainEventQueues.VenueGeocodingRequested, domainEvent);
         await _harness.InactivityTask;
 
         var command = _harness.Consumed.Select<GeocodeVenueIntegrationCommand>().Should().ContainSingle().Subject;

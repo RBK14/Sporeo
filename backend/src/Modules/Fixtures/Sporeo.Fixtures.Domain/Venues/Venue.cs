@@ -109,24 +109,9 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
         Address? address = null,
         Coordinates? coordinates = null)
     {
-        var nameValidation = ValidateName(name);
-        if (nameValidation.IsFailure)
-            return Result.Failure<Venue>(nameValidation.Error);
-
         ArgumentNullException.ThrowIfNull(providerRef);
 
-        var venue = new Venue(
-            VenueId.New(),
-            name,
-            address,
-            coordinates,
-            providerRef,
-            false);
-
-        if (coordinates is null)
-            venue.AddDomainEvent(new VenueCreatedDomainEvent(venue.Id));
-
-        return venue;
+        return Create(name, address, coordinates, providerRef, isManuallyEdited: false);
     }
 
     /// <summary>
@@ -139,25 +124,8 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
     public static Result<Venue> CreateManually(
         string name,
         Address? address = null,
-        Coordinates? coordinates = null)
-    {
-        var nameValidation = ValidateName(name);
-        if (nameValidation.IsFailure)
-            return Result.Failure<Venue>(nameValidation.Error);
-
-        var venue = new Venue(
-            VenueId.New(),
-            name,
-            address,
-            coordinates,
-            null,
-            true);
-
-        if (coordinates is null)
-            venue.AddDomainEvent(new VenueCreatedDomainEvent(venue.Id));
-
-        return venue;
-    }
+        Coordinates? coordinates = null) =>
+        Create(name, address, coordinates, providerRef: null, isManuallyEdited: true);
 
     /// <summary>
     /// Updates the venue with data received from an external provider.
@@ -303,7 +271,7 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
 
         GeocodingStatus = GeocodingStatus.Pending;
         GeocodingErrorCode = null;
-        AddDomainEvent(new VenueGeocodingRequestedDomainEvent(Id));
+        AddDomainEvent(new VenueGeocodingRequestedDomainEvent(Id, IgnoreCachedMiss: true));
 
         return true;
     }
@@ -357,20 +325,39 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
     /// <summary>
     /// Soft-deletes the venue.
     /// </summary>
-    /// <returns>A successful result. Idempotent when the venue is already deleted.</returns>
-    public Result Delete()
-    {
-        if (IsDeleted)
-            return Result.Success();
-
+    /// <remarks>Idempotent when the venue is already deleted.</remarks>
+    public void Delete() =>
         IsDeleted = true;
-        return Result.Success();
+
+    /// <summary>
+    /// Validates the name, builds the venue and, when it has no coordinates yet, requests its first geocoding.
+    /// </summary>
+    private static Result<Venue> Create(
+        string name,
+        Address? address,
+        Coordinates? coordinates,
+        ExternalProviderRef? providerRef,
+        bool isManuallyEdited)
+    {
+        var nameValidation = ValidateName(name);
+        if (nameValidation.IsFailure)
+            return Result.Failure<Venue>(nameValidation.Error);
+
+        var venue = new Venue(
+            VenueId.New(),
+            name,
+            address,
+            coordinates,
+            providerRef,
+            isManuallyEdited);
+
+        if (coordinates is null)
+            venue.AddDomainEvent(new VenueGeocodingRequestedDomainEvent(venue.Id, IgnoreCachedMiss: false));
+
+        return venue;
     }
 
     private Result EnsureModifiable() =>
-        EnsureNotDeleted();
-
-    private Result EnsureNotDeleted() =>
         IsDeleted
             ? Result.Failure(Errors.Venue.Deleted)
             : Result.Success();
@@ -379,7 +366,6 @@ public sealed class Venue : AggregateRoot<VenueId>, IAuditable, IDeletable
         string.IsNullOrWhiteSpace(name)
             ? Result.Failure(Errors.Venue.EmptyName)
             : Result.Success();
-
 
     private void UpdateCoreFields(
         string name,

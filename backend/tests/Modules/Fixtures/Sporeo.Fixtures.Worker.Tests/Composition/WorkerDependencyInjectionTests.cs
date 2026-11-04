@@ -38,8 +38,8 @@ public sealed class WorkerDependencyInjectionTests
         services.GetRequiredService<ICacheService>().Should().NotBeNull();
         services.GetRequiredService<IEventBus>().Should().NotBeNull();
         // The Worker consumes the domain event queues, so it must be able to dispatch the events to their handlers.
-        services.GetServices<INotificationHandler<DomainEventNotification<VenueCreatedDomainEvent>>>().Should().ContainSingle();
-        services.GetRequiredService<DomainEventConsumer<VenueCreatedDomainEvent>>().Should().NotBeNull();
+        services.GetServices<INotificationHandler<DomainEventNotification<VenueGeocodingRequestedDomainEvent>>>().Should().ContainSingle();
+        services.GetRequiredService<DomainEventConsumer<VenueGeocodingRequestedDomainEvent>>().Should().NotBeNull();
         services.GetRequiredService<IBusOutboxNotification>().Should().NotBeNull();
         services.GetRequiredService<DomainEventOutboxInterceptor>().Should().NotBeNull();
         services.GetRequiredService<IExternalProviderGateway>().Should().NotBeNull();

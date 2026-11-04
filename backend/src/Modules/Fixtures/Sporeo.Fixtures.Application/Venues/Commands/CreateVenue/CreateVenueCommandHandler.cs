@@ -31,7 +31,7 @@ internal sealed class CreateVenueCommandHandler(IVenueRepository venueRepository
             coordinates = coordinatesResult.Value;
         }
 
-        // Without coordinates the venue raises VenueCreatedDomainEvent, which geocodes it in the background.
+        // Without coordinates the venue raises VenueGeocodingRequestedDomainEvent, which geocodes it in the background.
         var venueResult = Venue.CreateManually(request.Name, address, coordinates);
         if (venueResult.IsFailure)
             return Result.Failure<VenueId>(venueResult.Error);

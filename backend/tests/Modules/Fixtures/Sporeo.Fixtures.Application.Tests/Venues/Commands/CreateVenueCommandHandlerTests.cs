@@ -33,7 +33,7 @@ public sealed class CreateVenueCommandHandlerTests
         added.GeocodingStatus.Should().Be(GeocodingStatus.Resolved);
         added.IsManuallyEdited.Should().BeTrue();
         added.ExternalProviderKey.Should().BeNull();
-        added.DomainEvents.Should().NotContain(domainEvent => domainEvent is VenueCreatedDomainEvent);
+        added.DomainEvents.Should().NotContain(domainEvent => domainEvent is VenueGeocodingRequestedDomainEvent);
     }
 
     [Fact]
@@ -49,7 +49,9 @@ public sealed class CreateVenueCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         added!.Coordinates.Should().BeNull();
         added.GeocodingStatus.Should().Be(GeocodingStatus.Pending);
-        added.DomainEvents.Should().ContainSingle(domainEvent => domainEvent is VenueCreatedDomainEvent);
+        added.DomainEvents.Should().ContainSingle()
+            .Which.Should().BeOfType<VenueGeocodingRequestedDomainEvent>()
+            .Which.IgnoreCachedMiss.Should().BeFalse();
     }
 
     [Fact]

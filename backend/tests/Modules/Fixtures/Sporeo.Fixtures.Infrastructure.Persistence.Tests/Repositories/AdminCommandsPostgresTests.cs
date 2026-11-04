@@ -112,7 +112,7 @@ public sealed class AdminCommandsPostgresTests
     {
         await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_DomainEventOutbox");
         var venue = Venue.CreateFromProvider("Stadium", TestProviders.Ref("venue-outbox", "provider")).Value;
-        var domainEvent = venue.DomainEvents.OfType<VenueCreatedDomainEvent>().Single();
+        var domainEvent = venue.DomainEvents.OfType<VenueGeocodingRequestedDomainEvent>().Single();
 
         await using (var scope = provider.CreateAsyncScope())
         {
@@ -128,7 +128,7 @@ public sealed class AdminCommandsPostgresTests
         await using (var scope = provider.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
-            var messages = await OutboxMessages.ReadAsync<VenueCreatedDomainEvent>(
+            var messages = await OutboxMessages.ReadAsync<VenueGeocodingRequestedDomainEvent>(
                 db,
                 domainEvent.EventId,
                 DomainEventJsonOptions);
@@ -142,7 +142,7 @@ public sealed class AdminCommandsPostgresTests
     {
         await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync($"{DatabaseName}_DomainEventRollback");
         var venue = Venue.CreateFromProvider("Stadium", TestProviders.Ref("venue-rollback", "provider")).Value;
-        var eventId = venue.DomainEvents.OfType<VenueCreatedDomainEvent>().Single().EventId;
+        var eventId = venue.DomainEvents.OfType<VenueGeocodingRequestedDomainEvent>().Single().EventId;
 
         await using (var scope = provider.CreateAsyncScope())
         {
@@ -164,7 +164,7 @@ public sealed class AdminCommandsPostgresTests
             var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
 
             (await db.Venues.AnyAsync(v => v.Id == venue.Id)).Should().BeFalse();
-            (await OutboxMessages.ReadAsync<VenueCreatedDomainEvent>(db, eventId, DomainEventJsonOptions))
+            (await OutboxMessages.ReadAsync<VenueGeocodingRequestedDomainEvent>(db, eventId, DomainEventJsonOptions))
                 .Should().BeEmpty();
         }
     }
@@ -217,8 +217,11 @@ public sealed class AdminCommandsPostgresTests
 
             stored.GeocodingStatus.Should().Be(GeocodingStatus.NotFound);
             (await db.Venues.AnyAsync(v => v.Id == added.Id)).Should().BeFalse();
+            // Only the first geocoding request written when the venue was saved; neither the retry nor the added venue.
             (await OutboxMessages.ReadAsync<VenueGeocodingRequestedDomainEvent>(db, jsonOptions: DomainEventJsonOptions))
-                .Should().BeEmpty();
+                .Should().ContainSingle()
+                .Which.Should().Match<VenueGeocodingRequestedDomainEvent>(message =>
+                    message.VenueId == failed.Id && !message.IgnoreCachedMiss);
         }
     }
 
@@ -442,7 +445,9 @@ public sealed class AdminCommandsPostgresTests
 
             stored.GeocodingStatus.Should().Be(GeocodingStatus.Pending);
             stored.GeocodingErrorCode.Should().BeNull();
-            messages.Should().ContainSingle().Which.VenueId.Should().Be(failed.Id);
+            // The venue's first geocoding request was written when it was saved; only the retry bypasses cached misses.
+            messages.Should().ContainSingle(message => message.IgnoreCachedMiss)
+                .Which.VenueId.Should().Be(failed.Id);
         }
     }
 
@@ -465,7 +470,7 @@ public sealed class AdminCommandsPostgresTests
         {
             var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
             var stored = await db.Venues.AsNoTracking().SingleAsync(v => v.Id == venueId);
-            var messages = await OutboxMessages.ReadAsync<VenueCreatedDomainEvent>(
+            var messages = await OutboxMessages.ReadAsync<VenueGeocodingRequestedDomainEvent>(
                 db,
                 jsonOptions: DomainEventJsonOptions);
 
@@ -475,7 +480,8 @@ public sealed class AdminCommandsPostgresTests
             stored.GeocodingStatus.Should().Be(GeocodingStatus.Pending);
             stored.IsManuallyEdited.Should().BeTrue();
             stored.ExternalProviderKey.Should().BeNull();
-            messages.Should().ContainSingle(message => message.VenueId == venueId);
+            messages.Should().ContainSingle(message => message.VenueId == venueId)
+                .Which.IgnoreCachedMiss.Should().BeFalse();
         }
     }
 
