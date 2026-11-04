@@ -1,5 +1,4 @@
 using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Api.RateLimiting;
@@ -53,27 +52,11 @@ internal static class SearchRateLimiting
         return SlidingWindowRateLimiting.CreatePartition(clientKey, limit);
     }
 
-    private static async ValueTask WriteRejectionAsync(OnRejectedContext context, CancellationToken cancellationToken)
-    {
-        var httpContext = context.HttpContext;
-
-        SlidingWindowRateLimiting.SetRetryAfter(context, GetSegmentLength(httpContext));
-
-        var problemDetails = new ProblemDetails
-        {
-            Status = StatusCodes.Status429TooManyRequests,
-            Title = "Too Many Requests",
-            Detail = Errors.Search.TooManyRequests.Message,
-            Instance = httpContext.Request.Path
-        };
-        problemDetails.Extensions["code"] = Errors.Search.TooManyRequests.Code;
-
-        await httpContext.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(new ProblemDetailsContext
-        {
-            HttpContext = httpContext,
-            ProblemDetails = problemDetails
-        });
-    }
+    private static ValueTask WriteRejectionAsync(OnRejectedContext context, CancellationToken cancellationToken) =>
+        SlidingWindowRateLimiting.WriteRejectionAsync(
+            context,
+            Errors.Search.TooManyRequests,
+            GetSegmentLength(context.HttpContext));
 
     // The sliding window limiter reports no retry-after; the oldest segment, and its permits, expire one segment later.
     private static TimeSpan? GetSegmentLength(HttpContext httpContext)
