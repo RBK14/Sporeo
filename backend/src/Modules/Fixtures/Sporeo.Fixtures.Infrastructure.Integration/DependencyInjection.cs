@@ -182,7 +182,6 @@ public static class DependencyInjection
         services.AddTransient<TheSportsDbClient>();
         services.AddTransient<IExternalProviderClient>(sp => sp.GetRequiredService<TheSportsDbClient>());
         services.AddTransient<IExternalProviderCatalogClient>(sp => sp.GetRequiredService<TheSportsDbClient>());
-        services.AddTransient<IExternalProviderClientRegistry, ExternalProviderClientRegistry>();
         services.AddScoped<IExternalProviderGateway, ExternalProviderGateway>();
 
         return services;

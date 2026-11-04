@@ -5,13 +5,14 @@ using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
+using Errors = Sporeo.Fixtures.Application.Common.Errors;
 
 namespace Sporeo.Fixtures.Infrastructure.Integration.Providers;
 
 /// <inheritdoc />
 internal sealed class ExternalProviderGateway(
     ILeagueReadStore leagueReadStore,
-    IExternalProviderClientRegistry clientRegistry,
+    IEnumerable<IExternalProviderClient> clients,
     ILogger<ExternalProviderGateway> logger) : IExternalProviderGateway
 {
     /// <inheritdoc />
@@ -53,9 +54,11 @@ internal sealed class ExternalProviderGateway(
         if (string.IsNullOrWhiteSpace(league.ProviderKey) || string.IsNullOrWhiteSpace(league.ProviderId))
             return Result.Failure<(IExternalProviderClient, string)>(DomainErrors.League.NotLinkedToProvider);
 
-        var clientResult = clientRegistry.Resolve(ExternalProviderKey.FromValue(league.ProviderKey));
-        if (clientResult.IsFailure)
-            return Result.Failure<(IExternalProviderClient, string)>(clientResult.Error);
+        var providerKey = ExternalProviderKey.FromValue(league.ProviderKey);
+        var client = clients.FirstOrDefault(c => c.ProviderKey == providerKey);
+        if (client is null)
+            return Result.Failure<(IExternalProviderClient, string)>(
+                Errors.ExternalProvider.ProviderNotRegistered(providerKey.Value));
 
         logger.LogDebug(
             "League {LeagueId} translated to {Provider} league {ProviderLeagueId}.",
@@ -63,6 +66,6 @@ internal sealed class ExternalProviderGateway(
             league.ProviderKey,
             league.ProviderId);
 
-        return Result.Success((clientResult.Value, league.ProviderId));
+        return Result.Success((client, league.ProviderId));
     }
 }

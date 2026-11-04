@@ -142,7 +142,7 @@ public sealed class ExternalProviderGatewayTests
 
         return new ExternalProviderGateway(
             leagueReadStore,
-            new ExternalProviderClientRegistry(clients),
+            clients,
             NullLogger<ExternalProviderGateway>.Instance);
     }
 
