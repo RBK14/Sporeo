@@ -11,11 +11,6 @@ internal sealed class SyncFixturesBatchCommandValidator : AbstractValidator<Sync
 {
     public SyncFixturesBatchCommandValidator()
     {
-        RuleFor(command => command.LeagueId)
-            .NotNull()
-            .WithErrorCode(Errors.AdminFilters.EmptyId.Code)
-            .WithMessage(Errors.AdminFilters.EmptyId.Message);
-
         RuleFor(command => command.Fixtures)
             .NotNull()
             .WithErrorCode(Errors.SyncFixtures.FixturesRequired.Code)

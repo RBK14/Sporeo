@@ -7,11 +7,6 @@ internal sealed class ChangeFixtureStatusCommandValidator : AbstractValidator<Ch
 {
     public ChangeFixtureStatusCommandValidator()
     {
-        RuleFor(command => command.FixtureId)
-            .NotNull()
-            .WithErrorCode(Errors.AdminFilters.EmptyId.Code)
-            .WithMessage(Errors.AdminFilters.EmptyId.Message);
-
         RuleFor(command => command.Status)
             .IsInEnum()
             .WithErrorCode(Errors.Fixture.InvalidStatus.Code)
