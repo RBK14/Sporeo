@@ -75,7 +75,6 @@ public static class DependencyInjection
     /// <param name="bus">The bus registration being configured.</param>
     internal static void ConfigureBus(IBusRegistrationConfigurator bus)
     {
-        bus.AddConsumer<DomainEventConsumer<VenueCreatedDomainEvent>, VenueCreatedConsumerDefinition>();
         bus.AddConsumer<DomainEventConsumer<VenueGeocodingRequestedDomainEvent>, VenueGeocodingRequestedConsumerDefinition>();
         bus.AddConsumer<DomainEventConsumer<LeagueMonitoringEnabledDomainEvent>, LeagueMonitoringEnabledConsumerDefinition>();
         bus.AddConsumer<CatalogRefreshRequestedConsumer, CatalogRefreshRequestedConsumerDefinition>();

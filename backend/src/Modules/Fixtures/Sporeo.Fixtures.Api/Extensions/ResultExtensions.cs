@@ -70,8 +70,6 @@ internal static class ResultExtensions
                 || code == DomainErrors.Season.Deleted.Code
                 || code == DomainErrors.Fixture.LockedForSync.Code
                 || code == DomainErrors.Venue.LockedForSync.Code
-                || code == DomainErrors.League.LockedForSync.Code
-                || code == DomainErrors.Season.LockedForSync.Code
                 || code == DomainErrors.Fixture.Finished.Code
                 || code == DomainErrors.Fixture.InvalidStatusTransition.Code
                 || code == DomainErrors.Fixture.CancelledCannotBeUnlocked.Code

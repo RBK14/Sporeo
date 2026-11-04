@@ -36,6 +36,6 @@ internal sealed class CurrentSeasonSwitch(IUnitOfWork unitOfWork)
         if (releaseResult.Value)
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return LeagueSeasons.MakeCurrent(newCurrent);
+        return newCurrent.MarkAsCurrent();
     }
 }

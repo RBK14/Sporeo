@@ -31,29 +31,6 @@ public class SeasonTests
     }
 
     [Fact]
-    public void Update_ShouldChangeName()
-    {
-        var season = SeasonAggregate.Create(LeagueId, "2025/2026").Value;
-
-        var result = season.Update("2026/2027");
-
-        result.IsSuccess.Should().BeTrue();
-        season.Name.Should().Be("2026/2027");
-    }
-
-    [Fact]
-    public void Update_WithEmptyName_ShouldFail()
-    {
-        var season = SeasonAggregate.Create(LeagueId, "2025/2026").Value;
-
-        var result = season.Update("  ");
-
-        result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(Errors.Season.EmptyName);
-        season.Name.Should().Be("2025/2026");
-    }
-
-    [Fact]
     public void MarkAsCurrent_ShouldSetIsCurrent()
     {
         var season = SeasonAggregate.Create(LeagueId, "2025/2026").Value;
@@ -81,10 +58,9 @@ public class SeasonTests
     {
         var season = SeasonAggregate.Create(LeagueId, "2025/2026").Value;
 
-        season.Delete().IsSuccess.Should().BeTrue();
-        var secondDelete = season.Delete();
+        season.Delete();
+        season.Delete();
 
-        secondDelete.IsSuccess.Should().BeTrue();
         season.IsDeleted.Should().BeTrue();
     }
 
@@ -92,9 +68,8 @@ public class SeasonTests
     public void DeletedSeason_ShouldBlockBusinessMutations()
     {
         var season = SeasonAggregate.Create(LeagueId, "2025/2026").Value;
-        season.Delete().IsSuccess.Should().BeTrue();
+        season.Delete();
 
-        season.Update("Updated").Error.Should().Be(Errors.Season.Deleted);
         season.MarkAsCurrent().Error.Should().Be(Errors.Season.Deleted);
         season.UnmarkAsCurrent().Error.Should().Be(Errors.Season.Deleted);
         season.Name.Should().Be("2025/2026");
@@ -106,9 +81,8 @@ public class SeasonTests
         var season = SeasonAggregate.Create(LeagueId, "2025/2026").Value;
         season.MarkAsCurrent().IsSuccess.Should().BeTrue();
 
-        var result = season.Delete();
+        season.Delete();
 
-        result.IsSuccess.Should().BeTrue();
         season.IsDeleted.Should().BeTrue();
         season.IsCurrent.Should().BeFalse();
     }

@@ -18,12 +18,14 @@ public sealed class VenueGeocodingEventHandlersTests
     private readonly IEventBus _eventBus = Substitute.For<IEventBus>();
     private readonly VenueId _venueId = VenueId.New();
 
-    [Fact]
-    public async Task VenueCreated_ShouldSendGeocodingCommandUsingCachedMisses()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Handle_ShouldSendGeocodingCommandWithTheRequestedCachedMissBehaviour(bool ignoreCachedMiss)
     {
         ArrangeInput(new VenueGeocodingInput("National Stadium", "Main St 1", "Warsaw", "Poland", HasCoordinates: false));
 
-        await CreatedHandler().Handle(CreatedNotification(), CancellationToken.None);
+        await Handler().Handle(Notification(ignoreCachedMiss), CancellationToken.None);
 
         await _eventBus.Received(1).SendAsync(
             Arg.Is<GeocodeVenueIntegrationCommand>(command =>
@@ -32,91 +34,73 @@ public sealed class VenueGeocodingEventHandlersTests
                 && command.Street == "Main St 1"
                 && command.City == "Warsaw"
                 && command.Country == "Poland"
-                && !command.IgnoreCachedMiss),
+                && command.IgnoreCachedMiss == ignoreCachedMiss),
             Arg.Any<Guid>(),
             Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task GeocodingRequested_ShouldSendGeocodingCommandBypassingCachedMisses()
+    public async Task Handle_ShouldUseDomainEventIdAsMessageId()
     {
         ArrangeInput(new VenueGeocodingInput("National Stadium", null, "Warsaw", "Poland", HasCoordinates: false));
+        var first = Notification(ignoreCachedMiss: false);
+        var retry = Notification(ignoreCachedMiss: true);
 
-        await RequestedHandler().Handle(RequestedNotification(), CancellationToken.None);
-
-        await _eventBus.Received(1).SendAsync(
-            Arg.Is<GeocodeVenueIntegrationCommand>(command => command.VenueId == _venueId.Value && command.IgnoreCachedMiss),
-            Arg.Any<Guid>(),
-            Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task BothHandlers_ShouldUseDomainEventIdAsMessageId()
-    {
-        ArrangeInput(new VenueGeocodingInput("National Stadium", null, "Warsaw", "Poland", HasCoordinates: false));
-        var created = CreatedNotification();
-        var requested = RequestedNotification();
-
-        await CreatedHandler().Handle(created, CancellationToken.None);
-        await RequestedHandler().Handle(requested, CancellationToken.None);
+        await Handler().Handle(first, CancellationToken.None);
+        await Handler().Handle(retry, CancellationToken.None);
 
         // A stable identifier lets the Location service recognize a command resent by a redelivery.
         await _eventBus.Received(1).SendAsync(
-            Arg.Any<GeocodeVenueIntegrationCommand>(), created.DomainEvent.EventId, Arg.Any<CancellationToken>());
+            Arg.Any<GeocodeVenueIntegrationCommand>(), first.DomainEvent.EventId, Arg.Any<CancellationToken>());
         await _eventBus.Received(1).SendAsync(
-            Arg.Any<GeocodeVenueIntegrationCommand>(), requested.DomainEvent.EventId, Arg.Any<CancellationToken>());
+            Arg.Any<GeocodeVenueIntegrationCommand>(), retry.DomainEvent.EventId, Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task BothHandlers_WhenVenueHasCoordinates_ShouldNotSendCommand()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Handle_WhenVenueHasCoordinates_ShouldNotSendCommand(bool ignoreCachedMiss)
     {
         ArrangeInput(new VenueGeocodingInput("National Stadium", null, "Warsaw", "Poland", HasCoordinates: true));
 
-        await CreatedHandler().Handle(CreatedNotification(), CancellationToken.None);
-        await RequestedHandler().Handle(RequestedNotification(), CancellationToken.None);
+        await Handler().Handle(Notification(ignoreCachedMiss), CancellationToken.None);
 
         await _eventBus.DidNotReceiveWithAnyArgs().SendAsync<GeocodeVenueIntegrationCommand>(default!, default, default);
     }
 
-    [Fact]
-    public async Task BothHandlers_WhenVenueIsGone_ShouldNotSendCommand()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Handle_WhenVenueIsGone_ShouldNotSendCommand(bool ignoreCachedMiss)
     {
         ArrangeInput(null);
 
-        var created = () => CreatedHandler().Handle(CreatedNotification(), CancellationToken.None);
-        var requested = () => RequestedHandler().Handle(RequestedNotification(), CancellationToken.None);
+        var handle = () => Handler().Handle(Notification(ignoreCachedMiss), CancellationToken.None);
 
-        await created.Should().NotThrowAsync();
-        await requested.Should().NotThrowAsync();
+        await handle.Should().NotThrowAsync();
         await _eventBus.DidNotReceiveWithAnyArgs().SendAsync<GeocodeVenueIntegrationCommand>(default!, default, default);
     }
 
-    [Fact]
-    public async Task BothHandlers_WhenSendFails_ShouldThrowSoTheEventIsRedelivered()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Handle_WhenSendFails_ShouldThrowSoTheEventIsRedelivered(bool ignoreCachedMiss)
     {
         ArrangeInput(new VenueGeocodingInput("National Stadium", null, "Warsaw", "Poland", HasCoordinates: false));
         _eventBus.SendAsync(Arg.Any<GeocodeVenueIntegrationCommand>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("Broker unreachable"));
 
-        var created = () => CreatedHandler().Handle(CreatedNotification(), CancellationToken.None);
-        var requested = () => RequestedHandler().Handle(RequestedNotification(), CancellationToken.None);
+        var handle = () => Handler().Handle(Notification(ignoreCachedMiss), CancellationToken.None);
 
-        await created.Should().ThrowAsync<InvalidOperationException>();
-        await requested.Should().ThrowAsync<InvalidOperationException>();
+        await handle.Should().ThrowAsync<InvalidOperationException>();
     }
 
     private void ArrangeInput(VenueGeocodingInput? input) =>
         _repository.GetGeocodingInputAsync(_venueId, Arg.Any<CancellationToken>()).Returns(input);
 
-    private VenueCreatedDomainEventHandler CreatedHandler() =>
-        new(_repository, _eventBus, NullLogger<VenueCreatedDomainEventHandler>.Instance);
-
-    private VenueGeocodingRequestedDomainEventHandler RequestedHandler() =>
+    private VenueGeocodingRequestedDomainEventHandler Handler() =>
         new(_repository, _eventBus, NullLogger<VenueGeocodingRequestedDomainEventHandler>.Instance);
 
-    private DomainEventNotification<VenueCreatedDomainEvent> CreatedNotification() =>
-        new(new VenueCreatedDomainEvent(_venueId));
-
-    private DomainEventNotification<VenueGeocodingRequestedDomainEvent> RequestedNotification() =>
-        new(new VenueGeocodingRequestedDomainEvent(_venueId));
+    private DomainEventNotification<VenueGeocodingRequestedDomainEvent> Notification(bool ignoreCachedMiss) =>
+        new(new VenueGeocodingRequestedDomainEvent(_venueId, ignoreCachedMiss));
 }

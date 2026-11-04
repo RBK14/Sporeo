@@ -463,8 +463,7 @@ public sealed class AdminQueriesPostgresTests
                 seasonCurrent.Id,
                 "Derby Match",
                 new DateTimeOffset(2026, 10, 1, 18, 0, 0, TimeSpan.Zero),
-                TestProviders.Ref("fx-1", "thesportsdb")).Value;
-            fixtureProvider.AssignVenue(venueResolved.Id);
+                TestProviders.Ref("fx-1", "thesportsdb"), venueId: venueResolved.Id).Value;
 
             var fixtureManual = Fixture.CreateManually(
                 sportFootball.Id,
@@ -479,7 +478,7 @@ public sealed class AdminQueriesPostgresTests
                 null,
                 "Cancelled Match",
                 new DateTimeOffset(2026, 10, 3, 18, 0, 0, TimeSpan.Zero)).Value;
-            fixtureCancelled.ChangeStatus(FixtureStatus.Cancelled);
+            fixtureCancelled.ChangeStatusManually(FixtureStatus.Cancelled);
 
             var fixtureDeleted = Fixture.CreateManually(
                 sportFootball.Id,

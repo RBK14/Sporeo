@@ -26,7 +26,7 @@ public sealed class LeagueSyncReadStorePostgresTests
         var withoutSeason = League.CreateFromProvider(sport.Id, "Championship", "England", TestProviders.Ref("4329", Provider)).Value;
         var notMonitored = League.CreateFromProvider(sport.Id, "League One", "England", TestProviders.Ref("4396", Provider), isMonitored: false).Value;
         var deleted = League.CreateFromProvider(sport.Id, "League Two", "England", TestProviders.Ref("4397", Provider)).Value;
-        deleted.Delete().IsSuccess.Should().BeTrue();
+        deleted.Delete();
         var manual = League.CreateManually(sport.Id, "Local Cup", "Poland").Value;
 
         var currentSeason = Season.Create(withSeason.Id, "2025-2026").Value;

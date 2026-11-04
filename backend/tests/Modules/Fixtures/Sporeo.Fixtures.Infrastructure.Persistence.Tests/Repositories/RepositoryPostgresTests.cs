@@ -75,11 +75,11 @@ public sealed class RepositoryPostgresTests
             (await venueRepository.GetByIdAsync(venue.Id)).Should().NotBeNull();
             (await fixtureRepository.GetByIdAsync(fixture.Id)).Should().NotBeNull();
 
-            fixture.Delete().IsSuccess.Should().BeTrue();
-            venue.Delete().IsSuccess.Should().BeTrue();
-            season.Delete().IsSuccess.Should().BeTrue();
-            league.Delete().IsSuccess.Should().BeTrue();
-            sport.Delete().IsSuccess.Should().BeTrue();
+            fixture.Delete();
+            venue.Delete();
+            season.Delete();
+            league.Delete();
+            sport.Delete();
             await db.SaveChangesAsync();
         }
 

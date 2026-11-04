@@ -61,7 +61,6 @@ League.Deleted
 League.EmptyName
 League.InconsistentHierarchy
 League.InvalidSportId
-League.LockedForSync
 League.NotFound
 League.NotLinkedToProvider
 League.SportIdRequired
@@ -81,7 +80,6 @@ Season.Deleted
 Season.EmptyName
 Season.InconsistentHierarchy
 Season.LeagueIdRequired
-Season.LockedForSync
 Season.NotFound
 Server.Unexpected
 Sport.Deleted

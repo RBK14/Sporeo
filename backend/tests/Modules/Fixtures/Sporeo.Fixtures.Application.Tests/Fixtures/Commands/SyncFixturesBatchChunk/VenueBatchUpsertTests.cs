@@ -111,7 +111,7 @@ public sealed class VenueBatchUpsertTests
         var fallbackVenue = FallbackVenue("Spain");
         _resolved[VenueFallbackKey.From(Name)] = new ResolvedId<VenueId>(fallbackVenue.Id, IsDeleted: false);
         var plan = await PlanAsync([VenueDto(RealId, Name, country: "Spain")], fallbackVenue);
-        fallbackVenue.Delete().IsSuccess.Should().BeTrue();
+        fallbackVenue.Delete();
 
         var venueIdMap = Process(plan);
 

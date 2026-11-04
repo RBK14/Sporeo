@@ -125,10 +125,9 @@ public class VenueTests
     {
         var venue = CreateManualVenue();
 
-        venue.Delete().IsSuccess.Should().BeTrue();
-        var secondDelete = venue.Delete();
+        venue.Delete();
+        venue.Delete();
 
-        secondDelete.IsSuccess.Should().BeTrue();
         venue.IsDeleted.Should().BeTrue();
     }
 
@@ -136,8 +135,9 @@ public class VenueTests
     public void DeletedVenue_ShouldBlockBusinessMutations()
     {
         var venue = CreateManualVenue();
-        venue.Delete().IsSuccess.Should().BeTrue();
+        venue.Delete();
 
+        venue.IsDeleted.Should().BeTrue();
         venue.SyncExternalData("Updated").Error.Should().Be(Errors.Venue.Deleted);
         venue.UpdateManually("Updated").Error.Should().Be(Errors.Venue.Deleted);
     }
@@ -293,10 +293,30 @@ public class VenueTests
     }
 
     [Fact]
+    public void Create_WithoutCoordinates_ShouldRequestFirstGeocodingUsingCachedMisses()
+    {
+        var fromProvider = VenueAggregate.CreateFromProvider("Stadium Arena", TestProviders.Ref("external-123", "provider-a"), ValidAddress).Value;
+        var manual = VenueAggregate.CreateManually("Stadium Arena", ValidAddress).Value;
+
+        foreach (var venue in new[] { fromProvider, manual })
+        {
+            var domainEvent = venue.DomainEvents.Should().ContainSingle()
+                .Which.Should().BeOfType<VenueGeocodingRequestedDomainEvent>().Subject;
+            domainEvent.VenueId.Should().Be(venue.Id);
+            domainEvent.IgnoreCachedMiss.Should().BeFalse();
+        }
+    }
+
+    [Fact]
     public void Create_WithCoordinates_ShouldBeResolved()
     {
-        CreateProviderVenue().GeocodingStatus.Should().Be(GeocodingStatus.Resolved);
-        CreateManualVenue().GeocodingStatus.Should().Be(GeocodingStatus.Resolved);
+        var fromProvider = CreateProviderVenue();
+        var manual = CreateManualVenue();
+
+        fromProvider.GeocodingStatus.Should().Be(GeocodingStatus.Resolved);
+        manual.GeocodingStatus.Should().Be(GeocodingStatus.Resolved);
+        fromProvider.DomainEvents.Should().BeEmpty();
+        manual.DomainEvents.Should().BeEmpty();
     }
 
     [Theory]
@@ -436,9 +456,10 @@ public class VenueTests
         result.Value.Should().BeTrue();
         venue.GeocodingStatus.Should().Be(GeocodingStatus.Pending);
         venue.GeocodingErrorCode.Should().BeNull();
-        venue.DomainEvents.Should().ContainSingle()
-            .Which.Should().BeOfType<VenueGeocodingRequestedDomainEvent>()
-            .Which.VenueId.Should().Be(venue.Id);
+        var domainEvent = venue.DomainEvents.Should().ContainSingle()
+            .Which.Should().BeOfType<VenueGeocodingRequestedDomainEvent>().Subject;
+        domainEvent.VenueId.Should().Be(venue.Id);
+        domainEvent.IgnoreCachedMiss.Should().BeTrue();
     }
 
     [Fact]

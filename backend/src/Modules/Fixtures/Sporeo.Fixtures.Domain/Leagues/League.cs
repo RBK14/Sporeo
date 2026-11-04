@@ -3,7 +3,6 @@ using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Domain.Common;
 using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 using Sporeo.Fixtures.Domain.Leagues.Events;
-using Sporeo.Fixtures.Domain.Leagues.Rules;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 
@@ -146,32 +145,6 @@ public sealed class League : AggregateRoot<LeagueId>, IAuditable, IDeletable
     }
 
     /// <summary>
-    /// Updates the league with data received from an external provider.
-    /// </summary>
-    /// <param name="name">The display name of the league.</param>
-    /// <param name="country">The country in which the league operates, if known.</param>
-    /// <param name="sportId">The sport to which the league belongs.</param>
-    /// <returns>A successful result when synchronization succeeds; otherwise, a failure when the league is locked, deleted, or validation fails.</returns>
-    public Result SyncExternalData(string name, string? country, SportId sportId)
-    {
-        var guard = EnsureModifiable();
-        if (guard.IsFailure)
-            return guard;
-
-        var syncGuard = CheckRule(new ManuallyEditedLeagueCannotBeSyncedRule(this));
-        if (syncGuard.IsFailure)
-            return syncGuard;
-
-        var nameValidation = ValidateName(name);
-        if (nameValidation.IsFailure)
-            return nameValidation;
-
-        UpdateCoreFields(name, country, sportId);
-
-        return Result.Success();
-    }
-
-    /// <summary>
     /// Updates the league with manually entered data and locks it from external synchronization.
     /// </summary>
     /// <param name="name">The display name of the league.</param>
@@ -188,7 +161,8 @@ public sealed class League : AggregateRoot<LeagueId>, IAuditable, IDeletable
         if (nameValidation.IsFailure)
             return nameValidation;
 
-        UpdateCoreFields(name, country, SportId);
+        Name = name;
+        Country = country;
         IsManuallyEdited = true;
 
         return Result.Success();
@@ -254,21 +228,14 @@ public sealed class League : AggregateRoot<LeagueId>, IAuditable, IDeletable
     /// <summary>
     /// Soft-deletes the league and stops its monitoring so it is no longer synchronized.
     /// </summary>
-    /// <returns>A successful result. Idempotent when the league is already deleted.</returns>
-    public Result Delete()
+    /// <remarks>Idempotent: deleting an already deleted league changes nothing.</remarks>
+    public void Delete()
     {
-        if (IsDeleted)
-            return Result.Success();
-
         IsDeleted = true;
         IsMonitored = false;
-        return Result.Success();
     }
 
     private Result EnsureModifiable() =>
-        EnsureNotDeleted();
-
-    private Result EnsureNotDeleted() =>
         IsDeleted
             ? Result.Failure(Errors.League.Deleted)
             : Result.Success();
@@ -277,14 +244,6 @@ public sealed class League : AggregateRoot<LeagueId>, IAuditable, IDeletable
         string.IsNullOrWhiteSpace(name)
             ? Result.Failure(Errors.League.EmptyName)
             : Result.Success();
-
-
-    private void UpdateCoreFields(string name, string? country, SportId sportId)
-    {
-        Name = name;
-        Country = country;
-        SportId = sportId;
-    }
 
 #pragma warning disable CS8618
     /// <summary>

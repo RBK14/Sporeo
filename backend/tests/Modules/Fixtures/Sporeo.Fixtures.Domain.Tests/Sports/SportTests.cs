@@ -75,10 +75,9 @@ public class SportTests
     {
         var sport = SportAggregate.Create("Football").Value;
 
-        sport.Delete().IsSuccess.Should().BeTrue();
-        var secondDelete = sport.Delete();
+        sport.Delete();
+        sport.Delete();
 
-        secondDelete.IsSuccess.Should().BeTrue();
         sport.IsDeleted.Should().BeTrue();
     }
 
@@ -86,7 +85,7 @@ public class SportTests
     public void DeletedSport_ShouldBlockUpdate()
     {
         var sport = SportAggregate.Create("Football").Value;
-        sport.Delete().IsSuccess.Should().BeTrue();
+        sport.Delete();
 
         var result = sport.Update("Soccer");
 

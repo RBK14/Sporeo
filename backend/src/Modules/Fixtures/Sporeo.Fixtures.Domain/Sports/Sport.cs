@@ -97,16 +97,9 @@ public sealed class Sport : AggregateRoot<SportId>, IAuditable, IDeletable
     /// <summary>
     /// Soft-deletes the sport.
     /// </summary>
-    /// <returns>A successful result. Idempotent when the sport is already deleted.</returns>
-    public Result Delete()
-    {
-        if (IsDeleted)
-            return Result.Success();
-
+    /// <remarks>Idempotent: deleting an already deleted sport changes nothing.</remarks>
+    public void Delete() =>
         IsDeleted = true;
-
-        return Result.Success();
-    }
 
     /// <summary>
     /// Determines whether the sport originates from the given external provider entry.
@@ -117,9 +110,6 @@ public sealed class Sport : AggregateRoot<SportId>, IAuditable, IDeletable
         ExternalProviderRef == providerRef;
 
     private Result EnsureModifiable() =>
-        EnsureNotDeleted();
-
-    private Result EnsureNotDeleted() =>
         IsDeleted
             ? Result.Failure(Errors.Sport.Deleted)
             : Result.Success();

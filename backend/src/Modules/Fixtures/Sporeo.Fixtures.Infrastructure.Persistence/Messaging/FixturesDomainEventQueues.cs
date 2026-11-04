@@ -15,11 +15,6 @@ public static class FixturesDomainEventQueues
     public const string EndpointPrefix = "fixtures";
 
     /// <summary>
-    /// The queue of <c>VenueCreatedDomainEvent</c>.
-    /// </summary>
-    public const string VenueCreated = $"{EndpointPrefix}-venue-created";
-
-    /// <summary>
     /// The queue of <c>VenueGeocodingRequestedDomainEvent</c>.
     /// </summary>
     public const string VenueGeocodingRequested = $"{EndpointPrefix}-venue-geocoding-requested";

@@ -125,7 +125,7 @@ public sealed class FixturesDbContextTests : IDisposable
         var deletedAt = createdAt.AddHours(1);
         SystemTimeProvider.Provider = new FixedTimeProvider(deletedAt);
 
-        venue.Delete().IsSuccess.Should().BeTrue();
+        venue.Delete();
         await _dbContext.SaveChangesAsync();
 
         venue.IsDeleted.Should().BeTrue();

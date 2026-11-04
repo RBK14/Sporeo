@@ -93,7 +93,7 @@ public sealed class CatalogDeletionCascadeTests
         var season = Season.Create(league.Id, "2025/2026").Value;
         season.MarkAsCurrent();
         var finishedFixture = CreateFixture(sportId, league.Id, season.Id);
-        finishedFixture.ChangeStatus(FixtureStatus.Finished).IsSuccess.Should().BeTrue();
+        finishedFixture.ChangeStatusManually(FixtureStatus.Finished).IsSuccess.Should().BeTrue();
 
         _seasonRepository.GetByLeagueIdsAsync(Arg.Any<IReadOnlyCollection<LeagueId>>(), Arg.Any<CancellationToken>())
             .Returns([season]);

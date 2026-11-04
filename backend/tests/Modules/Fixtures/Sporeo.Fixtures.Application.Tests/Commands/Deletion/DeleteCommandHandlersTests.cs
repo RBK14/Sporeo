@@ -173,8 +173,7 @@ public sealed class DeleteCommandHandlersTests
     public async Task DeleteVenue_ShouldDeleteVenueAndUnassignUpcomingFixtures()
     {
         var venue = Venue.CreateManually("Old Trafford").Value;
-        var upcomingFixture = Fixture.CreateManually(SportId.New(), null, null, "Home vs Away", DateTimeOffset.UtcNow.AddDays(7)).Value;
-        upcomingFixture.AssignVenue(venue.Id);
+        var upcomingFixture = Fixture.CreateManually(SportId.New(), null, null, "Home vs Away", DateTimeOffset.UtcNow.AddDays(7), venueId: venue.Id).Value;
         _venueRepository.GetByIdIncludingDeletedAsync(venue.Id, Arg.Any<CancellationToken>()).Returns(venue);
         _fixtureRepository.GetUpcomingByVenueIdAsync(venue.Id, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns([upcomingFixture]);
@@ -192,8 +191,7 @@ public sealed class DeleteCommandHandlersTests
     public async Task DeleteVenue_ShouldLetFixturesThatHaveTakenPlaceKeepTheVenue()
     {
         var venue = Venue.CreateManually("Old Trafford").Value;
-        var playedFixture = Fixture.CreateManually(SportId.New(), null, null, "Home vs Away", DateTimeOffset.UtcNow.AddDays(-1)).Value;
-        playedFixture.AssignVenue(venue.Id);
+        var playedFixture = Fixture.CreateManually(SportId.New(), null, null, "Home vs Away", DateTimeOffset.UtcNow.AddDays(-1), venueId: venue.Id).Value;
         _venueRepository.GetByIdIncludingDeletedAsync(venue.Id, Arg.Any<CancellationToken>()).Returns(venue);
         // Even if the candidate query returned it, the fixture itself decides to keep the venue for history.
         _fixtureRepository.GetUpcomingByVenueIdAsync(venue.Id, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())

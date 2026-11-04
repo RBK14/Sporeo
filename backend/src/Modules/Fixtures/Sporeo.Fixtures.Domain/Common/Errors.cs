@@ -194,11 +194,6 @@ public static class Errors
         public static readonly Error Deleted = new("League.Deleted", "Cannot modify a deleted league.");
 
         /// <summary>
-        /// Returned when external synchronization is attempted on a manually edited league.
-        /// </summary>
-        public static readonly Error LockedForSync = new("League.LockedForSync", "Cannot synchronize a league that has been manually edited.");
-
-        /// <summary>
         /// Returned when monitoring or synchronization targets a league created manually, without an external provider.
         /// </summary>
         public static readonly Error NotLinkedToProvider = new("League.NotLinkedToProvider", "The league is not linked to an external provider, so it cannot be synchronized.");
@@ -235,11 +230,6 @@ public static class Errors
         /// Returned when an operation targets a soft-deleted season.
         /// </summary>
         public static readonly Error Deleted = new("Season.Deleted", "Cannot modify a deleted season.");
-
-        /// <summary>
-        /// Returned when external synchronization is attempted on a manually edited season.
-        /// </summary>
-        public static readonly Error LockedForSync = new("Season.LockedForSync", "Cannot synchronize a season that has been manually edited.");
 
         /// <summary>
         /// Stable code for season-not-found failures.

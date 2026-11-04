@@ -92,8 +92,11 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
         string name,
         DateTimeOffset startDate,
         ExternalProviderRef? providerRef,
+        FixtureStatus status,
+        VenueId? venueId,
         bool isManuallyEdited) : base(id)
     {
+        VenueId = venueId;
         SportId = sportId;
         LeagueId = leagueId;
         SeasonId = seasonId;
@@ -101,7 +104,7 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
         StartDate = startDate;
         ExternalProviderKey = providerRef?.ProviderKey;
         ExternalProviderId = providerRef?.ProviderId;
-        Status = FixtureStatus.Scheduled;
+        Status = status;
         IsManuallyEdited = isManuallyEdited;
         IsDeleted = false;
     }
@@ -115,6 +118,8 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
     /// <param name="name">The display name of the fixture.</param>
     /// <param name="startDate">The scheduled start date and time.</param>
     /// <param name="providerRef">The identity of the fixture at the external data provider.</param>
+    /// <param name="status">The lifecycle status reported by the provider.</param>
+    /// <param name="venueId">The venue where the fixture takes place, if known.</param>
     /// <returns>A successful result containing the new fixture, or a failure when validation fails.</returns>
     public static Result<Fixture> CreateFromProvider(
         SportId sportId,
@@ -122,7 +127,9 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
         SeasonId? seasonId,
         string name,
         DateTimeOffset startDate,
-        ExternalProviderRef providerRef)
+        ExternalProviderRef providerRef,
+        FixtureStatus status = FixtureStatus.Scheduled,
+        VenueId? venueId = null)
     {
         var nameValidation = ValidateName(name);
         if (nameValidation.IsFailure)
@@ -138,6 +145,8 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
             name,
             startDate,
             providerRef,
+            status,
+            venueId,
             false);
     }
 
@@ -149,13 +158,15 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
     /// <param name="seasonId">The season to which the fixture belongs, if known.</param>
     /// <param name="name">The display name of the fixture.</param>
     /// <param name="startDate">The scheduled start date and time.</param>
+    /// <param name="venueId">The venue where the fixture takes place, if known.</param>
     /// <returns>A successful result containing the new fixture, or a failure when validation fails.</returns>
     public static Result<Fixture> CreateManually(
         SportId sportId,
         LeagueId? leagueId,
         SeasonId? seasonId,
         string name,
-        DateTimeOffset startDate)
+        DateTimeOffset startDate,
+        VenueId? venueId = null)
     {
         var nameValidation = ValidateName(name);
         if (nameValidation.IsFailure)
@@ -169,60 +180,9 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
             name,
             startDate,
             null,
+            FixtureStatus.Scheduled,
+            venueId,
             true);
-    }
-
-    /// <summary>
-    /// Assigns a venue to the fixture.
-    /// </summary>
-    /// <param name="venueId">The identifier of the venue to assign.</param>
-    /// <returns>A successful result when the venue is assigned; otherwise, a failure when the fixture cannot be modified.</returns>
-    public Result AssignVenue(VenueId venueId)
-    {
-        var guard = EnsureModifiable();
-        if (guard.IsFailure)
-            return guard;
-
-        VenueId = venueId;
-
-        return Result.Success();
-    }
-
-    /// <summary>
-    /// Removes the venue assignment from the fixture.
-    /// </summary>
-    /// <returns>A successful result when the venue is unassigned or no venue was assigned; otherwise, a failure when the fixture cannot be modified.</returns>
-    public Result UnassignVenue()
-    {
-        if (VenueId is null)
-            return Result.Success();
-
-        var guard = EnsureModifiable();
-        if (guard.IsFailure)
-            return guard;
-
-        VenueId = null;
-
-        return Result.Success();
-    }
-
-    /// <summary>
-    /// Updates the fixture with data received from an external provider.
-    /// </summary>
-    /// <param name="sportId">The sport to which the fixture belongs.</param>
-    /// <param name="leagueId">The league to which the fixture belongs, if known.</param>
-    /// <param name="seasonId">The season to which the fixture belongs, if known.</param>
-    /// <param name="name">The display name of the fixture.</param>
-    /// <param name="startDate">The scheduled start date and time.</param>
-    /// <returns>A successful result when synchronization succeeds; otherwise, a failure when the fixture is locked, deleted, finished, or validation fails.</returns>
-    public Result SyncExternalData(
-        SportId sportId,
-        LeagueId? leagueId,
-        SeasonId? seasonId,
-        string name,
-        DateTimeOffset startDate)
-    {
-        return SyncFromProvider(sportId, leagueId, seasonId, name, startDate, Status, VenueId);
     }
 
     /// <summary>
@@ -258,16 +218,15 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
         if (nameValidation.IsFailure)
             return nameValidation;
 
-        if (Status != status)
-        {
-            var statusGuard = CheckRules(
-                new FinishedFixtureIsImmutableRule(this),
-                new InvalidFixtureStatusTransitionRule(Status, status));
-            if (statusGuard.IsFailure)
-                return statusGuard;
-        }
+        var transitionGuard = CheckRule(new InvalidFixtureStatusTransitionRule(Status, status));
+        if (transitionGuard.IsFailure)
+            return transitionGuard;
 
-        UpdateCoreFields(sportId, leagueId, seasonId, name, startDate);
+        SportId = sportId;
+        LeagueId = leagueId ?? LeagueId;
+        SeasonId = seasonId ?? SeasonId;
+        Name = name;
+        StartDate = startDate;
         Status = status;
 
         if (venueId is not null)
@@ -311,45 +270,18 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
     /// </summary>
     /// <param name="venueId">The venue being deleted.</param>
     /// <param name="now">The current point in time.</param>
-    /// <returns>A successful result. A no-op when the fixture is deleted, at another venue, or has already taken place.</returns>
-    public Result ReleaseDeletedVenue(VenueId venueId, DateTimeOffset now)
+    /// <remarks>A no-op when the fixture is deleted, at another venue, or has already taken place.</remarks>
+    public void ReleaseDeletedVenue(VenueId venueId, DateTimeOffset now)
     {
         if (IsDeleted || VenueId != venueId)
-            return Result.Success();
+            return;
 
         var hasNotTakenPlace = Status == FixtureStatus.Postponed
             || (Status is FixtureStatus.Scheduled or FixtureStatus.Unknown && StartDate > now);
         if (!hasNotTakenPlace)
-            return Result.Success();
+            return;
 
         VenueId = null;
-
-        return Result.Success();
-    }
-
-    /// <summary>
-    /// Transitions the fixture to a new lifecycle status.
-    /// </summary>
-    /// <param name="newStatus">The requested status.</param>
-    /// <returns>A successful result when the transition is allowed; otherwise, a failure when the transition is invalid or the fixture cannot be modified.</returns>
-    public Result ChangeStatus(FixtureStatus newStatus)
-    {
-        if (Status == newStatus)
-            return Result.Success();
-
-        var deletedGuard = EnsureNotDeleted();
-        if (deletedGuard.IsFailure)
-            return deletedGuard;
-
-        var guard = CheckRules(
-            new FinishedFixtureIsImmutableRule(this),
-            new InvalidFixtureStatusTransitionRule(Status, newStatus));
-        if (guard.IsFailure)
-            return guard;
-
-        Status = newStatus;
-
-        return Result.Success();
     }
 
     /// <summary>
@@ -405,50 +337,21 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
     /// <summary>
     /// Soft-deletes the fixture.
     /// </summary>
-    /// <returns>A successful result. Idempotent when the fixture is already deleted.</returns>
-    public Result Delete()
+    /// <remarks>Idempotent when the fixture is already deleted.</remarks>
+    public void Delete()
     {
-        if (IsDeleted)
-            return Result.Success();
-
         IsDeleted = true;
-
-        return Result.Success();
     }
 
-    private Result EnsureModifiable()
-    {
-        var deletedGuard = EnsureNotDeleted();
-        if (deletedGuard.IsFailure)
-            return deletedGuard;
-
-        return CheckRule(new FinishedFixtureIsImmutableRule(this));
-    }
-
-    private Result EnsureNotDeleted() =>
+    private Result EnsureModifiable() =>
         IsDeleted
             ? Result.Failure(Errors.Fixture.Deleted)
-            : Result.Success();
+            : CheckRule(new FinishedFixtureIsImmutableRule(this));
 
     private static Result ValidateName(string name) =>
         string.IsNullOrWhiteSpace(name)
             ? Result.Failure(Errors.Fixture.EmptyName)
             : Result.Success();
-
-
-    private void UpdateCoreFields(
-        SportId sportId,
-        LeagueId? leagueId,
-        SeasonId? seasonId,
-        string name,
-        DateTimeOffset startDate)
-    {
-        SportId = sportId;
-        LeagueId = leagueId ?? LeagueId;
-        SeasonId = seasonId ?? SeasonId;
-        Name = name;
-        StartDate = startDate;
-    }
 
 #pragma warning disable CS8618
     /// <summary>

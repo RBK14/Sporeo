@@ -91,8 +91,7 @@ public sealed class UtcDatesPostgresTests
         var venue = Venue.CreateManually(
             "National Stadium",
             coordinates: DomainCoordinates.Create(52.2297, 21.0122).Value).Value;
-        var fixture = Fixture.CreateManually(sport.Id, null, null, "Offset Match", StartWithOffset).Value;
-        fixture.AssignVenue(venue.Id);
+        var fixture = Fixture.CreateManually(sport.Id, null, null, "Offset Match", StartWithOffset, venueId: venue.Id).Value;
 
         db.AddRange(sport, venue, fixture);
         await db.SaveChangesAsync();

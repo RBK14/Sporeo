@@ -67,7 +67,6 @@ public static class DependencyInjection
         services.AddScoped<DomainEventOutboxInterceptor>();
         services.Configure<EventBusCommandRouteOptions>(routes =>
         {
-            routes.Map<VenueCreatedDomainEvent>(FixturesDomainEventQueues.VenueCreated);
             routes.Map<VenueGeocodingRequestedDomainEvent>(FixturesDomainEventQueues.VenueGeocodingRequested);
             routes.Map<LeagueMonitoringEnabledDomainEvent>(FixturesDomainEventQueues.LeagueMonitoringEnabled);
             routes.Map<CatalogRefreshRequestedMessage>(FixturesDomainEventQueues.CatalogRefreshRequested);

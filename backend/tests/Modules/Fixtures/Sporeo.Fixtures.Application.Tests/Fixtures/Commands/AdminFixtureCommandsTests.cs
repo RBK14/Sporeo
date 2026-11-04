@@ -167,9 +167,11 @@ public sealed class AdminFixtureCommandsTests
     [Fact]
     public async Task UpdateMetadata_WhenVenueChangedBeforeLock_ShouldReturnResourceBusy()
     {
-        var fixture = ArrangeProviderFixture();
-        // Read before locking: no venue. Committed meanwhile by a synchronization: a venue the locks do not cover.
-        fixture.AssignVenue(VenueId.New());
+        // Committed meanwhile by a synchronization: a venue the locks do not cover.
+        var fixture = ArrangeProviderFixture(VenueId.New());
+        // Read before locking: no venue.
+        _fixtureRepository.GetLockTargetsAsync(fixture.Id, Arg.Any<CancellationToken>())
+            .Returns(new FixtureLockTargets(fixture.LeagueId, null));
 
         var result = await UpdateMetadataHandler().Handle(UpdateCommand(fixture.Id, "Renamed", null), CancellationToken.None);
 
@@ -303,10 +305,8 @@ public sealed class AdminFixtureCommandsTests
             null,
             "Home vs Away",
             StartDate,
-            TestProviders.Ref("event-1", "thesportsdb")).Value;
-
-        if (venueId is not null)
-            fixture.AssignVenue(venueId);
+            TestProviders.Ref("event-1", "thesportsdb"),
+            venueId: venueId).Value;
 
         ArrangeFixture(fixture);
         return fixture;
