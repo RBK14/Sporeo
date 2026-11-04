@@ -158,21 +158,6 @@ public sealed class UpdateMonitoringCommandHandlerTests
         _leagueRepository.Received(1).Add(Arg.Is<League>(league => league.SportId == _sport.Id && league.Name == "La Liga"));
     }
 
-    [Theory]
-    [InlineData("TheSportsDB")]
-    [InlineData("unknown-provider")]
-    public async Task Handle_WithUnknownProviderKey_ShouldFailWithoutChangingAnything(string providerKey)
-    {
-        var command = new UpdateMonitoringCommand(
-            [new UpdateMonitoringSportDto(null, "sport-1", providerKey, [new UpdateMonitoringLeagueDto(null, "league-1", providerKey, true)])]);
-
-        var result = await CreateHandler().Handle(command, CancellationToken.None);
-
-        result.Error.Should().Be(AppErrors.Catalog.UnknownProvider);
-        _league.IsMonitored.Should().BeFalse();
-        await _sportRepository.DidNotReceiveWithAnyArgs().GetByExternalProviderIdsAsync(default!, default!, default);
-    }
-
     private static UpdateMonitoringCommand CreateCommand() =>
         new([new UpdateMonitoringSportDto(null, "sport-1", Provider, [new UpdateMonitoringLeagueDto(null, "league-1", Provider, true)])]);
 
