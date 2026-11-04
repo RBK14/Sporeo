@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
 using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.BuildingBlocks.Domain.Time;
 using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Application.Seasons.Commands.EnsureSeasonsForSync;
 using Sporeo.Fixtures.Domain.Common;
@@ -42,7 +43,7 @@ internal sealed class SyncFixturesBatchCommandHandler(
             .ToList();
 
         var firstUpcomingFixture = fixtures
-            .Where(f => f.StartDate >= DateTimeOffset.UtcNow)
+            .Where(f => f.StartDate >= SystemTimeProvider.Now)
             .MinBy(f => f.StartDate);
 
         var seasonMapResult = await EnsureSeasonsAsync(
