@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Hosting;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Location.Core.Model;
 using Sporeo.Location.Core.Search.Abstractions;
@@ -15,16 +14,16 @@ using Errors = Sporeo.Location.Core.Common.Errors;
 
 namespace Sporeo.Location.Api.Tests.Endpoints;
 
-public sealed class LocationSearchEndpointsTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class LocationSearchEndpointsTests : IClassFixture<LocationApiFactory>
 {
     private const string SessionToken = "6f1c2c1e-6c0a-4d8e-9b8a-1f2e3d4c5b6a";
     private const string Gateway = "10.0.0.4";
 
-    private readonly WebApplicationFactory<Program> _baseFactory;
+    private readonly LocationApiFactory _baseFactory;
     private readonly WebApplicationFactory<Program> _factory;
     private readonly FakeSearchService _searchService = new();
 
-    public LocationSearchEndpointsTests(WebApplicationFactory<Program> factory)
+    public LocationSearchEndpointsTests(LocationApiFactory factory)
     {
         _baseFactory = factory;
 
@@ -37,17 +36,10 @@ public sealed class LocationSearchEndpointsTests : IClassFixture<WebApplicationF
         {
             builder.UseSetting("Search:RateLimiting:Autocomplete:PermitLimit", autocompleteLimit.ToString());
             builder.UseSetting("Search:RateLimiting:Details:PermitLimit", detailsLimit.ToString());
-            builder.UseSetting("ConnectionStrings:location-db", "Host=127.0.0.1;Database=location;Username=postgres;Password=placeholder");
-            builder.UseSetting("ConnectionStrings:redis", "localhost:6379");
-            builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
-            builder.UseSetting("Geocoding:Google:ApiKey", "google-test-key");
-            builder.UseSetting("Search:Google:ApiKey", "places-test-key");
             builder.UseSetting("ForwardedHeaders:KnownProxies:0", Gateway);
 
             builder.ConfigureTestServices(services =>
             {
-                // The bus is not needed by the search endpoints and must not try to reach RabbitMQ.
-                services.RemoveAll<IHostedService>();
                 services.RemoveAll<ISearchService>();
                 services.AddSingleton<ISearchService>(_searchService);
                 services.AddTestRemoteIpAddress();
