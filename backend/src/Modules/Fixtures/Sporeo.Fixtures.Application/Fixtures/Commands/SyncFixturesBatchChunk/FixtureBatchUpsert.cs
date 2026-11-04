@@ -130,7 +130,9 @@ internal sealed class FixtureBatchUpsert(
                     seasonId,
                     incomingFixture.Name,
                     incomingFixture.StartDate,
-                    providerRefResult.Value);
+                    providerRefResult.Value,
+                    incomingFixture.Status,
+                    venueId);
 
             if (newFixtureResult.IsFailure)
             {
@@ -143,28 +145,7 @@ internal sealed class FixtureBatchUpsert(
                 continue;
             }
 
-            var newFixture = newFixtureResult.Value;
-            var applyResult = newFixture.SyncFromProvider(
-                sportId,
-                leagueId,
-                seasonId,
-                incomingFixture.Name,
-                incomingFixture.StartDate,
-                incomingFixture.Status,
-                venueId);
-
-            if (applyResult.IsFailure)
-            {
-                failed++;
-                logger.LogWarning(
-                    "Fixture {ProviderKey}/{ProviderId} initial sync failed: {ErrorCode}",
-                    providerKey,
-                    incomingFixture.ProviderId,
-                    applyResult.Error.Code);
-                continue;
-            }
-
-            fixtureRepository.Add(newFixture);
+            fixtureRepository.Add(newFixtureResult.Value);
             inserted++;
         }
 

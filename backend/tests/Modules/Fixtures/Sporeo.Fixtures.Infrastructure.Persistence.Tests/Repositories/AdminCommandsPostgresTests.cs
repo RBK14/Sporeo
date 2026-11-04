@@ -515,8 +515,7 @@ public sealed class AdminCommandsPostgresTests
         var sport = Sport.Create("Football", TestProviders.Ref("sport-1", "provider")).Value;
         var league = League.CreateFromProvider(sport.Id, "Premier League", "England", TestProviders.Ref("league-1", "provider"), isMonitored: false).Value;
         var venue = Venue.CreateFromProvider("Old Stadium", TestProviders.Ref("venue-1", "provider"), coordinates: Coordinates.Create(51.5, -0.1).Value).Value;
-        var fixture = Fixture.CreateFromProvider(sport.Id, league.Id, null, "Team A vs Team B", StartDate, TestProviders.Ref("fixture-1", "provider")).Value;
-        fixture.AssignVenue(venue.Id);
+        var fixture = Fixture.CreateFromProvider(sport.Id, league.Id, null, "Team A vs Team B", StartDate, TestProviders.Ref("fixture-1", "provider"), venueId: venue.Id).Value;
 
         await using var scope = provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();

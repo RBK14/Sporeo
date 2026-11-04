@@ -181,7 +181,7 @@ public sealed class FixtureQueriesPostgresTests
         {
             var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
             var krakow = await db.Fixtures.SingleAsync(fixture => fixture.Id == seed.FixtureKrakow.Id);
-            krakow.ChangeStatus(FixtureStatus.Finished).IsSuccess.Should().BeTrue();
+            krakow.ChangeStatusManually(FixtureStatus.Finished).IsSuccess.Should().BeTrue();
             await db.SaveChangesAsync();
         }
 
@@ -284,37 +284,30 @@ public sealed class FixtureQueriesPostgresTests
             var start4 = new DateTimeOffset(2026, 10, 4, 18, 0, 0, TimeSpan.Zero);
 
             var fixtureWarsawLeague = Fixture.CreateManually(
-                sportFootball.Id, leagueActive.Id, season.Id, "Warsaw League Match", start1).Value;
-            fixtureWarsawLeague.AssignVenue(venueWarsaw.Id);
+                sportFootball.Id, leagueActive.Id, season.Id, "Warsaw League Match", start1, venueId: venueWarsaw.Id).Value;
 
             var fixtureWarsawNoLeague = Fixture.CreateManually(
-                sportFootball.Id, null, null, "Warsaw Friendly", start2).Value;
-            fixtureWarsawNoLeague.AssignVenue(venueWarsaw.Id);
+                sportFootball.Id, null, null, "Warsaw Friendly", start2, venueId: venueWarsaw.Id).Value;
 
             var fixtureKrakow = Fixture.CreateManually(
-                sportBasketball.Id, null, null, "Krakow Match", start3).Value;
-            fixtureKrakow.AssignVenue(venueKrakow.Id);
+                sportBasketball.Id, null, null, "Krakow Match", start3, venueId: venueKrakow.Id).Value;
 
             var fixtureWithoutVenue = Fixture.CreateManually(
                 sportFootball.Id, null, null, "No Venue Match", start4).Value;
 
             var fixtureSoftDeletedLeague = Fixture.CreateManually(
                 sportFootball.Id, leagueSoftDeleted.Id, null, "Soft Deleted League Match",
-                start1.AddHours(1)).Value;
-            fixtureSoftDeletedLeague.AssignVenue(venueWarsaw.Id);
+                start1.AddHours(1), venueId: venueWarsaw.Id).Value;
 
             var fixtureDeleted = Fixture.CreateManually(
-                sportFootball.Id, null, null, "Deleted Match", start1.AddHours(2)).Value;
-            fixtureDeleted.AssignVenue(venueWarsaw.Id);
+                sportFootball.Id, null, null, "Deleted Match", start1.AddHours(2), venueId: venueWarsaw.Id).Value;
             fixtureDeleted.Delete();
 
             var fixtureDeletedSport = Fixture.CreateManually(
-                sportDeleted.Id, null, null, "Deleted Sport Match", start1.AddHours(3)).Value;
-            fixtureDeletedSport.AssignVenue(venueWarsaw.Id);
+                sportDeleted.Id, null, null, "Deleted Sport Match", start1.AddHours(3), venueId: venueWarsaw.Id).Value;
 
             var fixtureNoLocation = Fixture.CreateManually(
-                sportFootball.Id, null, null, "No Location Match", start1.AddHours(4)).Value;
-            fixtureNoLocation.AssignVenue(venueWithoutCoordinates.Id);
+                sportFootball.Id, null, null, "No Location Match", start1.AddHours(4), venueId: venueWithoutCoordinates.Id).Value;
 
             db.AddRange(
                 sportFootball,

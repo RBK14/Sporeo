@@ -95,8 +95,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
     [Fact]
     public async Task Handle_WithLiveFixtureAndUnknownStatus_ShouldUpdateItToUnknown()
     {
-        var existing = CreateExistingFixture("1");
-        existing.ChangeStatus(FixtureStatus.Live).IsSuccess.Should().BeTrue();
+        var existing = CreateExistingFixture("1", FixtureStatus.Live);
         var context = new TestContext();
         context.WithExistingFixtures(existing);
 
@@ -483,14 +482,15 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
             FixtureStatus.Scheduled,
             null);
 
-    private static Fixture CreateExistingFixture(string providerId) =>
+    private static Fixture CreateExistingFixture(string providerId, FixtureStatus status = FixtureStatus.Scheduled) =>
         Fixture.CreateFromProvider(
             SportId.FromValue(SportGuid),
             LeagueId.FromValue(LeagueGuid),
             null,
             "Home vs Away",
             DateTimeOffset.UtcNow.AddDays(1),
-            TestProviders.Ref(providerId, Provider)).Value;
+            TestProviders.Ref(providerId, Provider),
+            status).Value;
 
     private sealed class TestContext
     {

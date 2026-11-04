@@ -86,8 +86,7 @@ public sealed class NearbyDistancePostgresTests
             var venue = Venue.CreateManually(
                 reference.Name,
                 coordinates: DomainCoordinates.Create(reference.Latitude, reference.Longitude).Value).Value;
-            var fixture = Fixture.CreateManually(sport.Id, null, null, $"Match at {reference.Name}", start).Value;
-            fixture.AssignVenue(venue.Id);
+            var fixture = Fixture.CreateManually(sport.Id, null, null, $"Match at {reference.Name}", start, venueId: venue.Id).Value;
             db.AddRange(venue, fixture);
         }
 

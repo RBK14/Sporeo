@@ -113,14 +113,12 @@ public sealed class SoftDeletePostgresTests
             var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
             var sport = Sport.Create("Football").Value;
             venue = Venue.CreateManually("Stadium").Value;
-            upcoming = Fixture.CreateManually(sport.Id, null, null, "Upcoming", DateTimeOffset.UtcNow.AddDays(3)).Value;
-            past = Fixture.CreateManually(sport.Id, null, null, "Past", DateTimeOffset.UtcNow.AddDays(-3)).Value;
-            finished = Fixture.CreateManually(sport.Id, null, null, "Finished", DateTimeOffset.UtcNow.AddDays(3)).Value;
-            postponed = Fixture.CreateManually(sport.Id, null, null, "Postponed", DateTimeOffset.UtcNow.AddDays(-3)).Value;
-            foreach (var fixture in new[] { upcoming, past, finished, postponed })
-                fixture.AssignVenue(venue.Id).IsSuccess.Should().BeTrue();
-            finished.ChangeStatus(FixtureStatus.Finished).IsSuccess.Should().BeTrue();
-            postponed.ChangeStatus(FixtureStatus.Postponed).IsSuccess.Should().BeTrue();
+            upcoming = Fixture.CreateManually(sport.Id, null, null, "Upcoming", DateTimeOffset.UtcNow.AddDays(3), venue.Id).Value;
+            past = Fixture.CreateManually(sport.Id, null, null, "Past", DateTimeOffset.UtcNow.AddDays(-3), venue.Id).Value;
+            finished = Fixture.CreateManually(sport.Id, null, null, "Finished", DateTimeOffset.UtcNow.AddDays(3), venue.Id).Value;
+            postponed = Fixture.CreateManually(sport.Id, null, null, "Postponed", DateTimeOffset.UtcNow.AddDays(-3), venue.Id).Value;
+            finished.ChangeStatusManually(FixtureStatus.Finished).IsSuccess.Should().BeTrue();
+            postponed.ChangeStatusManually(FixtureStatus.Postponed).IsSuccess.Should().BeTrue();
 
             db.AddRange(sport, venue, upcoming, past, finished, postponed);
             await db.SaveChangesAsync();

@@ -59,8 +59,7 @@ public sealed class VenueOwnedTypesPostgresTests
                     null,
                     null,
                     "Match",
-                    new DateTimeOffset(2026, 10, 1, 18, 0, 0, TimeSpan.Zero)).Value;
-                fixture.AssignVenue(venue.Id);
+                    new DateTimeOffset(2026, 10, 1, 18, 0, 0, TimeSpan.Zero), venueId: venue.Id).Value;
 
                 venueId = venue.Id.Value;
                 db.AddRange(sport, venue, fixture);

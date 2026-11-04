@@ -35,11 +35,7 @@ internal sealed class DeleteVenueCommandHandler(
         var upcomingFixtures = await fixtureRepository.GetUpcomingByVenueIdAsync(venue.Id, now, cancellationToken);
 
         foreach (var fixture in upcomingFixtures)
-        {
-            var releaseResult = fixture.ReleaseDeletedVenue(venue.Id, now);
-            if (releaseResult.IsFailure)
-                return releaseResult;
-        }
+            fixture.ReleaseDeletedVenue(venue.Id, now);
 
         return Result.Success();
     }

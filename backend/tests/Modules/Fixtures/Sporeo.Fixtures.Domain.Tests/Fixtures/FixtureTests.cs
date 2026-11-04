@@ -56,23 +56,51 @@ public class FixtureTests
     }
 
     [Fact]
-    public void SyncExternalData_ShouldUpdateSeasonId()
+    public void CreateManually_WithVenue_ShouldSetVenue()
+    {
+        var result = Fixture.CreateManually(SportId, LeagueId, SeasonId, "Home vs Away", StartDate, VenueId);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.VenueId.Should().Be(VenueId);
+        result.Value.Status.Should().Be(FixtureStatus.Scheduled);
+    }
+
+    [Fact]
+    public void CreateFromProvider_WithStatusAndVenue_ShouldSetBoth()
+    {
+        var result = Fixture.CreateFromProvider(
+            SportId,
+            LeagueId,
+            SeasonId,
+            "Home vs Away",
+            StartDate,
+            TestProviders.Ref("external-123", "provider-a"),
+            FixtureStatus.Live,
+            VenueId);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Status.Should().Be(FixtureStatus.Live);
+        result.Value.VenueId.Should().Be(VenueId);
+    }
+
+    [Fact]
+    public void SyncFromProvider_ShouldUpdateSeasonId()
     {
         var fixture = CreateProviderFixture();
         var seasonId = SeasonId.FromValue(Guid.Parse("44444444-4444-4444-4444-444444444444"));
 
-        var result = fixture.SyncExternalData(SportId, LeagueId, seasonId, "Home vs Away", StartDate);
+        var result = fixture.SyncFromProvider(SportId, LeagueId, seasonId, "Home vs Away", StartDate, FixtureStatus.Scheduled, null);
 
         result.IsSuccess.Should().BeTrue();
         fixture.SeasonId.Should().Be(seasonId);
     }
 
     [Fact]
-    public void SyncExternalData_WhenManuallyEdited_ShouldFail()
+    public void SyncFromProvider_WhenManuallyEdited_ShouldFail()
     {
         var fixture = CreateManualFixture();
 
-        var result = fixture.SyncExternalData(SportId, LeagueId, SeasonId, "Provider Update", StartDate);
+        var result = fixture.SyncFromProvider(SportId, LeagueId, SeasonId, "Provider Update", StartDate, FixtureStatus.Scheduled, null);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(Errors.Fixture.LockedForSync);
@@ -81,8 +109,7 @@ public class FixtureTests
     [Fact]
     public void SyncFromProvider_WhenStatusTransitionInvalid_ShouldNotMutateFields()
     {
-        var fixture = CreateProviderFixture();
-        fixture.ChangeStatus(FixtureStatus.Cancelled).IsSuccess.Should().BeTrue();
+        var fixture = CreateProviderFixture(FixtureStatus.Cancelled);
         var originalName = fixture.Name;
         var originalStart = fixture.StartDate;
 
@@ -144,8 +171,7 @@ public class FixtureTests
     [Fact]
     public void CorrectManually_WithoutVenue_ShouldRemoveVenue()
     {
-        var fixture = CreateProviderFixture();
-        fixture.AssignVenue(VenueId).IsSuccess.Should().BeTrue();
+        var fixture = CreateProviderFixture(venueId: VenueId);
 
         var result = fixture.CorrectManually("Home vs Away", StartDate, venueId: null);
 
@@ -172,13 +198,10 @@ public class FixtureTests
     [InlineData(FixtureStatus.Unknown, 1)]
     public void ReleaseDeletedVenue_ForFixtureNotYetPlayed_ShouldRemoveVenue(FixtureStatus status, int daysUntilStart)
     {
-        var fixture = CreateProviderFixture();
-        fixture.AssignVenue(VenueId).IsSuccess.Should().BeTrue();
-        fixture.ChangeStatus(status).IsSuccess.Should().BeTrue();
+        var fixture = CreateProviderFixture(status, VenueId);
 
-        var result = fixture.ReleaseDeletedVenue(VenueId, StartDate.AddDays(-daysUntilStart));
+        fixture.ReleaseDeletedVenue(VenueId, StartDate.AddDays(-daysUntilStart));
 
-        result.IsSuccess.Should().BeTrue();
         fixture.VenueId.Should().BeNull();
     }
 
@@ -189,85 +212,20 @@ public class FixtureTests
     [InlineData(FixtureStatus.Unknown)]
     public void ReleaseDeletedVenue_ForFixtureThatHasTakenPlace_ShouldKeepVenue(FixtureStatus status)
     {
-        var fixture = CreateProviderFixture();
-        fixture.AssignVenue(VenueId).IsSuccess.Should().BeTrue();
-        fixture.ChangeStatus(status).IsSuccess.Should().BeTrue();
+        var fixture = CreateProviderFixture(status, VenueId);
 
-        var result = fixture.ReleaseDeletedVenue(VenueId, StartDate.AddHours(1));
+        fixture.ReleaseDeletedVenue(VenueId, StartDate.AddHours(1));
 
-        result.IsSuccess.Should().BeTrue();
         fixture.VenueId.Should().Be(VenueId);
     }
 
     [Fact]
     public void ReleaseDeletedVenue_ForAnotherVenue_ShouldKeepVenue()
     {
-        var fixture = CreateProviderFixture();
-        fixture.AssignVenue(VenueId).IsSuccess.Should().BeTrue();
+        var fixture = CreateProviderFixture(venueId: VenueId);
 
-        var result = fixture.ReleaseDeletedVenue(VenueId.New(), StartDate.AddDays(-1));
+        fixture.ReleaseDeletedVenue(VenueId.New(), StartDate.AddDays(-1));
 
-        result.IsSuccess.Should().BeTrue();
-        fixture.VenueId.Should().Be(VenueId);
-    }
-
-    [Fact]
-    public void AssignVenue_ShouldSetVenue()
-    {
-        var fixture = CreateManualFixture();
-
-        var result = fixture.AssignVenue(VenueId);
-
-        result.IsSuccess.Should().BeTrue();
-        fixture.VenueId.Should().Be(VenueId);
-    }
-
-    [Fact]
-    public void UnassignVenue_ShouldClearVenue()
-    {
-        var fixture = CreateManualFixture();
-        fixture.AssignVenue(VenueId).IsSuccess.Should().BeTrue();
-
-        var result = fixture.UnassignVenue();
-
-        result.IsSuccess.Should().BeTrue();
-        fixture.VenueId.Should().BeNull();
-    }
-
-    [Fact]
-    public void UnassignVenue_WithoutVenue_ShouldBeNoOp()
-    {
-        var fixture = CreateManualFixture();
-
-        var result = fixture.UnassignVenue();
-
-        result.IsSuccess.Should().BeTrue();
-        fixture.VenueId.Should().BeNull();
-    }
-
-    [Fact]
-    public void UnassignVenue_OnDeletedFixture_ShouldFail()
-    {
-        var fixture = CreateManualFixture();
-        fixture.AssignVenue(VenueId).IsSuccess.Should().BeTrue();
-        fixture.Delete().IsSuccess.Should().BeTrue();
-
-        var result = fixture.UnassignVenue();
-
-        result.Error.Should().Be(Errors.Fixture.Deleted);
-        fixture.VenueId.Should().Be(VenueId);
-    }
-
-    [Fact]
-    public void UnassignVenue_OnFinishedFixture_ShouldFail()
-    {
-        var fixture = CreateManualFixture();
-        fixture.AssignVenue(VenueId).IsSuccess.Should().BeTrue();
-        fixture.ChangeStatus(FixtureStatus.Finished).IsSuccess.Should().BeTrue();
-
-        var result = fixture.UnassignVenue();
-
-        result.Error.Should().Be(Errors.Fixture.Finished);
         fixture.VenueId.Should().Be(VenueId);
     }
 
@@ -290,12 +248,11 @@ public class FixtureTests
     [InlineData(FixtureStatus.Unknown, FixtureStatus.Postponed)]
     [InlineData(FixtureStatus.Unknown, FixtureStatus.Cancelled)]
     [InlineData(FixtureStatus.Unknown, FixtureStatus.Finished)]
-    public void ChangeStatus_WithAllowedTransition_ShouldSucceed(FixtureStatus from, FixtureStatus to)
+    public void SyncFromProvider_WithAllowedStatusTransition_ShouldSucceed(FixtureStatus from, FixtureStatus to)
     {
-        var fixture = CreateManualFixture();
-        fixture.ChangeStatus(from).IsSuccess.Should().BeTrue();
+        var fixture = CreateProviderFixture(from);
 
-        var result = fixture.ChangeStatus(to);
+        var result = fixture.SyncFromProvider(SportId, LeagueId, SeasonId, "Home vs Away", StartDate, to, null);
 
         result.IsSuccess.Should().BeTrue();
         fixture.Status.Should().Be(to);
@@ -310,12 +267,11 @@ public class FixtureTests
     [InlineData(FixtureStatus.Finished, FixtureStatus.Live)]
     [InlineData(FixtureStatus.Cancelled, FixtureStatus.Unknown)]
     [InlineData(FixtureStatus.Finished, FixtureStatus.Unknown)]
-    public void ChangeStatus_WithDisallowedTransition_ShouldFail(FixtureStatus from, FixtureStatus to)
+    public void SyncFromProvider_WithDisallowedStatusTransition_ShouldFail(FixtureStatus from, FixtureStatus to)
     {
-        var fixture = CreateManualFixture();
-        fixture.ChangeStatus(from).IsSuccess.Should().BeTrue();
+        var fixture = CreateProviderFixture(from);
 
-        var result = fixture.ChangeStatus(to);
+        var result = fixture.SyncFromProvider(SportId, LeagueId, SeasonId, "Home vs Away", StartDate, to, null);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().BeOneOf(
@@ -328,10 +284,9 @@ public class FixtureTests
     {
         var fixture = CreateFinishedFixture();
 
-        fixture.AssignVenue(VenueId).Error.Should().Be(Errors.Fixture.Finished);
-        fixture.SyncExternalData(SportId, LeagueId, SeasonId, "Updated", StartDate).Error.Should().Be(Errors.Fixture.Finished);
+        fixture.SyncFromProvider(SportId, LeagueId, SeasonId, "Updated", StartDate, FixtureStatus.Scheduled, null).Error.Should().Be(Errors.Fixture.Finished);
         fixture.CorrectManually("Updated", StartDate, null).Error.Should().Be(Errors.Fixture.Finished);
-        fixture.ChangeStatus(FixtureStatus.Scheduled).Error.Should().Be(Errors.Fixture.Finished);
+        fixture.ChangeStatusManually(FixtureStatus.Scheduled).Error.Should().Be(Errors.Fixture.Finished);
     }
 
     [Fact]
@@ -363,10 +318,9 @@ public class FixtureTests
         var fixture = CreateManualFixture();
         fixture.Delete().IsSuccess.Should().BeTrue();
 
-        fixture.AssignVenue(VenueId).Error.Should().Be(Errors.Fixture.Deleted);
-        fixture.SyncExternalData(SportId, LeagueId, SeasonId, "Updated", StartDate).Error.Should().Be(Errors.Fixture.Deleted);
+        fixture.SyncFromProvider(SportId, LeagueId, SeasonId, "Updated", StartDate, FixtureStatus.Scheduled, null).Error.Should().Be(Errors.Fixture.Deleted);
         fixture.CorrectManually("Updated", StartDate, null).Error.Should().Be(Errors.Fixture.Deleted);
-        fixture.ChangeStatus(FixtureStatus.Postponed).Error.Should().Be(Errors.Fixture.Deleted);
+        fixture.ChangeStatusManually(FixtureStatus.Postponed).Error.Should().Be(Errors.Fixture.Deleted);
     }
 
     [Fact]
@@ -379,7 +333,7 @@ public class FixtureTests
 
         unlock.IsSuccess.Should().BeTrue();
         fixture.IsManuallyEdited.Should().BeFalse();
-        fixture.SyncExternalData(SportId, LeagueId, SeasonId, "Provider Update", StartDate).IsSuccess.Should().BeTrue();
+        fixture.SyncFromProvider(SportId, LeagueId, SeasonId, "Provider Update", StartDate, FixtureStatus.Scheduled, null).IsSuccess.Should().BeTrue();
     }
 
     [Fact]
@@ -423,8 +377,7 @@ public class FixtureTests
         FixtureStatus from,
         FixtureStatus to)
     {
-        var fixture = CreateProviderFixture();
-        fixture.ChangeStatus(from).IsSuccess.Should().BeTrue();
+        var fixture = CreateProviderFixture(from);
 
         var result = fixture.ChangeStatusManually(to);
 
@@ -448,8 +401,7 @@ public class FixtureTests
     [Fact]
     public void ChangeStatusManually_FromCancelledToFinished_ShouldFail()
     {
-        var fixture = CreateProviderFixture();
-        fixture.ChangeStatus(FixtureStatus.Cancelled).IsSuccess.Should().BeTrue();
+        var fixture = CreateProviderFixture(FixtureStatus.Cancelled);
 
         var result = fixture.ChangeStatusManually(FixtureStatus.Finished);
 
@@ -479,8 +431,7 @@ public class FixtureTests
     [InlineData(FixtureStatus.Cancelled)]
     public void ChangeStatusManually_ToUnknown_ShouldFail(FixtureStatus from)
     {
-        var fixture = CreateProviderFixture();
-        fixture.ChangeStatus(from).IsSuccess.Should().BeTrue();
+        var fixture = CreateProviderFixture(from);
 
         var result = fixture.ChangeStatusManually(FixtureStatus.Unknown);
 
@@ -517,8 +468,7 @@ public class FixtureTests
     [Fact]
     public void ChangeStatusManually_ToCurrentStatusReportedByProvider_ShouldLockFromSync()
     {
-        var fixture = CreateProviderFixture();
-        fixture.ChangeStatus(FixtureStatus.Cancelled).IsSuccess.Should().BeTrue();
+        var fixture = CreateProviderFixture(FixtureStatus.Cancelled);
 
         var result = fixture.ChangeStatusManually(FixtureStatus.Cancelled);
 
@@ -529,8 +479,7 @@ public class FixtureTests
     [Fact]
     public void ChangeStatusManually_OnDeletedFixture_ShouldFail()
     {
-        var fixture = CreateProviderFixture();
-        fixture.ChangeStatus(FixtureStatus.Cancelled).IsSuccess.Should().BeTrue();
+        var fixture = CreateProviderFixture(FixtureStatus.Cancelled);
         fixture.Delete();
 
         var result = fixture.ChangeStatusManually(FixtureStatus.Cancelled);
@@ -540,13 +489,14 @@ public class FixtureTests
     }
 
     [Fact]
-    public void ChangeStatus_FromCancelled_ShouldStayTerminalForProviderData()
+    public void SyncFromProvider_FromCancelled_ShouldStayTerminalForProviderData()
     {
-        var fixture = CreateProviderFixture();
-        fixture.ChangeStatus(FixtureStatus.Cancelled).IsSuccess.Should().BeTrue();
+        var fixture = CreateProviderFixture(FixtureStatus.Cancelled);
 
-        fixture.ChangeStatus(FixtureStatus.Scheduled).Error.Should().Be(Errors.Fixture.InvalidStatusTransition);
-        fixture.ChangeStatus(FixtureStatus.Postponed).Error.Should().Be(Errors.Fixture.InvalidStatusTransition);
+        fixture.SyncFromProvider(SportId, LeagueId, SeasonId, "Home vs Away", StartDate, FixtureStatus.Scheduled, null)
+            .Error.Should().Be(Errors.Fixture.InvalidStatusTransition);
+        fixture.SyncFromProvider(SportId, LeagueId, SeasonId, "Home vs Away", StartDate, FixtureStatus.Postponed, null)
+            .Error.Should().Be(Errors.Fixture.InvalidStatusTransition);
     }
 
     private static Fixture CreateManualFixture()
@@ -554,7 +504,7 @@ public class FixtureTests
         return Fixture.CreateManually(SportId, LeagueId, SeasonId, "Home vs Away", StartDate).Value;
     }
 
-    private static Fixture CreateProviderFixture()
+    private static Fixture CreateProviderFixture(FixtureStatus status = FixtureStatus.Scheduled, VenueId? venueId = null)
     {
         return Fixture.CreateFromProvider(
             SportId,
@@ -562,13 +512,13 @@ public class FixtureTests
             SeasonId,
             "Home vs Away",
             StartDate,
-            TestProviders.Ref("external-123", "provider-a")).Value;
+            TestProviders.Ref("external-123", "provider-a"),
+            status,
+            venueId).Value;
     }
 
     private static Fixture CreateFinishedFixture()
     {
-        var fixture = CreateManualFixture();
-        fixture.ChangeStatus(FixtureStatus.Finished).IsSuccess.Should().BeTrue();
-        return fixture;
+        return CreateProviderFixture(FixtureStatus.Finished);
     }
 }

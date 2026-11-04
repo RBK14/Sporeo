@@ -36,18 +36,12 @@ internal sealed class CreateFixtureCommandHandler(
             request.LeagueId,
             request.SeasonId,
             request.Name,
-            request.StartDate);
+            request.StartDate,
+            request.VenueId);
         if (fixtureResult.IsFailure)
             return Result.Failure<FixtureId>(fixtureResult.Error);
 
         var fixture = fixtureResult.Value;
-
-        if (request.VenueId is not null)
-        {
-            var assignResult = fixture.AssignVenue(request.VenueId);
-            if (assignResult.IsFailure)
-                return Result.Failure<FixtureId>(assignResult.Error);
-        }
 
         fixtureRepository.Add(fixture);
 

@@ -180,14 +180,14 @@ public sealed class AdminDashboardPostgresTests
 
             var fixtureUpcoming = CreateProviderFixture(sportFootball, leagueMonitored, season, "Upcoming Match", Future, "fx-1");
             var fixtureLocked = CreateProviderFixture(sportFootball, leagueMonitored, season, "Locked Match", Future, "fx-2");
-            var fixturePostponed = CreateProviderFixture(sportFootball, leagueMonitored, season, "Postponed Match", Future, "fx-3");
-            fixturePostponed.ChangeStatus(FixtureStatus.Postponed);
+            var fixturePostponed = CreateProviderFixture(
+                sportFootball, leagueMonitored, season, "Postponed Match", Future, "fx-3", FixtureStatus.Postponed);
             var fixturePast = CreateProviderFixture(
                 sportFootball, leagueMonitored, season, "Past Match", new DateTimeOffset(2026, 8, 1, 18, 0, 0, TimeSpan.Zero), "fx-4");
 
             var fixtureLocal = Fixture.CreateManually(sportFootball.Id, null, null, "Local Match", Future).Value;
             var fixtureCancelled = Fixture.CreateManually(sportFootball.Id, null, null, "Cancelled Match", Future).Value;
-            fixtureCancelled.ChangeStatus(FixtureStatus.Cancelled);
+            fixtureCancelled.ChangeStatusManually(FixtureStatus.Cancelled);
             var fixtureDeleted = Fixture.CreateManually(sportFootball.Id, null, null, "Deleted Match", Future).Value;
 
             db.AddRange(
@@ -223,7 +223,14 @@ public sealed class AdminDashboardPostgresTests
             await db.SaveChangesAsync();
 
             SystemTimeProvider.Provider = new FixedTimeProvider(Now.AddHours(2));
-            fixturePast.AssignVenue(venueResolved.Id);
+            fixturePast.SyncFromProvider(
+                fixturePast.SportId,
+                fixturePast.LeagueId,
+                fixturePast.SeasonId,
+                fixturePast.Name,
+                fixturePast.StartDate,
+                fixturePast.Status,
+                venueResolved.Id);
             await db.SaveChangesAsync();
 
             SystemTimeProvider.Provider = new FixedTimeProvider(Now.AddHours(3));
@@ -244,8 +251,9 @@ public sealed class AdminDashboardPostgresTests
         Season season,
         string name,
         DateTimeOffset startDate,
-        string providerId) =>
-        Fixture.CreateFromProvider(sport.Id, league.Id, season.Id, name, startDate, TestProviders.Ref(providerId, "thesportsdb")).Value;
+        string providerId,
+        FixtureStatus status = FixtureStatus.Scheduled) =>
+        Fixture.CreateFromProvider(sport.Id, league.Id, season.Id, name, startDate, TestProviders.Ref(providerId, "thesportsdb"), status).Value;
 
     private sealed record SeedData(
         Sport SportFootball,
