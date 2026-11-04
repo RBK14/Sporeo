@@ -47,13 +47,8 @@ public sealed class LeagueEndpoints : IEndpoint
 
         var result = await sender.Send(query, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<List<ActiveLeagueResponse>>(result.Value);
-
-        return Results.Ok(response);
+        return result.IsSuccess
+            ? Results.Ok(mapper.Map<List<ActiveLeagueResponse>>(result.Value))
+            : result.Error.ToProblemResult();
     }
 }

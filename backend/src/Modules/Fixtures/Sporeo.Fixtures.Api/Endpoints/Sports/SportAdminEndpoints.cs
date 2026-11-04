@@ -88,14 +88,9 @@ public sealed class SportAdminEndpoints : IEndpoint
 
         var result = await sender.Send(query, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<PagedResponse<AdminSportListItemResponse>>(result.Value);
-
-        return Results.Ok(response);
+        return result.IsSuccess
+            ? Results.Ok(mapper.Map<PagedResponse<AdminSportListItemResponse>>(result.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> GetAdminSportDetailsAsync(
@@ -113,14 +108,9 @@ public sealed class SportAdminEndpoints : IEndpoint
 
         var result = await sender.Send(query, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<AdminSportDetailsResponse>(result.Value);
-
-        return Results.Ok(response);
+        return result.IsSuccess
+            ? Results.Ok(mapper.Map<AdminSportDetailsResponse>(result.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> CreateSportAsync(
@@ -133,14 +123,9 @@ public sealed class SportAdminEndpoints : IEndpoint
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = new CreateSportResponse(result.Value.Value);
-
-        return Results.Created($"/api/v1/admin/sports/{result.Value.Value}", response);
+        return result.IsSuccess
+            ? Results.Created($"/api/v1/admin/sports/{result.Value.Value}", new CreateSportResponse(result.Value.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> DeleteSportAsync(
@@ -158,12 +143,7 @@ public sealed class SportAdminEndpoints : IEndpoint
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> UpdateSportAsync(
@@ -181,11 +161,6 @@ public sealed class SportAdminEndpoints : IEndpoint
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 }

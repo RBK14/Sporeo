@@ -143,14 +143,9 @@ public sealed class FixtureAdminEndpoints : IEndpoint
 
         var result = await sender.Send(query, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<PagedResponse<AdminFixtureListItemResponse>>(result.Value);
-
-        return Results.Ok(response);
+        return result.IsSuccess
+            ? Results.Ok(mapper.Map<PagedResponse<AdminFixtureListItemResponse>>(result.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> GetAdminFixtureDetailsAsync(
@@ -168,14 +163,9 @@ public sealed class FixtureAdminEndpoints : IEndpoint
 
         var result = await sender.Send(query, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<AdminFixtureDetailsResponse>(result.Value);
-
-        return Results.Ok(response);
+        return result.IsSuccess
+            ? Results.Ok(mapper.Map<AdminFixtureDetailsResponse>(result.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> DeleteFixtureAsync(
@@ -193,12 +183,7 @@ public sealed class FixtureAdminEndpoints : IEndpoint
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> CreateFixtureAsync(
@@ -224,14 +209,9 @@ public sealed class FixtureAdminEndpoints : IEndpoint
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = new CreateFixtureResponse(result.Value.Value);
-
-        return Results.Created($"/api/v1/admin/fixtures/{result.Value.Value}", response);
+        return result.IsSuccess
+            ? Results.Created($"/api/v1/admin/fixtures/{result.Value.Value}", new CreateFixtureResponse(result.Value.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> UpdateFixtureMetadataAsync(
@@ -258,12 +238,7 @@ public sealed class FixtureAdminEndpoints : IEndpoint
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> ChangeFixtureStatusAsync(
@@ -287,12 +262,7 @@ public sealed class FixtureAdminEndpoints : IEndpoint
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> UnlockFixtureForSyncAsync(
@@ -307,11 +277,6 @@ public sealed class FixtureAdminEndpoints : IEndpoint
 
         var result = await sender.Send(new UnlockFixtureForSyncCommand(FixtureId.FromValue(fixtureId)), cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 }
