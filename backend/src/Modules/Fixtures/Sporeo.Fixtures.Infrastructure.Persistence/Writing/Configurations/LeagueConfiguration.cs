@@ -59,9 +59,6 @@ internal class LeagueConfiguration : IEntityTypeConfiguration<League>
             .HasFilter("external_provider_key IS NOT NULL AND external_provider_id IS NOT NULL AND NOT is_deleted")
             .HasDatabaseName("ix_leagues_external_provider");
 
-        builder.Property(x => x.IsMonitored)
-            .IsRequired();
-
         // Conventional FK index retained explicitly so the filtered index below does not replace it.
         builder.HasIndex(x => x.SportId)
             .HasDatabaseName("ix_leagues_sport_id");
@@ -69,13 +66,5 @@ internal class LeagueConfiguration : IEntityTypeConfiguration<League>
         builder.HasIndex(x => x.SportId, "ix_leagues_active_monitored_sport_id")
             .HasFilter("is_monitored AND NOT is_deleted")
             .HasDatabaseName("ix_leagues_active_monitored_sport_id");
-
-        builder.Property(x => x.IsManuallyEdited)
-            .IsRequired();
-
-        builder.Property(x => x.CreatedOn).IsRequired();
-        builder.Property(x => x.ModifiedOn);
-        builder.Property(x => x.IsDeleted).IsRequired();
-        builder.Property(x => x.DeletedOn);
     }
 }

@@ -44,7 +44,6 @@ public static class DependencyInjection
 
         services.AddOptions<WorkerOptions>()
             .Bind(configuration.GetSection(WorkerOptions.SectionName))
-            .ValidateDataAnnotations()
             .ValidateOnStart();
 
         return services;

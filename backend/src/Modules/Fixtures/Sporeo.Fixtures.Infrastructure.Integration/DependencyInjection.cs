@@ -57,7 +57,7 @@ public static class DependencyInjection
     /// key, so it reports both whether TheSportsDB is reachable and whether it accepts the key: the base URL alone
     /// always answers 403.
     /// </summary>
-    public static IServiceCollection AddExternalProviderHealthChecks(this IServiceCollection services)
+    private static IServiceCollection AddExternalProviderHealthChecks(this IServiceCollection services)
     {
         const string name = "thesportsdb";
 
@@ -100,9 +100,8 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .Validate(
                 options => Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out var uri) &&
-                           uri.Scheme == Uri.UriSchemeHttps &&
-                           !string.IsNullOrWhiteSpace(options.ApiKey),
-                "ExternalProviders:TheSportsDb requires an HTTPS BaseUrl and ApiKey.")
+                           uri.Scheme == Uri.UriSchemeHttps,
+                "ExternalProviders:TheSportsDb requires an HTTPS BaseUrl.")
             .ValidateOnStart();
 
         services.AddSingleton<TheSportsDbFixtureMapper>();
@@ -182,7 +181,6 @@ public static class DependencyInjection
         services.AddTransient<TheSportsDbClient>();
         services.AddTransient<IExternalProviderClient>(sp => sp.GetRequiredService<TheSportsDbClient>());
         services.AddTransient<IExternalProviderCatalogClient>(sp => sp.GetRequiredService<TheSportsDbClient>());
-        services.AddTransient<IExternalProviderClientRegistry, ExternalProviderClientRegistry>();
         services.AddScoped<IExternalProviderGateway, ExternalProviderGateway>();
 
         return services;

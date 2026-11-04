@@ -42,10 +42,5 @@ internal class SportConfiguration : IEntityTypeConfiguration<Sport>
             .IsUnique()
             .HasFilter("external_provider_key IS NOT NULL AND external_provider_id IS NOT NULL AND NOT is_deleted")
             .HasDatabaseName("ix_sports_external_provider");
-
-        builder.Property(x => x.CreatedOn).IsRequired();
-        builder.Property(x => x.ModifiedOn);
-        builder.Property(x => x.IsDeleted).IsRequired();
-        builder.Property(x => x.DeletedOn);
     }
 }
