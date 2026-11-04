@@ -22,10 +22,13 @@ namespace Sporeo.Fixtures.Application.Catalogs.Refresh;
 internal sealed class CatalogRefresher(
     IExternalProviderCatalogClient catalogClient,
     ICacheService cacheService,
-    CatalogRefreshSettings? settings = null,
     TimeProvider? timeProvider = null) : ICatalogRefresher
 {
-    private readonly CatalogRefreshSettings _settings = settings ?? CatalogRefreshSettings.Default;
+    /// <summary>
+    /// The minimum time between two calls to the provider before a manual request is served again.
+    /// </summary>
+    internal static readonly TimeSpan ManualCooldown = TimeSpan.FromMinutes(5);
+
     private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
 
     /// <inheritdoc />
@@ -44,7 +47,7 @@ internal sealed class CatalogRefresher(
         if (mode == CatalogRefreshMode.Manual)
         {
             var attemptedAt = await cacheService.GetAsync<DateTimeOffset?>(attemptedAtKey, cancellationToken);
-            if (attemptedAt is { } last && _timeProvider.GetUtcNow() - last < _settings.ManualCooldown)
+            if (attemptedAt is { } last && _timeProvider.GetUtcNow() - last < ManualCooldown)
                 return Result.Success(CatalogRefreshOutcome.Skipped);
         }
 

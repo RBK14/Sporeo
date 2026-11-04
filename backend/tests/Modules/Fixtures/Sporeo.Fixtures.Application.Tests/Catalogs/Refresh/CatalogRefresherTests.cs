@@ -12,7 +12,7 @@ namespace Sporeo.Fixtures.Application.Tests.Catalogs.Refresh;
 public sealed class CatalogRefresherTests
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 28, 12, 0, 0, TimeSpan.Zero);
-    private static readonly TimeSpan Cooldown = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan Cooldown = CatalogRefresher.ManualCooldown;
 
     private readonly IExternalProviderCatalogClient _catalogClient = Substitute.For<IExternalProviderCatalogClient>();
     private readonly ICacheService _cacheService = Substitute.For<ICacheService>();
@@ -150,7 +150,7 @@ public sealed class CatalogRefresherTests
         _cacheService.ReceivedCalls().Should().NotContain(call => call.GetMethodInfo().Name == nameof(ICacheService.SetAsync));
 
     private CatalogRefresher CreateRefresher() =>
-        new(_catalogClient, _cacheService, new CatalogRefreshSettings(Cooldown), new FixedTimeProvider(Now));
+        new(_catalogClient, _cacheService, new FixedTimeProvider(Now));
 
     private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
     {
