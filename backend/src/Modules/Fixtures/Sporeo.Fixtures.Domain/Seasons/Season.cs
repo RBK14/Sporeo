@@ -103,21 +103,14 @@ public sealed class Season : AggregateRoot<SeasonId>, IAuditable, IDeletable
     /// <summary>
     /// Soft-deletes the season and clears its current-season flag.
     /// </summary>
-    /// <returns>A successful result. Idempotent when the season is already deleted.</returns>
-    public Result Delete()
+    /// <remarks>Idempotent: deleting an already deleted season changes nothing.</remarks>
+    public void Delete()
     {
-        if (IsDeleted)
-            return Result.Success();
-
         IsDeleted = true;
         IsCurrent = false;
-        return Result.Success();
     }
 
     private Result EnsureModifiable() =>
-        EnsureNotDeleted();
-
-    private Result EnsureNotDeleted() =>
         IsDeleted
             ? Result.Failure(Errors.Season.Deleted)
             : Result.Success();

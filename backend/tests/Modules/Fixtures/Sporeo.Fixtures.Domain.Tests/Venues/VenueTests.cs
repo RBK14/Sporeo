@@ -125,10 +125,9 @@ public class VenueTests
     {
         var venue = CreateManualVenue();
 
-        venue.Delete().IsSuccess.Should().BeTrue();
-        var secondDelete = venue.Delete();
+        venue.Delete();
+        venue.Delete();
 
-        secondDelete.IsSuccess.Should().BeTrue();
         venue.IsDeleted.Should().BeTrue();
     }
 
@@ -136,8 +135,9 @@ public class VenueTests
     public void DeletedVenue_ShouldBlockBusinessMutations()
     {
         var venue = CreateManualVenue();
-        venue.Delete().IsSuccess.Should().BeTrue();
+        venue.Delete();
 
+        venue.IsDeleted.Should().BeTrue();
         venue.SyncExternalData("Updated").Error.Should().Be(Errors.Venue.Deleted);
         venue.UpdateManually("Updated").Error.Should().Be(Errors.Venue.Deleted);
     }

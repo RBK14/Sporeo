@@ -15,6 +15,8 @@ internal sealed class DeleteFixtureCommandHandler(IFixtureRepository fixtureRepo
         if (fixture is null)
             return Result.Failure(Errors.Fixture.NotFound(request.FixtureId));
 
-        return fixture.Delete();
+        fixture.Delete();
+
+        return Result.Success();
     }
 }

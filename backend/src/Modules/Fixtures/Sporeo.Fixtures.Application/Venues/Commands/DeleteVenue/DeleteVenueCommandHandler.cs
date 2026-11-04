@@ -26,9 +26,7 @@ internal sealed class DeleteVenueCommandHandler(
         if (lockResult.IsFailure)
             return lockResult;
 
-        var deleteResult = venue.Delete();
-        if (deleteResult.IsFailure)
-            return deleteResult;
+        venue.Delete();
 
         // The query only narrows the candidates; each fixture decides whether it keeps the venue for historical accuracy.
         var now = SystemTimeProvider.Now;

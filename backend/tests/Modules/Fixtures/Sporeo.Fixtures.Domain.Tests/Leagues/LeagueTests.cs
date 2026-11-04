@@ -104,7 +104,7 @@ public class LeagueTests
     public void ChangeMonitoringStatus_DisablingDeletedLeague_ShouldSucceed()
     {
         var league = CreateProviderLeague();
-        league.Delete().IsSuccess.Should().BeTrue();
+        league.Delete();
 
         league.ChangeMonitoringStatus(false).IsSuccess.Should().BeTrue();
         league.ChangeMonitoringStatus(true).Error.Should().Be(Errors.League.Deleted);
@@ -126,10 +126,9 @@ public class LeagueTests
     {
         var league = CreateManualLeague();
 
-        league.Delete().IsSuccess.Should().BeTrue();
-        var secondDelete = league.Delete();
+        league.Delete();
+        league.Delete();
 
-        secondDelete.IsSuccess.Should().BeTrue();
         league.IsDeleted.Should().BeTrue();
     }
 
@@ -139,9 +138,8 @@ public class LeagueTests
         var league = CreateProviderLeague();
         league.IsMonitored.Should().BeTrue();
 
-        var result = league.Delete();
+        league.Delete();
 
-        result.IsSuccess.Should().BeTrue();
         league.IsDeleted.Should().BeTrue();
         league.IsMonitored.Should().BeFalse();
     }
@@ -150,7 +148,7 @@ public class LeagueTests
     public void DeletedLeague_ShouldBlockBusinessMutations()
     {
         var league = CreateManualLeague();
-        league.Delete().IsSuccess.Should().BeTrue();
+        league.Delete();
 
         league.UpdateManually("Updated", "England").Error.Should().Be(Errors.League.Deleted);
     }

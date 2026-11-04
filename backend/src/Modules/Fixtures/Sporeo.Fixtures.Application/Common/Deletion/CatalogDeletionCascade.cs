@@ -45,16 +45,12 @@ internal sealed class CatalogDeletionCascade(
         if (lockResult.IsFailure)
             return lockResult;
 
-        var sportResult = sport.Delete();
-        if (sportResult.IsFailure)
-            return sportResult;
+        sport.Delete();
 
         // Fixtures may reference the sport directly without a league; they are all covered by one lookup,
         // so the league and season lookups only need fixtures that point at another sport.
         var sportFixtures = await fixtureRepository.GetBySportIdAsync(sport.Id, cancellationToken);
-        var sportFixturesResult = DeleteFixtures(sportFixtures);
-        if (sportFixturesResult.IsFailure)
-            return sportFixturesResult;
+        DeleteFixtures(sportFixtures);
 
         return await DeleteLeaguesAsync(leagues, sport.Id, cancellationToken);
     }
@@ -80,12 +76,11 @@ internal sealed class CatalogDeletionCascade(
         if (lockResult.IsFailure)
             return lockResult;
 
-        var seasonResult = season.Delete();
-        if (seasonResult.IsFailure)
-            return seasonResult;
+        season.Delete();
 
         var fixtures = await fixtureRepository.GetBySeasonIdsAsync([season.Id], cancellationToken: cancellationToken);
-        return DeleteFixtures(fixtures);
+        DeleteFixtures(fixtures);
+        return Result.Success();
     }
 
     private async Task<Result> DeleteLeaguesAsync(
@@ -97,41 +92,26 @@ internal sealed class CatalogDeletionCascade(
             return Result.Success();
 
         foreach (var league in leagues)
-        {
-            var leagueResult = league.Delete();
-            if (leagueResult.IsFailure)
-                return leagueResult;
-        }
+            league.Delete();
 
         var leagueIds = leagues.Select(league => league.Id).ToList();
         var seasons = await seasonRepository.GetByLeagueIdsAsync(leagueIds, cancellationToken);
         foreach (var season in seasons)
-        {
-            var seasonResult = season.Delete();
-            if (seasonResult.IsFailure)
-                return seasonResult;
-        }
+            season.Delete();
 
         var leagueFixtures = await fixtureRepository.GetByLeagueIdsAsync(leagueIds, excludingSportId, cancellationToken);
-        var leagueFixturesResult = DeleteFixtures(leagueFixtures);
-        if (leagueFixturesResult.IsFailure)
-            return leagueFixturesResult;
+        DeleteFixtures(leagueFixtures);
 
         // Fixtures can point at a season of the league while carrying a different (or no) league id.
         var seasonIds = seasons.Select(season => season.Id).ToList();
         var seasonFixtures = await fixtureRepository.GetBySeasonIdsAsync(seasonIds, excludingSportId, cancellationToken);
-        return DeleteFixtures(seasonFixtures);
+        DeleteFixtures(seasonFixtures);
+        return Result.Success();
     }
 
-    private static Result DeleteFixtures(IEnumerable<Fixture> fixtures)
+    private static void DeleteFixtures(IEnumerable<Fixture> fixtures)
     {
         foreach (var fixture in fixtures)
-        {
-            var fixtureResult = fixture.Delete();
-            if (fixtureResult.IsFailure)
-                return fixtureResult;
-        }
-
-        return Result.Success();
+            fixture.Delete();
     }
 }

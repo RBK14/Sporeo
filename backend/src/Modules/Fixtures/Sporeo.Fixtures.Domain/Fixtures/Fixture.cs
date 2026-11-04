@@ -337,15 +337,10 @@ public sealed class Fixture : AggregateRoot<FixtureId>, IAuditable, IDeletable
     /// <summary>
     /// Soft-deletes the fixture.
     /// </summary>
-    /// <returns>A successful result. Idempotent when the fixture is already deleted.</returns>
-    public Result Delete()
+    /// <remarks>Idempotent when the fixture is already deleted.</remarks>
+    public void Delete()
     {
-        if (IsDeleted)
-            return Result.Success();
-
         IsDeleted = true;
-
-        return Result.Success();
     }
 
     private Result EnsureModifiable() =>

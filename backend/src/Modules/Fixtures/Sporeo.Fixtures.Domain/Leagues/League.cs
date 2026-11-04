@@ -228,21 +228,14 @@ public sealed class League : AggregateRoot<LeagueId>, IAuditable, IDeletable
     /// <summary>
     /// Soft-deletes the league and stops its monitoring so it is no longer synchronized.
     /// </summary>
-    /// <returns>A successful result. Idempotent when the league is already deleted.</returns>
-    public Result Delete()
+    /// <remarks>Idempotent: deleting an already deleted league changes nothing.</remarks>
+    public void Delete()
     {
-        if (IsDeleted)
-            return Result.Success();
-
         IsDeleted = true;
         IsMonitored = false;
-        return Result.Success();
     }
 
     private Result EnsureModifiable() =>
-        EnsureNotDeleted();
-
-    private Result EnsureNotDeleted() =>
         IsDeleted
             ? Result.Failure(Errors.League.Deleted)
             : Result.Success();

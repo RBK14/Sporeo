@@ -294,9 +294,8 @@ public class FixtureTests
     {
         var fixture = CreateFinishedFixture();
 
-        var result = fixture.Delete();
+        fixture.Delete();
 
-        result.IsSuccess.Should().BeTrue();
         fixture.IsDeleted.Should().BeTrue();
     }
 
@@ -305,10 +304,9 @@ public class FixtureTests
     {
         var fixture = CreateManualFixture();
 
-        fixture.Delete().IsSuccess.Should().BeTrue();
-        var secondDelete = fixture.Delete();
+        fixture.Delete();
+        fixture.Delete();
 
-        secondDelete.IsSuccess.Should().BeTrue();
         fixture.IsDeleted.Should().BeTrue();
     }
 
@@ -316,7 +314,7 @@ public class FixtureTests
     public void DeletedFixture_ShouldBlockBusinessMutations()
     {
         var fixture = CreateManualFixture();
-        fixture.Delete().IsSuccess.Should().BeTrue();
+        fixture.Delete();
 
         fixture.SyncFromProvider(SportId, LeagueId, SeasonId, "Updated", StartDate, FixtureStatus.Scheduled, null).Error.Should().Be(Errors.Fixture.Deleted);
         fixture.CorrectManually("Updated", StartDate, null).Error.Should().Be(Errors.Fixture.Deleted);
