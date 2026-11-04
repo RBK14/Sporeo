@@ -29,7 +29,11 @@ internal sealed class ApplyVenueGeocodingResultCommandHandler(
             if (coordinatesResult.IsFailure)
                 return coordinatesResult;
 
-            var addressResult = ToVenueAddress(request.Location);
+            // The Location service validates its address with the same rules, so this only converts the type.
+            var addressResult = Address.CreateOptional(
+                request.Location.Street,
+                request.Location.City,
+                request.Location.Country);
             if (addressResult.IsFailure)
                 return addressResult;
 
@@ -40,18 +44,5 @@ internal sealed class ApplyVenueGeocodingResultCommandHandler(
             return venue.MarkGeocodingFailed(request.Failure.Status, request.Failure.ErrorCode);
 
         throw new InvalidOperationException("Either a location or a failure must be provided.");
-    }
-
-    // The Location service validates its address with the same rules, so this only converts the type.
-    private static Result<Address?> ToVenueAddress(GeocodedVenueLocation location)
-    {
-        if (string.IsNullOrWhiteSpace(location.Country))
-            return Result.Success<Address?>(null);
-
-        var addressResult = Address.Create(location.Street, location.City, location.Country);
-
-        return addressResult.IsSuccess
-            ? Result.Success<Address?>(addressResult.Value)
-            : Result.Failure<Address?>(addressResult.Error);
     }
 }

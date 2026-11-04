@@ -52,6 +52,28 @@ public sealed class Address : ValueObject
         return new Address(street, city, country);
     }
 
+    /// <summary>
+    /// Creates a validated <see cref="Address"/> when a country is provided; without a country there is no address.
+    /// </summary>
+    /// <param name="street">The street name and number, or <see langword="null"/> when not provided.</param>
+    /// <param name="city">The city name, or <see langword="null"/> when not provided.</param>
+    /// <param name="country">The country name, or <see langword="null"/>, empty or whitespace when there is no address.</param>
+    /// <returns>
+    /// A successful result containing <see langword="null"/> when no country is provided, a successful result containing
+    /// the address, or the failure returned by <see cref="Create"/>.
+    /// </returns>
+    public static Result<Address?> CreateOptional(string? street, string? city, string? country)
+    {
+        if (string.IsNullOrWhiteSpace(country))
+            return Result.Success<Address?>(null);
+
+        var addressResult = Create(street, city, country);
+
+        return addressResult.IsSuccess
+            ? Result.Success<Address?>(addressResult.Value)
+            : Result.Failure<Address?>(addressResult.Error);
+    }
+
     /// <inheritdoc />
     protected override IEnumerable<object?> GetEqualityComponents()
     {
