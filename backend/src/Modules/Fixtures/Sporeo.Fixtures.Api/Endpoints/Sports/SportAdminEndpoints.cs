@@ -104,10 +104,7 @@ public sealed class SportAdminEndpoints : IEndpoint
         IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(sportId, "sportId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(sportId, "sportId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -152,10 +149,7 @@ public sealed class SportAdminEndpoints : IEndpoint
         IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(request.SportId, "sportId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(request.SportId, "sportId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -178,10 +172,7 @@ public sealed class SportAdminEndpoints : IEndpoint
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(sportId, "sportId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(sportId, "sportId") is { } validationProblem)
         {
             return validationProblem;
         }

@@ -159,10 +159,7 @@ public sealed class FixtureAdminEndpoints : IEndpoint
         IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(fixtureId, "fixtureId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(fixtureId, "fixtureId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -187,10 +184,7 @@ public sealed class FixtureAdminEndpoints : IEndpoint
         IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(request.FixtureId, "fixtureId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(request.FixtureId, "fixtureId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -306,10 +300,7 @@ public sealed class FixtureAdminEndpoints : IEndpoint
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(fixtureId, "fixtureId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(fixtureId, "fixtureId") is { } validationProblem)
         {
             return validationProblem;
         }

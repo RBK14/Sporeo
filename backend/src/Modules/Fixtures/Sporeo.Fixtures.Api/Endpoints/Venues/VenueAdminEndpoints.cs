@@ -158,10 +158,7 @@ public sealed class VenueAdminEndpoints : IEndpoint
         IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(venueId, "venueId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(venueId, "venueId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -206,10 +203,7 @@ public sealed class VenueAdminEndpoints : IEndpoint
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(venueId, "venueId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(venueId, "venueId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -234,10 +228,7 @@ public sealed class VenueAdminEndpoints : IEndpoint
         IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(request.VenueId, "venueId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(request.VenueId, "venueId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -331,10 +322,7 @@ public sealed class VenueAdminEndpoints : IEndpoint
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(venueId, "venueId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(venueId, "venueId") is { } validationProblem)
         {
             return validationProblem;
         }

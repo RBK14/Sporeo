@@ -128,10 +128,7 @@ public sealed class LeagueAdminEndpoints : IEndpoint
         IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(request.SportId, "sportId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(request.SportId, "sportId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -156,10 +153,7 @@ public sealed class LeagueAdminEndpoints : IEndpoint
         IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(leagueId, "leagueId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(leagueId, "leagueId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -204,10 +198,7 @@ public sealed class LeagueAdminEndpoints : IEndpoint
         IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(request.LeagueId, "leagueId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(request.LeagueId, "leagueId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -230,10 +221,7 @@ public sealed class LeagueAdminEndpoints : IEndpoint
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(leagueId, "leagueId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(leagueId, "leagueId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -277,10 +265,7 @@ public sealed class LeagueAdminEndpoints : IEndpoint
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(leagueId, "leagueId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(leagueId, "leagueId") is { } validationProblem)
         {
             return validationProblem;
         }

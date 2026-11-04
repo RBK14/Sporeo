@@ -84,10 +84,7 @@ public sealed class SeasonAdminEndpoints : IEndpoint
         IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(request.SeasonId, "seasonId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(request.SeasonId, "seasonId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -110,10 +107,7 @@ public sealed class SeasonAdminEndpoints : IEndpoint
         IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(request.SeasonId, "seasonId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(request.SeasonId, "seasonId") is { } validationProblem)
         {
             return validationProblem;
         }
