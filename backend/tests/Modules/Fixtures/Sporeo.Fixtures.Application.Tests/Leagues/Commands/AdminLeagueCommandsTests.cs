@@ -2,8 +2,7 @@ using FluentAssertions;
 using NSubstitute;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Common.Locking;
-using Sporeo.Fixtures.Application.Leagues.Commands.DisableLeagueMonitoring;
-using Sporeo.Fixtures.Application.Leagues.Commands.EnableLeagueMonitoring;
+using Sporeo.Fixtures.Application.Leagues.Commands.SetLeagueMonitoring;
 using Sporeo.Fixtures.Application.Leagues.Commands.UnlockLeagueForSync;
 using Sporeo.Fixtures.Application.Leagues.Commands.UpdateLeagueMetadata;
 using Sporeo.Fixtures.Application.Leagues.Common;
@@ -118,10 +117,10 @@ public sealed class AdminLeagueCommandsTests
     public async Task DisableMonitoring_ShouldBeIdempotent()
     {
         var league = ArrangeLeague(CreateProviderLeague(isMonitored: true));
-        var handler = new DisableLeagueMonitoringCommandHandler(_leagueLock);
+        var handler = new SetLeagueMonitoringCommandHandler(_leagueLock);
 
-        var first = await handler.Handle(new DisableLeagueMonitoringCommand(league.Id), CancellationToken.None);
-        var second = await handler.Handle(new DisableLeagueMonitoringCommand(league.Id), CancellationToken.None);
+        var first = await handler.Handle(new SetLeagueMonitoringCommand(league.Id, false), CancellationToken.None);
+        var second = await handler.Handle(new SetLeagueMonitoringCommand(league.Id, false), CancellationToken.None);
 
         first.IsSuccess.Should().BeTrue();
         second.IsSuccess.Should().BeTrue();
@@ -132,10 +131,10 @@ public sealed class AdminLeagueCommandsTests
     public async Task EnableMonitoring_ShouldRaiseInitialSyncEventOnlyOnce()
     {
         var league = ArrangeLeague(CreateProviderLeague(isMonitored: false));
-        var handler = new EnableLeagueMonitoringCommandHandler(_leagueLock);
+        var handler = new SetLeagueMonitoringCommandHandler(_leagueLock);
 
-        var first = await handler.Handle(new EnableLeagueMonitoringCommand(league.Id), CancellationToken.None);
-        var second = await handler.Handle(new EnableLeagueMonitoringCommand(league.Id), CancellationToken.None);
+        var first = await handler.Handle(new SetLeagueMonitoringCommand(league.Id, true), CancellationToken.None);
+        var second = await handler.Handle(new SetLeagueMonitoringCommand(league.Id, true), CancellationToken.None);
 
         first.IsSuccess.Should().BeTrue();
         second.IsSuccess.Should().BeTrue();
@@ -148,8 +147,8 @@ public sealed class AdminLeagueCommandsTests
     {
         var league = ArrangeLeague(League.CreateManually(SportId.New(), "Local League", null).Value);
 
-        var result = await new EnableLeagueMonitoringCommandHandler(_leagueLock)
-            .Handle(new EnableLeagueMonitoringCommand(league.Id), CancellationToken.None);
+        var result = await new SetLeagueMonitoringCommandHandler(_leagueLock)
+            .Handle(new SetLeagueMonitoringCommand(league.Id, true), CancellationToken.None);
 
         result.Error.Should().Be(Errors.League.NotLinkedToProvider);
         league.IsMonitored.Should().BeFalse();
@@ -162,8 +161,8 @@ public sealed class AdminLeagueCommandsTests
         league.Delete();
         ArrangeLeague(league);
 
-        var result = await new DisableLeagueMonitoringCommandHandler(_leagueLock)
-            .Handle(new DisableLeagueMonitoringCommand(league.Id), CancellationToken.None);
+        var result = await new SetLeagueMonitoringCommandHandler(_leagueLock)
+            .Handle(new SetLeagueMonitoringCommand(league.Id, false), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         league.IsMonitored.Should().BeFalse();
