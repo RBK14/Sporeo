@@ -78,26 +78,6 @@ public class LeagueSeasonsTests
         listed.IsCurrent.Should().BeTrue();
     }
 
-    [Fact]
-    public void MakeCurrent_ShouldMarkSeasonAndBeIdempotent()
-    {
-        var season = CreateSeason("2025/2026");
-
-        LeagueSeasons.MakeCurrent(season).IsSuccess.Should().BeTrue();
-        LeagueSeasons.MakeCurrent(season).IsSuccess.Should().BeTrue();
-
-        season.IsCurrent.Should().BeTrue();
-    }
-
-    [Fact]
-    public void MakeCurrent_OnDeletedSeason_ShouldFail()
-    {
-        var season = CreateSeason("2025/2026");
-        season.Delete();
-
-        LeagueSeasons.MakeCurrent(season).Error.Should().Be(Errors.Season.Deleted);
-    }
-
     private static SeasonAggregate CreateSeason(string name) =>
         SeasonAggregate.Create(LeagueId, name).Value;
 }

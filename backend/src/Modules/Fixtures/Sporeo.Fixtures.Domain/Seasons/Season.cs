@@ -73,25 +73,6 @@ public sealed class Season : AggregateRoot<SeasonId>, IAuditable, IDeletable
     }
 
     /// <summary>
-    /// Updates the display name of the season.
-    /// </summary>
-    /// <param name="name">The new display name.</param>
-    /// <returns>A successful result when the update succeeds; otherwise, a failure when the season cannot be modified or validation fails.</returns>
-    public Result Update(string name)
-    {
-        var guard = EnsureModifiable();
-        if (guard.IsFailure)
-            return guard;
-
-        var nameValidation = ValidateName(name);
-        if (nameValidation.IsFailure)
-            return nameValidation;
-
-        Name = name;
-        return Result.Success();
-    }
-
-    /// <summary>
     /// Marks the season as the current season for its league.
     /// </summary>
     /// <returns>A successful result when the flag is set; otherwise, a failure when the season cannot be modified.</returns>

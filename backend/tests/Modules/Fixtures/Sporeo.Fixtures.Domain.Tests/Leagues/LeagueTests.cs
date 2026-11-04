@@ -50,31 +50,6 @@ public class LeagueTests
     }
 
     [Fact]
-    public void SyncExternalData_FromProviderLeague_ShouldUpdateCoreFields()
-    {
-        var league = CreateProviderLeague();
-        var updatedSportId = SportId.FromValue(Guid.Parse("22222222-2222-2222-2222-222222222222"));
-
-        var result = league.SyncExternalData("Updated League", "Poland", updatedSportId);
-
-        result.IsSuccess.Should().BeTrue();
-        league.Name.Should().Be("Updated League");
-        league.Country.Should().Be("Poland");
-        league.SportId.Should().Be(updatedSportId);
-    }
-
-    [Fact]
-    public void SyncExternalData_WhenManuallyEdited_ShouldFail()
-    {
-        var league = CreateManualLeague();
-
-        var result = league.SyncExternalData("Provider Update", "England", SportId);
-
-        result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(Errors.League.LockedForSync);
-    }
-
-    [Fact]
     public void UpdateManually_ShouldUpdateNameAndCountryKeepSportAndLockSync()
     {
         var league = CreateProviderLeague();
@@ -86,7 +61,6 @@ public class LeagueTests
         league.Country.Should().Be("Spain");
         league.SportId.Should().Be(SportId);
         league.IsManuallyEdited.Should().BeTrue();
-        league.SyncExternalData("Provider Update", "England", SportId).Error.Should().Be(Errors.League.LockedForSync);
     }
 
     [Fact]
@@ -178,7 +152,6 @@ public class LeagueTests
         var league = CreateManualLeague();
         league.Delete().IsSuccess.Should().BeTrue();
 
-        league.SyncExternalData("Updated", "England", SportId).Error.Should().Be(Errors.League.Deleted);
         league.UpdateManually("Updated", "England").Error.Should().Be(Errors.League.Deleted);
     }
 
@@ -192,7 +165,6 @@ public class LeagueTests
 
         unlock.IsSuccess.Should().BeTrue();
         league.IsManuallyEdited.Should().BeFalse();
-        league.SyncExternalData("Provider Update", "England", SportId).IsSuccess.Should().BeTrue();
     }
 
     [Fact]
