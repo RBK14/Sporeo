@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Application.Abstractions.Data;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.DomainEvents;
@@ -142,20 +141,8 @@ public static class DependencyInjection
     /// </summary>
     /// <param name="serviceProvider">The root service provider.</param>
     /// <returns>A task that completes when migrations have been applied.</returns>
-    public static async Task InitializeDatabaseAsync(this IServiceProvider serviceProvider)
-    {
-        try
-        {
-            await serviceProvider.MigratePostgresAsync<FixturesDbContext>();
-        }
-        catch (Exception ex)
-        {
-            using var scope = serviceProvider.CreateScope();
-            var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DatabaseInitialization");
-            logger.LogDatabaseMigrationError(ex);
-            throw;
-        }
-    }
+    public static Task InitializeDatabaseAsync(this IServiceProvider serviceProvider) =>
+        serviceProvider.MigratePostgresAsync<FixturesDbContext>();
 
     /// <summary>
     /// Seeds the development catalog: the sports, the leagues with their current seasons and the monitored leagues.
@@ -166,19 +153,7 @@ public static class DependencyInjection
     /// <returns>A task that completes when the seed has run.</returns>
     public static async Task SeedDevelopmentDataAsync(this IServiceProvider serviceProvider)
     {
-        using var scope = serviceProvider.CreateScope();
-        var services = scope.ServiceProvider;
-
-        try
-        {
-            var seeder = services.GetRequiredService<FixturesDatabaseSeeder>();
-            await seeder.SeedAsync();
-        }
-        catch (Exception ex)
-        {
-            var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("DatabaseInitialization");
-            logger.LogDatabaseMigrationError(ex);
-            throw;
-        }
+        await using var scope = serviceProvider.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<FixturesDatabaseSeeder>().SeedAsync();
     }
 }
