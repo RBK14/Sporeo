@@ -27,18 +27,18 @@ public sealed class AdminFixtureCommandsTests
 
     private readonly IFixtureRepository _fixtureRepository = Substitute.For<IFixtureRepository>();
     private readonly IVenueRepository _venueRepository = Substitute.For<IVenueRepository>();
-    private readonly ICatalogLock _catalogLock = Substitute.For<ICatalogLock>();
+    private readonly IAggregateLock _aggregateLock = Substitute.For<IAggregateLock>();
     private readonly FixtureLock _fixtureLock;
     private readonly LeagueId _leagueId = LeagueId.New();
 
     public AdminFixtureCommandsTests()
     {
-        _catalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
-        _catalogLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
 
-        _fixtureLock = new FixtureLock(_fixtureRepository, _catalogLock);
+        _fixtureLock = new FixtureLock(_fixtureRepository, _aggregateLock);
     }
 
     [Fact]
@@ -69,11 +69,11 @@ public sealed class AdminFixtureCommandsTests
 
         Received.InOrder(() =>
         {
-            _catalogLock.AcquireLeaguesAsync(
+            _aggregateLock.AcquireLeaguesAsync(
                 Arg.Is<IEnumerable<LeagueId>>(ids => ids.Single() == _leagueId),
                 LockPurpose.AdminCommand,
                 Arg.Any<CancellationToken>());
-            _catalogLock.AcquireVenuesAsync(
+            _aggregateLock.AcquireVenuesAsync(
                 Arg.Is<IEnumerable<VenueId>>(ids => ids.Count() == 2 && ids.Contains(oldVenue.Id) && ids.Contains(newVenue.Id)),
                 LockPurpose.AdminCommand,
                 Arg.Any<CancellationToken>());
@@ -147,14 +147,14 @@ public sealed class AdminFixtureCommandsTests
         var result = await UpdateMetadataHandler().Handle(UpdateCommand(fixtureId, "Renamed", null), CancellationToken.None);
 
         result.Error.Should().Be(Errors.Fixture.NotFound(fixtureId));
-        await _catalogLock.DidNotReceiveWithAnyArgs().AcquireLeaguesAsync(default!, default, default);
+        await _aggregateLock.DidNotReceiveWithAnyArgs().AcquireLeaguesAsync(default!, default, default);
     }
 
     [Fact]
     public async Task UpdateMetadata_WhenLeagueIsBusy_ShouldFailWithoutLoadingFixture()
     {
         var fixture = ArrangeProviderFixture();
-        _catalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure(AppErrors.Locking.ResourceBusy));
 
         var result = await UpdateMetadataHandler().Handle(UpdateCommand(fixture.Id, "Renamed", null), CancellationToken.None);
@@ -188,7 +188,7 @@ public sealed class AdminFixtureCommandsTests
         var result = await UpdateMetadataHandler().Handle(UpdateCommand(fixture.Id, "Renamed", null), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        await _catalogLock.DidNotReceiveWithAnyArgs().AcquireLeaguesAsync(default!, default, default);
+        await _aggregateLock.DidNotReceiveWithAnyArgs().AcquireLeaguesAsync(default!, default, default);
     }
 
     [Fact]
@@ -204,13 +204,13 @@ public sealed class AdminFixtureCommandsTests
         fixture.IsManuallyEdited.Should().BeTrue();
         Received.InOrder(() =>
         {
-            _catalogLock.AcquireLeaguesAsync(
+            _aggregateLock.AcquireLeaguesAsync(
                 Arg.Is<IEnumerable<LeagueId>>(ids => ids.Single() == _leagueId),
                 LockPurpose.AdminCommand,
                 Arg.Any<CancellationToken>());
             _fixtureRepository.GetByIdIncludingDeletedAsync(fixture.Id, Arg.Any<CancellationToken>());
         });
-        await _catalogLock.DidNotReceiveWithAnyArgs().AcquireVenuesAsync(default!, default, default);
+        await _aggregateLock.DidNotReceiveWithAnyArgs().AcquireVenuesAsync(default!, default, default);
     }
 
     [Fact]
@@ -295,7 +295,7 @@ public sealed class AdminFixtureCommandsTests
         new(_fixtureLock, _venueRepository);
 
     private static UpdateFixtureMetadataCommand UpdateCommand(FixtureId fixtureId, string name, VenueId? venueId) =>
-        new(fixtureId, new UpdateFixtureMetadataDto(name, NewStartDate, venueId));
+        new(fixtureId, name, NewStartDate, venueId);
 
     private Fixture ArrangeProviderFixture(VenueId? venueId = null)
     {

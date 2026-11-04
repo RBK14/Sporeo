@@ -288,7 +288,7 @@ public sealed class SoftDeletePostgresTests
     {
         await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync(
             $"{DatabaseName}_LockBudget",
-            new Dictionary<string, string?> { ["CatalogLock:AdminCommandTimeoutMilliseconds"] = "1000" });
+            new Dictionary<string, string?> { ["AggregateLock:AdminCommandTimeoutMilliseconds"] = "1000" });
 
         var (first, second) = await CreateTwoLeaguesAsync(provider);
 
@@ -300,11 +300,11 @@ public sealed class SoftDeletePostgresTests
 
         await using var scope = provider.CreateAsyncScope();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-        var catalogLock = scope.ServiceProvider.GetRequiredService<ICatalogLock>();
+        var aggregateLock = scope.ServiceProvider.GetRequiredService<IAggregateLock>();
         var elapsed = Stopwatch.StartNew();
 
         var result = await unitOfWork.ExecuteInTransactionAsync(
-            ct => catalogLock.AcquireLeaguesAsync([first, second], LockPurpose.AdminCommand, ct),
+            ct => aggregateLock.AcquireLeaguesAsync([first, second], LockPurpose.AdminCommand, ct),
             _ => false);
 
         elapsed.Stop();
@@ -324,11 +324,11 @@ public sealed class SoftDeletePostgresTests
 
         await using var scope = provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
-        var catalogLock = scope.ServiceProvider.GetRequiredService<ICatalogLock>();
+        var aggregateLock = scope.ServiceProvider.GetRequiredService<IAggregateLock>();
         db.Database.SetCommandTimeout(17);
 
         var result = await db.ExecuteInTransactionAsync(
-            ct => catalogLock.AcquireLeaguesAsync([leagueId], LockPurpose.AdminCommand, ct),
+            ct => aggregateLock.AcquireLeaguesAsync([leagueId], LockPurpose.AdminCommand, ct),
             _ => false);
 
         result.IsSuccess.Should().BeTrue();
@@ -534,7 +534,7 @@ public sealed class SoftDeletePostgresTests
             databaseName,
             new Dictionary<string, string?>
             {
-                ["CatalogLock:AdminCommandTimeoutMilliseconds"] = "500",
-                ["CatalogLock:SynchronizationTimeoutMilliseconds"] = "500"
+                ["AggregateLock:AdminCommandTimeoutMilliseconds"] = "500",
+                ["AggregateLock:SynchronizationTimeoutMilliseconds"] = "500"
             });
 }

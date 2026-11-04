@@ -1,4 +1,6 @@
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
+using Sporeo.Fixtures.Application.Common;
 using Sporeo.Fixtures.Application.Common.ExternalProviders;
 using Sporeo.Fixtures.Application.Common;
 
@@ -22,8 +24,7 @@ internal sealed class UpdateMonitoringCommandValidator : AbstractValidator<Updat
 
             sport.RuleFor(s => s.ProviderKey)
                 .Must(KnownExternalProviders.IsKnown)
-                .WithErrorCode(Errors.Catalog.UnknownProvider.Code)
-                .WithMessage(Errors.Catalog.UnknownProvider.Message);
+                .WithError(Errors.Catalog.UnknownProvider);
 
             sport.RuleForEach(s => s.Leagues).ChildRules(league =>
             {
@@ -34,8 +35,7 @@ internal sealed class UpdateMonitoringCommandValidator : AbstractValidator<Updat
 
                 league.RuleFor(l => l.ProviderKey)
                     .Must(KnownExternalProviders.IsKnown)
-                    .WithErrorCode(Errors.Catalog.UnknownProvider.Code)
-                    .WithMessage(Errors.Catalog.UnknownProvider.Message);
+                    .WithError(Errors.Catalog.UnknownProvider);
             });
         });
     }

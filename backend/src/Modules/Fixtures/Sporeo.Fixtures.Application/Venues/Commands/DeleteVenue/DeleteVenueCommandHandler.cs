@@ -11,7 +11,7 @@ namespace Sporeo.Fixtures.Application.Venues.Commands.DeleteVenue;
 internal sealed class DeleteVenueCommandHandler(
     IVenueRepository venueRepository,
     IFixtureRepository fixtureRepository,
-    ICatalogLock catalogLock)
+    IAggregateLock aggregateLock)
     : ICommandHandler<DeleteVenueCommand>
 {
     public async Task<Result> Handle(DeleteVenueCommand request, CancellationToken cancellationToken)
@@ -22,7 +22,7 @@ internal sealed class DeleteVenueCommandHandler(
             return Result.Failure(Errors.Venue.NotFound(request.VenueId));
 
         // Keeps a running synchronization from assigning the venue to fixtures while it is being deleted.
-        var lockResult = await catalogLock.AcquireVenuesAsync([venue.Id], LockPurpose.AdminCommand, cancellationToken);
+        var lockResult = await aggregateLock.AcquireVenuesAsync([venue.Id], LockPurpose.AdminCommand, cancellationToken);
         if (lockResult.IsFailure)
             return lockResult;
 

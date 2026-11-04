@@ -1,4 +1,5 @@
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
 using Sporeo.Fixtures.Application.Common;
 
 namespace Sporeo.Fixtures.Application.Venues.Commands.RetryVenueGeocoding;
@@ -9,19 +10,16 @@ internal sealed class RetryVenueGeocodingCommandValidator : AbstractValidator<Re
     {
         RuleFor(command => command.VenueIds)
             .NotEmpty()
-            .WithErrorCode(Errors.Venue.GeocodingRetryEmpty.Code)
-            .WithMessage(Errors.Venue.GeocodingRetryEmpty.Message);
+            .WithError(Errors.Venue.GeocodingRetryEmpty);
 
         // Each attempt is one rate-limited geocoding call, so a single request must not flood the queue.
         RuleFor(command => command.VenueIds)
             .Must(venueIds => venueIds.Distinct().Count() <= Errors.Venue.MaxGeocodingRetryVenues)
-            .WithErrorCode(Errors.Venue.GeocodingRetryTooMany.Code)
-            .WithMessage(Errors.Venue.GeocodingRetryTooMany.Message)
+            .WithError(Errors.Venue.GeocodingRetryTooMany)
             .When(command => command.VenueIds is not null);
 
         RuleForEach(command => command.VenueIds)
             .NotNull()
-            .WithErrorCode(Errors.AdminFilters.EmptyId.Code)
-            .WithMessage(Errors.AdminFilters.EmptyId.Message);
+            .WithError(Errors.AdminFilters.EmptyId);
     }
 }

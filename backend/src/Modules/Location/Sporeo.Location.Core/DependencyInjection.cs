@@ -1,6 +1,5 @@
-using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
-using Sporeo.BuildingBlocks.Application.Behaviors;
+using Sporeo.BuildingBlocks.Application;
 
 namespace Sporeo.Location.Core;
 
@@ -17,17 +16,7 @@ public static class DependencyInjection
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     public static IServiceCollection AddCore(this IServiceCollection services)
     {
-        services.AddMediatR(configuration =>
-        {
-            configuration.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly);
-            configuration.AddOpenBehavior(typeof(LoggingBehavior<,>));
-            configuration.AddOpenBehavior(typeof(ValidationBehavior<,>));
-            configuration.AddOpenBehavior(typeof(PerformanceBehavior<,>));
-        });
-
-        services.AddValidatorsFromAssembly(
-            typeof(DependencyInjection).Assembly,
-            includeInternalTypes: true);
+        services.AddBuildingBlocksMediatR(typeof(DependencyInjection).Assembly);
 
         return services;
     }

@@ -1,4 +1,5 @@
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
 using Sporeo.Fixtures.Application.Common;
 using Sporeo.Fixtures.Application.Common.Validation;
 using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
@@ -12,25 +13,21 @@ internal sealed class CreateFixtureCommandValidator : AbstractValidator<CreateFi
     {
         RuleFor(command => command.SportId)
             .NotNull()
-            .WithErrorCode(Errors.Fixture.SportIdRequired.Code)
-            .WithMessage(Errors.Fixture.SportIdRequired.Message);
+            .WithError(Errors.Fixture.SportIdRequired);
 
         RuleFor(command => command.LeagueId)
             .NotNull()
-            .WithErrorCode(Errors.Fixture.LeagueIdRequiredForSeason.Code)
-            .WithMessage(Errors.Fixture.LeagueIdRequiredForSeason.Message)
+            .WithError(Errors.Fixture.LeagueIdRequiredForSeason)
             .When(command => command.SeasonId is not null);
 
         RuleFor(command => command.Name)
             .NotEmpty()
-            .WithErrorCode(DomainErrors.Fixture.EmptyName.Code)
-            .WithMessage(DomainErrors.Fixture.EmptyName.Message);
+            .WithError(DomainErrors.Fixture.EmptyName);
 
         RuleFor(command => command.Name).WithinLength(FieldLengths.FixtureName);
 
         RuleFor(command => command.StartDate)
             .NotEqual(default(DateTimeOffset))
-            .WithErrorCode(Errors.Fixture.StartDateRequired.Code)
-            .WithMessage(Errors.Fixture.StartDateRequired.Message);
+            .WithError(Errors.Fixture.StartDateRequired);
     }
 }

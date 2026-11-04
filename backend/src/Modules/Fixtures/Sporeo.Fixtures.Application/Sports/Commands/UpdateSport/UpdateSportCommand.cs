@@ -9,5 +9,5 @@ namespace Sporeo.Fixtures.Application.Sports.Commands.UpdateSport;
 /// Idempotent: repeating the request with the same name leaves the sport unchanged.
 /// </summary>
 /// <param name="SportId">The identifier of the sport to update.</param>
-/// <param name="Sport">The manually entered sport data.</param>
-public sealed record UpdateSportCommand(SportId SportId, UpdateSportDto Sport) : ICommand, ITransactionalCommand;
+/// <param name="Name">The display name of the sport.</param>
+public sealed record UpdateSportCommand(SportId SportId, string Name) : ICommand, ITransactionalCommand;

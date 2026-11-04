@@ -4,8 +4,6 @@ using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Venues.Commands.CreateVenue;
 using Sporeo.Fixtures.Application.Venues.Commands.DeleteVenue;
 using Sporeo.Fixtures.Application.Venues.Commands.RetryVenueGeocoding;
-using Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueCoordinates;
-using Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueMetadata;
 using Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenueDetails;
 using Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenues;
 using Sporeo.Fixtures.Application.Venues.Queries.GetVenueDetails;
@@ -26,18 +24,6 @@ internal sealed class VenueMappingConfig : IRegister
 
         config.NewConfig<CreateVenueRequest, CreateVenueCommand>()
             .MapToConstructor(true);
-
-        config.NewConfig<UpdateVenueMetadataRequest, UpdateVenueMetadataDto>()
-            .MapToConstructor(true);
-
-        // Callers must run AdminRequestValidation first: latitude and longitude are required.
-        config.NewConfig<UpdateVenueCoordinatesRequest, UpdateVenueCoordinatesDto>()
-            .MapWith(src => new UpdateVenueCoordinatesDto(
-                src.Latitude!.Value,
-                src.Longitude!.Value,
-                src.Street,
-                src.City,
-                src.Country));
 
         // Callers must run AdminRequestValidation first: typed ids throw on Guid.Empty.
         config.NewConfig<RetryVenueGeocodingRequest, RetryVenueGeocodingCommand>()

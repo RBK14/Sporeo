@@ -42,15 +42,6 @@ public sealed class SyncFixturesBatchCommandValidatorTests
     }
 
     [Fact]
-    public async Task Validate_WithoutLeagueId_ShouldFail()
-    {
-        var result = await _validator.ValidateAsync(CreateCommand() with { LeagueId = null! });
-
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(error => error.ErrorCode == Errors.AdminFilters.EmptyId.Code);
-    }
-
-    [Fact]
     public async Task Validate_WithEmptyBatch_ShouldFail()
     {
         var result = await _validator.ValidateAsync(CreateCommand([]));

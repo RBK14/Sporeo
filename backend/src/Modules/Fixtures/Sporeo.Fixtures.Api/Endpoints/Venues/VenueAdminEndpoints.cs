@@ -204,7 +204,6 @@ public sealed class VenueAdminEndpoints : IEndpoint
         Guid venueId,
         [FromBody] UpdateVenueMetadataRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
         var errors = new List<Error>();
@@ -217,7 +216,7 @@ public sealed class VenueAdminEndpoints : IEndpoint
 
         var command = new UpdateVenueMetadataCommand(
             VenueId.FromValue(venueId),
-            mapper.Map<UpdateVenueMetadataDto>(request));
+            request.Name);
 
         var result = await sender.Send(command, cancellationToken);
 
@@ -259,7 +258,6 @@ public sealed class VenueAdminEndpoints : IEndpoint
         Guid venueId,
         [FromBody] UpdateVenueCoordinatesRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
         var errors = new List<Error>();
@@ -274,7 +272,11 @@ public sealed class VenueAdminEndpoints : IEndpoint
 
         var command = new UpdateVenueCoordinatesCommand(
             VenueId.FromValue(venueId),
-            mapper.Map<UpdateVenueCoordinatesDto>(request));
+            request.Latitude!.Value,
+            request.Longitude!.Value,
+            request.Street,
+            request.City,
+            request.Country);
 
         var result = await sender.Send(command, cancellationToken);
 

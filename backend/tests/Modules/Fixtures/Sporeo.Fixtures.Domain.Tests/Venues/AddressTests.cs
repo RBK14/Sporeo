@@ -55,6 +55,38 @@ public class AddressTests
         result.Error.Code.Should().Be(expectedErrorCode);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void CreateOptional_WithoutCountry_ShouldSucceedWithoutAddress(string? country)
+    {
+        var result = Address.CreateOptional("Main St 1", "Warsaw", country);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().BeNull();
+    }
+
+    [Fact]
+    public void CreateOptional_WithValidValues_ShouldSucceedWithAddress()
+    {
+        var result = Address.CreateOptional("Main St 1", "Warsaw", "Poland");
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().Be(Address.Create("Main St 1", "Warsaw", "Poland").Value);
+    }
+
+    [Theory]
+    [InlineData(" ", "Warsaw")]
+    [InlineData(null, " ")]
+    public void CreateOptional_WithInvalidValues_ShouldFailWithSameErrorAsCreate(string? street, string? city)
+    {
+        var result = Address.CreateOptional(street, city, "Poland");
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Address.Create(street, city, "Poland").Error);
+    }
+
     [Fact]
     public void Equals_WithSameValues_ShouldBeEqual()
     {

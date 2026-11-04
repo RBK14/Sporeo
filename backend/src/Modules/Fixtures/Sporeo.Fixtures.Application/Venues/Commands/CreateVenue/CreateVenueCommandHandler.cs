@@ -11,15 +11,9 @@ internal sealed class CreateVenueCommandHandler(IVenueRepository venueRepository
 {
     public async Task<Result<VenueId>> Handle(CreateVenueCommand request, CancellationToken cancellationToken)
     {
-        Address? address = null;
-        if (!string.IsNullOrWhiteSpace(request.Country))
-        {
-            var addressResult = Address.Create(request.Street, request.City, request.Country);
-            if (addressResult.IsFailure)
-                return Result.Failure<VenueId>(addressResult.Error);
-
-            address = addressResult.Value;
-        }
+        var addressResult = Address.CreateOptional(request.Street, request.City, request.Country);
+        if (addressResult.IsFailure)
+            return Result.Failure<VenueId>(addressResult.Error);
 
         Coordinates? coordinates = null;
         if (request.Latitude is { } latitude && request.Longitude is { } longitude)
@@ -32,7 +26,7 @@ internal sealed class CreateVenueCommandHandler(IVenueRepository venueRepository
         }
 
         // Without coordinates the venue raises VenueGeocodingRequestedDomainEvent, which geocodes it in the background.
-        var venueResult = Venue.CreateManually(request.Name, address, coordinates);
+        var venueResult = Venue.CreateManually(request.Name, addressResult.Value, coordinates);
         if (venueResult.IsFailure)
             return Result.Failure<VenueId>(venueResult.Error);
 

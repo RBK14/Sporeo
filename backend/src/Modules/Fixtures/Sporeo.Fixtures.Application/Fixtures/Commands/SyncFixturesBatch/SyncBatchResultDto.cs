@@ -47,27 +47,6 @@ public sealed record SyncBatchResultDto(
     public static SyncBatchResultDto Empty { get; } = new(SyncBatchStatus.Succeeded, 0, 0, 0, 0);
 
     /// <summary>
-    /// Combines multiple chunk reports into a single aggregate report.
-    /// </summary>
-    public static SyncBatchResultDto Aggregate(IEnumerable<SyncBatchResultDto> reports)
-    {
-        var inserted = 0;
-        var updated = 0;
-        var skipped = 0;
-        var failed = 0;
-
-        foreach (var report in reports)
-        {
-            inserted += report.Inserted;
-            updated += report.Updated;
-            skipped += report.Skipped;
-            failed += report.Failed;
-        }
-
-        return Create(inserted, updated, skipped, failed);
-    }
-
-    /// <summary>
     /// Creates a report and derives <see cref="SyncBatchStatus"/> from counters.
     /// </summary>
     public static SyncBatchResultDto Create(int inserted, int updated, int skipped, int failed)

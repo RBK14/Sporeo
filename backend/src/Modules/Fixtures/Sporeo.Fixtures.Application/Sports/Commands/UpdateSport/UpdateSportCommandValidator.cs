@@ -1,5 +1,5 @@
 using FluentValidation;
-using Sporeo.Fixtures.Application.Common;
+using Sporeo.BuildingBlocks.Application.Validation;
 using Sporeo.Fixtures.Application.Common.Validation;
 using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
 using FieldLengths = Sporeo.Fixtures.Domain.Common.FieldLengths;
@@ -10,24 +10,10 @@ internal sealed class UpdateSportCommandValidator : AbstractValidator<UpdateSpor
 {
     public UpdateSportCommandValidator()
     {
-        RuleFor(command => command.SportId)
-            .NotNull()
-            .WithErrorCode(Errors.AdminFilters.EmptyId.Code)
-            .WithMessage(Errors.AdminFilters.EmptyId.Message);
-
-        RuleFor(command => command.Sport)
-            .NotNull()
-            .WithErrorCode(Errors.AdminCommands.PayloadRequired.Code)
-            .WithMessage(Errors.AdminCommands.PayloadRequired.Message);
-
-        RuleFor(command => command.Sport.Name)
+        RuleFor(command => command.Name)
             .NotEmpty()
-            .WithErrorCode(DomainErrors.Sport.EmptyName.Code)
-            .WithMessage(DomainErrors.Sport.EmptyName.Message)
-            .When(command => command.Sport is not null);
+            .WithError(DomainErrors.Sport.EmptyName);
 
-        RuleFor(command => command.Sport.Name)
-            .WithinLength(FieldLengths.SportName)
-            .When(command => command.Sport is not null);
+        RuleFor(command => command.Name).WithinLength(FieldLengths.SportName);
     }
 }

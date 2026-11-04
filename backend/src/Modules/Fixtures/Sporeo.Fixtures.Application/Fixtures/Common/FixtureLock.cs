@@ -10,7 +10,7 @@ using Errors = Sporeo.Fixtures.Application.Common.Errors;
 namespace Sporeo.Fixtures.Application.Fixtures.Common;
 
 /// <summary>
-/// Locks the catalog entries of a fixture and only then loads it for modification, so an admin edit
+/// Locks the aggregates of a fixture and only then loads it for modification, so an admin edit
 /// cannot interleave with a fixture synchronization or a venue deletion.
 /// </summary>
 /// <remarks>
@@ -20,7 +20,7 @@ namespace Sporeo.Fixtures.Application.Fixtures.Common;
 /// </remarks>
 internal sealed class FixtureLock(
     IFixtureRepository fixtureRepository,
-    ICatalogLock catalogLock)
+    IAggregateLock aggregateLock)
 {
     /// <summary>
     /// Locks the fixture's league and loads the fixture, including a soft-deleted one.
@@ -56,7 +56,7 @@ internal sealed class FixtureLock(
 
         if (lockTargets.LeagueId is not null)
         {
-            var leagueLockResult = await catalogLock.AcquireLeaguesAsync(
+            var leagueLockResult = await aggregateLock.AcquireLeaguesAsync(
                 [lockTargets.LeagueId],
                 LockPurpose.AdminCommand,
                 cancellationToken);
@@ -69,7 +69,7 @@ internal sealed class FixtureLock(
             // The new venue must not be deleted meanwhile, and deleting the current one unassigns its upcoming
             // fixtures, which would undo this change. League before venues: the documented lock order.
             var venueIds = new[] { lockTargets.VenueId, newVenueId }.OfType<VenueId>();
-            var venueLockResult = await catalogLock.AcquireVenuesAsync(venueIds, LockPurpose.AdminCommand, cancellationToken);
+            var venueLockResult = await aggregateLock.AcquireVenuesAsync(venueIds, LockPurpose.AdminCommand, cancellationToken);
             if (venueLockResult.IsFailure)
                 return Result.Failure<Fixture>(venueLockResult.Error);
         }

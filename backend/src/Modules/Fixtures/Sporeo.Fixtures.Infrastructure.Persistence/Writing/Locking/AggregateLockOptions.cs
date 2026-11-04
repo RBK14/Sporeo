@@ -3,14 +3,14 @@ using System.ComponentModel.DataAnnotations;
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Locking;
 
 /// <summary>
-/// Configurable settings for catalog locks taken by admin commands and fixture synchronization.
+/// Configurable settings for aggregate locks taken by admin commands and fixture synchronization.
 /// </summary>
-public sealed class CatalogLockOptions
+public sealed class AggregateLockOptions
 {
     /// <summary>
     /// Configuration section name.
     /// </summary>
-    public const string SectionName = "CatalogLock";
+    public const string SectionName = "AggregateLock";
 
     /// <summary>
     /// How long an admin command waits in total for all locks of one acquisition before giving up. Defaults to 5 seconds.

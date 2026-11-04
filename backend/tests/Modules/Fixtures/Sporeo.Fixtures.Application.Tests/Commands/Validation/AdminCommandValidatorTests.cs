@@ -28,19 +28,19 @@ public sealed class AdminCommandValidatorTests
     public static TheoryData<string, Func<Task<FluentValidation.Results.ValidationResult>>> TooLongValues => new()
     {
         { "fixture name", () => new UpdateFixtureMetadataCommandValidator().ValidateAsync(
-            new UpdateFixtureMetadataCommand(FixtureId.New(), new UpdateFixtureMetadataDto(TooLong(FieldLengths.FixtureName), StartDate, null))) },
+            new UpdateFixtureMetadataCommand(FixtureId.New(), TooLong(FieldLengths.FixtureName), StartDate, null)) },
         { "league name", () => new UpdateLeagueMetadataCommandValidator().ValidateAsync(
-            new UpdateLeagueMetadataCommand(LeagueId.New(), new UpdateLeagueMetadataDto(TooLong(FieldLengths.LeagueName), null))) },
+            new UpdateLeagueMetadataCommand(LeagueId.New(), TooLong(FieldLengths.LeagueName), null)) },
         { "league country", () => new UpdateLeagueMetadataCommandValidator().ValidateAsync(
-            new UpdateLeagueMetadataCommand(LeagueId.New(), new UpdateLeagueMetadataDto("Ekstraklasa", TooLong(FieldLengths.Country)))) },
+            new UpdateLeagueMetadataCommand(LeagueId.New(), "Ekstraklasa", TooLong(FieldLengths.Country))) },
         { "sport name", () => new UpdateSportCommandValidator().ValidateAsync(
-            new UpdateSportCommand(SportId.New(), new UpdateSportDto(TooLong(FieldLengths.SportName)))) },
+            new UpdateSportCommand(SportId.New(), TooLong(FieldLengths.SportName))) },
         { "venue street", () => new UpdateVenueCoordinatesCommandValidator().ValidateAsync(
-            new UpdateVenueCoordinatesCommand(VenueId.New(), new UpdateVenueCoordinatesDto(52.2, 21.0, TooLong(FieldLengths.Street), null, "Poland"))) },
+            new UpdateVenueCoordinatesCommand(VenueId.New(), 52.2, 21.0, TooLong(FieldLengths.Street), null, "Poland")) },
         { "venue city", () => new UpdateVenueCoordinatesCommandValidator().ValidateAsync(
-            new UpdateVenueCoordinatesCommand(VenueId.New(), new UpdateVenueCoordinatesDto(52.2, 21.0, null, TooLong(FieldLengths.City), "Poland"))) },
+            new UpdateVenueCoordinatesCommand(VenueId.New(), 52.2, 21.0, null, TooLong(FieldLengths.City), "Poland")) },
         { "venue country", () => new UpdateVenueCoordinatesCommandValidator().ValidateAsync(
-            new UpdateVenueCoordinatesCommand(VenueId.New(), new UpdateVenueCoordinatesDto(52.2, 21.0, null, null, TooLong(FieldLengths.Country)))) },
+            new UpdateVenueCoordinatesCommand(VenueId.New(), 52.2, 21.0, null, null, TooLong(FieldLengths.Country))) },
         { "created league name", () => new CreateLeagueCommandValidator().ValidateAsync(
             new CreateLeagueCommand(SportId.New(), TooLong(FieldLengths.LeagueName), null)) },
         { "created league country", () => new CreateLeagueCommandValidator().ValidateAsync(
@@ -50,7 +50,7 @@ public sealed class AdminCommandValidatorTests
         { "created season name", () => new CreateSeasonCommandValidator().ValidateAsync(
             new CreateSeasonCommand(LeagueId.New(), TooLong(FieldLengths.SeasonName))) },
         { "venue name", () => new UpdateVenueMetadataCommandValidator().ValidateAsync(
-            new UpdateVenueMetadataCommand(VenueId.New(), new UpdateVenueMetadataDto(TooLong(FieldLengths.VenueName)))) },
+            new UpdateVenueMetadataCommand(VenueId.New(), TooLong(FieldLengths.VenueName))) },
         { "created venue name", () => new CreateVenueCommandValidator().ValidateAsync(
             new CreateVenueCommand(TooLong(FieldLengths.VenueName), null, null, null, null, null)) },
         { "created venue street", () => new CreateVenueCommandValidator().ValidateAsync(
@@ -76,7 +76,7 @@ public sealed class AdminCommandValidatorTests
     public async Task Validators_WithValueAtItsColumnLength_ShouldSucceed()
     {
         var result = await new UpdateFixtureMetadataCommandValidator().ValidateAsync(
-            new UpdateFixtureMetadataCommand(FixtureId.New(), new UpdateFixtureMetadataDto(new string('a', FieldLengths.FixtureName), StartDate, null)));
+            new UpdateFixtureMetadataCommand(FixtureId.New(), new string('a', FieldLengths.FixtureName), StartDate, null));
 
         result.IsValid.Should().BeTrue();
     }
@@ -86,7 +86,7 @@ public sealed class AdminCommandValidatorTests
     [Fact]
     public async Task UpdateFixtureMetadata_WithEmptyName_ShouldReturnEmptyNameCode()
     {
-        var command = new UpdateFixtureMetadataCommand(FixtureId.New(), new UpdateFixtureMetadataDto(" ", StartDate, null));
+        var command = new UpdateFixtureMetadataCommand(FixtureId.New(), " ", StartDate, null);
 
         var result = await new UpdateFixtureMetadataCommandValidator().ValidateAsync(command);
 
@@ -94,19 +94,9 @@ public sealed class AdminCommandValidatorTests
     }
 
     [Fact]
-    public async Task UpdateFixtureMetadata_WithoutPayload_ShouldReturnPayloadRequiredCode()
-    {
-        var command = new UpdateFixtureMetadataCommand(FixtureId.New(), null!);
-
-        var result = await new UpdateFixtureMetadataCommandValidator().ValidateAsync(command);
-
-        result.Errors.Should().ContainSingle(e => e.ErrorCode == Errors.AdminCommands.PayloadRequired.Code);
-    }
-
-    [Fact]
     public async Task UpdateFixtureMetadata_WithValidData_ShouldSucceed()
     {
-        var command = new UpdateFixtureMetadataCommand(FixtureId.New(), new UpdateFixtureMetadataDto("Home vs Away", StartDate, VenueId.New()));
+        var command = new UpdateFixtureMetadataCommand(FixtureId.New(), "Home vs Away", StartDate, VenueId.New());
 
         var result = await new UpdateFixtureMetadataCommandValidator().ValidateAsync(command);
 
@@ -142,7 +132,7 @@ public sealed class AdminCommandValidatorTests
     {
         var command = new UpdateVenueCoordinatesCommand(
             VenueId.New(),
-            new UpdateVenueCoordinatesDto(latitude, longitude, null, null, null));
+            latitude, longitude, null, null, null);
 
         var result = await new UpdateVenueCoordinatesCommandValidator().ValidateAsync(command);
 
@@ -154,7 +144,7 @@ public sealed class AdminCommandValidatorTests
     {
         var command = new UpdateVenueCoordinatesCommand(
             VenueId.New(),
-            new UpdateVenueCoordinatesDto(52.2, 21.0, null, "Warsaw", null));
+            52.2, 21.0, null, "Warsaw", null);
 
         var result = await new UpdateVenueCoordinatesCommandValidator().ValidateAsync(command);
 
@@ -166,7 +156,7 @@ public sealed class AdminCommandValidatorTests
     {
         var command = new UpdateVenueCoordinatesCommand(
             VenueId.New(),
-            new UpdateVenueCoordinatesDto(52.2, 21.0, null, null, null));
+            52.2, 21.0, null, null, null);
 
         var result = await new UpdateVenueCoordinatesCommandValidator().ValidateAsync(command);
 
@@ -205,7 +195,7 @@ public sealed class AdminCommandValidatorTests
     [Fact]
     public async Task UpdateLeagueMetadata_WithEmptyName_ShouldReturnEmptyNameCode()
     {
-        var command = new UpdateLeagueMetadataCommand(LeagueId.New(), new UpdateLeagueMetadataDto("", "Poland"));
+        var command = new UpdateLeagueMetadataCommand(LeagueId.New(), "", "Poland");
 
         var result = await new UpdateLeagueMetadataCommandValidator().ValidateAsync(command);
 
@@ -215,7 +205,7 @@ public sealed class AdminCommandValidatorTests
     [Fact]
     public async Task UpdateVenueMetadata_WithEmptyName_ShouldReturnEmptyNameCode()
     {
-        var command = new UpdateVenueMetadataCommand(VenueId.New(), new UpdateVenueMetadataDto(" "));
+        var command = new UpdateVenueMetadataCommand(VenueId.New(), " ");
 
         var result = await new UpdateVenueMetadataCommandValidator().ValidateAsync(command);
 
@@ -223,19 +213,9 @@ public sealed class AdminCommandValidatorTests
     }
 
     [Fact]
-    public async Task UpdateVenueMetadata_WithoutPayload_ShouldReturnPayloadRequiredCode()
-    {
-        var command = new UpdateVenueMetadataCommand(VenueId.New(), null!);
-
-        var result = await new UpdateVenueMetadataCommandValidator().ValidateAsync(command);
-
-        result.Errors.Should().ContainSingle(e => e.ErrorCode == Errors.AdminCommands.PayloadRequired.Code);
-    }
-
-    [Fact]
     public async Task UpdateSport_WithEmptyName_ShouldReturnEmptyNameCode()
     {
-        var command = new UpdateSportCommand(SportId.New(), new UpdateSportDto(""));
+        var command = new UpdateSportCommand(SportId.New(), "");
 
         var result = await new UpdateSportCommandValidator().ValidateAsync(command);
 

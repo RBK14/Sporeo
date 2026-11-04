@@ -1,4 +1,5 @@
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
 using Sporeo.Fixtures.Application.Common.Validation;
 using Sporeo.Fixtures.Domain.Common;
 
@@ -10,8 +11,7 @@ internal sealed class CreateSportCommandValidator : AbstractValidator<CreateSpor
     {
         RuleFor(command => command.Name)
             .NotEmpty()
-            .WithErrorCode(Errors.Sport.EmptyName.Code)
-            .WithMessage(Errors.Sport.EmptyName.Message);
+            .WithError(Errors.Sport.EmptyName);
 
         RuleFor(command => command.Name).WithinLength(FieldLengths.SportName);
     }

@@ -1,7 +1,7 @@
 namespace Sporeo.Fixtures.Application.Common.Locking;
 
 /// <summary>
-/// Why a catalog lock is taken; decides how long the caller is willing to wait for it.
+/// Why an aggregate lock is taken; decides how long the caller is willing to wait for it.
 /// </summary>
 public enum LockPurpose
 {

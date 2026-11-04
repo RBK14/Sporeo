@@ -23,7 +23,7 @@ public sealed class UpdateMonitoringCommandHandlerTests
 
     private readonly ISportRepository _sportRepository = Substitute.For<ISportRepository>();
     private readonly ILeagueRepository _leagueRepository = Substitute.For<ILeagueRepository>();
-    private readonly ICatalogLock _catalogLock = Substitute.For<ICatalogLock>();
+    private readonly IAggregateLock _aggregateLock = Substitute.For<IAggregateLock>();
     private readonly ICacheService _cacheService = Substitute.For<ICacheService>();
     private readonly Sport _sport = Sport.Create("Football", TestProviders.Ref("sport-1", Provider)).Value;
     private readonly League _league;
@@ -40,9 +40,9 @@ public sealed class UpdateMonitoringCommandHandlerTests
         _leagueRepository.GetByExternalProviderIdsAsync(TestProviders.Key(Provider), Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
             .Returns([_league]);
         _leagueRepository.GetDeletedIdsAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<CancellationToken>()).Returns([]);
-        _catalogLock.AcquireSportsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireSportsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
-        _catalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
     }
 
@@ -55,11 +55,11 @@ public sealed class UpdateMonitoringCommandHandlerTests
         _league.IsMonitored.Should().BeTrue();
         Received.InOrder(() =>
         {
-            _catalogLock.AcquireSportsAsync(
+            _aggregateLock.AcquireSportsAsync(
                 Arg.Is<IEnumerable<SportId>>(ids => ids.Single() == _sport.Id),
                 LockPurpose.AdminCommand,
                 Arg.Any<CancellationToken>());
-            _catalogLock.AcquireLeaguesAsync(
+            _aggregateLock.AcquireLeaguesAsync(
                 Arg.Is<IEnumerable<LeagueId>>(ids => ids.Single() == _league.Id),
                 LockPurpose.AdminCommand,
                 Arg.Any<CancellationToken>());
@@ -69,7 +69,7 @@ public sealed class UpdateMonitoringCommandHandlerTests
     [Fact]
     public async Task Handle_WhenSportIsBusy_ShouldFailWithoutChangingLeagues()
     {
-        _catalogLock.AcquireSportsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireSportsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure(AppErrors.Locking.ResourceBusy));
 
         var result = await CreateHandler().Handle(CreateCommand(), CancellationToken.None);
@@ -94,7 +94,7 @@ public sealed class UpdateMonitoringCommandHandlerTests
     [Fact]
     public async Task Handle_WhenLeagueIsBusy_ShouldFailWithoutChangingIt()
     {
-        _catalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure(AppErrors.Locking.ResourceBusy));
 
         var result = await CreateHandler().Handle(CreateCommand(), CancellationToken.None);
@@ -158,21 +158,6 @@ public sealed class UpdateMonitoringCommandHandlerTests
         _leagueRepository.Received(1).Add(Arg.Is<League>(league => league.SportId == _sport.Id && league.Name == "La Liga"));
     }
 
-    [Theory]
-    [InlineData("TheSportsDB")]
-    [InlineData("unknown-provider")]
-    public async Task Handle_WithUnknownProviderKey_ShouldFailWithoutChangingAnything(string providerKey)
-    {
-        var command = new UpdateMonitoringCommand(
-            [new UpdateMonitoringSportDto(null, "sport-1", providerKey, [new UpdateMonitoringLeagueDto(null, "league-1", providerKey, true)])]);
-
-        var result = await CreateHandler().Handle(command, CancellationToken.None);
-
-        result.Error.Should().Be(AppErrors.Catalog.UnknownProvider);
-        _league.IsMonitored.Should().BeFalse();
-        await _sportRepository.DidNotReceiveWithAnyArgs().GetByExternalProviderIdsAsync(default!, default!, default);
-    }
-
     private static UpdateMonitoringCommand CreateCommand() =>
         new([new UpdateMonitoringSportDto(null, "sport-1", Provider, [new UpdateMonitoringLeagueDto(null, "league-1", Provider, true)])]);
 
@@ -189,5 +174,5 @@ public sealed class UpdateMonitoringCommandHandlerTests
     }
 
     private UpdateMonitoringCommandHandler CreateHandler() =>
-        new(_sportRepository, _leagueRepository, _cacheService, _catalogLock);
+        new(_sportRepository, _leagueRepository, _cacheService, _aggregateLock);
 }

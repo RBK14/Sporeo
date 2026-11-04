@@ -7,7 +7,7 @@ namespace Sporeo.Fixtures.Application.Venues.Commands.RetryVenueGeocoding;
 
 internal sealed class RetryVenueGeocodingCommandHandler(
     IVenueRepository venueRepository,
-    ICatalogLock catalogLock)
+    IAggregateLock aggregateLock)
     : ICommandHandler<RetryVenueGeocodingCommand, RetryVenueGeocodingResultDto>
 {
     public async Task<Result<RetryVenueGeocodingResultDto>> Handle(
@@ -17,7 +17,7 @@ internal sealed class RetryVenueGeocodingCommandHandler(
         var venueIds = request.VenueIds.Distinct().ToList();
 
         // Locked before loading, so coordinates committed meanwhile by an admin or the geocoder are seen.
-        var lockResult = await catalogLock.AcquireVenuesAsync(venueIds, LockPurpose.AdminCommand, cancellationToken);
+        var lockResult = await aggregateLock.AcquireVenuesAsync(venueIds, LockPurpose.AdminCommand, cancellationToken);
         if (lockResult.IsFailure)
             return Result.Failure<RetryVenueGeocodingResultDto>(lockResult.Error);
 

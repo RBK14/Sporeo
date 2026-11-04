@@ -72,31 +72,4 @@ public static partial class BehaviorsLoggerExtensions
     /// <param name="commandName">The name of the command that failed.</param>
     [LoggerMessage(Level = LogLevel.Debug, Message = "Skipped unit-of-work commit for: {CommandName} due to domain error.")]
     public static partial void LogSkippedUnitOfWorkCommit(this ILogger logger, string commandName);
-
-    /// <summary>
-    /// Logs that a cached query response was served from the cache.
-    /// </summary>
-    /// <param name="logger">The logger instance.</param>
-    /// <param name="cacheKeyHash">A masked or hashed representation of the cache key.</param>
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Cache hit for key hash: {CacheKeyHash}.")]
-    public static partial void LogCacheHit(this ILogger logger, string cacheKeyHash);
-
-    /// <summary>
-    /// Logs that a cached query response was not found and will be executed.
-    /// </summary>
-    /// <param name="logger">The logger instance.</param>
-    /// <param name="cacheKeyHash">A masked or hashed representation of the cache key.</param>
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Cache miss for key hash: {CacheKeyHash}. Processing query.")]
-    public static partial void LogCacheMiss(this ILogger logger, string cacheKeyHash);
-
-    /// <summary>
-    /// Returns a non-reversible hash suitable for logging cache keys without exposing sensitive values.
-    /// </summary>
-    /// <param name="cacheKey">The full cache key.</param>
-    /// <returns>A short hexadecimal hash of the cache key.</returns>
-    public static string ToLogSafeCacheKeyHash(string cacheKey)
-    {
-        var hash = cacheKey.GetHashCode(StringComparison.Ordinal);
-        return hash.ToString("X8", System.Globalization.CultureInfo.InvariantCulture);
-    }
 }

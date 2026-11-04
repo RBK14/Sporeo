@@ -19,11 +19,11 @@ namespace Sporeo.Fixtures.Application.Tests.Venues.Commands;
 public sealed class AdminVenueCommandsTests
 {
     private readonly IVenueRepository _venueRepository = Substitute.For<IVenueRepository>();
-    private readonly ICatalogLock _catalogLock = Substitute.For<ICatalogLock>();
+    private readonly IAggregateLock _aggregateLock = Substitute.For<IAggregateLock>();
 
     public AdminVenueCommandsTests()
     {
-        _catalogLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
         _venueRepository.GetByIdsAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<CancellationToken>())
             .Returns([]);
@@ -35,7 +35,7 @@ public sealed class AdminVenueCommandsTests
         var venue = ArrangeVenue(CreateProviderVenue());
 
         var result = await UpdateCoordinatesHandler().Handle(
-            new UpdateVenueCoordinatesCommand(venue.Id, new UpdateVenueCoordinatesDto(52.2, 21.0, "Main St 1", "Warsaw", "Poland")),
+            new UpdateVenueCoordinatesCommand(venue.Id, 52.2, 21.0, "Main St 1", "Warsaw", "Poland"),
             CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
@@ -52,12 +52,12 @@ public sealed class AdminVenueCommandsTests
         var venue = ArrangeVenue(CreateProviderVenue());
 
         await UpdateCoordinatesHandler().Handle(
-            new UpdateVenueCoordinatesCommand(venue.Id, new UpdateVenueCoordinatesDto(52.2, 21.0, null, null, null)),
+            new UpdateVenueCoordinatesCommand(venue.Id, 52.2, 21.0, null, null, null),
             CancellationToken.None);
 
         Received.InOrder(() =>
         {
-            _catalogLock.AcquireVenuesAsync(
+            _aggregateLock.AcquireVenuesAsync(
                 Arg.Is<IEnumerable<VenueId>>(ids => ids.Single() == venue.Id),
                 LockPurpose.AdminCommand,
                 Arg.Any<CancellationToken>());
@@ -71,11 +71,11 @@ public sealed class AdminVenueCommandsTests
         var venue = ArrangeVenue(CreateProviderVenue());
 
         var result = await UpdateCoordinatesHandler().Handle(
-            new UpdateVenueCoordinatesCommand(venue.Id, new UpdateVenueCoordinatesDto(91, 21.0, null, null, null)),
+            new UpdateVenueCoordinatesCommand(venue.Id, 91, 21.0, null, null, null),
             CancellationToken.None);
 
         result.Error.Should().Be(Errors.Venue.Coordinates.InvalidLatitude);
-        await _catalogLock.DidNotReceiveWithAnyArgs().AcquireVenuesAsync(default!, default, default);
+        await _aggregateLock.DidNotReceiveWithAnyArgs().AcquireVenuesAsync(default!, default, default);
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class AdminVenueCommandsTests
         ArrangeVenue(venue);
 
         var result = await UpdateCoordinatesHandler().Handle(
-            new UpdateVenueCoordinatesCommand(venue.Id, new UpdateVenueCoordinatesDto(52.2, 21.0, null, null, null)),
+            new UpdateVenueCoordinatesCommand(venue.Id, 52.2, 21.0, null, null, null),
             CancellationToken.None);
 
         result.Error.Should().Be(Errors.Venue.Deleted);
@@ -99,7 +99,7 @@ public sealed class AdminVenueCommandsTests
         var venueId = VenueId.New();
 
         var result = await UpdateCoordinatesHandler().Handle(
-            new UpdateVenueCoordinatesCommand(venueId, new UpdateVenueCoordinatesDto(52.2, 21.0, null, null, null)),
+            new UpdateVenueCoordinatesCommand(venueId, 52.2, 21.0, null, null, null),
             CancellationToken.None);
 
         result.Error.Should().Be(Errors.Venue.NotFound(venueId));
@@ -120,7 +120,7 @@ public sealed class AdminVenueCommandsTests
         _venueRepository.GetByIdsAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<CancellationToken>())
             .Returns([withoutCoordinates, withCoordinates]);
 
-        var result = await new RetryVenueGeocodingCommandHandler(_venueRepository, _catalogLock).Handle(
+        var result = await new RetryVenueGeocodingCommandHandler(_venueRepository, _aggregateLock).Handle(
             new RetryVenueGeocodingCommand([withoutCoordinates.Id, withCoordinates.Id, unknownId, withoutCoordinates.Id]),
             CancellationToken.None);
 
@@ -137,13 +137,13 @@ public sealed class AdminVenueCommandsTests
         var first = VenueId.New();
         var second = VenueId.New();
 
-        await new RetryVenueGeocodingCommandHandler(_venueRepository, _catalogLock).Handle(
+        await new RetryVenueGeocodingCommandHandler(_venueRepository, _aggregateLock).Handle(
             new RetryVenueGeocodingCommand([first, second]),
             CancellationToken.None);
 
         Received.InOrder(() =>
         {
-            _catalogLock.AcquireVenuesAsync(
+            _aggregateLock.AcquireVenuesAsync(
                 Arg.Is<IEnumerable<VenueId>>(ids => ids.Count() == 2 && ids.Contains(first) && ids.Contains(second)),
                 LockPurpose.AdminCommand,
                 Arg.Any<CancellationToken>());
@@ -154,10 +154,10 @@ public sealed class AdminVenueCommandsTests
     [Fact]
     public async Task RetryGeocoding_WhenVenuesAreBusy_ShouldFailWithoutLoading()
     {
-        _catalogLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure(AppErrors.Locking.ResourceBusy));
 
-        var result = await new RetryVenueGeocodingCommandHandler(_venueRepository, _catalogLock).Handle(
+        var result = await new RetryVenueGeocodingCommandHandler(_venueRepository, _aggregateLock).Handle(
             new RetryVenueGeocodingCommand([VenueId.New()]),
             CancellationToken.None);
 
@@ -172,7 +172,7 @@ public sealed class AdminVenueCommandsTests
         venue.UpdateManually("Renamed");
         ArrangeVenue(venue);
 
-        var result = await new UnlockVenueForSyncCommandHandler(_venueRepository, _catalogLock)
+        var result = await new UnlockVenueForSyncCommandHandler(_venueRepository, _aggregateLock)
             .Handle(new UnlockVenueForSyncCommand(venue.Id), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
@@ -184,7 +184,7 @@ public sealed class AdminVenueCommandsTests
     {
         var venue = ArrangeVenue(Venue.CreateManually("Local Pitch").Value);
 
-        var result = await new UnlockVenueForSyncCommandHandler(_venueRepository, _catalogLock)
+        var result = await new UnlockVenueForSyncCommandHandler(_venueRepository, _aggregateLock)
             .Handle(new UnlockVenueForSyncCommand(venue.Id), CancellationToken.None);
 
         result.Error.Should().Be(Errors.Venue.NotLinkedToProvider);
@@ -198,7 +198,7 @@ public sealed class AdminVenueCommandsTests
         var venue = ArrangeVenue(Venue.CreateFromProvider("National Stadium", TestProviders.Ref("venue-1", "thesportsdb"), coordinates: coordinates).Value);
 
         var result = await UpdateMetadataHandler().Handle(
-            new UpdateVenueMetadataCommand(venue.Id, new UpdateVenueMetadataDto("PGE Narodowy")),
+            new UpdateVenueMetadataCommand(venue.Id, "PGE Narodowy"),
             CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
@@ -213,12 +213,12 @@ public sealed class AdminVenueCommandsTests
         var venue = ArrangeVenue(CreateProviderVenue());
 
         await UpdateMetadataHandler().Handle(
-            new UpdateVenueMetadataCommand(venue.Id, new UpdateVenueMetadataDto("PGE Narodowy")),
+            new UpdateVenueMetadataCommand(venue.Id, "PGE Narodowy"),
             CancellationToken.None);
 
         Received.InOrder(() =>
         {
-            _catalogLock.AcquireVenuesAsync(
+            _aggregateLock.AcquireVenuesAsync(
                 Arg.Is<IEnumerable<VenueId>>(ids => ids.Single() == venue.Id),
                 LockPurpose.AdminCommand,
                 Arg.Any<CancellationToken>());
@@ -230,11 +230,11 @@ public sealed class AdminVenueCommandsTests
     public async Task UpdateMetadata_WhenVenueIsBusy_ShouldFailWithoutLoading()
     {
         var venue = ArrangeVenue(CreateProviderVenue());
-        _catalogLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure(AppErrors.Locking.ResourceBusy));
 
         var result = await UpdateMetadataHandler().Handle(
-            new UpdateVenueMetadataCommand(venue.Id, new UpdateVenueMetadataDto("PGE Narodowy")),
+            new UpdateVenueMetadataCommand(venue.Id, "PGE Narodowy"),
             CancellationToken.None);
 
         result.Error.Should().Be(AppErrors.Locking.ResourceBusy);
@@ -250,7 +250,7 @@ public sealed class AdminVenueCommandsTests
         ArrangeVenue(venue);
 
         var result = await UpdateMetadataHandler().Handle(
-            new UpdateVenueMetadataCommand(venue.Id, new UpdateVenueMetadataDto("PGE Narodowy")),
+            new UpdateVenueMetadataCommand(venue.Id, "PGE Narodowy"),
             CancellationToken.None);
 
         result.Error.Should().Be(Errors.Venue.Deleted);
@@ -263,17 +263,17 @@ public sealed class AdminVenueCommandsTests
         var venueId = VenueId.New();
 
         var result = await UpdateMetadataHandler().Handle(
-            new UpdateVenueMetadataCommand(venueId, new UpdateVenueMetadataDto("PGE Narodowy")),
+            new UpdateVenueMetadataCommand(venueId, "PGE Narodowy"),
             CancellationToken.None);
 
         result.Error.Should().Be(Errors.Venue.NotFound(venueId));
     }
 
     private UpdateVenueMetadataCommandHandler UpdateMetadataHandler() =>
-        new(_venueRepository, _catalogLock);
+        new(_venueRepository, _aggregateLock);
 
     private UpdateVenueCoordinatesCommandHandler UpdateCoordinatesHandler() =>
-        new(_venueRepository, _catalogLock);
+        new(_venueRepository, _aggregateLock);
 
     private static Venue CreateProviderVenue() =>
         Venue.CreateFromProvider("National Stadium", TestProviders.Ref("venue-1", "thesportsdb")).Value;

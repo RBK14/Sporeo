@@ -2,7 +2,6 @@ using Mapster;
 using Sporeo.BuildingBlocks.Application.Pagination;
 using Sporeo.Fixtures.Application.Leagues.Commands.CreateLeague;
 using Sporeo.Fixtures.Application.Leagues.Commands.DeleteLeague;
-using Sporeo.Fixtures.Application.Leagues.Commands.UpdateLeagueMetadata;
 using Sporeo.Fixtures.Application.Leagues.Queries.GetActiveLeagues;
 using Sporeo.Fixtures.Application.Leagues.Queries.GetAdminLeagueDetails;
 using Sporeo.Fixtures.Application.Leagues.Queries.GetAdminLeagues;
@@ -20,9 +19,6 @@ internal sealed class LeagueMappingConfig : IRegister
         // Callers must run AdminRequestValidation first: typed ids throw on Guid.Empty.
         config.NewConfig<DeleteLeagueRequest, DeleteLeagueCommand>()
             .MapWith(src => new DeleteLeagueCommand(LeagueId.FromValue(src.LeagueId)));
-
-        config.NewConfig<UpdateLeagueMetadataRequest, UpdateLeagueMetadataDto>()
-            .MapToConstructor(true);
 
         config.NewConfig<CreateLeagueRequest, CreateLeagueCommand>()
             .MapWith(src => new CreateLeagueCommand(

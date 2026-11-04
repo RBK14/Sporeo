@@ -176,7 +176,6 @@ public sealed class SportAdminEndpoints : IEndpoint
         Guid sportId,
         [FromBody] UpdateSportRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
         var errors = new List<Error>();
@@ -187,7 +186,7 @@ public sealed class SportAdminEndpoints : IEndpoint
             return validationProblem;
         }
 
-        var command = new UpdateSportCommand(SportId.FromValue(sportId), mapper.Map<UpdateSportDto>(request));
+        var command = new UpdateSportCommand(SportId.FromValue(sportId), request.Name);
 
         var result = await sender.Send(command, cancellationToken);
 

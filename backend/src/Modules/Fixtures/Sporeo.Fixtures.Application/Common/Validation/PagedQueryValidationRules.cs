@@ -1,8 +1,8 @@
 using FluentValidation;
 using Sporeo.BuildingBlocks.Application.Pagination;
+using Sporeo.BuildingBlocks.Application.Validation;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Fixtures.Application.Common.ExternalProviders;
-using Sporeo.Fixtures.Application.Fixtures.Queries.Common;
 
 namespace Sporeo.Fixtures.Application.Common.Validation;
 
@@ -18,26 +18,18 @@ internal static class PagedQueryValidationRules
         AbstractValidator<T> validator,
         Func<T, PaginationParams> paginationSelector)
     {
+        validator.RuleFor(query => paginationSelector(query))
+            .NotNull()
+            .OverridePropertyName("Pagination")
+            .WithError(Errors.Pagination.Required);
+
         validator.RuleFor(query => paginationSelector(query).PageNumber)
             .GreaterThanOrEqualTo(1)
-            .WithErrorCode(Errors.Pagination.InvalidPageNumber.Code)
-            .WithMessage(Errors.Pagination.InvalidPageNumber.Message);
+            .WithError(Errors.Pagination.InvalidPageNumber);
 
         validator.RuleFor(query => paginationSelector(query).PageSize)
             .InclusiveBetween(1, MaxPageSize)
-            .WithErrorCode(Errors.Pagination.InvalidPageSize.Code)
-            .WithMessage(Errors.Pagination.InvalidPageSize.Message);
-    }
-
-    public static void ApplyFixtureFilterRules<T>(
-        AbstractValidator<T> validator,
-        Func<T, FixtureFilters> filtersSelector)
-    {
-        ApplyDateRangeRule(
-            validator,
-            query => filtersSelector(query).DateFrom,
-            query => filtersSelector(query).DateTo,
-            Errors.FixtureFilters.InvalidDateRange);
+            .WithError(Errors.Pagination.InvalidPageSize);
     }
 
     public static void ApplyDateRangeRule<T>(
@@ -52,8 +44,7 @@ internal static class PagedQueryValidationRules
                 || dateToSelector(query) is not { } dateTo
                 || dateFrom <= dateTo)
             .WithName("DateRange")
-            .WithErrorCode(error.Code)
-            .WithMessage(error.Message);
+            .WithError(error);
     }
 
     public static void ApplyMaxLengthRule<T>(
@@ -83,7 +74,6 @@ internal static class PagedQueryValidationRules
         validator.RuleFor(query => selector(query))
             .Must(key => key is null || KnownExternalProviders.IsKnown(key))
             .OverridePropertyName(propertyName)
-            .WithErrorCode(Errors.AdminFilters.UnknownProvider.Code)
-            .WithMessage(Errors.AdminFilters.UnknownProvider.Message);
+            .WithError(Errors.AdminFilters.UnknownProvider);
     }
 }

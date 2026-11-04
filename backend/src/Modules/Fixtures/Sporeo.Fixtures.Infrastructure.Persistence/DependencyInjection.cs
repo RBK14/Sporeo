@@ -78,7 +78,7 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Adds the full Fixtures EF Core persistence layer, including repositories and catalog locks.
+    /// Adds the full Fixtures EF Core persistence layer, including repositories and aggregate locks.
     /// </summary>
     /// <param name="services">The service collection to configure.</param>
     /// <param name="configuration">The application configuration containing the connection string.</param>
@@ -87,11 +87,11 @@ public static class DependencyInjection
     {
         services.AddDatabase(configuration);
         services.AddSingleton<IDatabaseExceptionClassifier, PostgresDatabaseExceptionClassifier>();
-        services.AddOptions<CatalogLockOptions>()
-            .Bind(configuration.GetSection(CatalogLockOptions.SectionName))
+        services.AddOptions<AggregateLockOptions>()
+            .Bind(configuration.GetSection(AggregateLockOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
-        services.AddScoped<ICatalogLock, PostgresCatalogLock>();
+        services.AddScoped<IAggregateLock, PostgresAggregateLock>();
         services.AddRepositories();
 
         return services;

@@ -1,4 +1,5 @@
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
 using Sporeo.Location.Core.Search.Validation;
 using Errors = Sporeo.Location.Core.Common.Errors;
 
@@ -14,11 +15,9 @@ internal sealed class AutocompleteLocationsQueryValidator : AbstractValidator<Au
         RuleFor(query => query.Input)
             .Cascade(CascadeMode.Stop)
             .NotEmpty()
-            .WithErrorCode(Errors.Search.InputRequired.Code)
-            .WithMessage(Errors.Search.InputRequired.Message)
+            .WithError(Errors.Search.InputRequired)
             .Must(input => input.Trim().Length <= Errors.Search.MaxInputLength)
-            .WithErrorCode(Errors.Search.InputTooLong.Code)
-            .WithMessage(Errors.Search.InputTooLong.Message);
+            .WithError(Errors.Search.InputTooLong);
 
         SearchValidationRules.ApplySessionTokenRules(RuleFor(query => query.SessionToken));
         SearchValidationRules.ApplyLanguageCodeRules(RuleFor(query => query.LanguageCode));

@@ -9,8 +9,7 @@ using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Leagues.Commands.CreateLeague;
 using Sporeo.Fixtures.Application.Leagues.Commands.DeleteLeague;
-using Sporeo.Fixtures.Application.Leagues.Commands.DisableLeagueMonitoring;
-using Sporeo.Fixtures.Application.Leagues.Commands.EnableLeagueMonitoring;
+using Sporeo.Fixtures.Application.Leagues.Commands.SetLeagueMonitoring;
 using Sporeo.Fixtures.Application.Leagues.Commands.UnlockLeagueForSync;
 using Sporeo.Fixtures.Application.Leagues.Commands.UpdateLeagueMetadata;
 using Sporeo.Fixtures.Application.Leagues.Queries.GetAdminLeagueDetails;
@@ -229,7 +228,6 @@ public sealed class LeagueAdminEndpoints : IEndpoint
         Guid leagueId,
         [FromBody] UpdateLeagueMetadataRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
         var errors = new List<Error>();
@@ -242,7 +240,8 @@ public sealed class LeagueAdminEndpoints : IEndpoint
 
         var command = new UpdateLeagueMetadataCommand(
             LeagueId.FromValue(leagueId),
-            mapper.Map<UpdateLeagueMetadataDto>(request));
+            request.Name,
+            request.Country);
 
         var result = await sender.Send(command, cancellationToken);
 
@@ -258,13 +257,13 @@ public sealed class LeagueAdminEndpoints : IEndpoint
         Guid leagueId,
         ISender sender,
         CancellationToken cancellationToken) =>
-        SendLeagueCommandAsync(leagueId, id => new EnableLeagueMonitoringCommand(id), sender, cancellationToken);
+        SendLeagueCommandAsync(leagueId, id => new SetLeagueMonitoringCommand(id, true), sender, cancellationToken);
 
     private static Task<IResult> DisableLeagueMonitoringAsync(
         Guid leagueId,
         ISender sender,
         CancellationToken cancellationToken) =>
-        SendLeagueCommandAsync(leagueId, id => new DisableLeagueMonitoringCommand(id), sender, cancellationToken);
+        SendLeagueCommandAsync(leagueId, id => new SetLeagueMonitoringCommand(id, false), sender, cancellationToken);
 
     private static Task<IResult> UnlockLeagueForSyncAsync(
         Guid leagueId,

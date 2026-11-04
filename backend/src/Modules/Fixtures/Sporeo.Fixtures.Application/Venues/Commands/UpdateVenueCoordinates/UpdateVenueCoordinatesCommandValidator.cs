@@ -1,5 +1,5 @@
 using FluentValidation;
-using Sporeo.Fixtures.Application.Common;
+using Sporeo.BuildingBlocks.Application.Validation;
 using Sporeo.Fixtures.Application.Common.Validation;
 using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
 using FieldLengths = Sporeo.Fixtures.Domain.Common.FieldLengths;
@@ -10,39 +10,23 @@ internal sealed class UpdateVenueCoordinatesCommandValidator : AbstractValidator
 {
     public UpdateVenueCoordinatesCommandValidator()
     {
-        RuleFor(command => command.VenueId)
-            .NotNull()
-            .WithErrorCode(Errors.AdminFilters.EmptyId.Code)
-            .WithMessage(Errors.AdminFilters.EmptyId.Message);
+        RuleFor(command => command.Latitude)
+            .InclusiveBetween(-90, 90)
+            .WithError(DomainErrors.Venue.Coordinates.InvalidLatitude);
 
-        RuleFor(command => command.Location)
-            .NotNull()
-            .WithErrorCode(Errors.AdminCommands.PayloadRequired.Code)
-            .WithMessage(Errors.AdminCommands.PayloadRequired.Message);
+        RuleFor(command => command.Longitude)
+            .InclusiveBetween(-180, 180)
+            .WithError(DomainErrors.Venue.Coordinates.InvalidLongitude);
 
-        When(command => command.Location is not null, () =>
-        {
-            RuleFor(command => command.Location.Latitude)
-                .InclusiveBetween(-90, 90)
-                .WithErrorCode(DomainErrors.Venue.Coordinates.InvalidLatitude.Code)
-                .WithMessage(DomainErrors.Venue.Coordinates.InvalidLatitude.Message);
+        // An address without a country cannot be stored, so street or city alone would be silently dropped.
+        RuleFor(command => command.Country)
+            .NotEmpty()
+            .WithError(DomainErrors.Venue.Address.EmptyCountry)
+            .When(command => !string.IsNullOrWhiteSpace(command.Street)
+                || !string.IsNullOrWhiteSpace(command.City));
 
-            RuleFor(command => command.Location.Longitude)
-                .InclusiveBetween(-180, 180)
-                .WithErrorCode(DomainErrors.Venue.Coordinates.InvalidLongitude.Code)
-                .WithMessage(DomainErrors.Venue.Coordinates.InvalidLongitude.Message);
-
-            // An address without a country cannot be stored, so street or city alone would be silently dropped.
-            RuleFor(command => command.Location.Country)
-                .NotEmpty()
-                .WithErrorCode(DomainErrors.Venue.Address.EmptyCountry.Code)
-                .WithMessage(DomainErrors.Venue.Address.EmptyCountry.Message)
-                .When(command => !string.IsNullOrWhiteSpace(command.Location.Street)
-                    || !string.IsNullOrWhiteSpace(command.Location.City));
-
-            RuleFor(command => command.Location.Street).WithinLength(FieldLengths.Street);
-            RuleFor(command => command.Location.City).WithinLength(FieldLengths.City);
-            RuleFor(command => command.Location.Country).WithinLength(FieldLengths.Country);
-        });
+        RuleFor(command => command.Street).WithinLength(FieldLengths.Street);
+        RuleFor(command => command.City).WithinLength(FieldLengths.City);
+        RuleFor(command => command.Country).WithinLength(FieldLengths.Country);
     }
 }

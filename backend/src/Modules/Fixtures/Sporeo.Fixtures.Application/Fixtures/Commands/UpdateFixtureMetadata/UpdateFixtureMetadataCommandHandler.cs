@@ -13,11 +13,9 @@ internal sealed class UpdateFixtureMetadataCommandHandler(
 {
     public async Task<Result> Handle(UpdateFixtureMetadataCommand request, CancellationToken cancellationToken)
     {
-        var metadata = request.Metadata;
-
         var fixtureResult = await fixtureLock.LockWithVenuesAndLoadAsync(
             request.FixtureId,
-            metadata.VenueId,
+            request.VenueId,
             cancellationToken);
         if (fixtureResult.IsFailure)
             return fixtureResult;
@@ -25,16 +23,16 @@ internal sealed class UpdateFixtureMetadataCommandHandler(
         var fixture = fixtureResult.Value;
 
         // The venue is another aggregate, so its existence is checked here; only a changed venue needs checking.
-        if (metadata.VenueId is not null && metadata.VenueId != fixture.VenueId)
+        if (request.VenueId is not null && request.VenueId != fixture.VenueId)
         {
-            var venue = await venueRepository.GetByIdIncludingDeletedAsync(metadata.VenueId, cancellationToken);
+            var venue = await venueRepository.GetByIdIncludingDeletedAsync(request.VenueId, cancellationToken);
             if (venue is null)
-                return Result.Failure(Errors.Venue.NotFound(metadata.VenueId));
+                return Result.Failure(Errors.Venue.NotFound(request.VenueId));
 
             if (venue.IsDeleted)
                 return Result.Failure(Errors.Venue.Deleted);
         }
 
-        return fixture.CorrectManually(metadata.Name, metadata.StartDate, metadata.VenueId);
+        return fixture.CorrectManually(request.Name, request.StartDate, request.VenueId);
     }
 }

@@ -1,4 +1,6 @@
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
+using Sporeo.Fixtures.Application.Common;
 using Sporeo.Fixtures.Application.Common.Validation;
 using Sporeo.Fixtures.Application.Common;
 
@@ -11,25 +13,18 @@ internal sealed class GetAdminVenuesQueryValidator : AbstractValidator<GetAdminV
 {
     public GetAdminVenuesQueryValidator()
     {
-        RuleFor(query => query.Pagination)
-            .NotNull()
-            .WithErrorCode(Errors.Pagination.Required.Code)
-            .WithMessage(Errors.Pagination.Required.Message);
+        PagedQueryValidationRules.ApplyPaginationRules(this, query => query.Pagination);
 
         RuleFor(query => query.Filters)
             .NotNull()
-            .WithErrorCode(Errors.AdminVenueFilters.Required.Code)
-            .WithMessage(Errors.AdminVenueFilters.Required.Message);
-
-        PagedQueryValidationRules.ApplyPaginationRules(this, query => query.Pagination);
+            .WithError(Errors.AdminVenueFilters.Required);
 
         When(query => query.Filters is not null, () =>
         {
             RuleForEach(query => query.Filters.GeocodingStatuses)
                 .IsInEnum()
                 .OverridePropertyName("GeocodingStatuses")
-                .WithErrorCode(Errors.AdminVenueFilters.InvalidGeocodingStatus.Code)
-                .WithMessage(Errors.AdminVenueFilters.InvalidGeocodingStatus.Message);
+                .WithError(Errors.AdminVenueFilters.InvalidGeocodingStatus);
 
             PagedQueryValidationRules.ApplyMaxLengthRule(
                 this, query => query.Filters.Country, "Country", Errors.AdminVenueFilters.CountryTooLongCode);
