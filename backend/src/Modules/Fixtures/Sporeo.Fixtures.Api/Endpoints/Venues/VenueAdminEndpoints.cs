@@ -205,7 +205,6 @@ public sealed class VenueAdminEndpoints : IEndpoint
     private static async Task<IResult> DeleteVenueAsync(
         [AsParameters] DeleteVenueRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
         if (AdminRequestValidation.EmptyIdProblem(request.VenueId, "venueId") is { } validationProblem)
@@ -213,7 +212,7 @@ public sealed class VenueAdminEndpoints : IEndpoint
             return validationProblem;
         }
 
-        var command = mapper.Map<DeleteVenueCommand>(request);
+        var command = new DeleteVenueCommand(VenueId.FromValue(request.VenueId));
 
         var result = await sender.Send(command, cancellationToken);
 

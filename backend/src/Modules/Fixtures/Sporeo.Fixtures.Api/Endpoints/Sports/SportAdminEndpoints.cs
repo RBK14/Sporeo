@@ -116,10 +116,9 @@ public sealed class SportAdminEndpoints : IEndpoint
     private static async Task<IResult> CreateSportAsync(
         [FromBody] CreateSportRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var command = mapper.Map<CreateSportCommand>(request);
+        var command = new CreateSportCommand(request.Name);
 
         var result = await sender.Send(command, cancellationToken);
 
@@ -131,7 +130,6 @@ public sealed class SportAdminEndpoints : IEndpoint
     private static async Task<IResult> DeleteSportAsync(
         [AsParameters] DeleteSportRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
         if (AdminRequestValidation.EmptyIdProblem(request.SportId, "sportId") is { } validationProblem)
@@ -139,7 +137,7 @@ public sealed class SportAdminEndpoints : IEndpoint
             return validationProblem;
         }
 
-        var command = mapper.Map<DeleteSportCommand>(request);
+        var command = new DeleteSportCommand(SportId.FromValue(request.SportId));
 
         var result = await sender.Send(command, cancellationToken);
 

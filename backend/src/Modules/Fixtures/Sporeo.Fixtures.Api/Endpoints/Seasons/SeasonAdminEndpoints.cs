@@ -1,4 +1,3 @@
-using MapsterMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Sporeo.BuildingBlocks.Api.Authentication;
@@ -11,6 +10,8 @@ using Sporeo.Fixtures.Application.Seasons.Commands.DeleteSeason;
 using Sporeo.Fixtures.Application.Seasons.Commands.SetCurrentSeason;
 using Sporeo.Fixtures.Contracts.Seasons.Requests;
 using Sporeo.Fixtures.Contracts.Seasons.Responses;
+using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
+using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 
 namespace Sporeo.Fixtures.Api.Endpoints.Seasons;
 
@@ -61,10 +62,11 @@ public sealed class SeasonAdminEndpoints : IEndpoint
     private static async Task<IResult> CreateSeasonAsync(
         [FromBody] CreateSeasonRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var command = mapper.Map<CreateSeasonCommand>(request);
+        var command = new CreateSeasonCommand(
+            LeagueId.FromValue(request.LeagueId),
+            request.Name);
 
         var result = await sender.Send(command, cancellationToken);
 
@@ -76,7 +78,6 @@ public sealed class SeasonAdminEndpoints : IEndpoint
     private static async Task<IResult> DeleteSeasonAsync(
         [AsParameters] DeleteSeasonRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
         if (AdminRequestValidation.EmptyIdProblem(request.SeasonId, "seasonId") is { } validationProblem)
@@ -84,7 +85,7 @@ public sealed class SeasonAdminEndpoints : IEndpoint
             return validationProblem;
         }
 
-        var command = mapper.Map<DeleteSeasonCommand>(request);
+        var command = new DeleteSeasonCommand(SeasonId.FromValue(request.SeasonId));
 
         var result = await sender.Send(command, cancellationToken);
 
@@ -94,7 +95,6 @@ public sealed class SeasonAdminEndpoints : IEndpoint
     private static async Task<IResult> SetCurrentSeasonAsync(
         [AsParameters] SetCurrentSeasonRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
         if (AdminRequestValidation.EmptyIdProblem(request.SeasonId, "seasonId") is { } validationProblem)
@@ -102,7 +102,7 @@ public sealed class SeasonAdminEndpoints : IEndpoint
             return validationProblem;
         }
 
-        var command = mapper.Map<SetCurrentSeasonCommand>(request);
+        var command = new SetCurrentSeasonCommand(SeasonId.FromValue(request.SeasonId));
 
         var result = await sender.Send(command, cancellationToken);
 

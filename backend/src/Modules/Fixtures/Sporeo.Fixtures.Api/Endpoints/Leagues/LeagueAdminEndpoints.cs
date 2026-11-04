@@ -18,6 +18,7 @@ using Sporeo.Fixtures.Contracts.Common;
 using Sporeo.Fixtures.Contracts.Leagues.Requests;
 using Sporeo.Fixtures.Contracts.Leagues.Responses;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
+using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 
 namespace Sporeo.Fixtures.Api.Endpoints.Leagues;
 
@@ -165,10 +166,9 @@ public sealed class LeagueAdminEndpoints : IEndpoint
     private static async Task<IResult> CreateLeagueAsync(
         [FromBody] CreateLeagueRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var command = mapper.Map<CreateLeagueCommand>(request);
+        var command = new CreateLeagueCommand(SportId.FromValue(request.SportId), request.Name, request.Country);
 
         var result = await sender.Send(command, cancellationToken);
 
@@ -180,7 +180,6 @@ public sealed class LeagueAdminEndpoints : IEndpoint
     private static async Task<IResult> DeleteLeagueAsync(
         [AsParameters] DeleteLeagueRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
         if (AdminRequestValidation.EmptyIdProblem(request.LeagueId, "leagueId") is { } validationProblem)
@@ -188,7 +187,7 @@ public sealed class LeagueAdminEndpoints : IEndpoint
             return validationProblem;
         }
 
-        var command = mapper.Map<DeleteLeagueCommand>(request);
+        var command = new DeleteLeagueCommand(LeagueId.FromValue(request.LeagueId));
 
         var result = await sender.Send(command, cancellationToken);
 

@@ -19,6 +19,9 @@ using Sporeo.Fixtures.Contracts.Fixtures.Requests;
 using Sporeo.Fixtures.Contracts.Fixtures.Responses;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Domain.Fixtures.ValueObjects;
+using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
+using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
+using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 using AppErrors = Sporeo.Fixtures.Application.Common.Errors;
 
@@ -171,7 +174,6 @@ public sealed class FixtureAdminEndpoints : IEndpoint
     private static async Task<IResult> DeleteFixtureAsync(
         [AsParameters] DeleteFixtureRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
         if (AdminRequestValidation.EmptyIdProblem(request.FixtureId, "fixtureId") is { } validationProblem)
@@ -179,7 +181,7 @@ public sealed class FixtureAdminEndpoints : IEndpoint
             return validationProblem;
         }
 
-        var command = mapper.Map<DeleteFixtureCommand>(request);
+        var command = new DeleteFixtureCommand(FixtureId.FromValue(request.FixtureId));
 
         var result = await sender.Send(command, cancellationToken);
 
@@ -189,7 +191,6 @@ public sealed class FixtureAdminEndpoints : IEndpoint
     private static async Task<IResult> CreateFixtureAsync(
         [FromBody] CreateFixtureRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
         var errors = new List<Error>();
@@ -205,7 +206,13 @@ public sealed class FixtureAdminEndpoints : IEndpoint
             return validationProblem;
         }
 
-        var command = mapper.Map<CreateFixtureCommand>(request);
+        var command = new CreateFixtureCommand(
+            SportId.FromValue(request.SportId!.Value),
+            request.LeagueId.HasValue ? LeagueId.FromValue(request.LeagueId.Value) : null,
+            request.SeasonId.HasValue ? SeasonId.FromValue(request.SeasonId.Value) : null,
+            request.Name,
+            request.StartDate!.Value,
+            request.VenueId.HasValue ? VenueId.FromValue(request.VenueId.Value) : null);
 
         var result = await sender.Send(command, cancellationToken);
 

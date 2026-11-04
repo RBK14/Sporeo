@@ -2,7 +2,6 @@ using Mapster;
 using Sporeo.BuildingBlocks.Application.Pagination;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Venues.Commands.CreateVenue;
-using Sporeo.Fixtures.Application.Venues.Commands.DeleteVenue;
 using Sporeo.Fixtures.Application.Venues.Commands.RetryVenueGeocoding;
 using Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenueDetails;
 using Sporeo.Fixtures.Application.Venues.Queries.GetAdminVenues;
@@ -18,10 +17,6 @@ internal sealed class VenueMappingConfig : IRegister
 {
     public void Register(TypeAdapterConfig config)
     {
-        // Callers must run AdminRequestValidation first: typed ids throw on Guid.Empty.
-        config.NewConfig<DeleteVenueRequest, DeleteVenueCommand>()
-            .MapWith(src => new DeleteVenueCommand(VenueId.FromValue(src.VenueId)));
-
         config.NewConfig<CreateVenueRequest, CreateVenueCommand>()
             .MapToConstructor(true);
 
