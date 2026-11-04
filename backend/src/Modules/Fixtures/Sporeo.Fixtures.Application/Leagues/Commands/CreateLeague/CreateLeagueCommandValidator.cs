@@ -1,4 +1,5 @@
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
 using Sporeo.Fixtures.Application.Common;
 using Sporeo.Fixtures.Application.Common.Validation;
 using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
@@ -12,13 +13,11 @@ internal sealed class CreateLeagueCommandValidator : AbstractValidator<CreateLea
     {
         RuleFor(command => command.SportId)
             .NotNull()
-            .WithErrorCode(Errors.League.SportIdRequired.Code)
-            .WithMessage(Errors.League.SportIdRequired.Message);
+            .WithError(Errors.League.SportIdRequired);
 
         RuleFor(command => command.Name)
             .NotEmpty()
-            .WithErrorCode(DomainErrors.League.EmptyName.Code)
-            .WithMessage(DomainErrors.League.EmptyName.Message);
+            .WithError(DomainErrors.League.EmptyName);
 
         RuleFor(command => command.Name).WithinLength(FieldLengths.LeagueName);
         RuleFor(command => command.Country).WithinLength(FieldLengths.Country);

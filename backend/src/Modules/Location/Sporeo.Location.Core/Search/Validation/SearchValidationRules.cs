@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
 using Errors = Sporeo.Location.Core.Common.Errors;
 
 namespace Sporeo.Location.Core.Search.Validation;
@@ -16,11 +17,9 @@ internal static partial class SearchValidationRules
     public static void ApplySessionTokenRules<T>(IRuleBuilderInitial<T, string> rule) =>
         rule.Cascade(CascadeMode.Stop)
             .NotEmpty()
-            .WithErrorCode(Errors.Search.SessionTokenRequired.Code)
-            .WithMessage(Errors.Search.SessionTokenRequired.Message)
+            .WithError(Errors.Search.SessionTokenRequired)
             .Must((string token) => IsUrlSafeToken(token, Errors.Search.MaxSessionTokenLength))
-            .WithErrorCode(Errors.Search.InvalidSessionToken.Code)
-            .WithMessage(Errors.Search.InvalidSessionToken.Message);
+            .WithError(Errors.Search.InvalidSessionToken);
 
     /// <summary>
     /// Applies the place id rules: required, at most <see cref="Errors.Search.MaxPlaceIdLength"/> characters
@@ -29,19 +28,16 @@ internal static partial class SearchValidationRules
     public static void ApplyPlaceIdRules<T>(IRuleBuilderInitial<T, string> rule) =>
         rule.Cascade(CascadeMode.Stop)
             .NotEmpty()
-            .WithErrorCode(Errors.Search.PlaceIdRequired.Code)
-            .WithMessage(Errors.Search.PlaceIdRequired.Message)
+            .WithError(Errors.Search.PlaceIdRequired)
             .Must((string placeId) => IsUrlSafeToken(placeId, Errors.Search.MaxPlaceIdLength))
-            .WithErrorCode(Errors.Search.InvalidPlaceId.Code)
-            .WithMessage(Errors.Search.InvalidPlaceId.Message);
+            .WithError(Errors.Search.InvalidPlaceId);
 
     /// <summary>
     /// Applies the optional language code rule: a language tag such as <c>pl</c> or <c>en-GB</c>.
     /// </summary>
     public static void ApplyLanguageCodeRules<T>(IRuleBuilder<T, string?> rule) =>
         rule.Matches(LanguageCodeRegex())
-            .WithErrorCode(Errors.Search.InvalidLanguageCode.Code)
-            .WithMessage(Errors.Search.InvalidLanguageCode.Message);
+            .WithError(Errors.Search.InvalidLanguageCode);
 
     private static bool IsUrlSafeToken(string value, int maxLength) =>
         value.Length <= maxLength && UrlSafeTokenRegex().IsMatch(value);

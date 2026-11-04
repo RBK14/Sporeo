@@ -1,4 +1,5 @@
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
 using Sporeo.Fixtures.Application.Common;
 
 namespace Sporeo.Fixtures.Application.Fixtures.Commands.ChangeFixtureStatus;
@@ -9,7 +10,6 @@ internal sealed class ChangeFixtureStatusCommandValidator : AbstractValidator<Ch
     {
         RuleFor(command => command.Status)
             .IsInEnum()
-            .WithErrorCode(Errors.Fixture.InvalidStatus.Code)
-            .WithMessage(Errors.Fixture.InvalidStatus.Message);
+            .WithError(Errors.Fixture.InvalidStatus);
     }
 }

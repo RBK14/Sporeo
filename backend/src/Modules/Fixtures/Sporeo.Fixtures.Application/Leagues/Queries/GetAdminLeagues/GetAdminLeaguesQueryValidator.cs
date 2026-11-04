@@ -1,4 +1,6 @@
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
+using Sporeo.Fixtures.Application.Common;
 using Sporeo.Fixtures.Application.Common.Validation;
 using Sporeo.Fixtures.Application.Common;
 
@@ -11,17 +13,11 @@ internal sealed class GetAdminLeaguesQueryValidator : AbstractValidator<GetAdmin
 {
     public GetAdminLeaguesQueryValidator()
     {
-        RuleFor(query => query.Pagination)
-            .NotNull()
-            .WithErrorCode(Errors.Pagination.Required.Code)
-            .WithMessage(Errors.Pagination.Required.Message);
+        PagedQueryValidationRules.ApplyPaginationRules(this, query => query.Pagination);
 
         RuleFor(query => query.Filters)
             .NotNull()
-            .WithErrorCode(Errors.AdminLeagueFilters.Required.Code)
-            .WithMessage(Errors.AdminLeagueFilters.Required.Message);
-
-        PagedQueryValidationRules.ApplyPaginationRules(this, query => query.Pagination);
+            .WithError(Errors.AdminLeagueFilters.Required);
 
         When(query => query.Filters is not null, () =>
         {

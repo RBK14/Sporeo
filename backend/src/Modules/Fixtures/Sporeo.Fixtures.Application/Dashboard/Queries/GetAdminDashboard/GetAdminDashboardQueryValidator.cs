@@ -1,4 +1,5 @@
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
 using Sporeo.Fixtures.Application.Common;
 
 namespace Sporeo.Fixtures.Application.Dashboard.Queries.GetAdminDashboard;
@@ -12,7 +13,6 @@ internal sealed class GetAdminDashboardQueryValidator : AbstractValidator<GetAdm
     {
         RuleFor(query => query.RecentFixturesLimit)
             .InclusiveBetween(1, Errors.AdminDashboard.MaxRecentFixturesLimit)
-            .WithErrorCode(Errors.AdminDashboard.RecentFixturesLimitOutOfRange.Code)
-            .WithMessage(Errors.AdminDashboard.RecentFixturesLimitOutOfRange.Message);
+            .WithError(Errors.AdminDashboard.RecentFixturesLimitOutOfRange);
     }
 }

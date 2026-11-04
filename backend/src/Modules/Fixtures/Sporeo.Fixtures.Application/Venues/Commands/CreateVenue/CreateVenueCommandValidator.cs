@@ -1,4 +1,5 @@
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
 using Sporeo.Fixtures.Application.Common;
 using Sporeo.Fixtures.Application.Common.Validation;
 using DomainErrors = Sporeo.Fixtures.Domain.Common.Errors;
@@ -12,37 +13,31 @@ internal sealed class CreateVenueCommandValidator : AbstractValidator<CreateVenu
     {
         RuleFor(command => command.Name)
             .NotEmpty()
-            .WithErrorCode(DomainErrors.Venue.EmptyName.Code)
-            .WithMessage(DomainErrors.Venue.EmptyName.Message);
+            .WithError(DomainErrors.Venue.EmptyName);
 
         RuleFor(command => command.Latitude)
             .InclusiveBetween(-90, 90)
-            .WithErrorCode(DomainErrors.Venue.Coordinates.InvalidLatitude.Code)
-            .WithMessage(DomainErrors.Venue.Coordinates.InvalidLatitude.Message);
+            .WithError(DomainErrors.Venue.Coordinates.InvalidLatitude);
 
         RuleFor(command => command.Longitude)
             .InclusiveBetween(-180, 180)
-            .WithErrorCode(DomainErrors.Venue.Coordinates.InvalidLongitude.Code)
-            .WithMessage(DomainErrors.Venue.Coordinates.InvalidLongitude.Message);
+            .WithError(DomainErrors.Venue.Coordinates.InvalidLongitude);
 
         // A single coordinate cannot be stored, so it would be silently dropped.
         RuleFor(command => command.Latitude)
             .NotNull()
-            .WithErrorCode(Errors.AdminCommands.FieldRequired.Code)
-            .WithMessage(Errors.AdminCommands.FieldRequired.Message)
+            .WithError(Errors.AdminCommands.FieldRequired)
             .When(command => command.Longitude is not null);
 
         RuleFor(command => command.Longitude)
             .NotNull()
-            .WithErrorCode(Errors.AdminCommands.FieldRequired.Code)
-            .WithMessage(Errors.AdminCommands.FieldRequired.Message)
+            .WithError(Errors.AdminCommands.FieldRequired)
             .When(command => command.Latitude is not null);
 
         // An address without a country cannot be stored, so street or city alone would be silently dropped.
         RuleFor(command => command.Country)
             .NotEmpty()
-            .WithErrorCode(DomainErrors.Venue.Address.EmptyCountry.Code)
-            .WithMessage(DomainErrors.Venue.Address.EmptyCountry.Message)
+            .WithError(DomainErrors.Venue.Address.EmptyCountry)
             .When(command => !string.IsNullOrWhiteSpace(command.Street) || !string.IsNullOrWhiteSpace(command.City));
 
         RuleFor(command => command.Name).WithinLength(FieldLengths.VenueName);

@@ -1,4 +1,6 @@
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
+using Sporeo.Fixtures.Application.Common;
 using Sporeo.Fixtures.Application.Common.Validation;
 using Sporeo.Fixtures.Application.Common;
 
@@ -11,17 +13,11 @@ internal sealed class GetAdminFixturesQueryValidator : AbstractValidator<GetAdmi
 {
     public GetAdminFixturesQueryValidator()
     {
-        RuleFor(query => query.Pagination)
-            .NotNull()
-            .WithErrorCode(Errors.Pagination.Required.Code)
-            .WithMessage(Errors.Pagination.Required.Message);
+        PagedQueryValidationRules.ApplyPaginationRules(this, query => query.Pagination);
 
         RuleFor(query => query.Filters)
             .NotNull()
-            .WithErrorCode(Errors.AdminFixtureFilters.Required.Code)
-            .WithMessage(Errors.AdminFixtureFilters.Required.Message);
-
-        PagedQueryValidationRules.ApplyPaginationRules(this, query => query.Pagination);
+            .WithError(Errors.AdminFixtureFilters.Required);
 
         When(query => query.Filters is not null, () =>
         {
@@ -34,20 +30,17 @@ internal sealed class GetAdminFixturesQueryValidator : AbstractValidator<GetAdmi
             RuleForEach(query => query.Filters.Statuses)
                 .IsInEnum()
                 .OverridePropertyName("Statuses")
-                .WithErrorCode(Errors.AdminFixtureFilters.InvalidStatus.Code)
-                .WithMessage(Errors.AdminFixtureFilters.InvalidStatus.Message);
+                .WithError(Errors.AdminFixtureFilters.InvalidStatus);
 
             RuleForEach(query => query.Filters.SyncStates)
                 .IsInEnum()
                 .OverridePropertyName("SyncStates")
-                .WithErrorCode(Errors.AdminFixtureFilters.InvalidSyncState.Code)
-                .WithMessage(Errors.AdminFixtureFilters.InvalidSyncState.Message);
+                .WithError(Errors.AdminFixtureFilters.InvalidSyncState);
 
             RuleFor(query => query.Filters.ProviderKey)
                 .NotEmpty()
                 .OverridePropertyName("ProviderKey")
-                .WithErrorCode(Errors.AdminFixtureFilters.ProviderKeyRequired.Code)
-                .WithMessage(Errors.AdminFixtureFilters.ProviderKeyRequired.Message)
+                .WithError(Errors.AdminFixtureFilters.ProviderKeyRequired)
                 .When(query => query.Filters.ProviderId is not null);
 
             PagedQueryValidationRules.ApplyKnownProviderRule(this, query => query.Filters.ProviderKey, "ProviderKey");

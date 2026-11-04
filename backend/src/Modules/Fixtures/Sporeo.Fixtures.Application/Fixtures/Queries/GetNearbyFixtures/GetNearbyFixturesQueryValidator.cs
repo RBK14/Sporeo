@@ -1,4 +1,5 @@
 using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
 using Sporeo.Fixtures.Application.Common.Validation;
 using Sporeo.Fixtures.Domain.Common;
 using AppErrors = Sporeo.Fixtures.Application.Common.Errors;
@@ -14,27 +15,27 @@ internal sealed class GetNearbyFixturesQueryValidator : AbstractValidator<GetNea
     {
         RuleFor(query => query.Latitude)
             .InclusiveBetween(-90, 90)
-            .WithErrorCode(Errors.Venue.Coordinates.InvalidLatitude.Code)
-            .WithMessage(Errors.Venue.Coordinates.InvalidLatitude.Message);
+            .WithError(Errors.Venue.Coordinates.InvalidLatitude);
 
         RuleFor(query => query.Longitude)
             .InclusiveBetween(-180, 180)
-            .WithErrorCode(Errors.Venue.Coordinates.InvalidLongitude.Code)
-            .WithMessage(Errors.Venue.Coordinates.InvalidLongitude.Message);
+            .WithError(Errors.Venue.Coordinates.InvalidLongitude);
 
         RuleFor(query => query.RadiusInMeters)
             .GreaterThan(0)
-            .WithErrorCode(AppErrors.NearbyFixtures.InvalidRadius.Code)
-            .WithMessage(AppErrors.NearbyFixtures.InvalidRadius.Message)
+            .WithError(AppErrors.NearbyFixtures.InvalidRadius)
             .LessThanOrEqualTo(AppErrors.NearbyFixtures.MaxRadiusInMeters)
-            .WithErrorCode(AppErrors.NearbyFixtures.RadiusTooLarge.Code)
-            .WithMessage(AppErrors.NearbyFixtures.RadiusTooLarge.Message);
+            .WithError(AppErrors.NearbyFixtures.RadiusTooLarge);
 
         RuleFor(query => query.Filters)
             .NotNull()
-            .WithErrorCode(AppErrors.FixtureFilters.Required.Code)
-            .WithMessage(AppErrors.FixtureFilters.Required.Message);
+            .WithError(AppErrors.FixtureFilters.Required);
 
-        PagedQueryValidationRules.ApplyFixtureFilterRules(this, query => query.Filters);
+        When(query => query.Filters is not null, () =>
+            PagedQueryValidationRules.ApplyDateRangeRule(
+                this,
+                query => query.Filters.DateFrom,
+                query => query.Filters.DateTo,
+                AppErrors.FixtureFilters.InvalidDateRange));
     }
 }
