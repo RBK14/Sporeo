@@ -24,4 +24,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\TestProviders.cs" Link="TestProviders.cs" />
+    <Using Include="Sporeo.Fixtures.Testing" />
+  </ItemGroup>
+
 </Project>

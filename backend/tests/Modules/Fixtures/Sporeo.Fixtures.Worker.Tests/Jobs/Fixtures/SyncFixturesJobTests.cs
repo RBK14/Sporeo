@@ -7,13 +7,14 @@ using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Application.Leagues.ReadModels;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Worker.Jobs.Fixtures;
 using MediatR;
 using Errors = Sporeo.Fixtures.Application.Common.Errors;
 
-namespace Sporeo.Fixtures.Worker.Tests.Jobs;
+namespace Sporeo.Fixtures.Worker.Tests.Jobs.Fixtures;
 
 public sealed class SyncFixturesJobTests
 {
@@ -21,7 +22,7 @@ public sealed class SyncFixturesJobTests
 
     private static readonly IReadOnlyList<ExternalProviderFixtureDto> Fixtures =
     [
-        new(TestProviders.Key("thesportsdb"), "1", "Home vs Away", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
+        new(ExternalProviderKey.Create("thesportsdb").Value, "1", "Home vs Away", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
     ];
 
     private readonly IExternalProviderGateway _gateway = Substitute.For<IExternalProviderGateway>();
