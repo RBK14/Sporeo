@@ -9,7 +9,7 @@ namespace Sporeo.Fixtures.Application.Seasons.Commands.SetCurrentSeason;
 
 internal sealed class SetCurrentSeasonCommandHandler(
     ISeasonRepository seasonRepository,
-    ICatalogLock catalogLock,
+    IAggregateLock aggregateLock,
     CurrentSeasonSwitch currentSeasonSwitch)
     : ICommandHandler<SetCurrentSeasonCommand>
 {
@@ -20,7 +20,7 @@ internal sealed class SetCurrentSeasonCommandHandler(
         if (leagueId is null)
             return Result.Failure(Errors.Season.NotFound(request.SeasonId));
 
-        var lockResult = await catalogLock.AcquireLeaguesAsync([leagueId], LockPurpose.AdminCommand, cancellationToken);
+        var lockResult = await aggregateLock.AcquireLeaguesAsync([leagueId], LockPurpose.AdminCommand, cancellationToken);
         if (lockResult.IsFailure)
             return lockResult;
 

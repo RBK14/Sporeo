@@ -6,8 +6,8 @@ using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 namespace Sporeo.Fixtures.Application.Common.Locking;
 
 /// <summary>
-/// Serializes work on catalog entries (deleting them, creating children under them, synchronizing their fixtures)
-/// so that a deletion cannot interleave with a write that would attach new data to the deleted entry.
+/// Serializes work on aggregates (deleting them, creating children under them, synchronizing their fixtures)
+/// so that a deletion cannot interleave with a write that would attach new data to the deleted aggregate.
 /// </summary>
 /// <remarks>
 /// Locks are held until the current transaction ends, so callers must run as an
@@ -15,7 +15,7 @@ namespace Sporeo.Fixtures.Application.Common.Locking;
 /// To prevent deadlocks, a caller that needs several kinds must acquire them in the order
 /// sports, then leagues, then venues; ids of one kind are ordered by the implementation.
 /// </remarks>
-public interface ICatalogLock
+public interface IAggregateLock
 {
     /// <summary>
     /// Acquires exclusive locks for the given sports.

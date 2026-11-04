@@ -226,12 +226,12 @@ public static class Errors
     }
 
     /// <summary>
-    /// Errors related to locks that serialize catalog deletion and synchronization.
+    /// Errors related to locks that serialize aggregate deletion and synchronization.
     /// </summary>
     public static class Locking
     {
         /// <summary>
-        /// Returned when a catalog lock cannot be acquired in time because the entry is being synchronized or modified.
+        /// Returned when an aggregate lock cannot be acquired in time because the aggregate is being synchronized or modified.
         /// </summary>
         public static readonly Error ResourceBusy = new(
             "Locking.ResourceBusy",

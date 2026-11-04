@@ -15,11 +15,11 @@ namespace Sporeo.Fixtures.Application.Tests.Venues.Commands;
 public sealed class ApplyVenueGeocodingResultCommandHandlerTests
 {
     private readonly IVenueRepository _repository = Substitute.For<IVenueRepository>();
-    private readonly ICatalogLock _catalogLock = Substitute.For<ICatalogLock>();
+    private readonly IAggregateLock _aggregateLock = Substitute.For<IAggregateLock>();
 
     public ApplyVenueGeocodingResultCommandHandlerTests()
     {
-        _catalogLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
     }
 
@@ -139,7 +139,7 @@ public sealed class ApplyVenueGeocodingResultCommandHandlerTests
 
         Received.InOrder(() =>
         {
-            _catalogLock.AcquireVenuesAsync(
+            _aggregateLock.AcquireVenuesAsync(
                 Arg.Is<IEnumerable<VenueId>>(ids => ids.Single() == venue.Id),
                 LockPurpose.Synchronization,
                 Arg.Any<CancellationToken>());
@@ -151,7 +151,7 @@ public sealed class ApplyVenueGeocodingResultCommandHandlerTests
     public async Task Handle_WhenVenueIsLocked_ShouldReturnResourceBusy()
     {
         var venue = ArrangeVenue(CreateVenueWithoutCoordinates());
-        _catalogLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure(AppErrors.Locking.ResourceBusy));
 
         var result = await Handle(Resolved(venue.Id));
@@ -190,5 +190,5 @@ public sealed class ApplyVenueGeocodingResultCommandHandlerTests
     }
 
     private Task<Result> Handle(ApplyVenueGeocodingResultCommand command) =>
-        new ApplyVenueGeocodingResultCommandHandler(_repository, _catalogLock).Handle(command, CancellationToken.None);
+        new ApplyVenueGeocodingResultCommandHandler(_repository, _aggregateLock).Handle(command, CancellationToken.None);
 }

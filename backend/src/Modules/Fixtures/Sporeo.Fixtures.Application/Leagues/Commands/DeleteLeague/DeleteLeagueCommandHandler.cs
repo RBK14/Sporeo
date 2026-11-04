@@ -8,7 +8,7 @@ namespace Sporeo.Fixtures.Application.Leagues.Commands.DeleteLeague;
 
 internal sealed class DeleteLeagueCommandHandler(
     ILeagueRepository leagueRepository,
-    CatalogDeletionCascade deletionCascade)
+    AggregateDeletionCascade deletionCascade)
     : ICommandHandler<DeleteLeagueCommand>
 {
     public async Task<Result> Handle(DeleteLeagueCommand request, CancellationToken cancellationToken)

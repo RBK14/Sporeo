@@ -252,7 +252,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
         result.Value.Inserted.Should().Be(1);
         context.VenueRepository.DidNotReceive().Add(Arg.Any<Venue>());
         context.FixtureRepository.Received(1).Add(Arg.Is<Fixture>(created => created.VenueId == null));
-        await context.CatalogLock.Received(1).AcquireVenuesAsync(
+        await context.AggregateLock.Received(1).AcquireVenuesAsync(
             Arg.Is<IEnumerable<VenueId>>(ids => !ids.Any()),
             LockPurpose.Synchronization,
             Arg.Any<CancellationToken>());
@@ -300,7 +300,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
     public async Task Handle_WhenLeagueLockIsBusy_ShouldFailWithoutTouchingFixtures()
     {
         var context = new TestContext();
-        context.CatalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        context.AggregateLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure(Errors.Locking.ResourceBusy));
 
         var result = await context.CreateHandler().Handle(CreateChunkCommand([CreateExternalFixture("1")]), CancellationToken.None);
@@ -356,12 +356,12 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         Received.InOrder(() =>
         {
-            context.CatalogLock.AcquireLeaguesAsync(
+            context.AggregateLock.AcquireLeaguesAsync(
                 Arg.Is<IEnumerable<LeagueId>>(ids => ids.Single() == LeagueId.FromValue(LeagueGuid)),
                 LockPurpose.Synchronization,
                 Arg.Any<CancellationToken>());
             context.Resolver.ResolveVenuesAsync(TestProviders.Key(Provider), Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>());
-            context.CatalogLock.AcquireVenuesAsync(
+            context.AggregateLock.AcquireVenuesAsync(
                 Arg.Is<IEnumerable<VenueId>>(ids => ids.Single() == venueId),
                 LockPurpose.Synchronization,
                 Arg.Any<CancellationToken>());
@@ -375,7 +375,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
     public async Task Handle_WhenVenueLockIsBusy_ShouldFailWithoutTouchingFixtures()
     {
         var context = new TestContext();
-        context.CatalogLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        context.AggregateLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure(Errors.Locking.ResourceBusy));
 
         var result = await context.CreateHandler().Handle(CreateChunkCommand([CreateExternalFixture("1")]), CancellationToken.None);
@@ -513,9 +513,9 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
             SeasonRepository.GetByLeagueIdAsync(Arg.Any<LeagueId>(), Arg.Any<CancellationToken>())
                 .Returns([ActiveSeason]);
 
-            CatalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+            AggregateLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
                 .Returns(Result.Success());
-            CatalogLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+            AggregateLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
                 .Returns(Result.Success());
         }
 
@@ -529,7 +529,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
 
         public IExternalProviderIdResolver Resolver { get; } = Substitute.For<IExternalProviderIdResolver>();
 
-        public ICatalogLock CatalogLock { get; } = Substitute.For<ICatalogLock>();
+        public IAggregateLock AggregateLock { get; } = Substitute.For<IAggregateLock>();
 
         public Dictionary<string, ResolvedId<FixtureId>> ResolvedFixtures { get; } = new(StringComparer.Ordinal);
 
@@ -553,7 +553,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
                 LeagueRepository,
                 SeasonRepository,
                 Resolver,
-                CatalogLock,
+                AggregateLock,
                 NullLogger<SyncFixturesBatchChunkCommandHandler>.Instance);
     }
 }

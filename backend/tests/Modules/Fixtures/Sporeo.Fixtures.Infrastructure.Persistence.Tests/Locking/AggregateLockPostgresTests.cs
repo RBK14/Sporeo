@@ -11,13 +11,13 @@ using AppErrors = Sporeo.Fixtures.Application.Common.Errors;
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
 /// <summary>
-/// Behaviour of the PostgreSQL advisory-lock based catalog lock: what a caller can rely on after a busy lock,
+/// Behaviour of the PostgreSQL advisory-lock based aggregate lock: what a caller can rely on after a busy lock,
 /// a timeout or a cancellation, and that lock order prevents deadlocks.
 /// </summary>
 [Collection(FixturesPostgresCollection.Name)]
-public sealed class CatalogLockPostgresTests
+public sealed class AggregateLockPostgresTests
 {
-    private const string DatabaseName = "sporeo_fixtures_catalog_lock_tests";
+    private const string DatabaseName = "sporeo_fixtures_aggregate_lock_tests";
     private const string Kind = "league";
     private const int NonDefaultStatementTimeout = 123_456;
 
@@ -33,12 +33,12 @@ public sealed class CatalogLockPostgresTests
         {
             await using var scope = provider.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
-            var catalogLock = scope.ServiceProvider.GetRequiredService<ICatalogLock>();
+            var aggregateLock = scope.ServiceProvider.GetRequiredService<IAggregateLock>();
 
             var result = await db.ExecuteInTransactionAsync(
                 async ct =>
                 {
-                    var busy = await catalogLock.AcquireLeaguesAsync([LeagueId.FromValue(leagueId)], LockPurpose.AdminCommand, ct);
+                    var busy = await aggregateLock.AcquireLeaguesAsync([LeagueId.FromValue(leagueId)], LockPurpose.AdminCommand, ct);
 
                     // PostgreSQL aborts a transaction on any error; the savepoint of the lock keeps this one alive.
                     var sportsBefore = await db.Sports.CountAsync(ct);
@@ -71,17 +71,17 @@ public sealed class CatalogLockPostgresTests
         await using var holder = await AdvisoryLockHolder.StartAsync(databaseName, Kind, heldLeague);
         await using var scope = provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
-        var catalogLock = scope.ServiceProvider.GetRequiredService<ICatalogLock>();
+        var aggregateLock = scope.ServiceProvider.GetRequiredService<IAggregateLock>();
 
         var timeouts = await db.ExecuteInTransactionAsync(
             async ct =>
             {
                 var initial = await ReadStatementTimeoutAsync(db, ct);
 
-                var success = await catalogLock.AcquireLeaguesAsync([LeagueId.FromValue(freeLeague)], LockPurpose.AdminCommand, ct);
+                var success = await aggregateLock.AcquireLeaguesAsync([LeagueId.FromValue(freeLeague)], LockPurpose.AdminCommand, ct);
                 var afterSuccess = await ReadStatementTimeoutAsync(db, ct);
 
-                var busy = await catalogLock.AcquireLeaguesAsync([LeagueId.FromValue(heldLeague)], LockPurpose.AdminCommand, ct);
+                var busy = await aggregateLock.AcquireLeaguesAsync([LeagueId.FromValue(heldLeague)], LockPurpose.AdminCommand, ct);
                 var afterTimeout = await ReadStatementTimeoutAsync(db, ct);
 
                 success.IsSuccess.Should().BeTrue();
@@ -105,13 +105,13 @@ public sealed class CatalogLockPostgresTests
         await using var holder = await AdvisoryLockHolder.StartAsync(databaseName, Kind, highest);
         await using var scope = provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
-        var catalogLock = scope.ServiceProvider.GetRequiredService<ICatalogLock>();
+        var aggregateLock = scope.ServiceProvider.GetRequiredService<IAggregateLock>();
 
         // The transaction stays open, so only the rollback to the savepoint can free the locks taken before the timeout.
         var result = await db.ExecuteInTransactionAsync(
             async ct =>
             {
-                var busy = await catalogLock.AcquireLeaguesAsync(
+                var busy = await aggregateLock.AcquireLeaguesAsync(
                     [LeagueId.FromValue(lowest), LeagueId.FromValue(middle), LeagueId.FromValue(highest)],
                     LockPurpose.AdminCommand,
                     ct);
@@ -140,10 +140,10 @@ public sealed class CatalogLockPostgresTests
             {
                 await using var scope = provider.CreateAsyncScope();
                 var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
-                var catalogLock = scope.ServiceProvider.GetRequiredService<ICatalogLock>();
+                var aggregateLock = scope.ServiceProvider.GetRequiredService<IAggregateLock>();
 
                 return await db.ExecuteInTransactionAsync(
-                    ct => catalogLock.AcquireLeaguesAsync(
+                    ct => aggregateLock.AcquireLeaguesAsync(
                         [LeagueId.FromValue(highest), LeagueId.FromValue(lowest), LeagueId.FromValue(middle)],
                         LockPurpose.AdminCommand,
                         ct),
@@ -175,11 +175,11 @@ public sealed class CatalogLockPostgresTests
         await using var holder = await AdvisoryLockHolder.StartAsync(databaseName, Kind, leagueId);
         await using var scope = provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
-        var catalogLock = scope.ServiceProvider.GetRequiredService<ICatalogLock>();
+        var aggregateLock = scope.ServiceProvider.GetRequiredService<IAggregateLock>();
         using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
 
         var act = () => db.ExecuteInTransactionAsync(
-            ct => catalogLock.AcquireLeaguesAsync([LeagueId.FromValue(leagueId)], LockPurpose.AdminCommand, ct),
+            ct => aggregateLock.AcquireLeaguesAsync([LeagueId.FromValue(leagueId)], LockPurpose.AdminCommand, ct),
             _ => false,
             cancellation.Token);
 
@@ -191,9 +191,9 @@ public sealed class CatalogLockPostgresTests
     {
         await using var provider = await CreateProviderAsync($"{DatabaseName}_no_transaction");
         await using var scope = provider.CreateAsyncScope();
-        var catalogLock = scope.ServiceProvider.GetRequiredService<ICatalogLock>();
+        var aggregateLock = scope.ServiceProvider.GetRequiredService<IAggregateLock>();
 
-        var act = () => catalogLock.AcquireLeaguesAsync([LeagueId.New()], LockPurpose.AdminCommand);
+        var act = () => aggregateLock.AcquireLeaguesAsync([LeagueId.New()], LockPurpose.AdminCommand);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
     }
@@ -204,10 +204,10 @@ public sealed class CatalogLockPostgresTests
         await using var provider = await CreateProviderAsync($"{DatabaseName}_empty");
         await using var scope = provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
-        var catalogLock = scope.ServiceProvider.GetRequiredService<ICatalogLock>();
+        var aggregateLock = scope.ServiceProvider.GetRequiredService<IAggregateLock>();
 
         var result = await db.ExecuteInTransactionAsync(
-            ct => catalogLock.AcquireLeaguesAsync([], LockPurpose.AdminCommand, ct),
+            ct => aggregateLock.AcquireLeaguesAsync([], LockPurpose.AdminCommand, ct),
             _ => false);
 
         result.IsSuccess.Should().BeTrue();
@@ -223,13 +223,13 @@ public sealed class CatalogLockPostgresTests
         {
             await using var scope = provider.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<FixturesDbContext>();
-            var catalogLock = scope.ServiceProvider.GetRequiredService<ICatalogLock>();
+            var aggregateLock = scope.ServiceProvider.GetRequiredService<IAggregateLock>();
             var leagueIds = order.Select(LeagueId.FromValue).ToArray();
 
             var result = await db.ExecuteInTransactionAsync(
                 async ct =>
                 {
-                    var acquired = await catalogLock.AcquireLeaguesAsync(leagueIds, LockPurpose.AdminCommand, ct);
+                    var acquired = await aggregateLock.AcquireLeaguesAsync(leagueIds, LockPurpose.AdminCommand, ct);
 
                     // Holds the locks for a moment, so the other caller really has to wait for them.
                     await Task.Delay(20, ct);
@@ -258,8 +258,8 @@ public sealed class CatalogLockPostgresTests
             databaseName,
             new Dictionary<string, string?>
             {
-                ["CatalogLock:AdminCommandTimeoutMilliseconds"] = budgetMilliseconds.ToString(),
-                ["CatalogLock:SynchronizationTimeoutMilliseconds"] = budgetMilliseconds.ToString()
+                ["AggregateLock:AdminCommandTimeoutMilliseconds"] = budgetMilliseconds.ToString(),
+                ["AggregateLock:SynchronizationTimeoutMilliseconds"] = budgetMilliseconds.ToString()
             },
             connectionStringOptions);
 

@@ -8,7 +8,7 @@ namespace Sporeo.Fixtures.Application.Seasons.Commands.DeleteSeason;
 
 internal sealed class DeleteSeasonCommandHandler(
     ISeasonRepository seasonRepository,
-    CatalogDeletionCascade deletionCascade)
+    AggregateDeletionCascade deletionCascade)
     : ICommandHandler<DeleteSeasonCommand>
 {
     public async Task<Result> Handle(DeleteSeasonCommand request, CancellationToken cancellationToken)

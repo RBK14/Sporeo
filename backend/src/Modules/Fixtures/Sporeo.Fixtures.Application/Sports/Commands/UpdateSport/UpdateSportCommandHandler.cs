@@ -8,13 +8,13 @@ namespace Sporeo.Fixtures.Application.Sports.Commands.UpdateSport;
 
 internal sealed class UpdateSportCommandHandler(
     ISportRepository sportRepository,
-    ICatalogLock catalogLock)
+    IAggregateLock aggregateLock)
     : ICommandHandler<UpdateSportCommand>
 {
     public async Task<Result> Handle(UpdateSportCommand request, CancellationToken cancellationToken)
     {
         // Locked before loading, so a deletion committed meanwhile is reported instead of being overwritten.
-        var lockResult = await catalogLock.AcquireSportsAsync([request.SportId], LockPurpose.AdminCommand, cancellationToken);
+        var lockResult = await aggregateLock.AcquireSportsAsync([request.SportId], LockPurpose.AdminCommand, cancellationToken);
         if (lockResult.IsFailure)
             return lockResult;
 

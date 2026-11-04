@@ -21,7 +21,7 @@ public sealed class EnsureSeasonsForSyncCommandHandlerTests
     private readonly LeagueId _leagueId = LeagueId.New();
     private readonly ISeasonRepository _seasonRepository = Substitute.For<ISeasonRepository>();
     private readonly ILeagueRepository _leagueRepository = Substitute.For<ILeagueRepository>();
-    private readonly ICatalogLock _catalogLock = Substitute.For<ICatalogLock>();
+    private readonly IAggregateLock _aggregateLock = Substitute.For<IAggregateLock>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
     public EnsureSeasonsForSyncCommandHandlerTests()
@@ -31,7 +31,7 @@ public sealed class EnsureSeasonsForSyncCommandHandlerTests
             .Returns(new HashSet<string>());
         _leagueRepository.GetByIdAsync(_leagueId, Arg.Any<CancellationToken>())
             .Returns(League.CreateManually(SportId.New(), "Premier League", null).Value);
-        _catalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
     }
 
@@ -53,7 +53,7 @@ public sealed class EnsureSeasonsForSyncCommandHandlerTests
         result.Value.Keys.Should().BeEquivalentTo(["2025-2026"]);
         _seasonRepository.Received(1).Add(Arg.Is<Season>(season => season.Name == "2025-2026"));
         _seasonRepository.DidNotReceive().Add(Arg.Is<Season>(season => season.Name == "2024-2025"));
-        await _catalogLock.Received(1).AcquireLeaguesAsync(
+        await _aggregateLock.Received(1).AcquireLeaguesAsync(
             Arg.Is<IEnumerable<LeagueId>>(ids => ids.Single() == _leagueId),
             LockPurpose.Synchronization,
             Arg.Any<CancellationToken>());
@@ -75,7 +75,7 @@ public sealed class EnsureSeasonsForSyncCommandHandlerTests
     [Fact]
     public async Task Handle_WhenLeagueIsBusy_ShouldFailWithoutCreatingSeasons()
     {
-        _catalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure(AppErrors.Locking.ResourceBusy));
 
         var result = await CreateHandler().Handle(
@@ -133,5 +133,5 @@ public sealed class EnsureSeasonsForSyncCommandHandlerTests
     }
 
     private EnsureSeasonsForSyncCommandHandler CreateHandler() =>
-        new(_seasonRepository, _leagueRepository, _catalogLock, new CurrentSeasonSwitch(_unitOfWork));
+        new(_seasonRepository, _leagueRepository, _aggregateLock, new CurrentSeasonSwitch(_unitOfWork));
 }

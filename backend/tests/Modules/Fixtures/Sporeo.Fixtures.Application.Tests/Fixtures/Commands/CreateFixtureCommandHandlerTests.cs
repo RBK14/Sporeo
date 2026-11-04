@@ -27,7 +27,7 @@ public sealed class CreateFixtureCommandHandlerTests
 {
     private static readonly DateTimeOffset StartDate = new(2026, 11, 1, 18, 0, 0, TimeSpan.Zero);
 
-    private readonly ICatalogLock _catalogLock = Substitute.For<ICatalogLock>();
+    private readonly IAggregateLock _aggregateLock = Substitute.For<IAggregateLock>();
     private readonly ISportRepository _sportRepository = Substitute.For<ISportRepository>();
     private readonly ILeagueRepository _leagueRepository = Substitute.For<ILeagueRepository>();
     private readonly ISeasonRepository _seasonRepository = Substitute.For<ISeasonRepository>();
@@ -44,11 +44,11 @@ public sealed class CreateFixtureCommandHandlerTests
         _league = League.CreateManually(_sport.Id, "Local League", "Poland").Value;
         _season = Season.Create(_league.Id, "2026/27").Value;
 
-        _catalogLock.AcquireSportsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireSportsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
-        _catalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
-        _catalogLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
 
         _sportRepository.GetByIdIncludingDeletedAsync(_sport.Id, Arg.Any<CancellationToken>()).Returns(_sport);
@@ -86,8 +86,8 @@ public sealed class CreateFixtureCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         _fixtureRepository.Received(1).Add(Arg.Is<Fixture>(fixture =>
             fixture.LeagueId == null && fixture.SeasonId == null && fixture.VenueId == null));
-        await _catalogLock.DidNotReceiveWithAnyArgs().AcquireLeaguesAsync(default!, default, default);
-        await _catalogLock.DidNotReceiveWithAnyArgs().AcquireVenuesAsync(default!, default, default);
+        await _aggregateLock.DidNotReceiveWithAnyArgs().AcquireLeaguesAsync(default!, default, default);
+        await _aggregateLock.DidNotReceiveWithAnyArgs().AcquireVenuesAsync(default!, default, default);
     }
 
     [Fact]
@@ -97,15 +97,15 @@ public sealed class CreateFixtureCommandHandlerTests
 
         Received.InOrder(() =>
         {
-            _catalogLock.AcquireSportsAsync(
+            _aggregateLock.AcquireSportsAsync(
                 Arg.Is<IEnumerable<SportId>>(ids => ids.Single() == _sport.Id),
                 LockPurpose.AdminCommand,
                 Arg.Any<CancellationToken>());
-            _catalogLock.AcquireLeaguesAsync(
+            _aggregateLock.AcquireLeaguesAsync(
                 Arg.Is<IEnumerable<LeagueId>>(ids => ids.Single() == _league.Id),
                 LockPurpose.AdminCommand,
                 Arg.Any<CancellationToken>());
-            _catalogLock.AcquireVenuesAsync(
+            _aggregateLock.AcquireVenuesAsync(
                 Arg.Is<IEnumerable<VenueId>>(ids => ids.Single() == _venue.Id),
                 LockPurpose.AdminCommand,
                 Arg.Any<CancellationToken>());
@@ -116,7 +116,7 @@ public sealed class CreateFixtureCommandHandlerTests
     [Fact]
     public async Task Handle_WhenLockIsBusy_ShouldFailWithoutLoadingParentsOrAdding()
     {
-        _catalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure(AppErrors.Locking.ResourceBusy));
 
         var result = await Handler().Handle(Command(), CancellationToken.None);
@@ -241,7 +241,7 @@ public sealed class CreateFixtureCommandHandlerTests
     }
 
     private CreateFixtureCommandHandler Handler() => new(
-        _catalogLock,
+        _aggregateLock,
         _sportRepository,
         _leagueRepository,
         _seasonRepository,

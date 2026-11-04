@@ -88,7 +88,7 @@ public interface IFixtureRepository
 
     /// <summary>
     /// Gets the league and venue a fixture belongs to, including soft-deleted fixtures, without tracking it.
-    /// Used to lock the fixture's catalog entries before the fixture is loaded for modification.
+    /// Used to lock the fixture's aggregates before the fixture is loaded for modification.
     /// </summary>
     /// <param name="id">The fixture identifier.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>

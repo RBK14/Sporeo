@@ -24,17 +24,17 @@ public sealed class AdminLeagueCommandsTests
 {
     private readonly ILeagueRepository _leagueRepository = Substitute.For<ILeagueRepository>();
     private readonly ISportRepository _sportRepository = Substitute.For<ISportRepository>();
-    private readonly ICatalogLock _catalogLock = Substitute.For<ICatalogLock>();
+    private readonly IAggregateLock _aggregateLock = Substitute.For<IAggregateLock>();
     private readonly LeagueLock _leagueLock;
 
     public AdminLeagueCommandsTests()
     {
-        _catalogLock.AcquireSportsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireSportsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
-        _catalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
 
-        _leagueLock = new LeagueLock(_leagueRepository, _catalogLock);
+        _leagueLock = new LeagueLock(_leagueRepository, _aggregateLock);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class AdminLeagueCommandsTests
 
         Received.InOrder(() =>
         {
-            _catalogLock.AcquireLeaguesAsync(
+            _aggregateLock.AcquireLeaguesAsync(
                 Arg.Is<IEnumerable<LeagueId>>(ids => ids.Single() == league.Id),
                 LockPurpose.AdminCommand,
                 Arg.Any<CancellationToken>());
@@ -77,7 +77,7 @@ public sealed class AdminLeagueCommandsTests
     public async Task UpdateMetadata_WhenLeagueIsBusy_ShouldFailWithoutLoading()
     {
         var league = ArrangeLeague(CreateProviderLeague(isMonitored: true));
-        _catalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure(AppErrors.Locking.ResourceBusy));
 
         var result = await new UpdateLeagueMetadataCommandHandler(_leagueLock).Handle(
@@ -208,7 +208,7 @@ public sealed class AdminLeagueCommandsTests
         sport.Name.Should().Be("Football");
         Received.InOrder(() =>
         {
-            _catalogLock.AcquireSportsAsync(
+            _aggregateLock.AcquireSportsAsync(
                 Arg.Is<IEnumerable<SportId>>(ids => ids.Single() == sport.Id),
                 LockPurpose.AdminCommand,
                 Arg.Any<CancellationToken>());

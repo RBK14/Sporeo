@@ -8,7 +8,7 @@ namespace Sporeo.Fixtures.Application.Sports.Commands.DeleteSport;
 
 internal sealed class DeleteSportCommandHandler(
     ISportRepository sportRepository,
-    CatalogDeletionCascade deletionCascade)
+    AggregateDeletionCascade deletionCascade)
     : ICommandHandler<DeleteSportCommand>
 {
     public async Task<Result> Handle(DeleteSportCommand request, CancellationToken cancellationToken)

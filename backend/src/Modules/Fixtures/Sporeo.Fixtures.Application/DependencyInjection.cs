@@ -41,7 +41,7 @@ public static class DependencyInjection
             });
 
         services.AddTransient<SyncChunkIsolationExecutor>();
-        services.AddScoped<CatalogDeletionCascade>();
+        services.AddScoped<AggregateDeletionCascade>();
         services.AddScoped<FixtureLock>();
         services.AddScoped<LeagueLock>();
         services.AddScoped<CurrentSeasonSwitch>();

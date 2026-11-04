@@ -17,7 +17,7 @@ namespace Sporeo.Fixtures.Application.Leagues.Common;
 /// </remarks>
 internal sealed class LeagueLock(
     ILeagueRepository leagueRepository,
-    ICatalogLock catalogLock)
+    IAggregateLock aggregateLock)
 {
     /// <summary>
     /// Locks the league and loads it, including a soft-deleted one so the domain can report the deletion.
@@ -27,7 +27,7 @@ internal sealed class LeagueLock(
     /// <returns>The tracked league, or a failure when it does not exist or the lock cannot be acquired.</returns>
     public async Task<Result<League>> LockAndLoadAsync(LeagueId leagueId, CancellationToken cancellationToken)
     {
-        var lockResult = await catalogLock.AcquireLeaguesAsync([leagueId], LockPurpose.AdminCommand, cancellationToken);
+        var lockResult = await aggregateLock.AcquireLeaguesAsync([leagueId], LockPurpose.AdminCommand, cancellationToken);
         if (lockResult.IsFailure)
             return Result.Failure<League>(lockResult.Error);
 

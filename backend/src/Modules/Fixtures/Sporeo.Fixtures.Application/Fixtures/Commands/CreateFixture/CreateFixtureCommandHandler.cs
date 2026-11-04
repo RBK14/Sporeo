@@ -13,7 +13,7 @@ using Sporeo.Fixtures.Domain.Fixtures.ValueObjects;
 namespace Sporeo.Fixtures.Application.Fixtures.Commands.CreateFixture;
 
 internal sealed class CreateFixtureCommandHandler(
-    ICatalogLock catalogLock,
+    IAggregateLock aggregateLock,
     ISportRepository sportRepository,
     ILeagueRepository leagueRepository,
     ISeasonRepository seasonRepository,
@@ -52,7 +52,7 @@ internal sealed class CreateFixtureCommandHandler(
     // fixture from being added to a parent that is being deleted. Acquired in the documented order: sports, leagues, venues.
     private async Task<Result> LockParentsAsync(CreateFixtureCommand request, CancellationToken cancellationToken)
     {
-        var sportLockResult = await catalogLock.AcquireSportsAsync(
+        var sportLockResult = await aggregateLock.AcquireSportsAsync(
             [request.SportId],
             LockPurpose.AdminCommand,
             cancellationToken);
@@ -61,7 +61,7 @@ internal sealed class CreateFixtureCommandHandler(
 
         if (request.LeagueId is not null)
         {
-            var leagueLockResult = await catalogLock.AcquireLeaguesAsync(
+            var leagueLockResult = await aggregateLock.AcquireLeaguesAsync(
                 [request.LeagueId],
                 LockPurpose.AdminCommand,
                 cancellationToken);
@@ -71,7 +71,7 @@ internal sealed class CreateFixtureCommandHandler(
 
         if (request.VenueId is not null)
         {
-            var venueLockResult = await catalogLock.AcquireVenuesAsync(
+            var venueLockResult = await aggregateLock.AcquireVenuesAsync(
                 [request.VenueId],
                 LockPurpose.AdminCommand,
                 cancellationToken);

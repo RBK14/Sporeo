@@ -13,7 +13,7 @@ namespace Sporeo.Fixtures.Application.Seasons.Commands.EnsureSeasonsForSync;
 internal sealed class EnsureSeasonsForSyncCommandHandler(
     ISeasonRepository seasonRepository,
     ILeagueRepository leagueRepository,
-    ICatalogLock catalogLock,
+    IAggregateLock aggregateLock,
     CurrentSeasonSwitch currentSeasonSwitch)
     : ICommandHandler<EnsureSeasonsForSyncCommand, IReadOnlyDictionary<string, SeasonId>>
 {
@@ -21,7 +21,7 @@ internal sealed class EnsureSeasonsForSyncCommandHandler(
         EnsureSeasonsForSyncCommand request,
         CancellationToken cancellationToken)
     {
-        var lockResult = await catalogLock.AcquireLeaguesAsync([request.LeagueId], LockPurpose.Synchronization, cancellationToken);
+        var lockResult = await aggregateLock.AcquireLeaguesAsync([request.LeagueId], LockPurpose.Synchronization, cancellationToken);
         if (lockResult.IsFailure)
             return Result.Failure<IReadOnlyDictionary<string, SeasonId>>(lockResult.Error);
 

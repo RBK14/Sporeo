@@ -8,12 +8,12 @@ namespace Sporeo.Fixtures.Application.Venues.Commands.UnlockVenueForSync;
 
 internal sealed class UnlockVenueForSyncCommandHandler(
     IVenueRepository venueRepository,
-    ICatalogLock catalogLock)
+    IAggregateLock aggregateLock)
     : ICommandHandler<UnlockVenueForSyncCommand>
 {
     public async Task<Result> Handle(UnlockVenueForSyncCommand request, CancellationToken cancellationToken)
     {
-        var lockResult = await catalogLock.AcquireVenuesAsync([request.VenueId], LockPurpose.AdminCommand, cancellationToken);
+        var lockResult = await aggregateLock.AcquireVenuesAsync([request.VenueId], LockPurpose.AdminCommand, cancellationToken);
         if (lockResult.IsFailure)
             return lockResult;
 

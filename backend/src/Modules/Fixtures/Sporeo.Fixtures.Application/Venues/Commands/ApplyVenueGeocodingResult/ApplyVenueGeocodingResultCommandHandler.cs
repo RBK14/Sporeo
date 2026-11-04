@@ -9,13 +9,13 @@ namespace Sporeo.Fixtures.Application.Venues.Commands.ApplyVenueGeocodingResult;
 
 internal sealed class ApplyVenueGeocodingResultCommandHandler(
     IVenueRepository venueRepository,
-    ICatalogLock catalogLock)
+    IAggregateLock aggregateLock)
     : ICommandHandler<ApplyVenueGeocodingResultCommand>
 {
     public async Task<Result> Handle(ApplyVenueGeocodingResultCommand request, CancellationToken cancellationToken)
     {
         // Loaded fresh under the lock, so the venue decides against coordinates stored while geocoding was running.
-        var lockResult = await catalogLock.AcquireVenuesAsync([request.VenueId], LockPurpose.Synchronization, cancellationToken);
+        var lockResult = await aggregateLock.AcquireVenuesAsync([request.VenueId], LockPurpose.Synchronization, cancellationToken);
         if (lockResult.IsFailure)
             return lockResult;
 

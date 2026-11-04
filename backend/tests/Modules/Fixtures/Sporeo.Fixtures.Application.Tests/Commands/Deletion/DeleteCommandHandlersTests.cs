@@ -37,8 +37,8 @@ public sealed class DeleteCommandHandlersTests
     private readonly ISeasonRepository _seasonRepository = Substitute.For<ISeasonRepository>();
     private readonly IVenueRepository _venueRepository = Substitute.For<IVenueRepository>();
     private readonly IFixtureRepository _fixtureRepository = Substitute.For<IFixtureRepository>();
-    private readonly ICatalogLock _catalogLock = Substitute.For<ICatalogLock>();
-    private readonly CatalogDeletionCascade _cascade;
+    private readonly IAggregateLock _aggregateLock = Substitute.For<IAggregateLock>();
+    private readonly AggregateDeletionCascade _cascade;
 
     public DeleteCommandHandlersTests()
     {
@@ -49,14 +49,14 @@ public sealed class DeleteCommandHandlersTests
         _fixtureRepository.GetBySeasonIdsAsync(Arg.Any<IReadOnlyCollection<SeasonId>>(), Arg.Any<SportId?>(), Arg.Any<CancellationToken>()).Returns([]);
         _fixtureRepository.GetUpcomingByVenueIdAsync(Arg.Any<VenueId>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns([]);
 
-        _catalogLock.AcquireSportsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireSportsAsync(Arg.Any<IEnumerable<SportId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
-        _catalogLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireLeaguesAsync(Arg.Any<IEnumerable<LeagueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
-        _catalogLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
 
-        _cascade = new CatalogDeletionCascade(_leagueRepository, _seasonRepository, _fixtureRepository, _catalogLock);
+        _cascade = new AggregateDeletionCascade(_leagueRepository, _seasonRepository, _fixtureRepository, _aggregateLock);
     }
 
     [Fact]
@@ -162,7 +162,7 @@ public sealed class DeleteCommandHandlersTests
     public async Task DeleteVenue_WhenVenueDoesNotExist_ShouldReturnNotFound()
     {
         var venueId = VenueId.New();
-        var handler = new DeleteVenueCommandHandler(_venueRepository, _fixtureRepository, _catalogLock);
+        var handler = new DeleteVenueCommandHandler(_venueRepository, _fixtureRepository, _aggregateLock);
 
         var result = await handler.Handle(new DeleteVenueCommand(venueId), CancellationToken.None);
 
@@ -177,7 +177,7 @@ public sealed class DeleteCommandHandlersTests
         _venueRepository.GetByIdIncludingDeletedAsync(venue.Id, Arg.Any<CancellationToken>()).Returns(venue);
         _fixtureRepository.GetUpcomingByVenueIdAsync(venue.Id, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns([upcomingFixture]);
-        var handler = new DeleteVenueCommandHandler(_venueRepository, _fixtureRepository, _catalogLock);
+        var handler = new DeleteVenueCommandHandler(_venueRepository, _fixtureRepository, _aggregateLock);
 
         var result = await handler.Handle(new DeleteVenueCommand(venue.Id), CancellationToken.None);
 
@@ -196,7 +196,7 @@ public sealed class DeleteCommandHandlersTests
         // Even if the candidate query returned it, the fixture itself decides to keep the venue for history.
         _fixtureRepository.GetUpcomingByVenueIdAsync(venue.Id, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns([playedFixture]);
-        var handler = new DeleteVenueCommandHandler(_venueRepository, _fixtureRepository, _catalogLock);
+        var handler = new DeleteVenueCommandHandler(_venueRepository, _fixtureRepository, _aggregateLock);
 
         var result = await handler.Handle(new DeleteVenueCommand(venue.Id), CancellationToken.None);
 
@@ -211,7 +211,7 @@ public sealed class DeleteCommandHandlersTests
         var venue = Venue.CreateManually("Old Trafford").Value;
         venue.Delete();
         _venueRepository.GetByIdIncludingDeletedAsync(venue.Id, Arg.Any<CancellationToken>()).Returns(venue);
-        var handler = new DeleteVenueCommandHandler(_venueRepository, _fixtureRepository, _catalogLock);
+        var handler = new DeleteVenueCommandHandler(_venueRepository, _fixtureRepository, _aggregateLock);
 
         var result = await handler.Handle(new DeleteVenueCommand(venue.Id), CancellationToken.None);
 
@@ -224,9 +224,9 @@ public sealed class DeleteCommandHandlersTests
     {
         var venue = Venue.CreateManually("Old Trafford").Value;
         _venueRepository.GetByIdIncludingDeletedAsync(venue.Id, Arg.Any<CancellationToken>()).Returns(venue);
-        _catalogLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
+        _aggregateLock.AcquireVenuesAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<LockPurpose>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure(AppErrors.Locking.ResourceBusy));
-        var handler = new DeleteVenueCommandHandler(_venueRepository, _fixtureRepository, _catalogLock);
+        var handler = new DeleteVenueCommandHandler(_venueRepository, _fixtureRepository, _aggregateLock);
 
         var result = await handler.Handle(new DeleteVenueCommand(venue.Id), CancellationToken.None);
 

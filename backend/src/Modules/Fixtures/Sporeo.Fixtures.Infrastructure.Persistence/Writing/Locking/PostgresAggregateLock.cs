@@ -14,13 +14,13 @@ using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Locking;
 
 /// <summary>
-/// Catalog lock backed by PostgreSQL transaction-scoped advisory locks, released when the current transaction ends.
+/// Aggregate lock backed by PostgreSQL transaction-scoped advisory locks, released when the current transaction ends.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The lock key of an entry is <c>hashtextextended('fixtures:{kind}:{id:N}', 0)</c>, a 64-bit hash of the resource
-/// name. Two names that happen to share a key only serialize two unrelated entries; correctness never depends on the
-/// keys being unique, because every writer of an entry takes the lock of that entry.
+/// The lock key of an aggregate is <c>hashtextextended('fixtures:{kind}:{id:N}', 0)</c>, a 64-bit hash of the resource
+/// name. Two names that happen to share a key only serialize two unrelated aggregates; correctness never depends on the
+/// keys being unique, because every writer of an aggregate takes the lock of that aggregate.
 /// </para>
 /// <para>
 /// All locks of one acquisition are taken by a single statement, so <c>statement_timeout</c> bounds the total wait,
@@ -29,10 +29,10 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Writing.Locking;
 /// inbox and outbox rows that the MassTransit consumer outbox still saves after a failed command.
 /// </para>
 /// </remarks>
-internal sealed class PostgresCatalogLock(
+internal sealed class PostgresAggregateLock(
     FixturesDbContext dbContext,
-    IOptions<CatalogLockOptions> options)
-    : ICatalogLock
+    IOptions<AggregateLockOptions> options)
+    : IAggregateLock
 {
     // The SQL command must outlive the lock budget, so a busy lock ends as ResourceBusy through statement_timeout and
     // never as a client-side command timeout, which Npgsql reports as transient and the execution strategy would retry.
@@ -42,7 +42,7 @@ internal sealed class PostgresCatalogLock(
     // setting. The replaced value is read by its own statement before the budget is set, so the result does not depend
     // on the evaluation order of a select list; the success path restores it for the rest of the transaction.
     private const string BeginSql =
-        "SAVEPOINT fixtures_catalog_lock;\n" +
+        "SAVEPOINT fixtures_aggregate_lock;\n" +
         "SELECT current_setting('statement_timeout');\n" +
         "SELECT set_config('statement_timeout', @budget, true);";
 
@@ -56,13 +56,13 @@ internal sealed class PostgresCatalogLock(
 
     // Releasing keeps the locks, now owned by the transaction, but would also keep the budget as statement_timeout.
     private const string CompleteSql =
-        "RELEASE SAVEPOINT fixtures_catalog_lock;\n" +
+        "RELEASE SAVEPOINT fixtures_aggregate_lock;\n" +
         "SELECT set_config('statement_timeout', @previous, true);";
 
     // Undoes the aborted statement, the locks taken before the timeout and the changed statement_timeout.
     private const string AbandonSql =
-        "ROLLBACK TO SAVEPOINT fixtures_catalog_lock;\n" +
-        "RELEASE SAVEPOINT fixtures_catalog_lock;";
+        "ROLLBACK TO SAVEPOINT fixtures_aggregate_lock;\n" +
+        "RELEASE SAVEPOINT fixtures_aggregate_lock;";
 
     public Task<Result> AcquireSportsAsync(
         IEnumerable<SportId> sportIds,
@@ -91,7 +91,7 @@ internal sealed class PostgresCatalogLock(
         if (dbContext.Database.CurrentTransaction is null)
         {
             throw new InvalidOperationException(
-                "Catalog locks are transaction-scoped. Run the command as an ITransactionalCommand.");
+                "Aggregate locks are transaction-scoped. Run the command as an ITransactionalCommand.");
         }
 
         // The order is decided by the lock statement, which sorts by the lock key.

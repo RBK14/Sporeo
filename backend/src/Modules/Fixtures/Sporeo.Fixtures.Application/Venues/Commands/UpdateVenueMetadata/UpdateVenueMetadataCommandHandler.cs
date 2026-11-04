@@ -8,13 +8,13 @@ namespace Sporeo.Fixtures.Application.Venues.Commands.UpdateVenueMetadata;
 
 internal sealed class UpdateVenueMetadataCommandHandler(
     IVenueRepository venueRepository,
-    ICatalogLock catalogLock)
+    IAggregateLock aggregateLock)
     : ICommandHandler<UpdateVenueMetadataCommand>
 {
     public async Task<Result> Handle(UpdateVenueMetadataCommand request, CancellationToken cancellationToken)
     {
         // Locked before loading, so a synchronization committed meanwhile is seen and then kept out.
-        var lockResult = await catalogLock.AcquireVenuesAsync([request.VenueId], LockPurpose.AdminCommand, cancellationToken);
+        var lockResult = await aggregateLock.AcquireVenuesAsync([request.VenueId], LockPurpose.AdminCommand, cancellationToken);
         if (lockResult.IsFailure)
             return lockResult;
 

@@ -7,7 +7,7 @@ namespace Sporeo.Fixtures.Api.Extensions;
 
 internal static class ResultExtensions
 {
-    // A busy catalog lock is usually released within a few seconds.
+    // A busy aggregate lock is usually released within a few seconds.
     private const string BusyRetryAfterSeconds = "5";
 
     // The worker loads a missing catalog on start, which takes a few provider requests.

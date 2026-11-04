@@ -15,7 +15,7 @@ public sealed class DependencyInjectionTests
     [Fact]
     public void AddApplication_ShouldRegisterTransactionBehaviorBeforeCommitBehavior()
     {
-        // Catalog locks are held only while the transaction is open, so the commit must run inside it:
+        // Aggregate locks are held only while the transaction is open, so the commit must run inside it:
         // MediatR applies pipeline behaviors outermost-first in registration order.
         var behaviors = new ServiceCollection()
             .AddApplication()

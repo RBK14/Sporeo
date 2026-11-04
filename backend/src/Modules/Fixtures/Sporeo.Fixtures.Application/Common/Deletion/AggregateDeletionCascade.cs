@@ -12,20 +12,20 @@ using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 namespace Sporeo.Fixtures.Application.Common.Deletion;
 
 /// <summary>
-/// Soft-deletes catalog aggregates together with everything that belongs to them
+/// Soft-deletes aggregates together with everything that belongs to them
 /// (sport → leagues → seasons → fixtures) inside the current unit of work.
 /// </summary>
 /// <remarks>
 /// Only non-deleted children are loaded, so running the cascade again for an already deleted parent is a no-op.
 /// Nothing is saved here; the caller's commit persists the whole tree atomically.
 /// The affected sport and leagues are locked before their children are read, so a running fixture synchronization
-/// or catalog update cannot attach new data to an entry that is being deleted. Callers must run as a transactional command.
+/// or catalog update cannot attach new data to an aggregate that is being deleted. Callers must run as a transactional command.
 /// </remarks>
-internal sealed class CatalogDeletionCascade(
+internal sealed class AggregateDeletionCascade(
     ILeagueRepository leagueRepository,
     ISeasonRepository seasonRepository,
     IFixtureRepository fixtureRepository,
-    ICatalogLock catalogLock)
+    IAggregateLock aggregateLock)
 {
     /// <summary>
     /// Soft-deletes the sport, its leagues, their seasons and all fixtures of the sport.
@@ -33,12 +33,12 @@ internal sealed class CatalogDeletionCascade(
     public async Task<Result> DeleteSportAsync(Sport sport, CancellationToken cancellationToken)
     {
         // Sport before leagues: the documented lock order that keeps callers deadlock-free.
-        var sportLockResult = await catalogLock.AcquireSportsAsync([sport.Id], LockPurpose.AdminCommand, cancellationToken);
+        var sportLockResult = await aggregateLock.AcquireSportsAsync([sport.Id], LockPurpose.AdminCommand, cancellationToken);
         if (sportLockResult.IsFailure)
             return sportLockResult;
 
         var leagues = await leagueRepository.GetBySportIdAsync(sport.Id, cancellationToken);
-        var lockResult = await catalogLock.AcquireLeaguesAsync(
+        var lockResult = await aggregateLock.AcquireLeaguesAsync(
             leagues.Select(league => league.Id),
             LockPurpose.AdminCommand,
             cancellationToken);
@@ -60,7 +60,7 @@ internal sealed class CatalogDeletionCascade(
     /// </summary>
     public async Task<Result> DeleteLeagueAsync(League league, CancellationToken cancellationToken)
     {
-        var lockResult = await catalogLock.AcquireLeaguesAsync([league.Id], LockPurpose.AdminCommand, cancellationToken);
+        var lockResult = await aggregateLock.AcquireLeaguesAsync([league.Id], LockPurpose.AdminCommand, cancellationToken);
         if (lockResult.IsFailure)
             return lockResult;
 
@@ -72,7 +72,7 @@ internal sealed class CatalogDeletionCascade(
     /// </summary>
     public async Task<Result> DeleteSeasonAsync(Season season, CancellationToken cancellationToken)
     {
-        var lockResult = await catalogLock.AcquireLeaguesAsync([season.LeagueId], LockPurpose.AdminCommand, cancellationToken);
+        var lockResult = await aggregateLock.AcquireLeaguesAsync([season.LeagueId], LockPurpose.AdminCommand, cancellationToken);
         if (lockResult.IsFailure)
             return lockResult;
 

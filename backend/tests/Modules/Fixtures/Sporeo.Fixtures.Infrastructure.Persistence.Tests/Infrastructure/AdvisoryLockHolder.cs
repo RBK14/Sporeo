@@ -3,8 +3,8 @@ using Npgsql;
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
 /// <summary>
-/// Holds the PostgreSQL advisory locks of catalog entries in an open transaction on its own connection until disposed,
-/// simulating a concurrent operation. The keys are derived exactly as the catalog lock derives them.
+/// Holds the PostgreSQL advisory locks of aggregates in an open transaction on its own connection until disposed,
+/// simulating a concurrent operation. The keys are derived exactly as the aggregate lock derives them.
 /// </summary>
 internal sealed class AdvisoryLockHolder : IAsyncDisposable
 {
@@ -19,11 +19,11 @@ internal sealed class AdvisoryLockHolder : IAsyncDisposable
     }
 
     /// <summary>
-    /// Takes the locks of the given entries and keeps them until the holder is disposed.
+    /// Takes the locks of the given aggregates and keeps them until the holder is disposed.
     /// </summary>
     /// <param name="databaseName">The test database.</param>
-    /// <param name="kind">The kind of the entries: <c>sport</c>, <c>league</c> or <c>venue</c>.</param>
-    /// <param name="ids">The ids of the entries.</param>
+    /// <param name="kind">The kind of the aggregates: <c>sport</c>, <c>league</c> or <c>venue</c>.</param>
+    /// <param name="ids">The ids of the aggregates.</param>
     public static async Task<AdvisoryLockHolder> StartAsync(string databaseName, string kind, params Guid[] ids)
     {
         var connection = new NpgsqlConnection(FixturesPostgresTestDatabase.CreateConnectionString(databaseName));
@@ -43,7 +43,7 @@ internal sealed class AdvisoryLockHolder : IAsyncDisposable
     }
 
     /// <summary>
-    /// Tells whether the lock of an entry is free, by trying to take it on a separate connection without waiting.
+    /// Tells whether the lock of an aggregate is free, by trying to take it on a separate connection without waiting.
     /// </summary>
     public static async Task<bool> IsFreeAsync(string databaseName, string kind, Guid id)
     {
@@ -57,7 +57,7 @@ internal sealed class AdvisoryLockHolder : IAsyncDisposable
     }
 
     /// <summary>
-    /// Sorts the ids by the lock key of their entries, the order in which the catalog lock takes them.
+    /// Sorts the ids by the lock key of their aggregates, the order in which the aggregate lock takes them.
     /// </summary>
     public static async Task<Guid[]> OrderByLockKeyAsync(string databaseName, string kind, IReadOnlyCollection<Guid> ids)
     {

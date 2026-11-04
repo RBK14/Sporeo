@@ -25,7 +25,7 @@ internal sealed class UpdateMonitoringCommandHandler(
     ISportRepository sportRepository,
     ILeagueRepository leagueRepository,
     ICacheService cacheService,
-    ICatalogLock catalogLock) : ICommandHandler<UpdateMonitoringCommand>
+    IAggregateLock aggregateLock) : ICommandHandler<UpdateMonitoringCommand>
 {
     /// <inheritdoc />
     public async Task<Result> Handle(UpdateMonitoringCommand request, CancellationToken cancellationToken)
@@ -109,7 +109,7 @@ internal sealed class UpdateMonitoringCommandHandler(
             .Select(sport => sport.Id)
             .Distinct()
             .ToList();
-        var lockResult = await catalogLock.AcquireSportsAsync(existingSportIds, LockPurpose.AdminCommand, cancellationToken);
+        var lockResult = await aggregateLock.AcquireSportsAsync(existingSportIds, LockPurpose.AdminCommand, cancellationToken);
         if (lockResult.IsFailure)
             return lockResult;
 
@@ -124,7 +124,7 @@ internal sealed class UpdateMonitoringCommandHandler(
             .Select(league => league.Id)
             .Distinct()
             .ToList();
-        var leagueLockResult = await catalogLock.AcquireLeaguesAsync(existingLeagueIds, LockPurpose.AdminCommand, cancellationToken);
+        var leagueLockResult = await aggregateLock.AcquireLeaguesAsync(existingLeagueIds, LockPurpose.AdminCommand, cancellationToken);
         if (leagueLockResult.IsFailure)
             return leagueLockResult;
 
