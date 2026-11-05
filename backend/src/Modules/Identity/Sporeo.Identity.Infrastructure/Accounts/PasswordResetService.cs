@@ -7,7 +7,7 @@ using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Core.Accounts.Model;
 using Sporeo.Identity.Core.Common;
 using Sporeo.Identity.Core.Passwords.Abstractions;
-using Sporeo.Identity.Core.Passwords.Model;
+using Sporeo.Identity.Core.Email.Model;
 using Sporeo.Identity.Infrastructure.Persistence;
 
 namespace Sporeo.Identity.Infrastructure.Accounts;
@@ -29,7 +29,7 @@ internal sealed partial class PasswordResetService(
     public const string NewPasswordField = "NewPassword";
 
     /// <inheritdoc />
-    public async Task<PasswordResetTicket?> CreateTokenAsync(string email, CancellationToken cancellationToken = default)
+    public async Task<EmailLinkTicket?> CreateTokenAsync(string email, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -48,7 +48,7 @@ internal sealed partial class PasswordResetService(
         var token = await userManager.GeneratePasswordResetTokenAsync(user);
 
         // The token is base64 with '+', '/' and '='; base64url keeps the link intact in every mail client.
-        return new PasswordResetTicket(
+        return new EmailLinkTicket(
             user.Id,
             user.Email!,
             WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token)),

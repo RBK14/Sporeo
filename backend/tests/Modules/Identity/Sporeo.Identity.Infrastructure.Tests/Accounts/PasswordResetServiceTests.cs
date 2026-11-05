@@ -7,7 +7,7 @@ using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Accounts.Model;
 using Sporeo.Identity.Core.Common;
 using Sporeo.Identity.Core.Passwords.Abstractions;
-using Sporeo.Identity.Core.Passwords.Model;
+using Sporeo.Identity.Core.Email.Model;
 using Sporeo.Identity.Infrastructure.Accounts;
 using Sporeo.Identity.Infrastructure.Persistence.Seeding;
 
@@ -140,7 +140,7 @@ public sealed class PasswordResetServiceTests : IAsyncLifetime
         _userId = created.Value;
     }
 
-    private async Task<PasswordResetTicket?> CreateTokenAsync(string email)
+    private async Task<EmailLinkTicket?> CreateTokenAsync(string email)
     {
         await using var scope = _provider.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<IPasswordResetService>().CreateTokenAsync(email);

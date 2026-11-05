@@ -13,7 +13,6 @@ using Sporeo.Identity.Core.Email;
 using Sporeo.Identity.Core.Email.Abstractions;
 using Sporeo.Identity.Core.Email.Model;
 using Sporeo.Identity.Core.Passwords.Abstractions;
-using Sporeo.Identity.Core.Passwords.Model;
 
 namespace Sporeo.Identity.Core.Tests.Administrators;
 
@@ -36,7 +35,7 @@ public sealed class CreateAdministratorCommandHandlerTests
             new FrontendLinks(new Uri("https://app.sporeo.app"), "reset-password", "confirm-email"));
 
         _passwordResetService.CreateTokenAsync(Email, Arg.Any<CancellationToken>())
-            .Returns(new PasswordResetTicket(_userId, Email, "abc-token", TimeSpan.FromHours(1)));
+            .Returns(new EmailLinkTicket(_userId, Email, "abc-token", TimeSpan.FromHours(1)));
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Core.Accounts.Model;
-using Sporeo.Identity.Core.Passwords.Model;
+using Sporeo.Identity.Core.Email.Model;
 
 namespace Sporeo.Identity.Core.Passwords.Abstractions;
 
@@ -19,7 +19,7 @@ public interface IPasswordResetService
     /// The token, or <see langword="null"/> when no account uses the address or, while confirmed addresses are
     /// required, the address is not confirmed yet.
     /// </returns>
-    Task<PasswordResetTicket?> CreateTokenAsync(string email, CancellationToken cancellationToken = default);
+    Task<EmailLinkTicket?> CreateTokenAsync(string email, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sets a new password with a password reset token. It changes the security stamp, so the token cannot be used

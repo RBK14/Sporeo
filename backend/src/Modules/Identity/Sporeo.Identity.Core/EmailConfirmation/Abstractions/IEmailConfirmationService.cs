@@ -1,5 +1,5 @@
 using Sporeo.BuildingBlocks.Domain.Results;
-using Sporeo.Identity.Core.EmailConfirmation.Model;
+using Sporeo.Identity.Core.Email.Model;
 
 namespace Sporeo.Identity.Core.EmailConfirmation.Abstractions;
 
@@ -17,7 +17,7 @@ public interface IEmailConfirmationService
     /// <returns>
     /// The token, or <see langword="null"/> when the account no longer exists or its address is confirmed already.
     /// </returns>
-    Task<EmailConfirmationTicket?> CreateTokenAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<EmailLinkTicket?> CreateTokenAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Issues an e-mail confirmation token for the account that uses the address.
@@ -27,7 +27,7 @@ public interface IEmailConfirmationService
     /// <returns>
     /// The token, or <see langword="null"/> when no account uses the address or it is confirmed already.
     /// </returns>
-    Task<EmailConfirmationTicket?> CreateTokenAsync(string email, CancellationToken cancellationToken = default);
+    Task<EmailLinkTicket?> CreateTokenAsync(string email, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Confirms the e-mail address of the account with an e-mail confirmation token. A valid token of an account that
