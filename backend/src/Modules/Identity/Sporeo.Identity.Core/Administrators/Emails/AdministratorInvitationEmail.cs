@@ -33,16 +33,11 @@ public static class AdministratorInvitationEmail
         string[] paragraphs =
         [
             "An administrator account of Sporeo was created for this e-mail address. Follow the link below to set its password.",
-            $"The link is valid for {LinkLifespan.Describe(expiresAfter)} and works once. Once it expires, use \"Forgot password\" on the sign-in page to get a new one.",
+            $"The link is valid for {EmailLayout.DescribeLifespan(expiresAfter)} and works once. Once it expires, use \"Forgot password\" on the sign-in page to get a new one.",
             "If you did not expect this, tell the Sporeo team: nobody can sign in to the account until a password is set."
         ];
         var action = new EmailAction(ActionLabel, link);
 
-        return new EmailMessage(
-            recipient,
-            Kind,
-            Subject,
-            EmailLayout.Text(Heading, paragraphs, action),
-            EmailLayout.Html(Heading, paragraphs, action));
+        return EmailLayout.Compose(recipient, Kind, Subject, Heading, paragraphs, action);
     }
 }

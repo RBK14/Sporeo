@@ -32,11 +32,6 @@ public static class AccountDeletedEmail
             "You can sign up again with the same e-mail address at any time; it starts a new, empty account."
         ];
 
-        return new EmailMessage(
-            recipient,
-            Kind,
-            Subject,
-            EmailLayout.Text(Heading, paragraphs),
-            EmailLayout.Html(Heading, paragraphs));
+        return EmailLayout.Compose(recipient, Kind, Subject, Heading, paragraphs);
     }
 }

@@ -32,16 +32,11 @@ public static class EmailConfirmationEmail
         string[] paragraphs =
         [
             "Welcome to Sporeo! Follow the link below to confirm that this e-mail address belongs to you.",
-            $"The link is valid for {LinkLifespan.Describe(expiresAfter)}. Once it expires, ask for a new one on the sign-in page.",
+            $"The link is valid for {EmailLayout.DescribeLifespan(expiresAfter)}. Once it expires, ask for a new one on the sign-in page.",
             "If you did not create a Sporeo account, ignore this e-mail."
         ];
         var action = new EmailAction(ActionLabel, link);
 
-        return new EmailMessage(
-            recipient,
-            Kind,
-            Subject,
-            EmailLayout.Text(Heading, paragraphs, action),
-            EmailLayout.Html(Heading, paragraphs, action));
+        return EmailLayout.Compose(recipient, Kind, Subject, Heading, paragraphs, action);
     }
 }
