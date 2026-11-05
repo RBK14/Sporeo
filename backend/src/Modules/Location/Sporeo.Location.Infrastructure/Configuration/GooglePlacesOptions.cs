@@ -15,7 +15,7 @@ public sealed class GooglePlacesOptions
     /// <summary>
     /// Gets the Google Places API (New) base URL.
     /// </summary>
-    [Required, Url]
+    [Required]
     public string BaseUrl { get; init; } = "https://places.googleapis.com/v1/";
 
     /// <summary>

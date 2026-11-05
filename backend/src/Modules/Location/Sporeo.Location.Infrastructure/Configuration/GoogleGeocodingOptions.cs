@@ -15,7 +15,7 @@ public sealed class GoogleGeocodingOptions
     /// <summary>
     /// Gets the Google Maps API base URL.
     /// </summary>
-    [Required, Url]
+    [Required]
     public string BaseUrl { get; init; } = "https://maps.googleapis.com/maps/api/";
 
     /// <summary>
