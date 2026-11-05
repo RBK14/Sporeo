@@ -61,7 +61,7 @@ public sealed class AccountDeletionServicePostgresTests : IAsyncLifetime
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(environment);
-        services.AddDatabaseInitialization(configuration).AddEventBus(configuration);
+        services.AddPersistence(configuration).AddDatabaseSeed(configuration).AddEventBus(configuration);
         services.ConfigureDbContext<IdentityDbContext>(options => options.AddInterceptors(_interceptor, _tokenEntryDeletes));
 
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });

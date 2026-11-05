@@ -358,27 +358,10 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Adds everything <see cref="InitializeDatabaseAsync"/> needs apart from the event bus:
-    /// <see cref="AddPersistence"/> and <see cref="AddDatabaseSeed"/>. Only the migrator registers it.
-    /// Requires <see cref="AddEventBus"/>, because the seed publishes the registration event of the administrator.
-    /// </summary>
-    /// <param name="services">The service collection.</param>
-    /// <param name="configuration">
-    /// The application configuration containing the <c>identity-db</c> connection string
-    /// and the <c>Identity:Accounts</c> and <c>Identity:Seed</c> sections.
-    /// </param>
-    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
-    public static IServiceCollection AddDatabaseInitialization(
-        this IServiceCollection services,
-        IConfiguration configuration) =>
-        services
-            .AddPersistence(configuration)
-            .AddDatabaseSeed(configuration);
-
-    /// <summary>
     /// Applies pending EF Core migrations of the Identity and profile contexts and seeds the roles, the token clients
     /// and, in Development, the administrator account.
-    /// Requires <see cref="AddDatabaseInitialization"/> and <see cref="AddEventBus"/>.
+    /// Requires <see cref="AddPersistence"/>, <see cref="AddDatabaseSeed"/> and <see cref="AddEventBus"/>, because the
+    /// seed publishes the registration event of the administrator.
     /// </summary>
     /// <param name="serviceProvider">The root service provider.</param>
     /// <returns>A task that completes when migrations have been applied and the seed has run.</returns>

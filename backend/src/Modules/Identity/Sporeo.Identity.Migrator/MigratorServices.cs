@@ -8,9 +8,11 @@ namespace Sporeo.Identity.Migrator;
 public static class MigratorServices
 {
     /// <summary>
-    /// Adds what <see cref="DependencyInjection.InitializeDatabaseAsync"/> needs: the stores, the seed and the event bus
-    /// without consumers. The seed records the registration event of the development administrator in the outbox;
-    /// the bus never starts here, so identity-api delivers it later.
+    /// Adds what <see cref="DependencyInjection.InitializeDatabaseAsync"/> needs: the stores
+    /// (<see cref="DependencyInjection.AddPersistence"/>), the seed (<see cref="DependencyInjection.AddDatabaseSeed"/>)
+    /// and the event bus without consumers (<see cref="DependencyInjection.AddEventBus"/>). The seed records the
+    /// registration event of the development administrator in the outbox; the bus never starts here, so identity-api
+    /// delivers it later.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">
@@ -22,6 +24,7 @@ public static class MigratorServices
         this IServiceCollection services,
         IConfiguration configuration) =>
         services
-            .AddDatabaseInitialization(configuration)
+            .AddPersistence(configuration)
+            .AddDatabaseSeed(configuration)
             .AddEventBus(configuration);
 }
