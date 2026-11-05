@@ -1,7 +1,7 @@
 using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
 using Sporeo.BuildingBlocks.Domain.Results;
-using Sporeo.Location.Core.Model;
 using Sporeo.Location.Core.Search.Abstractions;
+using Sporeo.Location.Core.Search.Model;
 
 namespace Sporeo.Location.Core.Search.Queries.GetLocationDetails;
 

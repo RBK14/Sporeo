@@ -1,8 +1,8 @@
 using FluentAssertions;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Location.Core.Common;
-using Sporeo.Location.Core.Model;
 using Sporeo.Location.Core.Search.Abstractions;
+using Sporeo.Location.Core.Search.Model;
 using Sporeo.Location.Core.Search.Queries.AutocompleteLocations;
 using Sporeo.Location.Core.Search.Queries.GetLocationDetails;
 

@@ -7,8 +7,9 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Sporeo.BuildingBlocks.Domain.Results;
-using Sporeo.Location.Core.Model;
+using Sporeo.Location.Core.Common;
 using Sporeo.Location.Core.Search.Abstractions;
+using Sporeo.Location.Core.Search.Model;
 using Sporeo.Testing.AspNetCore;
 using Errors = Sporeo.Location.Core.Common.Errors;
 

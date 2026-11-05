@@ -1,5 +1,4 @@
 using FluentValidation;
-using Sporeo.Location.Core.Search.Validation;
 
 namespace Sporeo.Location.Core.Search.Queries.GetLocationDetails;
 

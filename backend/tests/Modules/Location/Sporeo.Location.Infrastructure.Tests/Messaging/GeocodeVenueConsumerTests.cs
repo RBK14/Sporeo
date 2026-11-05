@@ -7,7 +7,8 @@ using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Location.Core.Geocoding.Abstractions;
 using Sporeo.Location.Messaging.Contracts.Commands;
 using Sporeo.Location.Messaging.Contracts.Events;
-using Sporeo.Location.Core.Model;
+using Sporeo.Location.Core.Common;
+using Sporeo.Location.Core.Geocoding.Model;
 using Sporeo.Location.Infrastructure.Messaging;
 using Errors = Sporeo.Location.Core.Common.Errors;
 

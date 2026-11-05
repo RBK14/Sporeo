@@ -1,7 +1,6 @@
 using Sporeo.BuildingBlocks.Domain.Results;
-using Sporeo.Location.Core.Common;
 
-namespace Sporeo.Location.Core.Model;
+namespace Sporeo.Location.Core.Common;
 
 /// <summary>
 /// Represents geographic coordinates resolved by the geocoding service.

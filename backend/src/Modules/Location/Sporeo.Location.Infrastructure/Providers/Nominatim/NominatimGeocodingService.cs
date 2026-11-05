@@ -1,8 +1,9 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Domain.Results;
+using Sporeo.Location.Core.Common;
 using Sporeo.Location.Core.Geocoding.Abstractions;
-using Sporeo.Location.Core.Model;
+using Sporeo.Location.Core.Geocoding.Model;
 using Sporeo.Location.Infrastructure.Configuration;
 using Errors = Sporeo.Location.Core.Common.Errors;
 using System.Globalization;

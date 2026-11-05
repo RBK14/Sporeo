@@ -1,4 +1,6 @@
-namespace Sporeo.Location.Core.Model;
+using Sporeo.Location.Core.Common;
+
+namespace Sporeo.Location.Core.Geocoding.Model;
 
 /// <summary>
 /// Geocoding result containing coordinates and an optional normalized address.

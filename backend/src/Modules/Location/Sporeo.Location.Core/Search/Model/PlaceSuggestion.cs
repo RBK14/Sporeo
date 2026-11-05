@@ -1,4 +1,4 @@
-namespace Sporeo.Location.Core.Model;
+namespace Sporeo.Location.Core.Search.Model;
 
 /// <summary>
 /// A place suggested by the search provider for the text typed by the user.

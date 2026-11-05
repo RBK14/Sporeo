@@ -1,8 +1,7 @@
 using FluentAssertions;
 using Sporeo.Location.Core.Common;
-using Sporeo.Location.Core.Model;
 
-namespace Sporeo.Location.Core.Tests.Model;
+namespace Sporeo.Location.Core.Tests.Common;
 
 public class CoordinatesTests
 {

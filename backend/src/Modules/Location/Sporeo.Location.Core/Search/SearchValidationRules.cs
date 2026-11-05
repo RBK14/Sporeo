@@ -3,7 +3,7 @@ using FluentValidation;
 using Sporeo.BuildingBlocks.Application.Validation;
 using Errors = Sporeo.Location.Core.Common.Errors;
 
-namespace Sporeo.Location.Core.Search.Validation;
+namespace Sporeo.Location.Core.Search;
 
 /// <summary>
 /// Validation rules shared by the location search queries.

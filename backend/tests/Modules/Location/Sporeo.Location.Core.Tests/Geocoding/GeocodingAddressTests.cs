@@ -1,7 +1,7 @@
 using FluentAssertions;
-using Sporeo.Location.Core.Model;
+using Sporeo.Location.Core.Geocoding.Model;
 
-namespace Sporeo.Location.Core.Tests.Model;
+namespace Sporeo.Location.Core.Tests.Geocoding;
 
 public class GeocodingAddressTests
 {
