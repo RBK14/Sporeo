@@ -50,7 +50,7 @@ internal sealed class FallbackGeocodingDecorator(
             return cached;
 
         var primaryResult = await primary.GetVenueLocationAsync(
-            venueName, street, city, country, ignoreCachedMiss, cancellationToken);
+            venueName, street, city, country, cancellationToken);
 
         if (primaryResult.IsSuccess)
             return await CacheFoundAsync(cacheKey, primaryResult, GeocodingProviders.Nominatim, venueName, cancellationToken);
@@ -69,7 +69,7 @@ internal sealed class FallbackGeocodingDecorator(
             primaryResult.Error.Code);
 
         var fallbackResult = await fallback.GetVenueLocationAsync(
-            venueName, street, city, country, ignoreCachedMiss, cancellationToken);
+            venueName, street, city, country, cancellationToken);
 
         if (fallbackResult.IsSuccess)
             return await CacheFoundAsync(cacheKey, fallbackResult, GeocodingProviders.Google, venueName, cancellationToken);

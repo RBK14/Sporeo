@@ -2,7 +2,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Location.Core.Common;
-using Sporeo.Location.Core.Geocoding.Abstractions;
 using Sporeo.Location.Core.Geocoding.Model;
 using Sporeo.Location.Infrastructure.Configuration;
 using Errors = Sporeo.Location.Core.Common.Errors;
@@ -18,21 +17,21 @@ namespace Sporeo.Location.Infrastructure.Providers.Google;
 internal sealed class GoogleGeocodingService(
     HttpClient httpClient,
     IOptions<GoogleGeocodingOptions> options,
-    ILogger<GoogleGeocodingService> logger) : IGeocodingService
+    ILogger<GoogleGeocodingService> logger)
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
     };
 
-    /// <inheritdoc />
-    /// <remarks><paramref name="ignoreCachedMiss"/> has no effect here: the cache is owned by the decorator.</remarks>
+    /// <summary>
+    /// Geocodes the venue with Google. The cache is owned by <see cref="FallbackGeocodingDecorator"/>.
+    /// </summary>
     public async Task<Result<GeocodedLocation>> GetVenueLocationAsync(
         string venueName,
         string? street,
         string? city,
         string? country,
-        bool ignoreCachedMiss = false,
         CancellationToken cancellationToken = default)
     {
         var normalizedAddress = GeocodingAddressNormalizer.Normalize(venueName, street, city, country);

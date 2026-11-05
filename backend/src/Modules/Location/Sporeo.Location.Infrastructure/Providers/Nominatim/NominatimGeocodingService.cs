@@ -2,7 +2,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Location.Core.Common;
-using Sporeo.Location.Core.Geocoding.Abstractions;
 using Sporeo.Location.Core.Geocoding.Model;
 using Sporeo.Location.Infrastructure.Configuration;
 using Errors = Sporeo.Location.Core.Common.Errors;
@@ -21,21 +20,21 @@ namespace Sporeo.Location.Infrastructure.Providers.Nominatim;
 internal sealed class NominatimGeocodingService(
     HttpClient httpClient,
     IOptions<NominatimOptions> options,
-    ILogger<NominatimGeocodingService> logger) : IGeocodingService
+    ILogger<NominatimGeocodingService> logger)
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
     };
 
-    /// <inheritdoc />
-    /// <remarks><paramref name="ignoreCachedMiss"/> has no effect here: the cache is owned by the decorator.</remarks>
+    /// <summary>
+    /// Geocodes the venue with Nominatim. The cache is owned by <see cref="FallbackGeocodingDecorator"/>.
+    /// </summary>
     public async Task<Result<GeocodedLocation>> GetVenueLocationAsync(
         string venueName,
         string? street,
         string? city,
         string? country,
-        bool ignoreCachedMiss = false,
         CancellationToken cancellationToken = default)
     {
         var normalizedAddress = GeocodingAddressNormalizer.Normalize(venueName, street, city, country);
