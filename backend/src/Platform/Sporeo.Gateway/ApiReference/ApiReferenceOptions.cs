@@ -23,17 +23,6 @@ public sealed class ApiReferenceOptions
     public bool RequireAuthorization { get; init; }
 
     /// <summary>
-    /// Gets the title of the reference.
-    /// </summary>
-    public string Title { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Gets the name of the bearer security scheme Scalar prefers, the one the services describe in their documents
-    /// (<c>ApiDocumentation:Security:SchemeName</c>).
-    /// </summary>
-    public string SecuritySchemeName { get; init; } = "BearerAuth";
-
-    /// <summary>
     /// Gets the documents of the services, one per service.
     /// </summary>
     public ApiReferenceDocument[] Documents { get; init; } = [];

@@ -53,7 +53,6 @@ builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddApiReference(builder.Configuration)
     .AddServiceDiscoveryDestinationResolver();
-builder.Services.AddGatewayOpenApi();
 
 var app = builder.Build();
 
@@ -90,7 +89,6 @@ app.UseAuthorization();
 
 app.MapDefaultEndpoints();
 app.MapApiReference();
-app.MapGatewayOpenApi();
 
 app.MapReverseProxy(proxy =>
 {

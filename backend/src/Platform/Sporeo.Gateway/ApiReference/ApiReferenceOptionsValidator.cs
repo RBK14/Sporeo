@@ -18,16 +18,6 @@ internal sealed partial class ApiReferenceOptionsValidator(IConfiguration config
         var failures = new List<string>();
         const string section = ApiReferenceOptions.SectionName;
 
-        if (string.IsNullOrWhiteSpace(options.Title))
-        {
-            failures.Add($"{section}:Title is required.");
-        }
-
-        if (string.IsNullOrWhiteSpace(options.SecuritySchemeName))
-        {
-            failures.Add($"{section}:SecuritySchemeName is required.");
-        }
-
         // YARP matches cluster ids regardless of case.
         var clusters = configuration.GetSection(ClustersSection).GetChildren()
             .Select(cluster => cluster.Key)
@@ -41,7 +31,7 @@ internal sealed partial class ApiReferenceOptionsValidator(IConfiguration config
                     $"{section}:Documents contains the name '{document.Name}'. Use lowercase letters, digits and " +
                     "hyphens only (e.g. fixtures): the name is a part of the path of the document.");
             }
-            else if (document.Name == GatewayOpenApiExtensions.DocumentName)
+            else if (document.Name == ApiReferenceExtensions.GatewayDocumentName)
             {
                 failures.Add(
                     $"{section}:Documents contains the name '{document.Name}', which is the document of the gateway " +
