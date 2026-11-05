@@ -142,14 +142,9 @@ public sealed class VenueAdminEndpoints : IEndpoint
 
         var result = await sender.Send(query, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<PagedResponse<AdminVenueListItemResponse>>(result.Value);
-
-        return Results.Ok(response);
+        return result.IsSuccess
+            ? Results.Ok(mapper.Map<PagedResponse<AdminVenueListItemResponse>>(result.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> GetAdminVenueDetailsAsync(
@@ -158,10 +153,7 @@ public sealed class VenueAdminEndpoints : IEndpoint
         IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(venueId, "venueId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(venueId, "venueId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -170,14 +162,9 @@ public sealed class VenueAdminEndpoints : IEndpoint
 
         var result = await sender.Send(query, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<AdminVenueDetailsResponse>(result.Value);
-
-        return Results.Ok(response);
+        return result.IsSuccess
+            ? Results.Ok(mapper.Map<AdminVenueDetailsResponse>(result.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> CreateVenueAsync(
@@ -190,14 +177,9 @@ public sealed class VenueAdminEndpoints : IEndpoint
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = new CreateVenueResponse(result.Value.Value);
-
-        return Results.Created($"/api/v1/admin/venues/{result.Value.Value}", response);
+        return result.IsSuccess
+            ? Results.Created($"/api/v1/admin/venues/{result.Value.Value}", new CreateVenueResponse(result.Value.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> UpdateVenueMetadataAsync(
@@ -206,10 +188,7 @@ public sealed class VenueAdminEndpoints : IEndpoint
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(venueId, "venueId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(venueId, "venueId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -220,38 +199,24 @@ public sealed class VenueAdminEndpoints : IEndpoint
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> DeleteVenueAsync(
         [AsParameters] DeleteVenueRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(request.VenueId, "venueId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(request.VenueId, "venueId") is { } validationProblem)
         {
             return validationProblem;
         }
 
-        var command = mapper.Map<DeleteVenueCommand>(request);
+        var command = new DeleteVenueCommand(VenueId.FromValue(request.VenueId));
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> UpdateVenueCoordinatesAsync(
@@ -280,12 +245,7 @@ public sealed class VenueAdminEndpoints : IEndpoint
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> RetryVenueGeocodingAsync(
@@ -316,14 +276,9 @@ public sealed class VenueAdminEndpoints : IEndpoint
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<RetryVenueGeocodingResponse>(result.Value);
-
-        return Results.Accepted(value: response);
+        return result.IsSuccess
+            ? Results.Accepted(value: mapper.Map<RetryVenueGeocodingResponse>(result.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> UnlockVenueForSyncAsync(
@@ -331,21 +286,13 @@ public sealed class VenueAdminEndpoints : IEndpoint
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(venueId, "venueId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(venueId, "venueId") is { } validationProblem)
         {
             return validationProblem;
         }
 
         var result = await sender.Send(new UnlockVenueForSyncCommand(VenueId.FromValue(venueId)), cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 }

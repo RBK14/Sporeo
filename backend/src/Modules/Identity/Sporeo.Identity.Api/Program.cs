@@ -1,5 +1,4 @@
 using Sporeo.BuildingBlocks.Api.Endpoints;
-using Sporeo.BuildingBlocks.Api.Exceptions;
 using Sporeo.BuildingBlocks.Api.OpenApi;
 using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.Identity.Api;
@@ -27,12 +26,7 @@ builder.Services
     .AddEmail(builder.Configuration)
     .AddPresentation(builder.Configuration);
 
-builder.Services.AddCodedProblemDetails();
-builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-
-// Minimal APIs throw on binding failures only in Development by default and otherwise answer an empty 400.
-// Throwing everywhere sends them through GlobalExceptionHandler, so every environment returns the ProblemDetails.
-builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
+builder.Services.AddProblemResponses();
 
 var app = builder.Build();
 

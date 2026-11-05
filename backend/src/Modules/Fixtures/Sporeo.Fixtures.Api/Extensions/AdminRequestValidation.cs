@@ -18,6 +18,16 @@ internal static class AdminRequestValidation
         }
     }
 
+    /// <summary>
+    /// The validation problem for a single route id that is <see cref="Guid.Empty"/>, or <see langword="null"/> when it is usable.
+    /// </summary>
+    public static IResult? EmptyIdProblem(Guid? value, string propertyName)
+    {
+        return value == Guid.Empty
+            ? new ValidationError([AppErrors.AdminFilters.EmptyId with { PropertyName = propertyName }]).ToProblemResult()
+            : null;
+    }
+
     // Missing JSON properties bind to null here; non-nullable fields would silently get default values instead.
     public static void AddIfMissing<T>(T? value, string propertyName, List<Error> errors)
         where T : struct

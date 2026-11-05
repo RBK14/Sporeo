@@ -35,13 +35,8 @@ public sealed class VenueEndpoints : IEndpoint
 
         var result = await sender.Send(query, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<VenueDetailsResponse>(result.Value);
-
-        return Results.Ok(response);
+        return result.IsSuccess
+            ? Results.Ok(mapper.Map<VenueDetailsResponse>(result.Value))
+            : result.Error.ToProblemResult();
     }
 }

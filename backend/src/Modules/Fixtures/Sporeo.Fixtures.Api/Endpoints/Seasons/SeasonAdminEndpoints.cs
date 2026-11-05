@@ -1,4 +1,3 @@
-using MapsterMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Sporeo.BuildingBlocks.Api.Authentication;
@@ -11,6 +10,8 @@ using Sporeo.Fixtures.Application.Seasons.Commands.DeleteSeason;
 using Sporeo.Fixtures.Application.Seasons.Commands.SetCurrentSeason;
 using Sporeo.Fixtures.Contracts.Seasons.Requests;
 using Sporeo.Fixtures.Contracts.Seasons.Responses;
+using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
+using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
 
 namespace Sporeo.Fixtures.Api.Endpoints.Seasons;
 
@@ -61,72 +62,55 @@ public sealed class SeasonAdminEndpoints : IEndpoint
     private static async Task<IResult> CreateSeasonAsync(
         [FromBody] CreateSeasonRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var command = mapper.Map<CreateSeasonCommand>(request);
+        if (AdminRequestValidation.EmptyIdProblem(request.LeagueId, "leagueId") is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        var command = new CreateSeasonCommand(
+            LeagueId.FromValue(request.LeagueId),
+            request.Name);
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = new CreateSeasonResponse(result.Value.Value);
-
-        return Results.Created($"/api/v1/admin/seasons/{result.Value.Value}", response);
+        return result.IsSuccess
+            ? Results.Created($"/api/v1/admin/seasons/{result.Value.Value}", new CreateSeasonResponse(result.Value.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> DeleteSeasonAsync(
         [AsParameters] DeleteSeasonRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(request.SeasonId, "seasonId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(request.SeasonId, "seasonId") is { } validationProblem)
         {
             return validationProblem;
         }
 
-        var command = mapper.Map<DeleteSeasonCommand>(request);
+        var command = new DeleteSeasonCommand(SeasonId.FromValue(request.SeasonId));
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> SetCurrentSeasonAsync(
         [AsParameters] SetCurrentSeasonRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(request.SeasonId, "seasonId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(request.SeasonId, "seasonId") is { } validationProblem)
         {
             return validationProblem;
         }
 
-        var command = mapper.Map<SetCurrentSeasonCommand>(request);
+        var command = new SetCurrentSeasonCommand(SeasonId.FromValue(request.SeasonId));
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 }

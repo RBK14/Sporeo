@@ -32,11 +32,6 @@ public sealed record SyncBatchResultDto(
     int Failed)
 {
     /// <summary>
-    /// Gets whether any fixture item failed during the batch.
-    /// </summary>
-    public bool HasFailures => Failed > 0;
-
-    /// <summary>
     /// Gets whether the batch completed with warnings (skipped or failed items).
     /// </summary>
     public bool HasWarnings => Skipped > 0 || Failed > 0;

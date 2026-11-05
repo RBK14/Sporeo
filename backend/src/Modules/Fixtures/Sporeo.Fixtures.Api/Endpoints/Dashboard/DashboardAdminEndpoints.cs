@@ -39,13 +39,8 @@ public sealed class DashboardAdminEndpoints : IEndpoint
 
         var result = await sender.Send(query, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<AdminDashboardResponse>(result.Value);
-
-        return Results.Ok(response);
+        return result.IsSuccess
+            ? Results.Ok(mapper.Map<AdminDashboardResponse>(result.Value))
+            : result.Error.ToProblemResult();
     }
 }

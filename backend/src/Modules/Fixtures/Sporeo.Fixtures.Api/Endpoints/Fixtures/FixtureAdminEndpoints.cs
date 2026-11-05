@@ -19,6 +19,9 @@ using Sporeo.Fixtures.Contracts.Fixtures.Requests;
 using Sporeo.Fixtures.Contracts.Fixtures.Responses;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Domain.Fixtures.ValueObjects;
+using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
+using Sporeo.Fixtures.Domain.Seasons.ValueObjects;
+using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 using AppErrors = Sporeo.Fixtures.Application.Common.Errors;
 
@@ -143,14 +146,9 @@ public sealed class FixtureAdminEndpoints : IEndpoint
 
         var result = await sender.Send(query, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<PagedResponse<AdminFixtureListItemResponse>>(result.Value);
-
-        return Results.Ok(response);
+        return result.IsSuccess
+            ? Results.Ok(mapper.Map<PagedResponse<AdminFixtureListItemResponse>>(result.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> GetAdminFixtureDetailsAsync(
@@ -159,10 +157,7 @@ public sealed class FixtureAdminEndpoints : IEndpoint
         IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(fixtureId, "fixtureId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(fixtureId, "fixtureId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -171,46 +166,31 @@ public sealed class FixtureAdminEndpoints : IEndpoint
 
         var result = await sender.Send(query, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<AdminFixtureDetailsResponse>(result.Value);
-
-        return Results.Ok(response);
+        return result.IsSuccess
+            ? Results.Ok(mapper.Map<AdminFixtureDetailsResponse>(result.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> DeleteFixtureAsync(
         [AsParameters] DeleteFixtureRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(request.FixtureId, "fixtureId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(request.FixtureId, "fixtureId") is { } validationProblem)
         {
             return validationProblem;
         }
 
-        var command = mapper.Map<DeleteFixtureCommand>(request);
+        var command = new DeleteFixtureCommand(FixtureId.FromValue(request.FixtureId));
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> CreateFixtureAsync(
         [FromBody] CreateFixtureRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
         var errors = new List<Error>();
@@ -226,18 +206,19 @@ public sealed class FixtureAdminEndpoints : IEndpoint
             return validationProblem;
         }
 
-        var command = mapper.Map<CreateFixtureCommand>(request);
+        var command = new CreateFixtureCommand(
+            SportId.FromValue(request.SportId!.Value),
+            request.LeagueId.HasValue ? LeagueId.FromValue(request.LeagueId.Value) : null,
+            request.SeasonId.HasValue ? SeasonId.FromValue(request.SeasonId.Value) : null,
+            request.Name,
+            request.StartDate!.Value,
+            request.VenueId.HasValue ? VenueId.FromValue(request.VenueId.Value) : null);
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = new CreateFixtureResponse(result.Value.Value);
-
-        return Results.Created($"/api/v1/admin/fixtures/{result.Value.Value}", response);
+        return result.IsSuccess
+            ? Results.Created($"/api/v1/admin/fixtures/{result.Value.Value}", new CreateFixtureResponse(result.Value.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> UpdateFixtureMetadataAsync(
@@ -264,12 +245,7 @@ public sealed class FixtureAdminEndpoints : IEndpoint
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> ChangeFixtureStatusAsync(
@@ -293,12 +269,7 @@ public sealed class FixtureAdminEndpoints : IEndpoint
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> UnlockFixtureForSyncAsync(
@@ -306,21 +277,13 @@ public sealed class FixtureAdminEndpoints : IEndpoint
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(fixtureId, "fixtureId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(fixtureId, "fixtureId") is { } validationProblem)
         {
             return validationProblem;
         }
 
         var result = await sender.Send(new UnlockFixtureForSyncCommand(FixtureId.FromValue(fixtureId)), cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 }

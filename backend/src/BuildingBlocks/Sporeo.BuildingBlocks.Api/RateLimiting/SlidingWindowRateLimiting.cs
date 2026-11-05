@@ -1,12 +1,17 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.DependencyInjection;
+using Sporeo.BuildingBlocks.Api.Problems;
+using Sporeo.BuildingBlocks.Domain.Results;
 
 namespace Sporeo.BuildingBlocks.Api.RateLimiting;
 
 /// <summary>
 /// The parts of a per-client rate limit that the gateway and the services share: the partition of a client and
-/// the Retry-After of a rejection. The policies, the partition keys and the body of the 429 stay with each host.
+/// the 429 of a rejection. The policies and the partition keys stay with each host.
 /// </summary>
 public static class SlidingWindowRateLimiting
 {
@@ -40,5 +45,33 @@ public static class SlidingWindowRateLimiting
             context.HttpContext.Response.Headers.RetryAfter =
                 Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
         }
+    }
+
+    /// <summary>
+    /// Writes the 429 of a rejected request: the Retry-After header and a ProblemDetails with the code of the error.
+    /// </summary>
+    /// <param name="context">The context of the rejection.</param>
+    /// <param name="error">The error that tells the client it is rate limited.</param>
+    /// <param name="retryAfter">The wait when the lease reports none; see <see cref="SetRetryAfter"/>.</param>
+    public static async ValueTask WriteRejectionAsync(OnRejectedContext context, Error error, TimeSpan? retryAfter)
+    {
+        var httpContext = context.HttpContext;
+
+        SetRetryAfter(context, retryAfter);
+
+        var problemDetails = new ProblemDetails
+        {
+            Status = StatusCodes.Status429TooManyRequests,
+            Title = "Too Many Requests",
+            Detail = error.Message,
+            Instance = httpContext.Request.Path
+        };
+        problemDetails.Extensions[CodedProblemDetailsExtensions.CodeExtension] = error.Code;
+
+        await httpContext.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = httpContext,
+            ProblemDetails = problemDetails
+        });
     }
 }

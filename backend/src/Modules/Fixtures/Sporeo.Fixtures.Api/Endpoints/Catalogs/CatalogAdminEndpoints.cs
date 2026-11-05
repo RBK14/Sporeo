@@ -68,14 +68,9 @@ public sealed class CatalogAdminEndpoints : IEndpoint
 
         var result = await sender.Send(query, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<PagedResponse<CatalogSportResponse>>(result.Value);
-
-        return Results.Ok(response);
+        return result.IsSuccess
+            ? Results.Ok(mapper.Map<PagedResponse<CatalogSportResponse>>(result.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> RefreshCatalogAsync(
@@ -84,12 +79,7 @@ public sealed class CatalogAdminEndpoints : IEndpoint
     {
         var result = await sender.Send(new RequestCatalogRefreshCommand(), cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.Accepted();
+        return result.IsSuccess ? Results.Accepted() : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> UpdateMonitoringAsync(
@@ -102,11 +92,6 @@ public sealed class CatalogAdminEndpoints : IEndpoint
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 }

@@ -3,33 +3,20 @@ using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Sporeo.Location.Api.Extensions;
 using Sporeo.Testing.AspNetCore.ErrorCodes;
 
 namespace Sporeo.Location.Api.Tests.OpenApi;
 
-public sealed class OpenApiDocumentTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class OpenApiDocumentTests : IClassFixture<LocationApiFactory>
 {
     private readonly WebApplicationFactory<Program> _factory;
 
-    public OpenApiDocumentTests(WebApplicationFactory<Program> factory)
+    public OpenApiDocumentTests(LocationApiFactory factory)
     {
-        _factory = factory.WithWebHostBuilder(builder =>
-        {
-            builder.UseEnvironment(Environments.Development);
-            builder.UseSetting("ConnectionStrings:location-db", "Host=127.0.0.1;Database=location;Username=postgres;Password=placeholder");
-            builder.UseSetting("ConnectionStrings:redis", "localhost:6379");
-            builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
-            builder.UseSetting("Geocoding:Google:ApiKey", "google-test-key");
-            builder.UseSetting("Search:Google:ApiKey", "places-test-key");
-
-            // The bus is not needed by the documentation and must not try to reach RabbitMQ.
-            builder.ConfigureTestServices(services => services.RemoveAll<IHostedService>());
-        });
+        _factory = factory.WithWebHostBuilder(builder => builder.UseEnvironment(Environments.Development));
     }
 
     [Fact]

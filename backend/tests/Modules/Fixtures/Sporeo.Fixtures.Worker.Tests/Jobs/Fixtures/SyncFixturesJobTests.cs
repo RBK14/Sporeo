@@ -7,13 +7,14 @@ using Sporeo.Fixtures.Application.Fixtures.Abstractions;
 using Sporeo.Fixtures.Application.Fixtures.Commands.SyncFixturesBatch;
 using Sporeo.Fixtures.Application.Leagues.Data;
 using Sporeo.Fixtures.Application.Leagues.ReadModels;
+using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 using Sporeo.Fixtures.Domain.Fixtures.Enums;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 using Sporeo.Fixtures.Worker.Jobs.Fixtures;
 using MediatR;
 using Errors = Sporeo.Fixtures.Application.Common.Errors;
 
-namespace Sporeo.Fixtures.Worker.Tests.Jobs;
+namespace Sporeo.Fixtures.Worker.Tests.Jobs.Fixtures;
 
 public sealed class SyncFixturesJobTests
 {
@@ -21,7 +22,7 @@ public sealed class SyncFixturesJobTests
 
     private static readonly IReadOnlyList<ExternalProviderFixtureDto> Fixtures =
     [
-        new(TestProviders.Key("thesportsdb"), "1", "Home vs Away", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
+        new(ExternalProviderKey.Create("thesportsdb").Value, "1", "Home vs Away", "2025-2026", DateTimeOffset.UtcNow, FixtureStatus.Scheduled, null)
     ];
 
     private readonly IExternalProviderGateway _gateway = Substitute.For<IExternalProviderGateway>();
@@ -43,7 +44,7 @@ public sealed class SyncFixturesJobTests
         await job.Execute(context, CancellationToken.None);
 
         await scheduler.Received(1).TriggerJob(
-            new JobKey(nameof(ShortTermSyncJob), "SyncJobs"),
+            ShortTermSyncJob.Key,
             Arg.Is<JobDataMap>(data =>
                 data.Count == 1 &&
                 data.GetString(ShortTermSyncJob.LeagueIdKey) == LeagueId.Value.ToString()),
@@ -211,7 +212,7 @@ public sealed class SyncFixturesJobTests
     }
 
     [Fact]
-    public async Task LongTermExecute_WhenBatchHasFailures_ShouldThrowJobExecutionException()
+    public async Task LongTermExecute_WhenBatchHasFailures_ShouldCompleteWithoutThrowing()
     {
         _gateway.FetchLongTermFixturesAsync(Arg.Any<LeagueId>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success(Fixtures));
@@ -220,7 +221,7 @@ public sealed class SyncFixturesJobTests
         var act = async () => await CreateLongTermJob(new LeagueWithCurrentSeasonReadModel(LeagueId, "2025-2026"))
             .Execute(Substitute.For<IJobExecutionContext>(), CancellationToken.None);
 
-        await act.Should().ThrowAsync<JobExecutionException>();
+        await act.Should().NotThrowAsync();
     }
 
     [Fact]

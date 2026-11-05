@@ -1,4 +1,7 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Sporeo.BuildingBlocks.Api.Exceptions;
 
 namespace Sporeo.BuildingBlocks.Api.Problems;
 
@@ -7,6 +10,24 @@ namespace Sporeo.BuildingBlocks.Api.Problems;
 /// </summary>
 public static class ProblemResponsesExtensions
 {
+    /// <summary>
+    /// Registers what <see cref="UseProblemResponses"/> relies on: the coded ProblemDetails, the
+    /// <see cref="GlobalExceptionHandler"/> and the throwing of binding failures.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    public static IServiceCollection AddProblemResponses(this IServiceCollection services)
+    {
+        services.AddCodedProblemDetails();
+        services.AddExceptionHandler<GlobalExceptionHandler>();
+
+        // Minimal APIs throw on binding failures only in Development by default and otherwise answer an empty 400.
+        // Throwing everywhere sends them through GlobalExceptionHandler, so every environment returns the ProblemDetails.
+        services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
+
+        return services;
+    }
+
     /// <summary>
     /// Adds the exception handler and then the status code pages. Unhandled exceptions go to the registered
     /// <c>IExceptionHandler</c>, and every 4xx or 5xx response left without a body gets the ProblemDetails.

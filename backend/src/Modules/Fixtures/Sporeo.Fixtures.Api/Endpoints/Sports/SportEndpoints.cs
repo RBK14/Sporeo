@@ -30,13 +30,8 @@ public sealed class SportEndpoints : IEndpoint
     {
         var result = await sender.Send(new GetActiveSportsQuery(), cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<List<ActiveSportResponse>>(result.Value);
-
-        return Results.Ok(response);
+        return result.IsSuccess
+            ? Results.Ok(mapper.Map<List<ActiveSportResponse>>(result.Value))
+            : result.Error.ToProblemResult();
     }
 }

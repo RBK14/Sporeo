@@ -1,0 +1,27 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+
+namespace Sporeo.Location.Api.Tests;
+
+/// <summary>
+/// Hosts the Location API in memory with placeholder connection strings and provider keys; nothing here opens a
+/// database connection, reaches the broker or calls a geocoding provider. Tests that need the Development
+/// environment set it themselves.
+/// </summary>
+public sealed class LocationApiFactory : WebApplicationFactory<Program>
+{
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseSetting("ConnectionStrings:location-db", "Host=127.0.0.1;Database=location;Username=postgres;Password=placeholder");
+        builder.UseSetting("ConnectionStrings:redis", "localhost:6379");
+        builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
+        builder.UseSetting("Geocoding:Google:ApiKey", "google-test-key");
+        builder.UseSetting("Search:Google:ApiKey", "places-test-key");
+
+        // The bus and its outbox delivery would reach for RabbitMQ. None of the tests needs them, so they stay stopped.
+        builder.ConfigureTestServices(services => services.RemoveAll<IHostedService>());
+    }
+}

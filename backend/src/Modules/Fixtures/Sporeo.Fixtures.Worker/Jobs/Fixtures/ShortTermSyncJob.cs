@@ -24,6 +24,9 @@ internal sealed class ShortTermSyncJob(
     ISender sender,
     ILogger<ShortTermSyncJob> logger) : IJob
 {
+    /// <summary>Quartz key of the job, shared by the registration and the dispatcher.</summary>
+    public static readonly JobKey Key = new(nameof(ShortTermSyncJob), "SyncJobs");
+
     /// <summary>
     /// Job data key holding the internal identifier of the league to synchronize.
     /// </summary>
@@ -87,28 +90,6 @@ internal sealed class ShortTermSyncJob(
                     result.Error.Message);
 
                 throw new JobExecutionException($"Sync failed: {result.Error.Code}");
-            }
-
-            var report = result.Value;
-            if (report.HasWarnings)
-            {
-                logger.LogWarning(
-                    "Sync of league {LeagueId} completed with partial success. Status={Status}, Failed={Failed}, Inserted={Inserted}, Updated={Updated}, Skipped={Skipped}",
-                    leagueGuid,
-                    report.Status,
-                    report.Failed,
-                    report.Inserted,
-                    report.Updated,
-                    report.Skipped);
-            }
-            else
-            {
-                logger.LogInformation(
-                    "Successfully synchronized {Count} fixtures for league {LeagueId}. Inserted={Inserted}, Updated={Updated}",
-                    fixtures.Count,
-                    leagueGuid,
-                    report.Inserted,
-                    report.Updated);
             }
 
             FixturesWorkerMetrics.SyncJobsCompleted.Add(1);

@@ -1,29 +1,18 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 
 namespace Sporeo.Location.Api.Tests.Cors;
 
 // Browsers reach the backend only through the gateway, which alone answers CORS, also in Development.
-public sealed class NoCorsTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class NoCorsTests : IClassFixture<LocationApiFactory>
 {
     private readonly WebApplicationFactory<Program> _factory;
 
-    public NoCorsTests(WebApplicationFactory<Program> factory)
+    public NoCorsTests(LocationApiFactory factory)
     {
-        _factory = factory.WithWebHostBuilder(builder =>
-        {
-            builder.UseEnvironment(Environments.Development);
-            builder.UseSetting("ConnectionStrings:location-db", "Host=127.0.0.1;Database=location;Username=postgres;Password=placeholder");
-            builder.UseSetting("ConnectionStrings:redis", "localhost:6379");
-            builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
-            builder.UseSetting("Geocoding:Google:ApiKey", "google-test-key");
-            builder.UseSetting("Search:Google:ApiKey", "places-test-key");
-            builder.ConfigureTestServices(services => services.RemoveAll<IHostedService>());
-        });
+        _factory = factory.WithWebHostBuilder(builder => builder.UseEnvironment(Environments.Development));
     }
 
     [Theory]

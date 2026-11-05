@@ -12,7 +12,8 @@ namespace Sporeo.Fixtures.Application.Leagues.EventHandlers;
 
 /// <summary>
 /// Runs the initial near-term synchronization of a league as soon as its monitoring is enabled.
-/// Throws on failure so the event is redelivered.
+/// Throws when the fetch or the batch command fails so the event is redelivered;
+/// item-level failures inside the batch are a partial success and are not retried.
 /// </summary>
 internal sealed class LeagueMonitoringEnabledDomainEventHandler(
     IExternalProviderGateway providerGateway,
@@ -69,22 +70,6 @@ internal sealed class LeagueMonitoringEnabledDomainEventHandler(
                 batchResult.Error);
 
             throw new InvalidOperationException($"Initial batch sync failed: {batchResult.Error.Code}");
-        }
-
-        if (batchResult.Value.HasWarnings)
-        {
-            logger.LogWarning(
-                "Initial sync batch for league {LeagueId} completed with partial success. Status={Status}, Failed={Failed}, Skipped={Skipped}",
-                leagueId.Value,
-                batchResult.Value.Status,
-                batchResult.Value.Failed,
-                batchResult.Value.Skipped);
-        }
-
-        if (batchResult.Value.HasFailures)
-        {
-            throw new InvalidOperationException(
-                $"Initial batch sync completed with failures: Failed={batchResult.Value.Failed}, Skipped={batchResult.Value.Skipped}");
         }
     }
 

@@ -52,7 +52,6 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
         result.Value.Inserted.Should().Be(1);
         result.Value.Failed.Should().Be(1);
         result.Value.Status.Should().Be(SyncBatchStatus.PartialSuccess);
-        result.Value.HasFailures.Should().BeTrue();
         context.FixtureRepository.Received(1).Add(Arg.Any<Fixture>());
     }
 
@@ -66,7 +65,7 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
             CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.HasFailures.Should().BeFalse();
+        result.Value.Failed.Should().Be(0);
         result.Value.Status.Should().Be(SyncBatchStatus.Succeeded);
         result.Value.Inserted.Should().Be(1);
         context.FixtureRepository.Received(1).Add(Arg.Any<Fixture>());

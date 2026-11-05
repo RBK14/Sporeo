@@ -1,6 +1,6 @@
 using Sporeo.Fixtures.Domain.Common.ExternalProviders;
 
-namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
+namespace Sporeo.Fixtures.Testing;
 
 /// <summary>
 /// Builds external provider keys and identities for tests.

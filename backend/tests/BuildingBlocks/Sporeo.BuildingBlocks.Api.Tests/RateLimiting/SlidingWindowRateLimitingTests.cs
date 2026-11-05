@@ -1,8 +1,11 @@
 using System.Threading.RateLimiting;
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.DependencyInjection;
 using Sporeo.BuildingBlocks.Api.RateLimiting;
+using Sporeo.BuildingBlocks.Domain.Results;
 
 namespace Sporeo.BuildingBlocks.Api.Tests.RateLimiting;
 
@@ -88,6 +91,32 @@ public class SlidingWindowRateLimitingTests
         SlidingWindowRateLimiting.SetRetryAfter(context, fallback: null);
 
         context.HttpContext.Response.Headers.ContainsKey("Retry-After").Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task WriteRejectionAsync_ShouldWriteTheRetryAfterAndTheCodedProblem()
+    {
+        var services = new ServiceCollection().AddLogging().AddProblemDetails().BuildServiceProvider();
+        var context = Rejection(retryAfter: null);
+        context.HttpContext.RequestServices = services;
+        context.HttpContext.Request.Path = "/connect/token";
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests; // set by the rate limiter before OnRejected
+        context.HttpContext.Response.Body = new MemoryStream();
+        var error = new Error("Sample.TooManyRequests", "Too many requests, try again later.");
+
+        await SlidingWindowRateLimiting.WriteRejectionAsync(context, error, TimeSpan.FromSeconds(10));
+
+        var response = context.HttpContext.Response;
+        response.StatusCode.Should().Be(StatusCodes.Status429TooManyRequests);
+        response.Headers.RetryAfter.ToString().Should().Be("10");
+        response.Body.Position = 0;
+        using var body = await JsonDocument.ParseAsync(response.Body);
+        var root = body.RootElement;
+        root.GetProperty("status").GetInt32().Should().Be(StatusCodes.Status429TooManyRequests);
+        root.GetProperty("title").GetString().Should().Be("Too Many Requests");
+        root.GetProperty("detail").GetString().Should().Be(error.Message);
+        root.GetProperty("instance").GetString().Should().Be("/connect/token");
+        root.GetProperty("code").GetString().Should().Be(error.Code);
     }
 
     private static OnRejectedContext Rejection(TimeSpan? retryAfter) => new()

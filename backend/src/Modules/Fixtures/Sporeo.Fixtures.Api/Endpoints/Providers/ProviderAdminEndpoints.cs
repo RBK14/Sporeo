@@ -33,13 +33,8 @@ public sealed class ProviderAdminEndpoints : IEndpoint
     {
         var result = await sender.Send(new GetExternalProvidersQuery(), cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<IReadOnlyList<ExternalProviderInfoResponse>>(result.Value);
-
-        return Results.Ok(response);
+        return result.IsSuccess
+            ? Results.Ok(mapper.Map<IReadOnlyList<ExternalProviderInfoResponse>>(result.Value))
+            : result.Error.ToProblemResult();
     }
 }

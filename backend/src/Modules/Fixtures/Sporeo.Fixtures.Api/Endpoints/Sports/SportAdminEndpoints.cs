@@ -88,14 +88,9 @@ public sealed class SportAdminEndpoints : IEndpoint
 
         var result = await sender.Send(query, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<PagedResponse<AdminSportListItemResponse>>(result.Value);
-
-        return Results.Ok(response);
+        return result.IsSuccess
+            ? Results.Ok(mapper.Map<PagedResponse<AdminSportListItemResponse>>(result.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> GetAdminSportDetailsAsync(
@@ -104,10 +99,7 @@ public sealed class SportAdminEndpoints : IEndpoint
         IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(sportId, "sportId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(sportId, "sportId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -116,60 +108,40 @@ public sealed class SportAdminEndpoints : IEndpoint
 
         var result = await sender.Send(query, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<AdminSportDetailsResponse>(result.Value);
-
-        return Results.Ok(response);
+        return result.IsSuccess
+            ? Results.Ok(mapper.Map<AdminSportDetailsResponse>(result.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> CreateSportAsync(
         [FromBody] CreateSportRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var command = mapper.Map<CreateSportCommand>(request);
+        var command = new CreateSportCommand(request.Name);
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = new CreateSportResponse(result.Value.Value);
-
-        return Results.Created($"/api/v1/admin/sports/{result.Value.Value}", response);
+        return result.IsSuccess
+            ? Results.Created($"/api/v1/admin/sports/{result.Value.Value}", new CreateSportResponse(result.Value.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> DeleteSportAsync(
         [AsParameters] DeleteSportRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(request.SportId, "sportId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(request.SportId, "sportId") is { } validationProblem)
         {
             return validationProblem;
         }
 
-        var command = mapper.Map<DeleteSportCommand>(request);
+        var command = new DeleteSportCommand(SportId.FromValue(request.SportId));
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> UpdateSportAsync(
@@ -178,10 +150,7 @@ public sealed class SportAdminEndpoints : IEndpoint
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(sportId, "sportId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(sportId, "sportId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -190,11 +159,6 @@ public sealed class SportAdminEndpoints : IEndpoint
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 }

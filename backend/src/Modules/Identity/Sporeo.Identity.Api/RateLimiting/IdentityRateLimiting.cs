@@ -1,6 +1,5 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Http.Features;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
@@ -144,27 +143,11 @@ internal static class IdentityRateLimiting
     }
 
     // A rate limit is not an OAuth error, so the token endpoint answers it with ProblemDetails like every other endpoint.
-    private static async ValueTask WriteRejectionAsync(OnRejectedContext context, CancellationToken cancellationToken)
-    {
-        var httpContext = context.HttpContext;
-
-        SlidingWindowRateLimiting.SetRetryAfter(context, GetSegmentLength(httpContext));
-
-        var problemDetails = new ProblemDetails
-        {
-            Status = StatusCodes.Status429TooManyRequests,
-            Title = "Too Many Requests",
-            Detail = Errors.RateLimiting.TooManyRequests.Message,
-            Instance = httpContext.Request.Path
-        };
-        problemDetails.Extensions["code"] = Errors.RateLimiting.TooManyRequests.Code;
-
-        await httpContext.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(new ProblemDetailsContext
-        {
-            HttpContext = httpContext,
-            ProblemDetails = problemDetails
-        });
-    }
+    private static ValueTask WriteRejectionAsync(OnRejectedContext context, CancellationToken cancellationToken) =>
+        SlidingWindowRateLimiting.WriteRejectionAsync(
+            context,
+            Errors.RateLimiting.TooManyRequests,
+            GetSegmentLength(context.HttpContext));
 
     // The sliding window limiter reports no retry-after; the oldest segment, and its permits, expire one segment later.
     private static TimeSpan? GetSegmentLength(HttpContext httpContext)

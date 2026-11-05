@@ -2,8 +2,6 @@ using Mapster;
 using Sporeo.BuildingBlocks.Application.Pagination;
 using Sporeo.Fixtures.Api.Extensions;
 using Sporeo.Fixtures.Application.Common.ReadModels;
-using Sporeo.Fixtures.Application.Fixtures.Commands.CreateFixture;
-using Sporeo.Fixtures.Application.Fixtures.Commands.DeleteFixture;
 using Sporeo.Fixtures.Application.Fixtures.Queries.Common;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtureDetails;
 using Sporeo.Fixtures.Application.Fixtures.Queries.GetAdminFixtures;
@@ -24,20 +22,6 @@ internal sealed class FixtureMappingConfig : IRegister
 {
     public void Register(TypeAdapterConfig config)
     {
-        // Callers must run AdminRequestValidation first: typed ids throw on Guid.Empty.
-        config.NewConfig<DeleteFixtureRequest, DeleteFixtureCommand>()
-            .MapWith(src => new DeleteFixtureCommand(FixtureId.FromValue(src.FixtureId)));
-
-        // Callers must run AdminRequestValidation first: typed ids throw on Guid.Empty, the sport and start date are required.
-        config.NewConfig<CreateFixtureRequest, CreateFixtureCommand>()
-            .MapWith(src => new CreateFixtureCommand(
-                SportId.FromValue(src.SportId!.Value),
-                src.LeagueId.HasValue ? LeagueId.FromValue(src.LeagueId.Value) : null,
-                src.SeasonId.HasValue ? SeasonId.FromValue(src.SeasonId.Value) : null,
-                src.Name,
-                src.StartDate!.Value,
-                src.VenueId.HasValue ? VenueId.FromValue(src.VenueId.Value) : null));
-
         config.NewConfig<NearbyFixtureListItemReadModel, NearbyFixtureListItemResponse>()
             .MapToConstructor(true);
 

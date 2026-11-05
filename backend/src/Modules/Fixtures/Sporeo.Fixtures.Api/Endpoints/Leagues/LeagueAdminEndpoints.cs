@@ -18,6 +18,7 @@ using Sporeo.Fixtures.Contracts.Common;
 using Sporeo.Fixtures.Contracts.Leagues.Requests;
 using Sporeo.Fixtures.Contracts.Leagues.Responses;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;
+using Sporeo.Fixtures.Domain.Sports.ValueObjects;
 
 namespace Sporeo.Fixtures.Api.Endpoints.Leagues;
 
@@ -128,10 +129,7 @@ public sealed class LeagueAdminEndpoints : IEndpoint
         IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(request.SportId, "sportId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(request.SportId, "sportId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -140,14 +138,9 @@ public sealed class LeagueAdminEndpoints : IEndpoint
 
         var result = await sender.Send(query, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<PagedResponse<AdminLeagueListItemResponse>>(result.Value);
-
-        return Results.Ok(response);
+        return result.IsSuccess
+            ? Results.Ok(mapper.Map<PagedResponse<AdminLeagueListItemResponse>>(result.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> GetAdminLeagueDetailsAsync(
@@ -156,10 +149,7 @@ public sealed class LeagueAdminEndpoints : IEndpoint
         IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(leagueId, "leagueId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(leagueId, "leagueId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -168,60 +158,45 @@ public sealed class LeagueAdminEndpoints : IEndpoint
 
         var result = await sender.Send(query, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = mapper.Map<AdminLeagueDetailsResponse>(result.Value);
-
-        return Results.Ok(response);
+        return result.IsSuccess
+            ? Results.Ok(mapper.Map<AdminLeagueDetailsResponse>(result.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> CreateLeagueAsync(
         [FromBody] CreateLeagueRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var command = mapper.Map<CreateLeagueCommand>(request);
+        if (AdminRequestValidation.EmptyIdProblem(request.SportId, "sportId") is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        var command = new CreateLeagueCommand(SportId.FromValue(request.SportId), request.Name, request.Country);
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        var response = new CreateLeagueResponse(result.Value.Value);
-
-        return Results.Created($"/api/v1/admin/leagues/{result.Value.Value}", response);
+        return result.IsSuccess
+            ? Results.Created($"/api/v1/admin/leagues/{result.Value.Value}", new CreateLeagueResponse(result.Value.Value))
+            : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> DeleteLeagueAsync(
         [AsParameters] DeleteLeagueRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(request.LeagueId, "leagueId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(request.LeagueId, "leagueId") is { } validationProblem)
         {
             return validationProblem;
         }
 
-        var command = mapper.Map<DeleteLeagueCommand>(request);
+        var command = new DeleteLeagueCommand(LeagueId.FromValue(request.LeagueId));
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 
     private static async Task<IResult> UpdateLeagueMetadataAsync(
@@ -230,10 +205,7 @@ public sealed class LeagueAdminEndpoints : IEndpoint
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(leagueId, "leagueId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(leagueId, "leagueId") is { } validationProblem)
         {
             return validationProblem;
         }
@@ -245,12 +217,7 @@ public sealed class LeagueAdminEndpoints : IEndpoint
 
         var result = await sender.Send(command, cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 
     private static Task<IResult> EnableLeagueMonitoringAsync(
@@ -277,21 +244,13 @@ public sealed class LeagueAdminEndpoints : IEndpoint
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var errors = new List<Error>();
-        AdminRequestValidation.AddIfEmpty(leagueId, "leagueId", errors);
-
-        if (errors.ToProblemResultOrNull() is { } validationProblem)
+        if (AdminRequestValidation.EmptyIdProblem(leagueId, "leagueId") is { } validationProblem)
         {
             return validationProblem;
         }
 
         var result = await sender.Send(createCommand(LeagueId.FromValue(leagueId)), cancellationToken);
 
-        if (result.IsFailure)
-        {
-            return result.Error.ToProblemResult();
-        }
-
-        return Results.NoContent();
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblemResult();
     }
 }
