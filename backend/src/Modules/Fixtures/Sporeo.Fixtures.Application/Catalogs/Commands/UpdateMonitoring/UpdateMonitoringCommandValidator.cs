@@ -2,7 +2,6 @@ using FluentValidation;
 using Sporeo.BuildingBlocks.Application.Validation;
 using Sporeo.Fixtures.Application.Common;
 using Sporeo.Fixtures.Application.Common.ExternalProviders;
-using Sporeo.Fixtures.Application.Common;
 
 namespace Sporeo.Fixtures.Application.Catalogs.Commands.UpdateMonitoring;
 
