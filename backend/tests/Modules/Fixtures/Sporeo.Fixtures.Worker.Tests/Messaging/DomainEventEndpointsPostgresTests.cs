@@ -70,6 +70,11 @@ public sealed class DomainEventEndpointsPostgresTests : IAsyncLifetime
         await StartBusAsync(redeliveryLimit: 1);
         var venue = Venue.CreateManually("National Stadium", Address.Create(null, "Warsaw", "Poland").Value).Value;
         var domainEvent = venue.DomainEvents.OfType<VenueGeocodingRequestedDomainEvent>().Single();
+
+        // The test sends both copies itself. Saved with the venue, the event would also go to the bus outbox, and that
+        // copy would race the first send for the inbox row lock; the retry delay of the conflict (40001) can outlast
+        // the harness inactivity window before the command is sent.
+        venue.ClearDomainEvents();
         await SaveAsync(venue);
 
         await SendDomainEventAsync(FixturesDomainEventQueues.VenueGeocodingRequested, domainEvent);
