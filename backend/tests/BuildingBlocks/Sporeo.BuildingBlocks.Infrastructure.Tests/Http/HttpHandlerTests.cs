@@ -1,9 +1,9 @@
 using System.Net;
 using FluentAssertions;
 using Sporeo.BuildingBlocks.Infrastructure.Http;
-using Sporeo.Location.Infrastructure.Tests.Geocoding;
+using Sporeo.BuildingBlocks.Infrastructure.Tests.Http;
 
-namespace Sporeo.Location.Infrastructure.Tests.Http;
+namespace Sporeo.BuildingBlocks.Infrastructure.Tests.Http;
 
 public sealed class HttpHandlerTests
 {
