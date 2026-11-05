@@ -98,10 +98,6 @@ internal sealed class GoogleGeocodingService(
                     return Result.Failure<GeocodedLocation>(Errors.Geocoding.HttpError);
             }
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "Unexpected Google geocoding failure for venue {VenueName}.", venueName);

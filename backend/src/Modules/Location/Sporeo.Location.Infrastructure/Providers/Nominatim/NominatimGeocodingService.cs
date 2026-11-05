@@ -98,10 +98,6 @@ internal sealed class NominatimGeocodingService(
 
             return Result.Success(new GeocodedLocation(coordinatesResult.Value, domainAddress));
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "Unexpected Nominatim geocoding failure for venue {VenueName}.", venueName);
