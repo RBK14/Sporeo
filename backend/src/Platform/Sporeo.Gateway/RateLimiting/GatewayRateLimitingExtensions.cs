@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Api.RateLimiting;
@@ -24,9 +23,16 @@ internal static class GatewayRateLimitingExtensions
     {
         services.AddOptions<GatewayRateLimitOptions>()
             .Bind(configuration.GetSection(GatewayRateLimitOptions.SectionName))
+            // A limit out of range stops the host instead of letting every request through or none.
+            .Validate(
+                o => o.Anonymous?.IsValid() == true,
+                $"{GatewayRateLimitOptions.SectionName}:{nameof(GatewayRateLimitOptions.Anonymous)} requires " +
+                $"{SlidingWindowLimit.Requirements}.")
+            .Validate(
+                o => o.Authenticated?.IsValid() == true,
+                $"{GatewayRateLimitOptions.SectionName}:{nameof(GatewayRateLimitOptions.Authenticated)} requires " +
+                $"{SlidingWindowLimit.Requirements}.")
             .ValidateOnStart();
-        services.TryAddEnumerable(
-            ServiceDescriptor.Singleton<IValidateOptions<GatewayRateLimitOptions>, GatewayRateLimitOptionsValidator>());
 
         services.AddRateLimiter(limiter =>
         {
