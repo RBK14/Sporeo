@@ -14,7 +14,7 @@ internal static class IdentityErrorTranslator
     /// <summary>
     /// The request field that carries the password on sign-up.
     /// </summary>
-    public const string PasswordField = "Password";
+    private const string PasswordField = "Password";
 
     /// <summary>
     /// Translates the errors of a failed result.
