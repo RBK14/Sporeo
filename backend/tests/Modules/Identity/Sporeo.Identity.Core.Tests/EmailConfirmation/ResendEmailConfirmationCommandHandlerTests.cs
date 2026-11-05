@@ -1,5 +1,4 @@
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Sporeo.Identity.Core.Email;
@@ -26,8 +25,7 @@ public sealed class ResendEmailConfirmationCommandHandlerTests
         _sut = new ResendEmailConfirmationCommandHandler(
             _emailConfirmationService,
             _emailSender,
-            new FrontendLinks(new Uri("https://app.sporeo.app"), "reset-password", "confirm-email"),
-            NullLogger<ResendEmailConfirmationCommandHandler>.Instance);
+            new FrontendLinks(new Uri("https://app.sporeo.app"), "reset-password", "confirm-email"));
     }
 
     [Fact]

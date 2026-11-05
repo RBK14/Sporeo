@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Core.Email;
@@ -15,8 +14,7 @@ namespace Sporeo.Identity.Core.EmailConfirmation.Commands.ResendEmailConfirmatio
 internal sealed class ResendEmailConfirmationCommandHandler(
     IEmailConfirmationService emailConfirmationService,
     IEmailSender emailSender,
-    FrontendLinks frontendLinks,
-    ILogger<ResendEmailConfirmationCommandHandler> logger) : ICommandHandler<ResendEmailConfirmationCommand>
+    FrontendLinks frontendLinks) : ICommandHandler<ResendEmailConfirmationCommand>
 {
     public async Task<Result> Handle(ResendEmailConfirmationCommand request, CancellationToken cancellationToken)
     {
@@ -32,15 +30,8 @@ internal sealed class ResendEmailConfirmationCommandHandler(
             frontendLinks.EmailConfirmation(ticket.UserId, ticket.Token),
             ticket.ExpiresAfter);
 
-        try
-        {
-            await emailSender.SendAsync(message, cancellationToken);
-        }
-        catch (EmailDeliveryException exception)
-        {
-            // The message of the exception names the kind of e-mail and the user id only.
-            logger.LogWarning(exception, "The confirmation e-mail to user {UserId} was not sent.", ticket.UserId);
-        }
+        // A failed delivery is logged by the sender and changes nothing in the response.
+        await emailSender.TrySendAsync(message, cancellationToken);
 
         return Result.Success();
     }

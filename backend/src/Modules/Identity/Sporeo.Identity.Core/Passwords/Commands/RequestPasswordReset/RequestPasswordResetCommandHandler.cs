@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Core.Email;
@@ -15,8 +14,7 @@ namespace Sporeo.Identity.Core.Passwords.Commands.RequestPasswordReset;
 internal sealed class RequestPasswordResetCommandHandler(
     IPasswordResetService passwordResetService,
     IEmailSender emailSender,
-    FrontendLinks frontendLinks,
-    ILogger<RequestPasswordResetCommandHandler> logger) : ICommandHandler<RequestPasswordResetCommand>
+    FrontendLinks frontendLinks) : ICommandHandler<RequestPasswordResetCommand>
 {
     public async Task<Result> Handle(RequestPasswordResetCommand request, CancellationToken cancellationToken)
     {
@@ -32,15 +30,8 @@ internal sealed class RequestPasswordResetCommandHandler(
             frontendLinks.PasswordReset(ticket.UserId, ticket.Token),
             ticket.ExpiresAfter);
 
-        try
-        {
-            await emailSender.SendAsync(message, cancellationToken);
-        }
-        catch (EmailDeliveryException exception)
-        {
-            // The message of the exception names the kind of e-mail and the user id only.
-            logger.LogWarning(exception, "The password reset e-mail to user {UserId} was not sent.", ticket.UserId);
-        }
+        // A failed delivery is logged by the sender and changes nothing in the response.
+        await emailSender.TrySendAsync(message, cancellationToken);
 
         return Result.Success();
     }

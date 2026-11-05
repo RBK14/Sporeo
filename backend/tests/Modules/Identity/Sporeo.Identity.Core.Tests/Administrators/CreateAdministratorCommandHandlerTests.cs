@@ -1,5 +1,4 @@
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Sporeo.BuildingBlocks.Domain.Results;
@@ -34,8 +33,7 @@ public sealed class CreateAdministratorCommandHandlerTests
             _accountService,
             _passwordResetService,
             _emailSender,
-            new FrontendLinks(new Uri("https://app.sporeo.app"), "reset-password", "confirm-email"),
-            NullLogger<CreateAdministratorCommandHandler>.Instance);
+            new FrontendLinks(new Uri("https://app.sporeo.app"), "reset-password", "confirm-email"));
 
         _passwordResetService.CreateTokenAsync(Email, Arg.Any<CancellationToken>())
             .Returns(new PasswordResetTicket(_userId, Email, "abc-token", TimeSpan.FromHours(1)));
