@@ -15,7 +15,7 @@ internal sealed class SignInWithPasswordCommandHandler(IAccountSignInService sig
         var result = await signInService.CheckPasswordAsync(request.Email, request.Password, cancellationToken);
 
         return result.IsSuccess
-            ? result.Value with { Roles = TokenRolePolicy.RolesFor(request.ClientId, result.Value.Roles) }
+            ? result.Value with { Roles = SignInClients.RolesFor(request.ClientId, result.Value.Roles) }
             : result;
     }
 }
