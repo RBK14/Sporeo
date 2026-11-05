@@ -31,13 +31,6 @@ public sealed class GooglePlacesOptions
     public string DefaultLanguageCode { get; init; } = "en";
 
     /// <summary>
-    /// Gets the CLDR region codes, for example <c>pl</c>, that suggestions are limited to. Empty means worldwide.
-    /// Google accepts at most 15.
-    /// </summary>
-    [MaxLength(15)]
-    public string[] IncludedRegionCodes { get; init; } = [];
-
-    /// <summary>
     /// Gets the maximum number of requests per second sent to Google by this process.
     /// </summary>
     [Range(1, 100)]

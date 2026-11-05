@@ -55,8 +55,7 @@ internal sealed class GooglePlacesSearchService(
             input,
             sessionToken,
             ResolveLanguageCode(languageCode),
-            IncludedPrimaryTypes,
-            options.Value.IncludedRegionCodes is { Length: > 0 } regionCodes ? regionCodes : null);
+            IncludedPrimaryTypes);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, AutocompleteUri)
         {

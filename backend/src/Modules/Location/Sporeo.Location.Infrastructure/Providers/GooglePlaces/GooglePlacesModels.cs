@@ -6,9 +6,7 @@ internal sealed record GooglePlacesAutocompleteRequest(
     [property: JsonPropertyName("input")] string Input,
     [property: JsonPropertyName("sessionToken")] string SessionToken,
     [property: JsonPropertyName("languageCode")] string LanguageCode,
-    [property: JsonPropertyName("includedPrimaryTypes")] IReadOnlyList<string> IncludedPrimaryTypes,
-    [property: JsonPropertyName("includedRegionCodes"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    IReadOnlyList<string>? IncludedRegionCodes);
+    [property: JsonPropertyName("includedPrimaryTypes")] IReadOnlyList<string> IncludedPrimaryTypes);
 
 internal sealed record GooglePlacesAutocompleteResponse(
     [property: JsonPropertyName("suggestions")] IReadOnlyList<GooglePlacesSuggestion>? Suggestions);
