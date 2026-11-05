@@ -158,7 +158,7 @@ public sealed class UserProfileRepositoryPostgresTests : IAsyncLifetime
     private ProfileDbContext CreateDbContext(params IInterceptor[] interceptors)
     {
         var options = new DbContextOptionsBuilder<ProfileDbContext>();
-        options.UsePostgres(ConnectionString, ProfileSchema.Name);
+        options.UsePostgres(ConnectionString, ProfileDbContext.SchemaName);
         options.AddInterceptors(interceptors);
 
         return new ProfileDbContext(options.Options);

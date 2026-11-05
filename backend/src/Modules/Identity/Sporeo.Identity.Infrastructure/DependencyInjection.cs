@@ -55,7 +55,7 @@ public static class DependencyInjection
     public static IServiceCollection AddDatabase(
         this IServiceCollection services,
         IConfiguration configuration) =>
-        services.AddPostgresDbContext<IdentityDbContext>(configuration, "identity-db", IdentitySchema.Name);
+        services.AddPostgresDbContext<IdentityDbContext>(configuration, "identity-db", IdentityDbContext.SchemaName);
 
     /// <summary>
     /// Adds the standard event bus over the outbox of <see cref="IdentityDbContext"/>: events published while an

@@ -28,7 +28,7 @@ public static class ProfilesDependencyInjection
         IConfiguration configuration)
     {
         // The profiles share the Identity database for now; their tables live in the profile schema.
-        services.AddPostgresDbContext<ProfileDbContext>(configuration, "identity-db", ProfileSchema.Name);
+        services.AddPostgresDbContext<ProfileDbContext>(configuration, "identity-db", ProfileDbContext.SchemaName);
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IUserProfileRepository, UserProfileRepository>();
