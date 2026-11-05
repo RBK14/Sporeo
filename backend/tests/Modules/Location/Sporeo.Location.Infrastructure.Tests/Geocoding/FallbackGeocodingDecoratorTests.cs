@@ -1,7 +1,6 @@
 using System.Net;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
@@ -283,6 +282,6 @@ public sealed class FallbackGeocodingDecoratorTests
         new(
             NominatimGeocodingServiceTests.CreateSut(nominatimHandler),
             GoogleGeocodingServiceTests.CreateSut(googleHandler),
-            new GeocodingCache(_cacheService, Options.Create(new GeocodingCacheOptions())),
+            new GeocodingCache(_cacheService),
             NullLogger<FallbackGeocodingDecorator>.Instance);
 }

@@ -1,9 +1,7 @@
-using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Location.Core.Common;
 using Sporeo.Location.Core.Geocoding.Model;
-using Sporeo.Location.Infrastructure.Configuration;
 using Sporeo.Location.Infrastructure.Providers;
 using Errors = Sporeo.Location.Core.Common.Errors;
 
@@ -13,8 +11,17 @@ namespace Sporeo.Location.Infrastructure.Caching;
 /// Redis cache of geocoding results shared by all geocoding providers.
 /// A venue found by any provider is stored under the same normalized address key.
 /// </summary>
-internal sealed class GeocodingCache(ICacheService cacheService, IOptions<GeocodingCacheOptions> options)
+internal sealed class GeocodingCache(ICacheService cacheService)
 {
+    // Version of the cached entries. Entries store no result type, so entries written before the precision policy
+    // (for example the centre of a country found for a vague venue name) cannot be filtered: bumping the version
+    // makes all of them unreachable. Bump it again whenever the cached data would be wrong under a new rule.
+    // Keys before the precision policy had no version segment; they count as v1.
+    private const string Version = "v2";
+
+    private static readonly TimeSpan FoundCacheTtl = TimeSpan.FromDays(90);
+    private static readonly TimeSpan MissCacheTtl = TimeSpan.FromDays(30);
+
     /// <summary>
     /// Builds the cache key of the venue from its normalized address.
     /// </summary>
@@ -23,7 +30,7 @@ internal sealed class GeocodingCache(ICacheService cacheService, IOptions<Geocod
         string? street,
         string? city,
         string? country) =>
-        GeocodingCacheKeys.VenueKey(GeocodingAddressNormalizer.Normalize(venueName, street, city, country));
+        $"location:venues:{Version}:{GeocodingAddressNormalizer.Normalize(venueName, street, city, country)}";
 
     /// <summary>
     /// Reads the cached outcome for the key.
@@ -65,7 +72,7 @@ internal sealed class GeocodingCache(ICacheService cacheService, IOptions<Geocod
         cacheService.SetAsync(
             key,
             GeocodingCacheEntry.Found(location, provider),
-            options.Value.FoundCacheTtl,
+            FoundCacheTtl,
             cancellationToken);
 
     /// <summary>
@@ -75,7 +82,7 @@ internal sealed class GeocodingCache(ICacheService cacheService, IOptions<Geocod
         cacheService.SetAsync(
             key,
             GeocodingCacheEntry.Miss(),
-            options.Value.MissCacheTtl,
+            MissCacheTtl,
             cancellationToken);
 
     /// <summary>

@@ -160,14 +160,6 @@ public static class DependencyInjection
     {
         services.TryAddSingleton(TimeProvider.System);
 
-        services.AddOptions<GeocodingCacheOptions>()
-            .Bind(configuration.GetSection(GeocodingCacheOptions.SectionName))
-            .ValidateDataAnnotations()
-            .Validate(
-                options => options.FoundCacheTtl > TimeSpan.Zero && options.MissCacheTtl > TimeSpan.Zero,
-                "Geocoding:Cache TTLs must be greater than zero.")
-            .ValidateOnStart();
-
         services.AddSingleton<GeocodingCache>();
 
         services.AddNominatimGeocoding(configuration);
