@@ -239,8 +239,10 @@ public static class DependencyInjection
 
         services.AddAuthentication(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
 
-        services.TryAddEnumerable(
-            ServiceDescriptor.Singleton<IConfigureOptions<OpenIddictValidationOptions>, ConfigureTokenValidationOptions>());
+        // The same audience as the resource services; the issuer and the signing keys come from the local server.
+        services.AddOptions<OpenIddictValidationOptions>()
+            .Configure<IOptions<IdentityTokenOptions>>(
+                (validation, tokens) => validation.Audiences.Add(tokens.Value.Audience));
 
         return services;
     }
