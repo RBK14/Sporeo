@@ -10,10 +10,6 @@ namespace Sporeo.Identity.Core.Accounts.Abstractions;
 /// This port sits under the use cases: MediatR handlers in Core call it, and only its implementation
 /// touches <c>UserManager</c>. It is not a replacement for commands and queries.
 /// </remarks>
-// TODO: Split this port before it turns into a catch-all for every account operation. Once it grows past
-// a handful of methods, move each group behind its own small interface, e.g. IAccountStore (find, create,
-// delete), IPasswordService (check, reset tokens, reset) and IRoleService (grant, revoke, last admin check).
-// Each handler then depends only on what it uses, and tests mock less.
 public interface IAccountService
 {
     /// <summary>
