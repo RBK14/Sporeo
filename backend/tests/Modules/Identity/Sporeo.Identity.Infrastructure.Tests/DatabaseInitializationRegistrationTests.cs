@@ -9,7 +9,6 @@ using Sporeo.Identity.Core.EmailConfirmation.Abstractions;
 using Sporeo.Identity.Core.Passwords.Abstractions;
 using Sporeo.Identity.Infrastructure.Accounts.Messaging;
 using Sporeo.Identity.Infrastructure.Configuration;
-using Sporeo.Identity.Infrastructure.Email;
 using Sporeo.Identity.Infrastructure.Persistence.Seeding;
 using Sporeo.Identity.Infrastructure.Profiles;
 using Sporeo.Identity.Infrastructure.Profiles.Messaging;

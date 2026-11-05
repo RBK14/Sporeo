@@ -1,6 +1,5 @@
 using Sporeo.Identity.Core;
 using Sporeo.Identity.Infrastructure;
-using Sporeo.Identity.Infrastructure.Email;
 
 namespace Sporeo.Identity.AdminCli;
 
