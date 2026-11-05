@@ -3,15 +3,8 @@ using Sporeo.Location.Infrastructure.Caching;
 
 namespace Sporeo.Location.Infrastructure.Tests.Geocoding;
 
-public sealed class GeocodingCacheKeysTests
+public sealed class GeocodingCacheTests
 {
-    [Fact]
-    public void VenueKey_ShouldPrefixNormalizedAddressWithLocationVenues()
-    {
-        GeocodingCacheKeys.VenueKey("national stadium, warsaw, poland")
-            .Should().Be("location:venues:v2:national stadium, warsaw, poland");
-    }
-
     [Fact]
     public void CreateKey_ShouldNormalizeVenueAddress()
     {

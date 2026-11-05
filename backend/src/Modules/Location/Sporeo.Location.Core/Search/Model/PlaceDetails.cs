@@ -1,4 +1,6 @@
-namespace Sporeo.Location.Core.Model;
+using Sporeo.Location.Core.Common;
+
+namespace Sporeo.Location.Core.Search.Model;
 
 /// <summary>
 /// The resolved location of a place selected from the search suggestions.

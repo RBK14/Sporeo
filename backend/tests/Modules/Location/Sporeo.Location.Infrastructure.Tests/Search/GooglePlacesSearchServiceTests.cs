@@ -1,11 +1,11 @@
 using System.Net;
-using System.Text;
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Sporeo.Location.Infrastructure.Configuration;
 using Sporeo.Location.Infrastructure.Providers.GooglePlaces;
+using Sporeo.Location.Infrastructure.Tests.Http;
 
 namespace Sporeo.Location.Infrastructure.Tests.Search;
 
@@ -46,10 +46,10 @@ public sealed class GooglePlacesSearchServiceTests
         """;
 
     [Fact]
-    public async Task AutocompleteAsync_ShouldPostSessionRegionsAndFieldMask()
+    public async Task AutocompleteAsync_ShouldPostSessionAndFieldMask()
     {
         var handler = CapturingHandler.Json(AutocompleteResponse);
-        var sut = CreateSut(handler, includedRegionCodes: ["pl"]);
+        var sut = CreateSut(handler);
 
         var result = await sut.AutocompleteAsync("Krak", "token-1", null);
 
@@ -66,21 +66,6 @@ public sealed class GooglePlacesSearchServiceTests
         body.RootElement.GetProperty("languageCode").GetString().Should().Be("en");
         body.RootElement.GetProperty("includedPrimaryTypes").EnumerateArray()
             .Select(type => type.GetString()).Should().Equal("(regions)");
-        body.RootElement.GetProperty("includedRegionCodes").EnumerateArray()
-            .Select(code => code.GetString()).Should().Equal("pl");
-    }
-
-    [Fact]
-    public async Task AutocompleteAsync_WithoutRegionCodes_ShouldOmitThem()
-    {
-        var handler = CapturingHandler.Json(AutocompleteResponse);
-        var sut = CreateSut(handler);
-
-        await sut.AutocompleteAsync("Krak", "token-1", "en");
-
-        using var body = JsonDocument.Parse(handler.Requests[0].Body!);
-        body.RootElement.TryGetProperty("includedRegionCodes", out _).Should().BeFalse();
-        body.RootElement.GetProperty("languageCode").GetString().Should().Be("en");
     }
 
     [Fact]
@@ -205,7 +190,7 @@ public sealed class GooglePlacesSearchServiceTests
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
-    internal static GooglePlacesSearchService CreateSut(HttpMessageHandler handler, string[]? includedRegionCodes = null)
+    internal static GooglePlacesSearchService CreateSut(HttpMessageHandler handler)
     {
         var httpClient = new HttpClient(handler)
         {
@@ -214,41 +199,7 @@ public sealed class GooglePlacesSearchServiceTests
 
         return new GooglePlacesSearchService(
             httpClient,
-            Options.Create(new GooglePlacesOptions
-            {
-                ApiKey = "test-key",
-                IncludedRegionCodes = includedRegionCodes ?? []
-            }),
+            Options.Create(new GooglePlacesOptions { ApiKey = "test-key" }),
             NullLogger<GooglePlacesSearchService>.Instance);
     }
-}
-
-internal sealed record CapturedRequest(
-    HttpMethod Method,
-    Uri Uri,
-    IReadOnlyDictionary<string, string> Headers,
-    string? Body);
-
-internal sealed class CapturingHandler(Func<HttpRequestMessage, HttpResponseMessage> factory) : HttpMessageHandler
-{
-    public List<CapturedRequest> Requests { get; } = [];
-
-    protected override async Task<HttpResponseMessage> SendAsync(
-        HttpRequestMessage request,
-        CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
-        var headers = request.Headers.ToDictionary(header => header.Key, header => string.Join(",", header.Value));
-        Requests.Add(new CapturedRequest(request.Method, request.RequestUri!, headers, body));
-
-        return factory(request);
-    }
-
-    public static CapturingHandler Json(string json, HttpStatusCode statusCode = HttpStatusCode.OK) =>
-        new(_ => new HttpResponseMessage(statusCode)
-        {
-            Content = new StringContent(json, Encoding.UTF8, "application/json")
-        });
 }

@@ -12,5 +12,5 @@ public static class LocationErrorCodes
     /// <summary>
     /// The catalog of the codes.
     /// </summary>
-    public static readonly ErrorCodeCatalog Catalog = ErrorCodeCatalog.Create("Location", typeof(Errors));
+    public static readonly ErrorCodeCatalog Catalog = ErrorCodeCatalog.Create("Location", typeof(Errors.Search));
 }

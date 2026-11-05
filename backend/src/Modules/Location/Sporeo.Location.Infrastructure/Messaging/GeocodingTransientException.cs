@@ -7,7 +7,7 @@ namespace Sporeo.Location.Infrastructure.Messaging;
 /// so the message is retried instead of reporting a failed outcome.
 /// </summary>
 /// <param name="error">The error reported by the geocoding service.</param>
-public sealed class GeocodingTransientException(Error error)
+internal sealed class GeocodingTransientException(Error error)
     : Exception($"Geocoding failed with a transient error: {error.Code}")
 {
     /// <summary>

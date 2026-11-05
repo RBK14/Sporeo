@@ -7,8 +7,9 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Sporeo.BuildingBlocks.Domain.Results;
-using Sporeo.Location.Core.Model;
+using Sporeo.Location.Core.Common;
 using Sporeo.Location.Core.Search.Abstractions;
+using Sporeo.Location.Core.Search.Model;
 using Sporeo.Testing.AspNetCore;
 using Errors = Sporeo.Location.Core.Common.Errors;
 
@@ -114,6 +115,7 @@ public sealed class LocationSearchEndpointsTests : IClassFixture<LocationApiFact
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var suggestion = body.RootElement.EnumerateArray().Should().ContainSingle().Subject;
         suggestion.GetProperty("placeId").GetString().Should().Be("place-1");
+        suggestion.GetProperty("text").GetString().Should().Be("Kraków, Polska");
         suggestion.GetProperty("mainText").GetString().Should().Be("Kraków");
         suggestion.GetProperty("secondaryText").GetString().Should().Be("Polska");
         _searchService.LastSessionToken.Should().Be(SessionToken);

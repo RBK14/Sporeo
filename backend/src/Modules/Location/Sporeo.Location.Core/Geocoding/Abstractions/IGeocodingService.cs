@@ -1,5 +1,5 @@
 using Sporeo.BuildingBlocks.Domain.Results;
-using Sporeo.Location.Core.Model;
+using Sporeo.Location.Core.Geocoding.Model;
 
 namespace Sporeo.Location.Core.Geocoding.Abstractions;
 

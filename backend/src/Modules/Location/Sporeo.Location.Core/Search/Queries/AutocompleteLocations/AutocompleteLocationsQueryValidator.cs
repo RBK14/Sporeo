@@ -1,6 +1,5 @@
 using FluentValidation;
 using Sporeo.BuildingBlocks.Application.Validation;
-using Sporeo.Location.Core.Search.Validation;
 using Errors = Sporeo.Location.Core.Common.Errors;
 
 namespace Sporeo.Location.Core.Search.Queries.AutocompleteLocations;

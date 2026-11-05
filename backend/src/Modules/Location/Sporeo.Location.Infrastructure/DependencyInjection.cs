@@ -84,7 +84,7 @@ public static class DependencyInjection
 
     /// <summary>
     /// Adds the event bus with the geocoding consumer behind the Entity Framework inbox and outbox.
-    /// Requires <see cref="AddGeocoding"/> so the consumer can resolve <see cref="IGeocodingService"/>.
+    /// Requires <see cref="AddInfrastructure"/> so the consumer can resolve <see cref="IGeocodingService"/>.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">
@@ -128,10 +128,7 @@ public static class DependencyInjection
     /// Registers the readiness health check for the upstream Nominatim status endpoint.
     /// It sends the same identifying User-Agent as the geocoding client, as the Nominatim usage policy requires.
     /// </summary>
-    /// <param name="services">The service collection.</param>
-    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
-    public static IServiceCollection AddGeocodingHealthChecks(this IServiceCollection services)
-    {
+    private static void AddGeocodingHealthChecks(this IServiceCollection services) =>
         services.AddHealthChecks()
             .AddHttpEndpoint(
                 "nominatim",
@@ -139,9 +136,6 @@ public static class DependencyInjection
                 sp => new Uri(GetNominatimOptions(sp).BaseUrl.TrimEnd('/') + "/status.php", UriKind.Absolute),
                 (sp, client) => client.DefaultRequestHeaders.UserAgent.ParseAdd(GetNominatimOptions(sp).UserAgent),
                 tags: ["ready"]);
-
-        return services;
-    }
 
     private static NominatimOptions GetNominatimOptions(IServiceProvider serviceProvider) =>
         serviceProvider.GetRequiredService<IOptions<NominatimOptions>>().Value;
@@ -151,22 +145,9 @@ public static class DependencyInjection
     /// the shared result cache and <see cref="IGeocodingService"/> as the fallback decorator over both.
     /// Requires <c>AddBuildingBlocksCaching</c> so the cache can resolve <c>ICacheService</c>.
     /// </summary>
-    /// <param name="services">The service collection.</param>
-    /// <param name="configuration">The application configuration.</param>
-    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
-    public static IServiceCollection AddGeocoding(
-        this IServiceCollection services,
-        IConfiguration configuration)
+    private static void AddGeocoding(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
-
-        services.AddOptions<GeocodingCacheOptions>()
-            .Bind(configuration.GetSection(GeocodingCacheOptions.SectionName))
-            .ValidateDataAnnotations()
-            .Validate(
-                options => options.FoundCacheTtl > TimeSpan.Zero && options.MissCacheTtl > TimeSpan.Zero,
-                "Geocoding:Cache TTLs must be greater than zero.")
-            .ValidateOnStart();
 
         services.AddSingleton<GeocodingCache>();
 
@@ -174,8 +155,6 @@ public static class DependencyInjection
         services.AddGoogleGeocoding(configuration);
 
         services.AddTransient<IGeocodingService, FallbackGeocodingDecorator>();
-
-        return services;
     }
 
     private static void AddNominatimGeocoding(this IServiceCollection services, IConfiguration configuration)
@@ -188,9 +167,9 @@ public static class DependencyInjection
                            uri.Scheme == Uri.UriSchemeHttps,
                 "Geocoding:Nominatim requires an absolute HTTPS BaseUrl.")
             .Validate(
-                options => !string.IsNullOrWhiteSpace(options.UserAgent) &&
-                           !PlaceholderUserAgents.Any(placeholder =>
-                               options.UserAgent.Contains(placeholder, StringComparison.OrdinalIgnoreCase)),
+                // A missing or empty User-Agent is rejected by [Required]; this check only rules out placeholders.
+                options => !PlaceholderUserAgents.Any(placeholder =>
+                    options.UserAgent?.Contains(placeholder, StringComparison.OrdinalIgnoreCase) == true),
                 "Geocoding:Nominatim requires a non-placeholder identifying User-Agent.")
             .Validate(
                 options => options.MinRequestInterval >= TimeSpan.FromSeconds(1),
@@ -206,20 +185,10 @@ public static class DependencyInjection
         var nominatimClient = services.AddHttpClient<NominatimGeocodingService>((sp, client) =>
             {
                 var options = sp.GetRequiredService<IOptions<NominatimOptions>>().Value;
-                client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/", UriKind.Absolute);
-
-                // Polly owns the per-attempt timeout; HttpClient.Timeout must not cut the 429 retries short.
-                client.Timeout = Timeout.InfiniteTimeSpan;
+                ConfigureJsonClient(client, options.BaseUrl);
                 client.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
-                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             })
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-            {
-                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-                ConnectTimeout = TimeSpan.FromSeconds(5),
-                MaxConnectionsPerServer = 1,
-                AutomaticDecompression = DecompressionMethods.All
-            });
+            .ConfigurePrimaryHttpMessageHandler(() => CreatePrimaryHandler(maxConnectionsPerServer: 1));
 
         // Handlers run in registration order. The resilience handler comes first, so every attempt below it,
         // including a 429 retry, waits for its own permit: one request at a time, MinRequestInterval apart.
@@ -249,18 +218,19 @@ public static class DependencyInjection
                 pipeline.AddTimeout(options.RequestTimeout);
             });
 
-        nominatimClient.AddOutgoingRateLimit(sp =>
+        // One gate per client, shared by every handler instance the factory creates.
+        var clientName = nominatimClient.Name;
+        services.AddKeyedSingleton(clientName, (sp, _) =>
         {
             var options = sp.GetRequiredService<IOptions<NominatimOptions>>().Value;
 
-            return new SequentialIntervalRateLimiter(
-                new SequentialIntervalRateLimiterOptions
-                {
-                    MinInterval = options.MinRequestInterval,
-                    QueueLimit = options.RateLimitQueueLimit
-                },
+            return new SequentialIntervalHandler.Gate(
+                options.MinRequestInterval,
+                options.RateLimitQueueLimit,
                 sp.GetRequiredService<TimeProvider>());
         });
+        nominatimClient.AddHttpMessageHandler(sp =>
+            new SequentialIntervalHandler(sp.GetRequiredKeyedService<SequentialIntervalHandler.Gate>(clientName)));
     }
 
     private static void AddGoogleGeocoding(this IServiceCollection services, IConfiguration configuration)
@@ -270,26 +240,16 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .Validate(
                 options => Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out var uri) &&
-                           uri.Scheme == Uri.UriSchemeHttps &&
-                           !string.IsNullOrWhiteSpace(options.ApiKey),
-                "Geocoding:Google requires an HTTPS BaseUrl and ApiKey.")
+                           uri.Scheme == Uri.UriSchemeHttps,
+                "Geocoding:Google requires an absolute HTTPS BaseUrl.")
             .ValidateOnStart();
 
         var googleClient = services.AddHttpClient<GoogleGeocodingService>((sp, client) =>
             {
                 var options = sp.GetRequiredService<IOptions<GoogleGeocodingOptions>>().Value;
-                client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/", UriKind.Absolute);
-
-                // Polly owns both timeout scopes; HttpClient.Timeout must not compete with them.
-                client.Timeout = Timeout.InfiniteTimeSpan;
-                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                ConfigureJsonClient(client, options.BaseUrl);
             })
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-            {
-                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-                ConnectTimeout = TimeSpan.FromSeconds(5),
-                AutomaticDecompression = DecompressionMethods.All
-            });
+            .ConfigurePrimaryHttpMessageHandler(() => CreatePrimaryHandler());
 
         // Handlers run in registration order. Resilience comes first, so each retry attempt
         // also waits for a rate limiter permit, and the key is added last, right before sending.
@@ -305,11 +265,7 @@ public static class DependencyInjection
             options.Retry.BackoffType = DelayBackoffType.Exponential;
             options.Retry.UseJitter = true;
 
-            options.CircuitBreaker.ShouldHandle = CreateGoogleTransientPredicate();
-            options.CircuitBreaker.FailureRatio = 0.5;
-            options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
-            options.CircuitBreaker.MinimumThroughput = 10;
-            options.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(30);
+            ConfigureGoogleCircuitBreaker(options.CircuitBreaker);
 
             options.AttemptTimeout.Timeout = GoogleAttemptTimeout;
         });
@@ -319,14 +275,7 @@ public static class DependencyInjection
             {
                 var options = sp.GetRequiredService<IOptions<GoogleGeocodingOptions>>().Value;
 
-                return new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
-                {
-                    TokenLimit = options.RequestsPerSecond,
-                    TokensPerPeriod = options.RequestsPerSecond,
-                    ReplenishmentPeriod = TimeSpan.FromSeconds(1),
-                    QueueLimit = options.RateLimitQueueLimit,
-                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst
-                });
+                return CreatePerSecondLimiter(options.RequestsPerSecond, options.RateLimitQueueLimit);
             })
             .AddApiKey<GoogleGeocodingOptions>(
                 options => options.ApiKey,
@@ -337,38 +286,23 @@ public static class DependencyInjection
     /// <summary>
     /// Adds <see cref="ISearchService"/> backed by the Google Places API (New).
     /// </summary>
-    /// <param name="services">The service collection.</param>
-    /// <param name="configuration">The application configuration.</param>
-    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
-    public static IServiceCollection AddPlacesSearch(
-        this IServiceCollection services,
-        IConfiguration configuration)
+    private static void AddPlacesSearch(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<GooglePlacesOptions>()
             .Bind(configuration.GetSection(GooglePlacesOptions.SectionName))
             .ValidateDataAnnotations()
             .Validate(
                 options => Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out var uri) &&
-                           uri.Scheme == Uri.UriSchemeHttps &&
-                           !string.IsNullOrWhiteSpace(options.ApiKey),
-                "Search:Google requires an HTTPS BaseUrl and ApiKey.")
+                           uri.Scheme == Uri.UriSchemeHttps,
+                "Search:Google requires an absolute HTTPS BaseUrl.")
             .ValidateOnStart();
 
         var placesClient = services.AddHttpClient<ISearchService, GooglePlacesSearchService>((sp, client) =>
             {
                 var options = sp.GetRequiredService<IOptions<GooglePlacesOptions>>().Value;
-                client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/", UriKind.Absolute);
-
-                // Polly owns both timeout scopes; HttpClient.Timeout must not compete with them.
-                client.Timeout = Timeout.InfiniteTimeSpan;
-                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                ConfigureJsonClient(client, options.BaseUrl);
             })
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-            {
-                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-                ConnectTimeout = TimeSpan.FromSeconds(5),
-                AutomaticDecompression = DecompressionMethods.All
-            });
+            .ConfigurePrimaryHttpMessageHandler(() => CreatePrimaryHandler());
 
         // A user is waiting for the suggestions, so a slow answer is worth less than a quick failure:
         // short timeouts and a single quick retry.
@@ -383,11 +317,7 @@ public static class DependencyInjection
             options.Retry.BackoffType = DelayBackoffType.Constant;
             options.Retry.UseJitter = true;
 
-            options.CircuitBreaker.ShouldHandle = CreateGoogleTransientPredicate();
-            options.CircuitBreaker.FailureRatio = 0.5;
-            options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
-            options.CircuitBreaker.MinimumThroughput = 10;
-            options.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(30);
+            ConfigureGoogleCircuitBreaker(options.CircuitBreaker);
 
             options.AttemptTimeout.Timeout = PlacesAttemptTimeout;
         });
@@ -397,21 +327,64 @@ public static class DependencyInjection
             {
                 var options = sp.GetRequiredService<IOptions<GooglePlacesOptions>>().Value;
 
-                return new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
-                {
-                    TokenLimit = options.RequestsPerSecond,
-                    TokensPerPeriod = options.RequestsPerSecond,
-                    ReplenishmentPeriod = TimeSpan.FromSeconds(1),
-                    QueueLimit = options.RateLimitQueueLimit,
-                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst
-                });
+                return CreatePerSecondLimiter(options.RequestsPerSecond, options.RateLimitQueueLimit);
             })
             .AddApiKey<GooglePlacesOptions>(
                 options => options.ApiKey,
                 ApiKeyPlacement.Header("X-Goog-Api-Key"),
                 "Google Places");
+    }
 
-        return services;
+    private static void ConfigureJsonClient(HttpClient client, string baseUrl)
+    {
+        client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/", UriKind.Absolute);
+
+        // Polly owns the timeouts; HttpClient.Timeout must not compete with them or cut the retries short.
+        client.Timeout = Timeout.InfiniteTimeSpan;
+        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+    }
+
+    private static SocketsHttpHandler CreatePrimaryHandler(int maxConnectionsPerServer = int.MaxValue) =>
+        new()
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            ConnectTimeout = TimeSpan.FromSeconds(5),
+            MaxConnectionsPerServer = maxConnectionsPerServer,
+            AutomaticDecompression = DecompressionMethods.All
+        };
+
+    private static TokenBucketRateLimiter CreatePerSecondLimiter(int requestsPerSecond, int queueLimit) =>
+        new(new TokenBucketRateLimiterOptions
+        {
+            TokenLimit = requestsPerSecond,
+            TokensPerPeriod = requestsPerSecond,
+            ReplenishmentPeriod = TimeSpan.FromSeconds(1),
+            QueueLimit = queueLimit,
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+        });
+
+    private static void ConfigureGoogleCircuitBreaker(HttpCircuitBreakerStrategyOptions circuitBreaker)
+    {
+        circuitBreaker.ShouldHandle = CreateGoogleTransientPredicate();
+        circuitBreaker.FailureRatio = 0.5;
+        circuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
+        circuitBreaker.MinimumThroughput = 10;
+        circuitBreaker.BreakDuration = TimeSpan.FromSeconds(30);
+    }
+
+    /// <summary>
+    /// Adds an <see cref="OutgoingRateLimitHandler"/> backed by one limiter per HTTP client, registered as a keyed
+    /// singleton under the client name so every handler instance of the client draws from the same permits.
+    /// </summary>
+    private static IHttpClientBuilder AddOutgoingRateLimit(
+        this IHttpClientBuilder builder,
+        Func<IServiceProvider, RateLimiter> rateLimiterFactory)
+    {
+        var clientName = builder.Name;
+        builder.Services.AddKeyedSingleton(clientName, (sp, _) => rateLimiterFactory(sp));
+
+        return builder.AddHttpMessageHandler(sp =>
+            new OutgoingRateLimitHandler(sp.GetRequiredKeyedService<RateLimiter>(clientName)));
     }
 
     private static TimeSpan? GetRetryAfterDelay(

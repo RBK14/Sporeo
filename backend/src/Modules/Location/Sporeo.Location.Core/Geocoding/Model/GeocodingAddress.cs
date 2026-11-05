@@ -1,7 +1,4 @@
-using Sporeo.BuildingBlocks.Domain.Results;
-using Sporeo.Location.Core.Common;
-
-namespace Sporeo.Location.Core.Model;
+namespace Sporeo.Location.Core.Geocoding.Model;
 
 /// <summary>
 /// Represents a postal address returned by the geocoding service, composed of an optional street,
@@ -32,22 +29,24 @@ public sealed record GeocodingAddress
     }
 
     /// <summary>
-    /// Creates a validated <see cref="GeocodingAddress"/> from the specified components.
+    /// Creates a <see cref="GeocodingAddress"/> from the specified components.
     /// </summary>
     /// <param name="street">The street name and number, or <see langword="null"/> when not provided.</param>
     /// <param name="city">The city name, or <see langword="null"/> when not provided.</param>
     /// <param name="country">The country name.</param>
-    /// <returns>A successful result containing the address, or a failure when a provided component is empty or whitespace.</returns>
-    public static Result<GeocodingAddress> Create(string? street, string? city, string country)
+    /// <returns>
+    /// The address, or <see langword="null"/> when the country is missing or whitespace, or a provided street or city is whitespace.
+    /// </returns>
+    public static GeocodingAddress? TryCreate(string? street, string? city, string? country)
     {
         if (street is not null && string.IsNullOrWhiteSpace(street))
-            return Result.Failure<GeocodingAddress>(Errors.GeocodingAddress.EmptyStreet);
+            return null;
 
         if (city is not null && string.IsNullOrWhiteSpace(city))
-            return Result.Failure<GeocodingAddress>(Errors.GeocodingAddress.EmptyCity);
+            return null;
 
         if (string.IsNullOrWhiteSpace(country))
-            return Result.Failure<GeocodingAddress>(Errors.GeocodingAddress.EmptyCountry);
+            return null;
 
         return new GeocodingAddress(street, city, country);
     }

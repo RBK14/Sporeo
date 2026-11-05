@@ -2,7 +2,6 @@ using System.Net;
 using System.Threading.RateLimiting;
 using FluentAssertions;
 using Sporeo.Location.Infrastructure.Http;
-using Sporeo.Location.Infrastructure.Tests.Geocoding;
 
 namespace Sporeo.Location.Infrastructure.Tests.Http;
 
@@ -18,7 +17,7 @@ public sealed class OutgoingRateLimitHandlerTests
             ReplenishmentPeriod = TimeSpan.FromMinutes(1),
             QueueLimit = 0
         });
-        var inner = RecordingHandler.Status(HttpStatusCode.OK);
+        var inner = CapturingHandler.Status(HttpStatusCode.OK);
         using var client = CreateClient(new OutgoingRateLimitHandler(rateLimiter), inner);
 
         var first = await client.GetAsync("resource");
@@ -28,7 +27,7 @@ public sealed class OutgoingRateLimitHandlerTests
         first.StatusCode.Should().Be(HttpStatusCode.OK);
         second.StatusCode.Should().Be(HttpStatusCode.OK);
         third.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
-        inner.CallCount.Should().Be(2);
+        inner.Requests.Count.Should().Be(2);
     }
 
     [Fact]
@@ -41,13 +40,13 @@ public sealed class OutgoingRateLimitHandlerTests
             ReplenishmentPeriod = TimeSpan.FromMilliseconds(200),
             QueueLimit = 1
         });
-        var inner = RecordingHandler.Status(HttpStatusCode.OK);
+        var inner = CapturingHandler.Status(HttpStatusCode.OK);
         using var client = CreateClient(new OutgoingRateLimitHandler(rateLimiter), inner);
 
         var responses = await Task.WhenAll(client.GetAsync("resource"), client.GetAsync("resource"));
 
         responses.Should().OnlyContain(response => response.StatusCode == HttpStatusCode.OK);
-        inner.CallCount.Should().Be(2);
+        inner.Requests.Count.Should().Be(2);
     }
 
     private static HttpClient CreateClient(DelegatingHandler handler, HttpMessageHandler inner)

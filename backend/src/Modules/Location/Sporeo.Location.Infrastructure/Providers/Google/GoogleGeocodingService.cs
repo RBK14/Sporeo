@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Domain.Results;
-using Sporeo.Location.Core.Geocoding.Abstractions;
-using Sporeo.Location.Core.Model;
+using Sporeo.Location.Core.Common;
+using Sporeo.Location.Core.Geocoding.Model;
 using Sporeo.Location.Infrastructure.Configuration;
 using Errors = Sporeo.Location.Core.Common.Errors;
 using System.Net;
@@ -17,21 +17,21 @@ namespace Sporeo.Location.Infrastructure.Providers.Google;
 internal sealed class GoogleGeocodingService(
     HttpClient httpClient,
     IOptions<GoogleGeocodingOptions> options,
-    ILogger<GoogleGeocodingService> logger) : IGeocodingService
+    ILogger<GoogleGeocodingService> logger)
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
     };
 
-    /// <inheritdoc />
-    /// <remarks><paramref name="ignoreCachedMiss"/> has no effect here: the cache is owned by the decorator.</remarks>
+    /// <summary>
+    /// Geocodes the venue with Google. The cache is owned by <see cref="FallbackGeocodingDecorator"/>.
+    /// </summary>
     public async Task<Result<GeocodedLocation>> GetVenueLocationAsync(
         string venueName,
         string? street,
         string? city,
         string? country,
-        bool ignoreCachedMiss = false,
         CancellationToken cancellationToken = default)
     {
         var normalizedAddress = GeocodingAddressNormalizer.Normalize(venueName, street, city, country);
@@ -97,10 +97,6 @@ internal sealed class GoogleGeocodingService(
                     return Result.Failure<GeocodedLocation>(Errors.Geocoding.HttpError);
             }
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "Unexpected Google geocoding failure for venue {VenueName}.", venueName);
@@ -122,18 +118,11 @@ internal sealed class GoogleGeocodingService(
         var components = result.AddressComponents ?? [];
         var resolvedCountry = FindComponent(components, "country");
 
-        GeocodingAddress? domainAddress = null;
-        if (!string.IsNullOrWhiteSpace(resolvedCountry))
-        {
-            // Street without the house number, matching the Nominatim "road" field.
-            var addressResult = GeocodingAddress.Create(
-                FindComponent(components, "route"),
-                FindComponent(components, "locality") ?? FindComponent(components, "postal_town"),
-                resolvedCountry);
-
-            if (addressResult.IsSuccess)
-                domainAddress = addressResult.Value;
-        }
+        // Street without the house number, matching the Nominatim "road" field.
+        var domainAddress = GeocodingAddress.TryCreate(
+            FindComponent(components, "route"),
+            FindComponent(components, "locality") ?? FindComponent(components, "postal_town"),
+            resolvedCountry);
 
         return Result.Success(new GeocodedLocation(coordinatesResult.Value, domainAddress));
     }

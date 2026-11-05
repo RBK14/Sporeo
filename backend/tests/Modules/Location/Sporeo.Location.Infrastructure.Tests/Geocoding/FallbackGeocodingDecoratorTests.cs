@@ -1,14 +1,15 @@
 using System.Net;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
-using Sporeo.Location.Core.Model;
+using Sporeo.Location.Core.Common;
+using Sporeo.Location.Core.Geocoding.Model;
 using Sporeo.Location.Infrastructure.Caching;
 using Sporeo.Location.Infrastructure.Configuration;
 using Sporeo.Location.Infrastructure.Providers;
+using Sporeo.Location.Infrastructure.Tests.Http;
 using CacheEntry = Sporeo.Location.Infrastructure.Caching.GeocodingCache.GeocodingCacheEntry;
 
 namespace Sporeo.Location.Infrastructure.Tests.Geocoding;
@@ -31,18 +32,18 @@ public sealed class FallbackGeocodingDecoratorTests
     [Fact]
     public async Task GetVenueLocationAsync_WhenNominatimFinds_ShouldCacheItAndSkipGoogle()
     {
-        var nominatim = RecordingHandler.Json(NominatimFound);
-        var google = RecordingHandler.Json(GoogleGeocodingServiceTests.FoundResponse);
+        var nominatim = CapturingHandler.Json(NominatimFound);
+        var google = CapturingHandler.Json(GoogleGeocodingServiceTests.FoundResponse);
         var sut = CreateSut(nominatim, google);
 
         var result = await GeocodeAsync(sut);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Coordinates.Latitude.Should().BeApproximately(52.2297, 0.0001);
-        google.CallCount.Should().Be(0);
+        google.Requests.Count.Should().Be(0);
         await _cacheService.Received(1).SetAsync(
             ExpectedCacheKey,
-            Arg.Is<CacheEntry>(entry => entry.IsFound && entry.Provider == GeocodingProviders.Nominatim),
+            Arg.Is<CacheEntry>(entry => entry.IsFound && entry.Provider == FallbackGeocodingDecorator.NominatimProvider),
             TimeSpan.FromDays(90),
             Arg.Any<CancellationToken>());
     }
@@ -55,19 +56,19 @@ public sealed class FallbackGeocodingDecoratorTests
         string nominatimJson,
         HttpStatusCode nominatimStatus)
     {
-        var nominatim = RecordingHandler.Json(nominatimJson, nominatimStatus);
-        var google = RecordingHandler.Json(GoogleGeocodingServiceTests.FoundResponse);
+        var nominatim = CapturingHandler.Json(nominatimJson, nominatimStatus);
+        var google = CapturingHandler.Json(GoogleGeocodingServiceTests.FoundResponse);
         var sut = CreateSut(nominatim, google);
 
         var result = await GeocodeAsync(sut);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Coordinates.Latitude.Should().BeApproximately(52.2395, 0.0001);
-        nominatim.CallCount.Should().Be(1);
-        google.CallCount.Should().Be(1);
+        nominatim.Requests.Count.Should().Be(1);
+        google.Requests.Count.Should().Be(1);
         await _cacheService.Received(1).SetAsync(
             ExpectedCacheKey,
-            Arg.Is<CacheEntry>(entry => entry.IsFound && entry.Provider == GeocodingProviders.Google),
+            Arg.Is<CacheEntry>(entry => entry.IsFound && entry.Provider == FallbackGeocodingDecorator.GoogleProvider),
             TimeSpan.FromDays(90),
             Arg.Any<CancellationToken>());
     }
@@ -75,21 +76,21 @@ public sealed class FallbackGeocodingDecoratorTests
     [Fact]
     public async Task GetVenueLocationAsync_WhenNominatimIsRateLimited_ShouldReturnRateLimitedWithoutGoogle()
     {
-        var google = RecordingHandler.Json(GoogleGeocodingServiceTests.FoundResponse);
-        var sut = CreateSut(RecordingHandler.Status(HttpStatusCode.TooManyRequests), google);
+        var google = CapturingHandler.Json(GoogleGeocodingServiceTests.FoundResponse);
+        var sut = CreateSut(CapturingHandler.Status(HttpStatusCode.TooManyRequests), google);
 
         var result = await GeocodeAsync(sut);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("Geocoding.RateLimited");
-        google.CallCount.Should().Be(0);
+        google.Requests.Count.Should().Be(0);
         await _cacheService.DidNotReceiveWithAnyArgs().SetAsync<CacheEntry>(default!, default!, default, default);
     }
 
     [Fact]
     public async Task GetVenueLocationAsync_WhenBothReportNotFound_ShouldCacheMissAndReturnNotFound()
     {
-        var sut = CreateSut(RecordingHandler.Json("[]"), RecordingHandler.Json(GoogleZeroResults));
+        var sut = CreateSut(CapturingHandler.Json("[]"), CapturingHandler.Json(GoogleZeroResults));
 
         var result = await GeocodeAsync(sut);
 
@@ -106,8 +107,8 @@ public sealed class FallbackGeocodingDecoratorTests
     public async Task GetVenueLocationAsync_WhenNominatimErrsAndGoogleReportsNotFound_ShouldReturnNotFoundWithoutCachingMiss()
     {
         var sut = CreateSut(
-            RecordingHandler.Status(HttpStatusCode.BadGateway),
-            RecordingHandler.Json(GoogleZeroResults));
+            CapturingHandler.Status(HttpStatusCode.BadGateway),
+            CapturingHandler.Json(GoogleZeroResults));
 
         var result = await GeocodeAsync(sut);
 
@@ -119,8 +120,8 @@ public sealed class FallbackGeocodingDecoratorTests
     public async Task GetVenueLocationAsync_WhenBothErr_ShouldReturnGoogleErrorWithoutCaching()
     {
         var sut = CreateSut(
-            RecordingHandler.Status(HttpStatusCode.InternalServerError),
-            RecordingHandler.Status(HttpStatusCode.ServiceUnavailable));
+            CapturingHandler.Status(HttpStatusCode.InternalServerError),
+            CapturingHandler.Status(HttpStatusCode.ServiceUnavailable));
 
         var result = await GeocodeAsync(sut);
 
@@ -137,21 +138,21 @@ public sealed class FallbackGeocodingDecoratorTests
         HttpStatusCode nominatimStatus,
         string expectedErrorCode)
     {
-        var google = RecordingHandler.Json(GoogleRequestDenied);
-        var sut = CreateSut(RecordingHandler.Json(nominatimJson, nominatimStatus), google);
+        var google = CapturingHandler.Json(GoogleRequestDenied);
+        var sut = CreateSut(CapturingHandler.Json(nominatimJson, nominatimStatus), google);
 
         var result = await GeocodeAsync(sut);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be(expectedErrorCode);
-        google.CallCount.Should().Be(1);
+        google.Requests.Count.Should().Be(1);
         await _cacheService.DidNotReceiveWithAnyArgs().SetAsync<CacheEntry>(default!, default!, default, default);
     }
 
     [Fact]
     public async Task GetVenueLocationAsync_WhenNominatimImpreciseAndGoogleNotFound_ShouldCacheMissAndReturnImprecise()
     {
-        var sut = CreateSut(RecordingHandler.Json(NominatimAreaOnly), RecordingHandler.Json(GoogleZeroResults));
+        var sut = CreateSut(CapturingHandler.Json(NominatimAreaOnly), CapturingHandler.Json(GoogleZeroResults));
 
         var result = await GeocodeAsync(sut);
 
@@ -167,7 +168,7 @@ public sealed class FallbackGeocodingDecoratorTests
     [Fact]
     public async Task GetVenueLocationAsync_WhenNominatimNotFoundAndGoogleImprecise_ShouldCacheMiss()
     {
-        var sut = CreateSut(RecordingHandler.Json("[]"), RecordingHandler.Json(GoogleAreaOnly));
+        var sut = CreateSut(CapturingHandler.Json("[]"), CapturingHandler.Json(GoogleAreaOnly));
 
         var result = await GeocodeAsync(sut);
 
@@ -183,17 +184,17 @@ public sealed class FallbackGeocodingDecoratorTests
     [Fact]
     public async Task GetVenueLocationAsync_WhenNominatimImpreciseAndGoogleFinds_ShouldReturnGoogleAndCacheAsFound()
     {
-        var google = RecordingHandler.Json(GoogleGeocodingServiceTests.FoundResponse);
-        var sut = CreateSut(RecordingHandler.Json(NominatimAreaOnly), google);
+        var google = CapturingHandler.Json(GoogleGeocodingServiceTests.FoundResponse);
+        var sut = CreateSut(CapturingHandler.Json(NominatimAreaOnly), google);
 
         var result = await GeocodeAsync(sut);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Coordinates.Latitude.Should().BeApproximately(52.2395, 0.0001);
-        google.CallCount.Should().Be(1);
+        google.Requests.Count.Should().Be(1);
         await _cacheService.Received(1).SetAsync(
             ExpectedCacheKey,
-            Arg.Is<CacheEntry>(entry => entry.IsFound && entry.Provider == GeocodingProviders.Google),
+            Arg.Is<CacheEntry>(entry => entry.IsFound && entry.Provider == FallbackGeocodingDecorator.GoogleProvider),
             TimeSpan.FromDays(90),
             Arg.Any<CancellationToken>());
     }
@@ -201,7 +202,7 @@ public sealed class FallbackGeocodingDecoratorTests
     [Fact]
     public async Task GetVenueLocationAsync_WhenNominatimImpreciseAndGoogleRejected_ShouldReturnImpreciseWithoutCaching()
     {
-        var sut = CreateSut(RecordingHandler.Json(NominatimAreaOnly), RecordingHandler.Json(GoogleRequestDenied));
+        var sut = CreateSut(CapturingHandler.Json(NominatimAreaOnly), CapturingHandler.Json(GoogleRequestDenied));
 
         var result = await GeocodeAsync(sut);
 
@@ -215,17 +216,17 @@ public sealed class FallbackGeocodingDecoratorTests
     {
         var coordinates = Coordinates.Create(52.2, 21.0).Value;
         _cacheService.GetAsync<CacheEntry>(ExpectedCacheKey, Arg.Any<CancellationToken>())
-            .Returns(CacheEntry.Found(new GeocodedLocation(coordinates, null), GeocodingProviders.Google));
-        var nominatim = RecordingHandler.Json(NominatimFound);
-        var google = RecordingHandler.Json(GoogleGeocodingServiceTests.FoundResponse);
+            .Returns(CacheEntry.Found(new GeocodedLocation(coordinates, null), FallbackGeocodingDecorator.GoogleProvider));
+        var nominatim = CapturingHandler.Json(NominatimFound);
+        var google = CapturingHandler.Json(GoogleGeocodingServiceTests.FoundResponse);
         var sut = CreateSut(nominatim, google);
 
         var result = await GeocodeAsync(sut, ignoreCachedMiss: true);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Coordinates.Should().Be(coordinates);
-        nominatim.CallCount.Should().Be(0);
-        google.CallCount.Should().Be(0);
+        nominatim.Requests.Count.Should().Be(0);
+        google.Requests.Count.Should().Be(0);
     }
 
     [Fact]
@@ -233,13 +234,13 @@ public sealed class FallbackGeocodingDecoratorTests
     {
         _cacheService.GetAsync<CacheEntry>(ExpectedCacheKey, Arg.Any<CancellationToken>())
             .Returns(CacheEntry.Miss());
-        var nominatim = RecordingHandler.Json(NominatimFound);
-        var sut = CreateSut(nominatim, RecordingHandler.Json(GoogleZeroResults));
+        var nominatim = CapturingHandler.Json(NominatimFound);
+        var sut = CreateSut(nominatim, CapturingHandler.Json(GoogleZeroResults));
 
         var result = await GeocodeAsync(sut);
 
         result.Error.Code.Should().Be("Geocoding.NotFound");
-        nominatim.CallCount.Should().Be(0);
+        nominatim.Requests.Count.Should().Be(0);
     }
 
     [Fact]
@@ -247,13 +248,13 @@ public sealed class FallbackGeocodingDecoratorTests
     {
         _cacheService.GetAsync<CacheEntry>(ExpectedCacheKey, Arg.Any<CancellationToken>())
             .Returns(CacheEntry.Miss());
-        var google = RecordingHandler.Json(GoogleGeocodingServiceTests.FoundResponse);
-        var sut = CreateSut(RecordingHandler.Json("[]"), google);
+        var google = CapturingHandler.Json(GoogleGeocodingServiceTests.FoundResponse);
+        var sut = CreateSut(CapturingHandler.Json("[]"), google);
 
         var result = await GeocodeAsync(sut, ignoreCachedMiss: true);
 
         result.IsSuccess.Should().BeTrue();
-        google.CallCount.Should().Be(1);
+        google.Requests.Count.Should().Be(1);
         await _cacheService.Received(1).SetAsync(
             ExpectedCacheKey,
             Arg.Is<CacheEntry>(entry => entry.IsFound),
@@ -266,7 +267,7 @@ public sealed class FallbackGeocodingDecoratorTests
     {
         _cacheService.SetAsync(Arg.Any<string>(), Arg.Any<CacheEntry>(), Arg.Any<TimeSpan?>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("Redis is down."));
-        var sut = CreateSut(RecordingHandler.Json("[]"), RecordingHandler.Json(GoogleGeocodingServiceTests.FoundResponse));
+        var sut = CreateSut(CapturingHandler.Json("[]"), CapturingHandler.Json(GoogleGeocodingServiceTests.FoundResponse));
 
         var result = await GeocodeAsync(sut);
 
@@ -282,6 +283,6 @@ public sealed class FallbackGeocodingDecoratorTests
         new(
             NominatimGeocodingServiceTests.CreateSut(nominatimHandler),
             GoogleGeocodingServiceTests.CreateSut(googleHandler),
-            new GeocodingCache(_cacheService, Options.Create(new GeocodingCacheOptions())),
+            new GeocodingCache(_cacheService),
             NullLogger<FallbackGeocodingDecorator>.Instance);
 }

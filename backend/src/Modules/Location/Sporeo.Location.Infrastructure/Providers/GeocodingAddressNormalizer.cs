@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace Sporeo.Location.Infrastructure.Providers;
 
 /// <summary>
@@ -8,11 +6,6 @@ namespace Sporeo.Location.Infrastructure.Providers;
 /// </summary>
 internal static class GeocodingAddressNormalizer
 {
-    private static readonly string[] WordsToRemove =
-    [
-        "The",
-    ];
-
     /// <summary>
     /// Returns the lower-cased, whitespace-collapsed address of the venue, with its parts joined by commas.
     /// </summary>
@@ -36,45 +29,15 @@ internal static class GeocodingAddressNormalizer
 
         var sanitized = name.Trim();
 
-        foreach (var word in WordsToRemove)
-        {
-            var prefix = word + " ";
-            if (sanitized.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            {
-                sanitized = sanitized.Substring(prefix.Length).TrimStart();
-            }
+        if (sanitized.StartsWith("The ", StringComparison.OrdinalIgnoreCase))
+            sanitized = sanitized[4..].TrimStart();
 
-            var suffix = " " + word;
-            if (sanitized.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
-            {
-                sanitized = sanitized.Substring(0, sanitized.Length - suffix.Length).TrimEnd();
-            }
-        }
+        if (sanitized.EndsWith(" The", StringComparison.OrdinalIgnoreCase))
+            sanitized = sanitized[..^4].TrimEnd();
 
         return sanitized;
     }
 
-    private static string CollapseWhitespace(string value)
-    {
-        var builder = new StringBuilder(value.Length);
-        var previousWasWhitespace = false;
-
-        foreach (var character in value.Trim())
-        {
-            if (char.IsWhiteSpace(character))
-            {
-                if (previousWasWhitespace)
-                    continue;
-
-                builder.Append(' ');
-                previousWasWhitespace = true;
-                continue;
-            }
-
-            builder.Append(character);
-            previousWasWhitespace = false;
-        }
-
-        return builder.ToString();
-    }
+    private static string CollapseWhitespace(string value) =>
+        string.Join(' ', value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 }

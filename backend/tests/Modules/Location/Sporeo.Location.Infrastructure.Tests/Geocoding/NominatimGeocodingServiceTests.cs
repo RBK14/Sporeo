@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Sporeo.Location.Infrastructure.Configuration;
 using Sporeo.Location.Infrastructure.Providers.Nominatim;
+using Sporeo.Location.Infrastructure.Tests.Http;
 
 namespace Sporeo.Location.Infrastructure.Tests.Geocoding;
 
@@ -12,7 +13,7 @@ public sealed class NominatimGeocodingServiceTests
     [Fact]
     public async Task GetVenueLocationAsync_WhenFound_ShouldParseResultAndQueryNormalizedAddress()
     {
-        var handler = RecordingHandler.Json(
+        var handler = CapturingHandler.Json(
             """[{"lat":"52.2297","lon":"21.0122","address":{"road":"Main","city":"Warsaw","country":"Poland"}}]""");
         var sut = CreateSut(handler);
 
@@ -22,14 +23,14 @@ public sealed class NominatimGeocodingServiceTests
         result.Value.Coordinates.Latitude.Should().BeApproximately(52.2297, 0.0001);
         result.Value.Address!.Street.Should().Be("Main");
         result.Value.Address.City.Should().Be("Warsaw");
-        handler.CallCount.Should().Be(1);
-        handler.RequestUris[0].Query.Should().Contain("q=national%20stadium%2C%20main%2C%20warsaw%2C%20poland");
+        handler.Requests.Count.Should().Be(1);
+        handler.Requests[0].Uri.Query.Should().Contain("q=national%20stadium%2C%20main%2C%20warsaw%2C%20poland");
     }
 
     [Fact]
     public async Task GetVenueLocationAsync_WhenEmptyResults_ShouldReturnNotFound()
     {
-        var sut = CreateSut(RecordingHandler.Json("[]"));
+        var sut = CreateSut(CapturingHandler.Json("[]"));
 
         var result = await sut.GetVenueLocationAsync("Ghost Arena", null, "Nowhere", "Poland");
 
@@ -40,18 +41,18 @@ public sealed class NominatimGeocodingServiceTests
     [Fact]
     public async Task GetVenueLocationAsync_ShouldRequestUpToFiveCandidates()
     {
-        var handler = RecordingHandler.Json("[]");
+        var handler = CapturingHandler.Json("[]");
         var sut = CreateSut(handler);
 
         await sut.GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland");
 
-        handler.RequestUris[0].Query.Should().Contain("limit=5");
+        handler.Requests[0].Uri.Query.Should().Contain("limit=5");
     }
 
     [Fact]
     public async Task GetVenueLocationAsync_WhenFirstResultIsAreaAndSecondIsStadium_ShouldReturnStadiumCoordinates()
     {
-        var sut = CreateSut(RecordingHandler.Json(
+        var sut = CreateSut(CapturingHandler.Json(
             """
             [
               {"lat":"52.2297","lon":"21.0122","class":"place","type":"city","addresstype":"city","address":{"city":"Warsaw","country":"Poland"}},
@@ -69,7 +70,7 @@ public sealed class NominatimGeocodingServiceTests
     [Fact]
     public async Task GetVenueLocationAsync_WhenAllResultsAreAreas_ShouldReturnImprecise()
     {
-        var sut = CreateSut(RecordingHandler.Json(
+        var sut = CreateSut(CapturingHandler.Json(
             """
             [
               {"lat":"52.2297","lon":"21.0122","class":"place","type":"city","addresstype":"city","address":{"city":"Warsaw","country":"Poland"}},
@@ -91,7 +92,7 @@ public sealed class NominatimGeocodingServiceTests
         HttpStatusCode statusCode,
         string expectedErrorCode)
     {
-        var sut = CreateSut(RecordingHandler.Status(statusCode));
+        var sut = CreateSut(CapturingHandler.Status(statusCode));
 
         var result = await sut.GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland");
 
@@ -103,7 +104,7 @@ public sealed class NominatimGeocodingServiceTests
     public async Task GetVenueLocationAsync_WithUnparsableCoordinates_ShouldReturnParseError()
     {
         var sut = CreateSut(
-            RecordingHandler.Json("""[{"lat":"north","lon":"21.0122"}]"""));
+            CapturingHandler.Json("""[{"lat":"north","lon":"21.0122"}]"""));
 
         var result = await sut.GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland");
 
@@ -114,23 +115,23 @@ public sealed class NominatimGeocodingServiceTests
     [Fact]
     public async Task GetVenueLocationAsync_WithLanguage_ShouldSendAcceptLanguage()
     {
-        var handler = RecordingHandler.Json("[]");
+        var handler = CapturingHandler.Json("[]");
         var sut = CreateSut(handler, language: "en");
 
         await sut.GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland");
 
-        handler.RequestUris[0].Query.Should().Contain("accept-language=en");
+        handler.Requests[0].Uri.Query.Should().Contain("accept-language=en");
     }
 
     [Fact]
     public async Task GetVenueLocationAsync_WithoutLanguage_ShouldNotSendAcceptLanguage()
     {
-        var handler = RecordingHandler.Json("[]");
+        var handler = CapturingHandler.Json("[]");
         var sut = CreateSut(handler);
 
         await sut.GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland");
 
-        handler.RequestUris[0].Query.Should().NotContain("accept-language");
+        handler.Requests[0].Uri.Query.Should().NotContain("accept-language");
     }
 
     internal static NominatimGeocodingService CreateSut(HttpMessageHandler handler, string? language = null)

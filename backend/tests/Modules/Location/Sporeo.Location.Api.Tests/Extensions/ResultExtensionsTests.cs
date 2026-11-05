@@ -13,13 +13,6 @@ public sealed class ResultExtensionsTests
 {
     public static TheoryData<string, int> SearchErrors => new()
     {
-        { Errors.Search.InputRequired.Code, StatusCodes.Status400BadRequest },
-        { Errors.Search.InputTooLong.Code, StatusCodes.Status400BadRequest },
-        { Errors.Search.SessionTokenRequired.Code, StatusCodes.Status400BadRequest },
-        { Errors.Search.InvalidSessionToken.Code, StatusCodes.Status400BadRequest },
-        { Errors.Search.PlaceIdRequired.Code, StatusCodes.Status400BadRequest },
-        { Errors.Search.InvalidPlaceId.Code, StatusCodes.Status400BadRequest },
-        { Errors.Search.InvalidLanguageCode.Code, StatusCodes.Status400BadRequest },
         { Errors.Search.InvalidRequest.Code, StatusCodes.Status400BadRequest },
         { Errors.Search.PlaceNotFound.Code, StatusCodes.Status404NotFound },
         { Errors.Search.RateLimited.Code, StatusCodes.Status503ServiceUnavailable },
@@ -40,24 +33,6 @@ public sealed class ResultExtensionsTests
         context.Response.Body.Position = 0;
         using var body = await JsonDocument.ParseAsync(context.Response.Body);
         body.RootElement.GetProperty("code").GetString().Should().Be(code);
-    }
-
-    [Fact]
-    public async Task ToProblemResult_WithValidationError_ShouldReturnCamelCasedFieldErrorsWithCodes()
-    {
-        var error = new ValidationError([
-            Errors.Search.InvalidSessionToken with { PropertyName = "SessionToken" }
-        ]);
-
-        var context = await ExecuteAsync(error.ToProblemResult());
-
-        context.Response.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
-
-        context.Response.Body.Position = 0;
-        using var body = await JsonDocument.ParseAsync(context.Response.Body);
-        body.RootElement.GetProperty("errors").GetProperty("sessionToken").EnumerateArray()
-            .Select(fieldError => fieldError.GetProperty("code").GetString())
-            .Should().Equal("Search.InvalidSessionToken");
     }
 
     private static async Task<DefaultHttpContext> ExecuteAsync(IResult result)

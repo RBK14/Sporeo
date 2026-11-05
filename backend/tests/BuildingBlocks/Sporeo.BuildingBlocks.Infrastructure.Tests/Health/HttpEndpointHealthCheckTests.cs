@@ -3,9 +3,9 @@ using FluentAssertions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Time.Testing;
 using Sporeo.BuildingBlocks.Infrastructure.Health;
-using Sporeo.Location.Infrastructure.Tests.Geocoding;
+using Sporeo.BuildingBlocks.Infrastructure.Tests.Http;
 
-namespace Sporeo.Location.Infrastructure.Tests.Health;
+namespace Sporeo.BuildingBlocks.Infrastructure.Tests.Health;
 
 public sealed class HttpEndpointHealthCheckTests
 {

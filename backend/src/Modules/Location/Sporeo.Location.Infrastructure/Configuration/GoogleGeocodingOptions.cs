@@ -15,7 +15,7 @@ public sealed class GoogleGeocodingOptions
     /// <summary>
     /// Gets the Google Maps API base URL.
     /// </summary>
-    [Required, Url]
+    [Required]
     public string BaseUrl { get; init; } = "https://maps.googleapis.com/maps/api/";
 
     /// <summary>
@@ -25,9 +25,9 @@ public sealed class GoogleGeocodingOptions
     public string ApiKey { get; init; } = string.Empty;
 
     /// <summary>
-    /// Gets the optional language of the returned address, for example <c>en</c>.
+    /// Gets the language of the returned address; defaults to <c>en</c>. Null or empty sends no language.
     /// </summary>
-    public string? Language { get; init; }
+    public string? Language { get; init; } = "en";
 
     /// <summary>
     /// Gets the maximum number of requests per second sent to Google by this process.

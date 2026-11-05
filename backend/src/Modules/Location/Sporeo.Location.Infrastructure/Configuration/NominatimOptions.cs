@@ -15,7 +15,7 @@ public sealed class NominatimOptions
     /// <summary>
     /// Gets the geocoding endpoint base URL. Prefer a self-hosted or commercial instance for production batch enrichment.
     /// </summary>
-    [Required, Url]
+    [Required]
     public string BaseUrl { get; init; } = "https://nominatim.openstreetmap.org";
 
     /// <summary>
@@ -25,16 +25,16 @@ public sealed class NominatimOptions
     public string UserAgent { get; init; } = "Sporeo/1.0 (location-api; contact@sporeo.app)";
 
     /// <summary>
-    /// Gets the optional language of the returned address, for example <c>en</c>, sent as <c>accept-language</c>.
+    /// Gets the language of the returned address, sent as <c>accept-language</c>; defaults to <c>en</c>.
     /// Without it Nominatim returns local names (for example <c>España</c>), which differ from the provider's country names.
+    /// Null or empty sends no language.
     /// </summary>
-    public string? Language { get; init; }
+    public string? Language { get; init; } = "en";
 
     /// <summary>
     /// Gets the minimum interval between geocoding requests for the process-wide limiter.
     /// Must be at least one second to comply with Nominatim usage policy.
     /// </summary>
-    [Required]
     public TimeSpan MinRequestInterval { get; init; } = TimeSpan.FromSeconds(1);
 
     /// <summary>
@@ -54,12 +54,10 @@ public sealed class NominatimOptions
     /// <summary>
     /// Gets the longest wait before retrying a rate-limited request, including a wait requested by <c>Retry-After</c>.
     /// </summary>
-    [Required]
     public TimeSpan RateLimitMaxDelay { get; init; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
     /// Gets the timeout of a single HTTP attempt.
     /// </summary>
-    [Required]
     public TimeSpan RequestTimeout { get; init; } = TimeSpan.FromSeconds(15);
 }
