@@ -1,4 +1,3 @@
-using MapsterMapper;
 using MediatR;
 using Sporeo.BuildingBlocks.Api.Endpoints;
 using Sporeo.BuildingBlocks.Api.Problems;
@@ -49,10 +48,13 @@ public sealed class LocationSearchEndpoints : IEndpoint
     private static async Task<IResult> AutocompleteLocationsAsync(
         [AsParameters] AutocompleteLocationsRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
-        var query = mapper.Map<AutocompleteLocationsQuery>(request);
+        // Missing parameters become empty strings so the query validator reports them as required.
+        var query = new AutocompleteLocationsQuery(
+            request.Input ?? string.Empty,
+            request.SessionToken ?? string.Empty,
+            request.LanguageCode);
 
         var result = await sender.Send(query, cancellationToken);
 
@@ -61,7 +63,13 @@ public sealed class LocationSearchEndpoints : IEndpoint
             return result.Error.ToProblemResult();
         }
 
-        var response = mapper.Map<IReadOnlyList<LocationSuggestionResponse>>(result.Value);
+        var response = result.Value
+            .Select(suggestion => new LocationSuggestionResponse(
+                suggestion.PlaceId,
+                suggestion.Text,
+                suggestion.MainText,
+                suggestion.SecondaryText))
+            .ToList();
 
         return Results.Ok(response);
     }
@@ -70,7 +78,6 @@ public sealed class LocationSearchEndpoints : IEndpoint
         string placeId,
         [AsParameters] GetLocationDetailsRequest request,
         ISender sender,
-        IMapper mapper,
         CancellationToken cancellationToken)
     {
         var query = new GetLocationDetailsQuery(placeId, request.SessionToken ?? string.Empty, request.LanguageCode);
@@ -82,7 +89,12 @@ public sealed class LocationSearchEndpoints : IEndpoint
             return result.Error.ToProblemResult();
         }
 
-        var response = mapper.Map<LocationDetailsResponse>(result.Value);
+        var place = result.Value;
+        var response = new LocationDetailsResponse(
+            place.PlaceId,
+            place.FormattedAddress,
+            place.Coordinates.Latitude,
+            place.Coordinates.Longitude);
 
         return Results.Ok(response);
     }
