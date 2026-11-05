@@ -13,13 +13,6 @@ public sealed class ResultExtensionsTests
 {
     public static TheoryData<string, int> SearchErrors => new()
     {
-        { Errors.Search.InputRequired.Code, StatusCodes.Status400BadRequest },
-        { Errors.Search.InputTooLong.Code, StatusCodes.Status400BadRequest },
-        { Errors.Search.SessionTokenRequired.Code, StatusCodes.Status400BadRequest },
-        { Errors.Search.InvalidSessionToken.Code, StatusCodes.Status400BadRequest },
-        { Errors.Search.PlaceIdRequired.Code, StatusCodes.Status400BadRequest },
-        { Errors.Search.InvalidPlaceId.Code, StatusCodes.Status400BadRequest },
-        { Errors.Search.InvalidLanguageCode.Code, StatusCodes.Status400BadRequest },
         { Errors.Search.InvalidRequest.Code, StatusCodes.Status400BadRequest },
         { Errors.Search.PlaceNotFound.Code, StatusCodes.Status404NotFound },
         { Errors.Search.RateLimited.Code, StatusCodes.Status503ServiceUnavailable },

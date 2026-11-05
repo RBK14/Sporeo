@@ -18,14 +18,7 @@ internal static class ResultExtensions
             var code when code == Errors.Search.PlaceNotFound.Code
                 => StatusCodes.Status404NotFound,
 
-            var code when code == Errors.Search.InputRequired.Code
-                || code == Errors.Search.InputTooLong.Code
-                || code == Errors.Search.SessionTokenRequired.Code
-                || code == Errors.Search.InvalidSessionToken.Code
-                || code == Errors.Search.PlaceIdRequired.Code
-                || code == Errors.Search.InvalidPlaceId.Code
-                || code == Errors.Search.InvalidLanguageCode.Code
-                || code == Errors.Search.InvalidRequest.Code
+            var code when code == Errors.Search.InvalidRequest.Code
                 => StatusCodes.Status400BadRequest,
 
             var code when code == Errors.Search.RateLimited.Code
