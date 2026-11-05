@@ -16,7 +16,7 @@ internal sealed class UpdateUserProfileCommandValidator : AbstractValidator<Upda
         // The handler stores the trimmed name, so the length rule counts it the same way.
         // A separate rule: When would otherwise switch NotEmpty off as well.
         RuleFor(command => command.DisplayName)
-            .Must(name => name.Trim().Length is >= UserProfileRules.DisplayNameMinLength and <= UserProfileRules.DisplayNameMaxLength)
+            .Must(name => name.Trim().Length is >= UserProfileDisplayName.MinLength and <= UserProfileDisplayName.MaxLength)
             .When(command => !string.IsNullOrWhiteSpace(command.DisplayName))
             .WithError(Errors.Profile.InvalidDisplayNameLength);
     }

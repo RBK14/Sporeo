@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Sporeo.Identity.Core.Accounts;
 using Sporeo.Identity.Core.Profiles;
 
 namespace Sporeo.Identity.Core.Tests.Profiles;
@@ -16,10 +17,19 @@ public sealed class UserProfileDisplayNameTests
         "a",
         "Player One",
         "  Player One  ",
-        new string('a', UserProfileRules.DisplayNameMaxLength + 10),
-        new string('a', UserProfileRules.DisplayNameMaxLength - 1) + "😀",
-        new string('a', UserProfileRules.DisplayNameMaxLength - 1) + " b"
+        new string('a', UserProfileDisplayName.MaxLength + 10),
+        new string('a', UserProfileDisplayName.MaxLength - 1) + "😀",
+        new string('a', UserProfileDisplayName.MaxLength - 1) + " b"
     };
+
+    // Sign-up validates the display name it hands to the profile, so both must accept the same names.
+    // The profile keeps its own copy to move to a users service on its own; this test goes away with that move.
+    [Fact]
+    public void Limits_ShouldMatchTheSignUpRules()
+    {
+        UserProfileDisplayName.MinLength.Should().Be(AccountRules.DisplayNameMinLength);
+        UserProfileDisplayName.MaxLength.Should().Be(AccountRules.DisplayNameMaxLength);
+    }
 
     [Fact]
     public void Normalize_WithValidName_ShouldReturnItUnchanged()
@@ -36,29 +46,29 @@ public sealed class UserProfileDisplayNameTests
     [Fact]
     public void Normalize_WithTooLongName_ShouldShortenItToTheLongestAccepted()
     {
-        var displayName = new string('a', UserProfileRules.DisplayNameMaxLength + 10);
+        var displayName = new string('a', UserProfileDisplayName.MaxLength + 10);
 
         UserProfileDisplayName.Normalize(displayName, UserId)
-            .Should().Be(new string('a', UserProfileRules.DisplayNameMaxLength));
+            .Should().Be(new string('a', UserProfileDisplayName.MaxLength));
     }
 
     [Fact]
     public void Normalize_WhenTheCutSplitsASurrogatePair_ShouldDropTheWholeCharacter()
     {
         // The emoji takes the 50th and 51st UTF-16 units, so cutting at 50 would keep only its first half.
-        var displayName = new string('a', UserProfileRules.DisplayNameMaxLength - 1) + "😀";
+        var displayName = new string('a', UserProfileDisplayName.MaxLength - 1) + "😀";
 
         UserProfileDisplayName.Normalize(displayName, UserId)
-            .Should().Be(new string('a', UserProfileRules.DisplayNameMaxLength - 1));
+            .Should().Be(new string('a', UserProfileDisplayName.MaxLength - 1));
     }
 
     [Fact]
     public void Normalize_WhenTheCutEndsWithSpace_ShouldTrimIt()
     {
-        var displayName = new string('a', UserProfileRules.DisplayNameMaxLength - 1) + " b";
+        var displayName = new string('a', UserProfileDisplayName.MaxLength - 1) + " b";
 
         UserProfileDisplayName.Normalize(displayName, UserId)
-            .Should().Be(new string('a', UserProfileRules.DisplayNameMaxLength - 1));
+            .Should().Be(new string('a', UserProfileDisplayName.MaxLength - 1));
     }
 
     [Theory]
@@ -78,7 +88,7 @@ public sealed class UserProfileDisplayNameTests
     {
         var normalized = UserProfileDisplayName.Normalize(displayName, UserId);
 
-        normalized.Length.Should().BeInRange(UserProfileRules.DisplayNameMinLength, UserProfileRules.DisplayNameMaxLength);
+        normalized.Length.Should().BeInRange(UserProfileDisplayName.MinLength, UserProfileDisplayName.MaxLength);
         normalized.Should().Be(normalized.Trim());
     }
 }

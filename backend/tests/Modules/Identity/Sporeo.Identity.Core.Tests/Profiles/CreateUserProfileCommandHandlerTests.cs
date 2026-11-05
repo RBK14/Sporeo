@@ -68,11 +68,11 @@ public sealed class CreateUserProfileCommandHandlerTests
         // Saving a name longer than the column would fail on every retry and leave the account without a profile.
         _profileStore.TryCreateAsync(Arg.Any<UserProfile>(), Arg.Any<CancellationToken>()).Returns(true);
 
-        var result = await HandleAsync(new string('a', UserProfileRules.DisplayNameMaxLength + 10));
+        var result = await HandleAsync(new string('a', UserProfileDisplayName.MaxLength + 10));
 
         result.IsSuccess.Should().BeTrue();
         await _profileStore.Received(1).TryCreateAsync(
-            Arg.Is<UserProfile>(profile => profile.DisplayName == new string('a', UserProfileRules.DisplayNameMaxLength)),
+            Arg.Is<UserProfile>(profile => profile.DisplayName == new string('a', UserProfileDisplayName.MaxLength)),
             Arg.Any<CancellationToken>());
     }
 
