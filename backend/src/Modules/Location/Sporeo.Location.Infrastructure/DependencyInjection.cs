@@ -167,9 +167,9 @@ public static class DependencyInjection
                            uri.Scheme == Uri.UriSchemeHttps,
                 "Geocoding:Nominatim requires an absolute HTTPS BaseUrl.")
             .Validate(
-                options => options.UserAgent is null ||
-                           !PlaceholderUserAgents.Any(placeholder =>
-                               options.UserAgent.Contains(placeholder, StringComparison.OrdinalIgnoreCase)),
+                // A missing or empty User-Agent is rejected by [Required]; this check only rules out placeholders.
+                options => !PlaceholderUserAgents.Any(placeholder =>
+                    options.UserAgent?.Contains(placeholder, StringComparison.OrdinalIgnoreCase) == true),
                 "Geocoding:Nominatim requires a non-placeholder identifying User-Agent.")
             .Validate(
                 options => options.MinRequestInterval >= TimeSpan.FromSeconds(1),
