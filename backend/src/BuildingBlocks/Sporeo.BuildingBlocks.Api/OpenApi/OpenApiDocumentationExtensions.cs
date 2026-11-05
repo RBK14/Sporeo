@@ -34,7 +34,7 @@ public static class OpenApiDocumentationExtensions
     /// <code>
     /// services.AddOpenApiDocumentation(configuration)
     ///     .AddOpenApi(OpenApiDocumentationExtensions.DocumentName, options => options.AddDocumentationTransformers(
-    ///         ErrorCodeCatalog.Create("Location", typeof(Errors))));
+    ///         ErrorCodeCatalog.Create("Location", typeof(Errors.Search))));
     /// </code>
     /// </example>
     /// <param name="services">The service collection.</param>
