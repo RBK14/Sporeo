@@ -64,6 +64,11 @@ public sealed class SeasonAdminEndpoints : IEndpoint
         ISender sender,
         CancellationToken cancellationToken)
     {
+        if (AdminRequestValidation.EmptyIdProblem(request.LeagueId, "leagueId") is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
         var command = new CreateSeasonCommand(
             LeagueId.FromValue(request.LeagueId),
             request.Name);

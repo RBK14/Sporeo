@@ -168,6 +168,11 @@ public sealed class LeagueAdminEndpoints : IEndpoint
         ISender sender,
         CancellationToken cancellationToken)
     {
+        if (AdminRequestValidation.EmptyIdProblem(request.SportId, "sportId") is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
         var command = new CreateLeagueCommand(SportId.FromValue(request.SportId), request.Name, request.Country);
 
         var result = await sender.Send(command, cancellationToken);

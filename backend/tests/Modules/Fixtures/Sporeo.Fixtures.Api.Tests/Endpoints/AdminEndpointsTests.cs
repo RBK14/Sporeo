@@ -148,6 +148,10 @@ public sealed class AdminEndpointsTests : IClassFixture<FixturesApiFactory>
     [InlineData("POST", "/api/v1/admin/leagues/00000000-0000-0000-0000-000000000000/unlock-sync", null, "leagueId")]
     [InlineData("POST", "/api/v1/admin/seasons/00000000-0000-0000-0000-000000000000/set-current", null, "seasonId")]
     [InlineData("PUT", "/api/v1/admin/sports/00000000-0000-0000-0000-000000000000", """{"name":"Football"}""", "sportId")]
+    [InlineData("POST", "/api/v1/admin/leagues", """{"sportId":"00000000-0000-0000-0000-000000000000","name":"Ekstraklasa"}""", "sportId")]
+    [InlineData("POST", "/api/v1/admin/leagues", """{"name":"Ekstraklasa"}""", "sportId")]
+    [InlineData("POST", "/api/v1/admin/seasons", """{"leagueId":"00000000-0000-0000-0000-000000000000","name":"2025/2026"}""", "leagueId")]
+    [InlineData("POST", "/api/v1/admin/seasons", """{"name":"2025/2026"}""", "leagueId")]
     public async Task AdminCommandEndpoints_WithEmptyId_ShouldReturnValidationProblem(
         string method,
         string url,
