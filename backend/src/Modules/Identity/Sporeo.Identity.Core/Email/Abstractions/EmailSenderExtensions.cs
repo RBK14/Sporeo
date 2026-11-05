@@ -12,8 +12,8 @@ public static class EmailSenderExtensions
     /// </summary>
     /// <remarks>
     /// For courtesy e-mails, where the work of the caller is done whether the e-mail arrives or not. It does not log
-    /// the failure, because the sender already does (the <c>SmtpEmailSender</c> logs it with the kind of e-mail and
-    /// the user id). Any exception other than <see cref="EmailDeliveryException"/> propagates.
+    /// the failure, because <see cref="IEmailSender.SendAsync"/> logs it before it throws. Any exception other than
+    /// <see cref="EmailDeliveryException"/> propagates.
     /// </remarks>
     /// <param name="sender">The e-mail sender.</param>
     /// <param name="message">The e-mail to send.</param>
