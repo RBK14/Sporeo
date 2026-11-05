@@ -1,6 +1,4 @@
-using System.Text;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Domain.Results;
@@ -44,7 +42,7 @@ internal sealed partial class EmailConfirmationService(
         cancellationToken.ThrowIfCancellationRequested();
 
         var user = await userManager.FindByIdAsync(userId.ToString());
-        if (user is null || !TryDecode(token, out var decodedToken))
+        if (user is null || !EmailLinkTokens.TryDecode(token, out var decodedToken))
         {
             return Result.Failure(Errors.Account.InvalidConfirmationToken);
         }
@@ -82,26 +80,7 @@ internal sealed partial class EmailConfirmationService(
 
         var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
 
-        // The token is base64 with '+', '/' and '='; base64url keeps the link intact in every mail client.
-        return new EmailLinkTicket(
-            user.Id,
-            user.Email!,
-            WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token)),
-            tokenOptions.Value.TokenLifespan);
-    }
-
-    private static bool TryDecode(string token, out string decoded)
-    {
-        try
-        {
-            decoded = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(token));
-            return true;
-        }
-        catch (FormatException)
-        {
-            decoded = string.Empty;
-            return false;
-        }
+        return EmailLinkTokens.CreateTicket(user, token, tokenOptions.Value.TokenLifespan);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Confirmed the e-mail address of user {UserId}.")]

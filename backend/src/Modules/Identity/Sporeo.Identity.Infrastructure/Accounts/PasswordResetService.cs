@@ -1,6 +1,4 @@
-using System.Text;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Domain.Results;
@@ -47,12 +45,7 @@ internal sealed partial class PasswordResetService(
 
         var token = await userManager.GeneratePasswordResetTokenAsync(user);
 
-        // The token is base64 with '+', '/' and '='; base64url keeps the link intact in every mail client.
-        return new EmailLinkTicket(
-            user.Id,
-            user.Email!,
-            WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token)),
-            tokenOptions.Value.TokenLifespan);
+        return EmailLinkTokens.CreateTicket(user, token, tokenOptions.Value.TokenLifespan);
     }
 
     /// <inheritdoc />
@@ -65,7 +58,7 @@ internal sealed partial class PasswordResetService(
         cancellationToken.ThrowIfCancellationRequested();
 
         var user = await userManager.FindByIdAsync(userId.ToString());
-        if (user is null || !TryDecode(token, out var decodedToken))
+        if (user is null || !EmailLinkTokens.TryDecode(token, out var decodedToken))
         {
             return Result.Failure<AccountSummary>(Errors.Account.InvalidResetToken);
         }
@@ -111,20 +104,6 @@ internal sealed partial class PasswordResetService(
         LogPasswordReset(user.Id);
 
         return Result.Success(new AccountSummary(user.Id, user.Email!));
-    }
-
-    private static bool TryDecode(string token, out string decoded)
-    {
-        try
-        {
-            decoded = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(token));
-            return true;
-        }
-        catch (FormatException)
-        {
-            decoded = string.Empty;
-            return false;
-        }
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Reset the password of user {UserId}.")]
