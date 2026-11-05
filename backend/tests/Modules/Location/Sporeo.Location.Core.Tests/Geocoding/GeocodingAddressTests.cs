@@ -6,60 +6,55 @@ namespace Sporeo.Location.Core.Tests.Geocoding;
 public class GeocodingAddressTests
 {
     [Fact]
-    public void Create_WithValidValues_ShouldSucceed()
+    public void TryCreate_WithValidValues_ShouldReturnAddress()
     {
-        var result = GeocodingAddress.Create("Main St 1", "Warsaw", "Poland");
+        var result = GeocodingAddress.TryCreate("Main St 1", "Warsaw", "Poland");
 
-        result.IsSuccess.Should().BeTrue();
-        result.Value.Street.Should().Be("Main St 1");
-        result.Value.City.Should().Be("Warsaw");
-        result.Value.Country.Should().Be("Poland");
+        result.Should().NotBeNull();
+        result!.Street.Should().Be("Main St 1");
+        result.City.Should().Be("Warsaw");
+        result.Country.Should().Be("Poland");
     }
 
     [Fact]
-    public void Create_WithNullStreet_ShouldSucceed()
+    public void TryCreate_WithNullStreet_ShouldReturnAddress()
     {
-        var result = GeocodingAddress.Create(null, "Warsaw", "Poland");
+        var result = GeocodingAddress.TryCreate(null, "Warsaw", "Poland");
 
-        result.IsSuccess.Should().BeTrue();
-        result.Value.Street.Should().BeNull();
-        result.Value.City.Should().Be("Warsaw");
-        result.Value.Country.Should().Be("Poland");
+        result.Should().NotBeNull();
+        result!.Street.Should().BeNull();
+        result.City.Should().Be("Warsaw");
+        result.Country.Should().Be("Poland");
     }
 
     [Fact]
-    public void Create_WithCountryOnly_ShouldSucceed()
+    public void TryCreate_WithCountryOnly_ShouldReturnAddress()
     {
-        var result = GeocodingAddress.Create(null, null, "England");
+        var result = GeocodingAddress.TryCreate(null, null, "England");
 
-        result.IsSuccess.Should().BeTrue();
-        result.Value.Street.Should().BeNull();
-        result.Value.City.Should().BeNull();
-        result.Value.Country.Should().Be("England");
+        result.Should().NotBeNull();
+        result!.Street.Should().BeNull();
+        result.City.Should().BeNull();
+        result.Country.Should().Be("England");
     }
 
     [Theory]
-    [InlineData(" ", "Warsaw", "Poland", "GeocodingAddress.EmptyStreet")]
-    [InlineData(null, " ", "Poland", "GeocodingAddress.EmptyCity")]
-    [InlineData(null, "Warsaw", " ", "GeocodingAddress.EmptyCountry")]
-    [InlineData(null, "Warsaw", null, "GeocodingAddress.EmptyCountry")]
-    public void Create_WithInvalidValues_ShouldFail(
-        string? street,
-        string? city,
-        string? country,
-        string expectedErrorCode)
+    [InlineData(" ", "Warsaw", "Poland")]
+    [InlineData(null, " ", "Poland")]
+    [InlineData(null, "Warsaw", " ")]
+    [InlineData(null, "Warsaw", null)]
+    public void TryCreate_WithInvalidValues_ShouldReturnNull(string? street, string? city, string? country)
     {
-        var result = GeocodingAddress.Create(street, city!, country!);
+        var result = GeocodingAddress.TryCreate(street, city, country);
 
-        result.IsFailure.Should().BeTrue();
-        result.Error.Code.Should().Be(expectedErrorCode);
+        result.Should().BeNull();
     }
 
     [Fact]
     public void Equals_WithSameValues_ShouldBeEqual()
     {
-        var left = GeocodingAddress.Create("Main St 1", "Warsaw", "Poland").Value;
-        var right = GeocodingAddress.Create("Main St 1", "Warsaw", "Poland").Value;
+        var left = GeocodingAddress.TryCreate("Main St 1", "Warsaw", "Poland");
+        var right = GeocodingAddress.TryCreate("Main St 1", "Warsaw", "Poland");
 
         left.Should().Be(right);
     }

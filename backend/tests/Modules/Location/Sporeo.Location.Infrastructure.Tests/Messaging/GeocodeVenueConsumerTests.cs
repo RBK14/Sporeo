@@ -42,7 +42,7 @@ public sealed class GeocodeVenueConsumerTests : IAsyncLifetime
     [Fact]
     public async Task Consume_WhenLocationIsResolved_ShouldPublishVenueGeocoded()
     {
-        var address = GeocodingAddress.Create("Main St 1", "Warsaw", "Poland").Value;
+        var address = GeocodingAddress.TryCreate("Main St 1", "Warsaw", "Poland")!;
         ArrangeGeocoding(Result.Success(new GeocodedLocation(Coordinates.Create(52.2, 21.0).Value, address)));
 
         await SendCommandAsync();

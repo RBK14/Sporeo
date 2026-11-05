@@ -114,13 +114,7 @@ internal sealed class GeocodingCache(ICacheService cacheService, IOptions<Geocod
         if (coordinatesResult.IsFailure)
             return null;
 
-        GeocodingAddress? address = null;
-        if (!string.IsNullOrWhiteSpace(cached.Country))
-        {
-            var addressResult = GeocodingAddress.Create(cached.Street, cached.City, cached.Country);
-            if (addressResult.IsSuccess)
-                address = addressResult.Value;
-        }
+        var address = GeocodingAddress.TryCreate(cached.Street, cached.City, cached.Country);
 
         return new GeocodedLocation(coordinatesResult.Value, address);
     }

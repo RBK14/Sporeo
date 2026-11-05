@@ -123,18 +123,11 @@ internal sealed class GoogleGeocodingService(
         var components = result.AddressComponents ?? [];
         var resolvedCountry = FindComponent(components, "country");
 
-        GeocodingAddress? domainAddress = null;
-        if (!string.IsNullOrWhiteSpace(resolvedCountry))
-        {
-            // Street without the house number, matching the Nominatim "road" field.
-            var addressResult = GeocodingAddress.Create(
-                FindComponent(components, "route"),
-                FindComponent(components, "locality") ?? FindComponent(components, "postal_town"),
-                resolvedCountry);
-
-            if (addressResult.IsSuccess)
-                domainAddress = addressResult.Value;
-        }
+        // Street without the house number, matching the Nominatim "road" field.
+        var domainAddress = GeocodingAddress.TryCreate(
+            FindComponent(components, "route"),
+            FindComponent(components, "locality") ?? FindComponent(components, "postal_town"),
+            resolvedCountry);
 
         return Result.Success(new GeocodedLocation(coordinatesResult.Value, domainAddress));
     }

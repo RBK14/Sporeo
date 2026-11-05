@@ -24,27 +24,6 @@ public static class Errors
     }
 
     /// <summary>
-    /// Errors related to geocoded postal addresses.
-    /// </summary>
-    public static class GeocodingAddress
-    {
-        /// <summary>
-        /// Returned when a provided street value is empty or whitespace.
-        /// </summary>
-        public static readonly Error EmptyStreet = new("GeocodingAddress.EmptyStreet", "Street cannot be empty.");
-
-        /// <summary>
-        /// Returned when a provided city value is empty or whitespace.
-        /// </summary>
-        public static readonly Error EmptyCity = new("GeocodingAddress.EmptyCity", "City cannot be empty or whitespace when provided.");
-
-        /// <summary>
-        /// Returned when a provided country value is empty or whitespace.
-        /// </summary>
-        public static readonly Error EmptyCountry = new("GeocodingAddress.EmptyCountry", "Country cannot be empty.");
-    }
-
-    /// <summary>
     /// Errors related to geocoding provider calls.
     /// </summary>
     public static class Geocoding

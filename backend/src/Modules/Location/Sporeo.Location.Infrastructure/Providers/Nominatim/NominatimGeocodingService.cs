@@ -87,17 +87,13 @@ internal sealed class NominatimGeocodingService(
                 return Result.Failure<GeocodedLocation>(coordinatesResult.Error);
 
             GeocodingAddress? domainAddress = null;
-            if (location.Address is not null &&
-                !string.IsNullOrWhiteSpace(location.Address.Country))
+            if (location.Address is not null)
             {
                 var resolvedCity = location.Address.City ?? location.Address.Town ?? location.Address.Village;
-                var addressResult = GeocodingAddress.Create(
+                domainAddress = GeocodingAddress.TryCreate(
                     location.Address.Road,
                     string.IsNullOrWhiteSpace(resolvedCity) ? null : resolvedCity,
                     location.Address.Country);
-
-                if (addressResult.IsSuccess)
-                    domainAddress = addressResult.Value;
             }
 
             return Result.Success(new GeocodedLocation(coordinatesResult.Value, domainAddress));
