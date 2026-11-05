@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using OpenTelemetry;
+using OpenTelemetry.Context.Propagation;
 
 namespace Sporeo.Gateway.Observability;
 
@@ -25,12 +27,15 @@ internal static partial class CorrelationIdExtensions
     /// <summary>
     /// Replaces the propagator ASP.NET Core reads the incoming trace context with, so every trace starts here.
     /// </summary>
-    /// <remarks>
-    /// OpenTelemetry extracts the context once more on its own unless its default propagator is the plain trace
-    /// context one, which <c>Program</c> sets for the whole process next to this call.
-    /// </remarks>
     public static IServiceCollection AddCorrelationId(this IServiceCollection services)
     {
+        // For the whole process: the ASP.NET Core instrumentation of OpenTelemetry extracts the incoming context once
+        // more with its own default propagator, trace context and baggage, and starts a child of the client's trace
+        // when it differs. It leaves the extraction to ASP.NET Core, whose propagator is replaced below, only for the
+        // plain trace context propagator. The gateway sends no baggage, and the HTTP clients inject the context with
+        // DistributedContextPropagator.Current, not with this one.
+        Sdk.SetDefaultTextMapPropagator(new TraceContextPropagator());
+
         services.Replace(ServiceDescriptor.Singleton<DistributedContextPropagator>(
             new UntrustedTraceContextPropagator(DistributedContextPropagator.Current)));
 
