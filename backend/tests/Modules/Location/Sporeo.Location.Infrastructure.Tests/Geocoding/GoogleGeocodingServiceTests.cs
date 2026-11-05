@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Sporeo.Location.Infrastructure.Configuration;
 using Sporeo.Location.Infrastructure.Providers.Google;
+using Sporeo.Location.Infrastructure.Tests.Http;
 
 namespace Sporeo.Location.Infrastructure.Tests.Geocoding;
 
@@ -30,7 +31,7 @@ public sealed class GoogleGeocodingServiceTests
     [Fact]
     public async Task GetVenueLocationAsync_WhenFound_ShouldMapCoordinatesAndAddress()
     {
-        var handler = RecordingHandler.Json(FoundResponse);
+        var handler = CapturingHandler.Json(FoundResponse);
         var sut = CreateSut(handler);
 
         var result = await sut.GetVenueLocationAsync("The National Stadium", null, "Warsaw", "Poland");
@@ -41,36 +42,36 @@ public sealed class GoogleGeocodingServiceTests
         result.Value.Address!.Street.Should().Be("Aleja Księcia Józefa Poniatowskiego");
         result.Value.Address.City.Should().Be("Warsaw");
         result.Value.Address.Country.Should().Be("Poland");
-        handler.RequestUris[0].AbsolutePath.Should().Be("/maps/api/geocode/json");
-        handler.RequestUris[0].Query.Should().Contain("address=national%20stadium%2C%20warsaw%2C%20poland");
+        handler.Requests[0].Uri.AbsolutePath.Should().Be("/maps/api/geocode/json");
+        handler.Requests[0].Uri.Query.Should().Contain("address=national%20stadium%2C%20warsaw%2C%20poland");
     }
 
     [Fact]
     public async Task GetVenueLocationAsync_ShouldNotPutApiKeyInRequestBuiltByService()
     {
-        var handler = RecordingHandler.Json(FoundResponse);
+        var handler = CapturingHandler.Json(FoundResponse);
         var sut = CreateSut(handler);
 
         await sut.GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland");
 
-        handler.RequestUris[0].Query.Should().NotContain("key=");
+        handler.Requests[0].Uri.Query.Should().NotContain("key=");
     }
 
     [Fact]
     public async Task GetVenueLocationAsync_WithLanguage_ShouldSendLanguage()
     {
-        var handler = RecordingHandler.Json(FoundResponse);
+        var handler = CapturingHandler.Json(FoundResponse);
         var sut = CreateSut(handler, language: "en");
 
         await sut.GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland");
 
-        handler.RequestUris[0].Query.Should().Contain("language=en");
+        handler.Requests[0].Uri.Query.Should().Contain("language=en");
     }
 
     [Fact]
     public async Task GetVenueLocationAsync_WithPostalTownOnly_ShouldUsePostalTownAsCity()
     {
-        var sut = CreateSut(RecordingHandler.Json(
+        var sut = CreateSut(CapturingHandler.Json(
             """
             {
               "status": "OK",
@@ -96,7 +97,7 @@ public sealed class GoogleGeocodingServiceTests
     [Fact]
     public async Task GetVenueLocationAsync_WhenFirstResultIsLocalityAndSecondIsEstablishment_ShouldReturnEstablishment()
     {
-        var sut = CreateSut(RecordingHandler.Json(
+        var sut = CreateSut(CapturingHandler.Json(
             """
             {
               "status": "OK",
@@ -131,7 +132,7 @@ public sealed class GoogleGeocodingServiceTests
     [Fact]
     public async Task GetVenueLocationAsync_WhenOnlyCountryResult_ShouldReturnImprecise()
     {
-        var sut = CreateSut(RecordingHandler.Json(
+        var sut = CreateSut(CapturingHandler.Json(
             """
             {
               "status": "OK",
@@ -165,7 +166,7 @@ public sealed class GoogleGeocodingServiceTests
     [InlineData("""{"status":"OK","results":[{"geometry":{"location":{"lat":95.0,"lng":21.0}}}]}""", "Coordinates.InvalidLatitude")]
     public async Task GetVenueLocationAsync_WithStatus_ShouldReturnMatchingError(string json, string expectedErrorCode)
     {
-        var sut = CreateSut(RecordingHandler.Json(json));
+        var sut = CreateSut(CapturingHandler.Json(json));
 
         var result = await sut.GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland");
 
@@ -181,7 +182,7 @@ public sealed class GoogleGeocodingServiceTests
         HttpStatusCode statusCode,
         string expectedErrorCode)
     {
-        var sut = CreateSut(RecordingHandler.Status(statusCode));
+        var sut = CreateSut(CapturingHandler.Status(statusCode));
 
         var result = await sut.GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland");
 
@@ -192,7 +193,7 @@ public sealed class GoogleGeocodingServiceTests
     [Fact]
     public async Task GetVenueLocationAsync_WithMalformedJson_ShouldReturnExceptionError()
     {
-        var sut = CreateSut(RecordingHandler.Json("not json"));
+        var sut = CreateSut(CapturingHandler.Json("not json"));
 
         var result = await sut.GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland");
 

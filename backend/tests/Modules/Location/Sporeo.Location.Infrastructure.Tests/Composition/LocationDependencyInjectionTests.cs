@@ -21,6 +21,7 @@ using Sporeo.Location.Infrastructure.Providers.Google;
 using Sporeo.Location.Infrastructure.Providers.Nominatim;
 using Sporeo.Location.Infrastructure.Providers.GooglePlaces;
 using Sporeo.Location.Infrastructure.Tests.Geocoding;
+using Sporeo.Location.Infrastructure.Tests.Http;
 using Sporeo.Location.Infrastructure.Tests.Search;
 
 namespace Sporeo.Location.Infrastructure.Tests.Composition;
@@ -89,7 +90,7 @@ public sealed class LocationDependencyInjectionTests
     [Fact]
     public async Task GoogleClient_ShouldAddApiKeyAsQueryParameterBeforeSending()
     {
-        var handler = RecordingHandler.Json(GoogleGeocodingServiceTests.FoundResponse);
+        var handler = CapturingHandler.Json(GoogleGeocodingServiceTests.FoundResponse);
         var services = CreateServices();
         services.AddHttpClient<GoogleGeocodingService>().ConfigurePrimaryHttpMessageHandler(() => handler);
         await using var provider = services.BuildServiceProvider();
@@ -98,8 +99,8 @@ public sealed class LocationDependencyInjectionTests
             .GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland");
 
         result.IsSuccess.Should().BeTrue();
-        handler.RequestUris.Should().ContainSingle()
-            .Which.Query.Should().EndWith("&key=google-test-key");
+        handler.Requests.Should().ContainSingle()
+            .Which.Uri.Query.Should().EndWith("&key=google-test-key");
     }
 
     [Fact]
@@ -117,7 +118,7 @@ public sealed class LocationDependencyInjectionTests
     public async Task PlacesClient_ShouldAddApiKeyHeaderBeforeSending()
     {
         string? apiKey = null;
-        var handler = new RecordingHandler(request =>
+        var handler = new CapturingHandler(request =>
         {
             apiKey = request.Headers.GetValues("X-Goog-Api-Key").Single();
             return new HttpResponseMessage(HttpStatusCode.OK)
@@ -134,8 +135,8 @@ public sealed class LocationDependencyInjectionTests
 
         result.IsSuccess.Should().BeTrue();
         apiKey.Should().Be("places-test-key");
-        handler.RequestUris.Should().ContainSingle()
-            .Which.Query.Should().NotContain("key=");
+        handler.Requests.Should().ContainSingle()
+            .Which.Uri.Query.Should().NotContain("key=");
     }
 
     [Fact]
@@ -148,35 +149,35 @@ public sealed class LocationDependencyInjectionTests
                 Content = new StringContent("""[{"lat":"52.2297","lon":"21.0122"}]""")
             }
         ]);
-        var handler = new RecordingHandler(_ => responses.Dequeue());
+        var handler = new CapturingHandler(_ => responses.Dequeue());
 
         var result = await GeocodeWithNominatimAsync(handler);
 
         result.IsSuccess.Should().BeTrue();
-        handler.CallCount.Should().Be(2);
+        handler.Requests.Count.Should().Be(2);
     }
 
     [Fact]
     public async Task NominatimClient_WhenStillRateLimitedAfterRetries_ShouldReturnRateLimited()
     {
-        var handler = new RecordingHandler(_ => CreateTooManyRequests());
+        var handler = new CapturingHandler(_ => CreateTooManyRequests());
 
         var result = await GeocodeWithNominatimAsync(handler);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("Geocoding.RateLimited");
-        handler.CallCount.Should().Be(2);
+        handler.Requests.Count.Should().Be(2);
     }
 
     [Fact]
     public async Task NominatimClient_WithServerError_ShouldNotRetry()
     {
-        var handler = RecordingHandler.Status(HttpStatusCode.InternalServerError);
+        var handler = CapturingHandler.Status(HttpStatusCode.InternalServerError);
 
         var result = await GeocodeWithNominatimAsync(handler);
 
         result.Error.Code.Should().Be("Geocoding.HttpError");
-        handler.CallCount.Should().Be(1);
+        handler.Requests.Count.Should().Be(1);
     }
 
     [Fact]
@@ -203,7 +204,7 @@ public sealed class LocationDependencyInjectionTests
     public async Task NominatimHealthCheck_ShouldQueryStatusEndpointWithConfiguredUserAgent()
     {
         string? userAgent = null;
-        var handler = new RecordingHandler(request =>
+        var handler = new CapturingHandler(request =>
         {
             userAgent = request.Headers.UserAgent.ToString();
             return new HttpResponseMessage(HttpStatusCode.OK);
@@ -219,8 +220,8 @@ public sealed class LocationDependencyInjectionTests
         var entry = report.Entries.Should().ContainKey("nominatim").WhoseValue;
         entry.Status.Should().Be(HealthStatus.Healthy);
         entry.Tags.Should().Contain("ready");
-        handler.RequestUris.Should().ContainSingle()
-            .Which.Should().Be(new Uri("https://nominatim.openstreetmap.org/status.php"));
+        handler.Requests.Should().ContainSingle()
+            .Which.Uri.Should().Be(new Uri("https://nominatim.openstreetmap.org/status.php"));
         userAgent.Should().Be("Sporeo/1.0 (location-tests; contact@sporeo.app)");
     }
 
