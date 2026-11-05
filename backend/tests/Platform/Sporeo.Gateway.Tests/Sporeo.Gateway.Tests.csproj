@@ -22,11 +22,30 @@
     <ProjectReference Include="..\..\Shared\Sporeo.Testing.AspNetCore\Sporeo.Testing.AspNetCore.csproj" />
   </ItemGroup>
 
+  <!--
+    The services, for the option classes that hold their limits (RateLimitConfigurationTests). Each declares its own
+    global Program, so the aliases keep it apart from the Program of the gateway.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Modules\Identity\Sporeo.Identity.Api\Sporeo.Identity.Api.csproj" Aliases="IdentityApi" />
+    <ProjectReference Include="..\..\..\src\Modules\Location\Sporeo.Location.Api\Sporeo.Location.Api.csproj" Aliases="LocationApi" />
+  </ItemGroup>
+
+  <!--
+    Every referenced web project copies its appsettings.json to the output, and the last copy wins. An item of this
+    project takes precedence over those of the references, so the output keeps the settings of the gateway.
+  -->
+  <ItemGroup>
+    <None Include="..\..\..\src\Platform\Sporeo.Gateway\appsettings.json"
+          Link="appsettings.json"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 
-  <!-- The limits of the services, which the limits of the gateway must stay above (RateLimitConfigurationTests). -->
+  <!-- The settings of the services, which override the defaults of their limits (RateLimitConfigurationTests). -->
   <ItemGroup>
     <None Include="..\..\..\src\Modules\Identity\Sporeo.Identity.Api\appsettings.json"
           Link="ServiceSettings\identity.appsettings.json"
