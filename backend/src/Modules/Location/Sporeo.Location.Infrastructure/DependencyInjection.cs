@@ -218,18 +218,19 @@ public static class DependencyInjection
                 pipeline.AddTimeout(options.RequestTimeout);
             });
 
-        nominatimClient.AddOutgoingRateLimit(sp =>
+        // One gate per client, shared by every handler instance the factory creates.
+        var clientName = nominatimClient.Name;
+        services.AddKeyedSingleton(clientName, (sp, _) =>
         {
             var options = sp.GetRequiredService<IOptions<NominatimOptions>>().Value;
 
-            return new SequentialIntervalRateLimiter(
-                new SequentialIntervalRateLimiterOptions
-                {
-                    MinInterval = options.MinRequestInterval,
-                    QueueLimit = options.RateLimitQueueLimit
-                },
+            return new SequentialIntervalHandler.Gate(
+                options.MinRequestInterval,
+                options.RateLimitQueueLimit,
                 sp.GetRequiredService<TimeProvider>());
         });
+        nominatimClient.AddHttpMessageHandler(sp =>
+            new SequentialIntervalHandler(sp.GetRequiredKeyedService<SequentialIntervalHandler.Gate>(clientName)));
     }
 
     private static void AddGoogleGeocoding(this IServiceCollection services, IConfiguration configuration)
