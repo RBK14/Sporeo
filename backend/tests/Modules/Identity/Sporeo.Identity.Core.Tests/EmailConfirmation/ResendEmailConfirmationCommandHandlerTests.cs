@@ -1,5 +1,4 @@
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Sporeo.Identity.Core.Email;
@@ -8,7 +7,6 @@ using Sporeo.Identity.Core.Email.Model;
 using Sporeo.Identity.Core.EmailConfirmation.Abstractions;
 using Sporeo.Identity.Core.EmailConfirmation.Commands.ResendEmailConfirmation;
 using Sporeo.Identity.Core.EmailConfirmation.Emails;
-using Sporeo.Identity.Core.EmailConfirmation.Model;
 
 namespace Sporeo.Identity.Core.Tests.EmailConfirmation;
 
@@ -26,15 +24,14 @@ public sealed class ResendEmailConfirmationCommandHandlerTests
         _sut = new ResendEmailConfirmationCommandHandler(
             _emailConfirmationService,
             _emailSender,
-            new FrontendLinks(new Uri("https://app.sporeo.app"), "reset-password", "confirm-email"),
-            NullLogger<ResendEmailConfirmationCommandHandler>.Instance);
+            new FrontendLinks(new Uri("https://app.sporeo.app"), "reset-password", "confirm-email"));
     }
 
     [Fact]
     public async Task Handle_WhenNoUnconfirmedAccountUsesTheAddress_ShouldSucceedWithoutSending()
     {
         _emailConfirmationService.CreateTokenAsync(Email, Arg.Any<CancellationToken>())
-            .Returns((EmailConfirmationTicket?)null);
+            .Returns((EmailLinkTicket?)null);
 
         var result = await _sut.Handle(new ResendEmailConfirmationCommand(Email), CancellationToken.None);
 
@@ -46,7 +43,7 @@ public sealed class ResendEmailConfirmationCommandHandlerTests
     public async Task Handle_WhenTheAddressIsUnconfirmed_ShouldSendTheLinkToTheTrimmedAddress()
     {
         _emailConfirmationService.CreateTokenAsync(Email, Arg.Any<CancellationToken>())
-            .Returns(new EmailConfirmationTicket(_userId, Email, "abc-token", TimeSpan.FromDays(1)));
+            .Returns(new EmailLinkTicket(_userId, Email, "abc-token", TimeSpan.FromDays(1)));
         EmailMessage? sent = null;
         await _emailSender.SendAsync(Arg.Do<EmailMessage>(message => sent = message), Arg.Any<CancellationToken>());
 
@@ -64,7 +61,7 @@ public sealed class ResendEmailConfirmationCommandHandlerTests
     {
         // The answer must not differ from an address without an unconfirmed account.
         _emailConfirmationService.CreateTokenAsync(Email, Arg.Any<CancellationToken>())
-            .Returns(new EmailConfirmationTicket(_userId, Email, "abc-token", TimeSpan.FromDays(1)));
+            .Returns(new EmailLinkTicket(_userId, Email, "abc-token", TimeSpan.FromDays(1)));
         _emailSender.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new EmailDeliveryException(EmailConfirmationEmail.Kind, _userId));
 

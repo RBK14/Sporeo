@@ -5,7 +5,6 @@ using Sporeo.Identity.Api;
 using Sporeo.Identity.Api.RateLimiting;
 using Sporeo.Identity.Core;
 using Sporeo.Identity.Infrastructure;
-using Sporeo.Identity.Infrastructure.Email;
 using Sporeo.Identity.Infrastructure.Profiles;
 
 var builder = WebApplication.CreateBuilder(args);

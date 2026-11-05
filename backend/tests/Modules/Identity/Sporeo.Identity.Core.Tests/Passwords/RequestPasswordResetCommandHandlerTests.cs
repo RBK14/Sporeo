@@ -1,5 +1,4 @@
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Sporeo.Identity.Core.Email;
@@ -8,7 +7,6 @@ using Sporeo.Identity.Core.Email.Model;
 using Sporeo.Identity.Core.Passwords.Abstractions;
 using Sporeo.Identity.Core.Passwords.Commands.RequestPasswordReset;
 using Sporeo.Identity.Core.Passwords.Emails;
-using Sporeo.Identity.Core.Passwords.Model;
 
 namespace Sporeo.Identity.Core.Tests.Passwords;
 
@@ -26,14 +24,13 @@ public sealed class RequestPasswordResetCommandHandlerTests
         _sut = new RequestPasswordResetCommandHandler(
             _passwordResetService,
             _emailSender,
-            new FrontendLinks(new Uri("https://app.sporeo.app"), "reset-password", "confirm-email"),
-            NullLogger<RequestPasswordResetCommandHandler>.Instance);
+            new FrontendLinks(new Uri("https://app.sporeo.app"), "reset-password", "confirm-email"));
     }
 
     [Fact]
     public async Task Handle_WhenNoAccountUsesTheAddress_ShouldSucceedWithoutSending()
     {
-        _passwordResetService.CreateTokenAsync(Email, Arg.Any<CancellationToken>()).Returns((PasswordResetTicket?)null);
+        _passwordResetService.CreateTokenAsync(Email, Arg.Any<CancellationToken>()).Returns((EmailLinkTicket?)null);
 
         var result = await _sut.Handle(new RequestPasswordResetCommand(Email), CancellationToken.None);
 
@@ -45,7 +42,7 @@ public sealed class RequestPasswordResetCommandHandlerTests
     public async Task Handle_WhenAccountExists_ShouldSendTheLinkToItsAddress()
     {
         _passwordResetService.CreateTokenAsync(Email, Arg.Any<CancellationToken>())
-            .Returns(new PasswordResetTicket(_userId, Email, "abc-token", TimeSpan.FromHours(1)));
+            .Returns(new EmailLinkTicket(_userId, Email, "abc-token", TimeSpan.FromHours(1)));
         EmailMessage? sent = null;
         await _emailSender.SendAsync(Arg.Do<EmailMessage>(message => sent = message), Arg.Any<CancellationToken>());
 
@@ -63,7 +60,7 @@ public sealed class RequestPasswordResetCommandHandlerTests
     {
         // The answer must not differ from an address without an account.
         _passwordResetService.CreateTokenAsync(Email, Arg.Any<CancellationToken>())
-            .Returns(new PasswordResetTicket(_userId, Email, "abc-token", TimeSpan.FromHours(1)));
+            .Returns(new EmailLinkTicket(_userId, Email, "abc-token", TimeSpan.FromHours(1)));
         _emailSender.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new EmailDeliveryException(PasswordResetEmail.Kind, _userId));
 

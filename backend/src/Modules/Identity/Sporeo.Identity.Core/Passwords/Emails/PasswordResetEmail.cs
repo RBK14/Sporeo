@@ -32,16 +32,11 @@ public static class PasswordResetEmail
         string[] paragraphs =
         [
             "We received a request to reset the password of your Sporeo account. Follow the link below to set a new one.",
-            $"The link is valid for {LinkLifespan.Describe(expiresAfter)} and works once. Setting a new password signs you out of every device.",
+            $"The link is valid for {EmailLayout.DescribeLifespan(expiresAfter)} and works once. Setting a new password signs you out of every device.",
             "If you did not ask for this, ignore this e-mail: your password stays unchanged."
         ];
         var action = new EmailAction(ActionLabel, link);
 
-        return new EmailMessage(
-            recipient,
-            Kind,
-            Subject,
-            EmailLayout.Text(Heading, paragraphs, action),
-            EmailLayout.Html(Heading, paragraphs, action));
+        return EmailLayout.Compose(recipient, Kind, Subject, Heading, paragraphs, action);
     }
 }

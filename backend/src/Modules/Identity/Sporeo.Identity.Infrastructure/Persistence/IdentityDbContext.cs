@@ -20,6 +20,12 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
         IDataProtectionKeyContext
 {
     /// <summary>
+    /// The database schema of the Identity accounts and tokens. It also holds the migrations history, so other
+    /// contexts in the same database keep a migrations history of their own.
+    /// </summary>
+    internal const string SchemaName = "identity";
+
+    /// <summary>
     /// Gets the Data Protection key ring. Kept in the database, so a restart or another instance of the service can
     /// still read the links already sent.
     /// </summary>
@@ -55,7 +61,7 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
 
         // Identity, OpenIddict, MassTransit and Data Protection map their tables without a schema,
         // so they follow the default one.
-        modelBuilder.HasDefaultSchema(IdentitySchema.Name);
+        modelBuilder.HasDefaultSchema(SchemaName);
 
         // Identity and OpenIddict name their tables and some indexes explicitly (AspNetUsers, EmailIndex), which the
         // naming convention does not rewrite; this renames them in snake_case like every other name.

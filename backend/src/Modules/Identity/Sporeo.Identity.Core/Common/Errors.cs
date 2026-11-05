@@ -172,8 +172,8 @@ public static class Errors
         /// </summary>
         public static readonly Error InvalidDisplayNameLength = new(
             "Profile.InvalidDisplayNameLength",
-            $"The display name must be between {Profiles.UserProfileRules.DisplayNameMinLength} and " +
-            $"{Profiles.UserProfileRules.DisplayNameMaxLength} characters long.");
+            $"The display name must be between {Profiles.UserProfileDisplayName.MinLength} and " +
+            $"{Profiles.UserProfileDisplayName.MaxLength} characters long.");
     }
 
     /// <summary>

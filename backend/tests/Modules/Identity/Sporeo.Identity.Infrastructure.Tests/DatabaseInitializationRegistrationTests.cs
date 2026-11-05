@@ -9,7 +9,6 @@ using Sporeo.Identity.Core.EmailConfirmation.Abstractions;
 using Sporeo.Identity.Core.Passwords.Abstractions;
 using Sporeo.Identity.Infrastructure.Accounts.Messaging;
 using Sporeo.Identity.Infrastructure.Configuration;
-using Sporeo.Identity.Infrastructure.Email;
 using Sporeo.Identity.Infrastructure.Persistence.Seeding;
 using Sporeo.Identity.Infrastructure.Profiles;
 using Sporeo.Identity.Infrastructure.Profiles.Messaging;
@@ -18,9 +17,9 @@ namespace Sporeo.Identity.Infrastructure.Tests;
 
 public sealed class DatabaseInitializationRegistrationTests
 {
-    // The migrator registers only AddDatabaseInitialization and the bus without consumers, and Development validates
-    // every registration on build. A registration needing something outside it would stop the migrator before it
-    // migrates anything.
+    // The migrator registers only AddPersistence, AddDatabaseSeed and the bus without consumers, and Development
+    // validates every registration on build. A registration needing something outside it would stop the migrator
+    // before it migrates anything.
     [Fact]
     public void MigrateComposition_ShouldResolveEveryRegistrationOnItsOwn()
     {
@@ -103,7 +102,8 @@ public sealed class DatabaseInitializationRegistrationTests
         var configuration = CreateConfiguration();
 
         return CreateBaseServices()
-            .AddDatabaseInitialization(configuration)
+            .AddPersistence(configuration)
+            .AddDatabaseSeed(configuration)
             .AddEventBus(configuration);
     }
 

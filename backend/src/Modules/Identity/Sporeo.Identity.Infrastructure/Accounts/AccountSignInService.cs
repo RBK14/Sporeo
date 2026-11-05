@@ -71,11 +71,6 @@ internal sealed class AccountSignInService(UserManager<User> userManager, Accoun
             return Result.Failure<SignedInAccount>(Errors.SignIn.EmailNotConfirmed);
         }
 
-        return await ToSignedInAccountAsync(user);
-    }
-
-    private async Task<Result<SignedInAccount>> ToSignedInAccountAsync(User user)
-    {
         var roles = await userManager.GetRolesAsync(user);
         var securityStamp = await userManager.GetSecurityStampAsync(user);
 

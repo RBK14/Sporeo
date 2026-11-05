@@ -23,7 +23,7 @@ public sealed class UpdateUserProfileCommandValidatorTests
     [Fact]
     public void Validate_WithTooLongDisplayName_ShouldFailOnDisplayName()
     {
-        var displayName = new string('a', UserProfileRules.DisplayNameMaxLength + 1);
+        var displayName = new string('a', UserProfileDisplayName.MaxLength + 1);
 
         var result = _sut.Validate(new UpdateUserProfileCommand(Guid.NewGuid(), displayName));
 
@@ -34,7 +34,7 @@ public sealed class UpdateUserProfileCommandValidatorTests
     [Fact]
     public void Validate_WithLongestNameAfterTrimming_ShouldPass()
     {
-        var displayName = $"  {new string('a', UserProfileRules.DisplayNameMaxLength)}  ";
+        var displayName = $"  {new string('a', UserProfileDisplayName.MaxLength)}  ";
 
         var result = _sut.Validate(new UpdateUserProfileCommand(Guid.NewGuid(), displayName));
 

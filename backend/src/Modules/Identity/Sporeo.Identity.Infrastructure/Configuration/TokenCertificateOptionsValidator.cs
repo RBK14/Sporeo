@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Sporeo.Identity.Infrastructure.Tokens;
@@ -42,16 +41,12 @@ internal sealed class TokenCertificateOptionsValidator(IHostEnvironment environm
 
         try
         {
-            using var loaded = TokenCertificateLoader.Load(certificate);
-            if (!loaded.HasPrivateKey)
-            {
-                failures.Add($"{key} must contain the private key.");
-            }
+            using var _ = TokenCertificateLoader.LoadWithPrivateKey(certificate, key);
         }
-        catch (Exception exception) when (exception is FormatException or CryptographicException)
+        catch (InvalidOperationException exception)
         {
-            // The exception message stays out: it may describe the secret.
-            failures.Add($"{key} could not be loaded; check the base64 value and the password.");
+            // The loader's message names the key, never the secret.
+            failures.Add(exception.Message);
         }
     }
 }

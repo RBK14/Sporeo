@@ -14,24 +14,24 @@ public sealed class CreateUserProfileCommandHandlerTests
 {
     private static readonly DateTimeOffset RegisteredAt = new(2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
 
-    private readonly IUserProfileStore _profileStore = Substitute.For<IUserProfileStore>();
+    private readonly IUserProfileRepository _profileRepository = Substitute.For<IUserProfileRepository>();
     private readonly Guid _userId = Guid.NewGuid();
     private readonly CreateUserProfileCommandHandler _sut;
 
     public CreateUserProfileCommandHandlerTests()
     {
-        _sut = new CreateUserProfileCommandHandler(_profileStore, NullLogger<CreateUserProfileCommandHandler>.Instance);
+        _sut = new CreateUserProfileCommandHandler(_profileRepository, NullLogger<CreateUserProfileCommandHandler>.Instance);
     }
 
     [Fact]
     public async Task Handle_ShouldCreateProfileFromTheCommand()
     {
-        _profileStore.TryCreateAsync(Arg.Any<UserProfile>(), Arg.Any<CancellationToken>()).Returns(true);
+        _profileRepository.TryCreateAsync(Arg.Any<UserProfile>(), Arg.Any<CancellationToken>()).Returns(true);
 
         var result = await HandleAsync("Player One");
 
         result.IsSuccess.Should().BeTrue();
-        await _profileStore.Received(1).TryCreateAsync(
+        await _profileRepository.Received(1).TryCreateAsync(
             Arg.Is<UserProfile>(profile =>
                 profile.UserId == _userId
                 && profile.DisplayName == "Player One"
@@ -43,7 +43,7 @@ public sealed class CreateUserProfileCommandHandlerTests
     [Fact]
     public async Task Handle_WhenProfileAlreadyExists_ShouldSucceed()
     {
-        _profileStore.TryCreateAsync(Arg.Any<UserProfile>(), Arg.Any<CancellationToken>()).Returns(false);
+        _profileRepository.TryCreateAsync(Arg.Any<UserProfile>(), Arg.Any<CancellationToken>()).Returns(false);
 
         var result = await HandleAsync("Player One");
 
@@ -51,10 +51,10 @@ public sealed class CreateUserProfileCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenStoreFails_ShouldThrow()
+    public async Task Handle_WhenRepositoryFails_ShouldThrow()
     {
         // A database failure has to reach the caller, so the message is retried instead of lost.
-        _profileStore.TryCreateAsync(Arg.Any<UserProfile>(), Arg.Any<CancellationToken>())
+        _profileRepository.TryCreateAsync(Arg.Any<UserProfile>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new TimeoutException("The database did not answer."));
 
         var act = () => HandleAsync("Player One");
@@ -66,13 +66,13 @@ public sealed class CreateUserProfileCommandHandlerTests
     public async Task Handle_WithTooLongDisplayName_ShouldCreateProfileWithShortenedName()
     {
         // Saving a name longer than the column would fail on every retry and leave the account without a profile.
-        _profileStore.TryCreateAsync(Arg.Any<UserProfile>(), Arg.Any<CancellationToken>()).Returns(true);
+        _profileRepository.TryCreateAsync(Arg.Any<UserProfile>(), Arg.Any<CancellationToken>()).Returns(true);
 
-        var result = await HandleAsync(new string('a', UserProfileRules.DisplayNameMaxLength + 10));
+        var result = await HandleAsync(new string('a', UserProfileDisplayName.MaxLength + 10));
 
         result.IsSuccess.Should().BeTrue();
-        await _profileStore.Received(1).TryCreateAsync(
-            Arg.Is<UserProfile>(profile => profile.DisplayName == new string('a', UserProfileRules.DisplayNameMaxLength)),
+        await _profileRepository.Received(1).TryCreateAsync(
+            Arg.Is<UserProfile>(profile => profile.DisplayName == new string('a', UserProfileDisplayName.MaxLength)),
             Arg.Any<CancellationToken>());
     }
 
@@ -81,13 +81,13 @@ public sealed class CreateUserProfileCommandHandlerTests
     [InlineData(null)]
     public async Task Handle_WithBlankDisplayName_ShouldCreateProfileWithFallbackName(string? displayName)
     {
-        _profileStore.TryCreateAsync(Arg.Any<UserProfile>(), Arg.Any<CancellationToken>()).Returns(true);
+        _profileRepository.TryCreateAsync(Arg.Any<UserProfile>(), Arg.Any<CancellationToken>()).Returns(true);
 
         var result = await HandleAsync(displayName);
 
         result.IsSuccess.Should().BeTrue();
         var expected = UserProfileDisplayName.FallbackPrefix + _userId.ToString("N")[..4];
-        await _profileStore.Received(1).TryCreateAsync(
+        await _profileRepository.Received(1).TryCreateAsync(
             Arg.Is<UserProfile>(profile => profile.DisplayName == expected),
             Arg.Any<CancellationToken>());
     }

@@ -6,12 +6,12 @@ using Sporeo.Identity.Core.Profiles.Model;
 
 namespace Sporeo.Identity.Core.Profiles.Commands.UpdateUserProfile;
 
-internal sealed class UpdateUserProfileCommandHandler(IUserProfileStore profileStore, TimeProvider timeProvider)
+internal sealed class UpdateUserProfileCommandHandler(IUserProfileRepository profileRepository, TimeProvider timeProvider)
     : ICommandHandler<UpdateUserProfileCommand, UserProfile>
 {
     public async Task<Result<UserProfile>> Handle(UpdateUserProfileCommand request, CancellationToken cancellationToken)
     {
-        var profile = await profileStore.UpdateDisplayNameAsync(
+        var profile = await profileRepository.UpdateDisplayNameAsync(
             request.UserId,
             request.DisplayName.Trim(),
             timeProvider.GetUtcNow(),

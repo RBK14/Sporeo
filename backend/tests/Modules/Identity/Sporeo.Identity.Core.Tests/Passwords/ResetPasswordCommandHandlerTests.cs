@@ -1,5 +1,4 @@
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Sporeo.BuildingBlocks.Domain.Results;
@@ -32,8 +31,7 @@ public sealed class ResetPasswordCommandHandlerTests
         _sut = new ResetPasswordCommandHandler(
             _passwordResetService,
             _sessionRevoker,
-            _emailSender,
-            NullLogger<ResetPasswordCommandHandler>.Instance);
+            _emailSender);
     }
 
     [Fact]

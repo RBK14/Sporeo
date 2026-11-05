@@ -8,7 +8,7 @@ using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Accounts.Model;
 using Sporeo.Identity.Core.Common;
 using Sporeo.Identity.Core.EmailConfirmation.Abstractions;
-using Sporeo.Identity.Core.EmailConfirmation.Model;
+using Sporeo.Identity.Core.Email.Model;
 using Sporeo.Identity.Core.Passwords.Abstractions;
 using Sporeo.Identity.Infrastructure.Accounts;
 using Sporeo.Identity.Infrastructure.Configuration;
@@ -175,7 +175,7 @@ public sealed class EmailConfirmationServiceTests : IAsyncLifetime
         await CreateAccountAsync(emailConfirmed);
     }
 
-    private Task<EmailConfirmationTicket?> CreateTokenAsync(Guid userId) =>
+    private Task<EmailLinkTicket?> CreateTokenAsync(Guid userId) =>
         WithServiceAsync(service => service.CreateTokenAsync(userId));
 
     private Task<Result> ConfirmAsync(Guid userId, string token) =>

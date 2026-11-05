@@ -1,12 +1,13 @@
 using Microsoft.Extensions.Logging;
 using OpenIddict.Abstractions;
-using Sporeo.Identity.Infrastructure.Tokens;
+using Sporeo.Identity.Core.Sessions;
+using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Sporeo.Identity.Infrastructure.Persistence.Seeding;
 
 /// <summary>
-/// Seeds the OAuth clients in every environment. Creates a missing client and updates an existing one,
-/// so a permission added in <see cref="TokenClients"/> reaches databases seeded before it.
+/// The OAuth clients registered in the token server. Seeds them in every environment: creates a missing client
+/// and updates an existing one on every migrator run, so a permission added here reaches existing databases.
 /// </summary>
 internal sealed class TokenClientSeeder(
     IOpenIddictApplicationManager applicationManager,
@@ -14,7 +15,7 @@ internal sealed class TokenClientSeeder(
 {
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
-        foreach (var descriptor in TokenClients.Create())
+        foreach (var descriptor in CreateDescriptors())
         {
             var application = await applicationManager.FindByClientIdAsync(descriptor.ClientId!, cancellationToken);
             if (application is null)
@@ -28,4 +29,29 @@ internal sealed class TokenClientSeeder(
             logger.LogInformation("Updated token client {ClientId}.", descriptor.ClientId);
         }
     }
+
+    /// <summary>
+    /// Creates the descriptors of all clients. Both are public: they run on the user's device and keep no secret.
+    /// </summary>
+    private static IReadOnlyList<OpenIddictApplicationDescriptor> CreateDescriptors() =>
+    [
+        Describe(SignInClients.Web, "Sporeo Web", ApplicationTypes.Web),
+        Describe(SignInClients.Mobile, "Sporeo Mobile", ApplicationTypes.Native)
+    ];
+
+    private static OpenIddictApplicationDescriptor Describe(string clientId, string displayName, string applicationType) => new()
+    {
+        ClientId = clientId,
+        DisplayName = displayName,
+        ApplicationType = applicationType,
+        ClientType = ClientTypes.Public,
+        // offline_access needs no scope permission: the refresh token grant permission governs refresh tokens.
+        Permissions =
+        {
+            Permissions.Endpoints.Token,
+            Permissions.Endpoints.Revocation,
+            Permissions.GrantTypes.Password,
+            Permissions.GrantTypes.RefreshToken
+        }
+    };
 }

@@ -15,6 +15,8 @@ using Sporeo.BuildingBlocks.Infrastructure.Messaging;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.Postgres;
 using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Administrators.Abstractions;
+using Sporeo.Identity.Core.Email;
+using Sporeo.Identity.Core.Email.Abstractions;
 using Sporeo.Identity.Core.EmailConfirmation.Abstractions;
 using Sporeo.Identity.Core.Passwords.Abstractions;
 using Sporeo.Identity.Core.Sessions.Abstractions;
@@ -35,8 +37,8 @@ namespace Sporeo.Identity.Infrastructure;
 /// <summary>
 /// Registers Identity infrastructure services: the Identity database with its migrations and seed, the event bus
 /// with its outbox, the ASP.NET Core Identity account store with its one-time tokens, the OpenIddict token store and
-/// server, and the user profiles (<see cref="ProfilesDependencyInjection"/>). The e-mail delivery has its own
-/// <see cref="EmailDependencyInjection"/>, because the migrator sends no e-mails.
+/// server, the e-mail delivery (<see cref="AddEmail"/>), and the user profiles
+/// (<see cref="ProfilesDependencyInjection"/>).
 /// </summary>
 public static class DependencyInjection
 {
@@ -55,7 +57,7 @@ public static class DependencyInjection
     public static IServiceCollection AddDatabase(
         this IServiceCollection services,
         IConfiguration configuration) =>
-        services.AddPostgresDbContext<IdentityDbContext>(configuration, "identity-db", IdentitySchema.Name);
+        services.AddPostgresDbContext<IdentityDbContext>(configuration, "identity-db", IdentityDbContext.SchemaName);
 
     /// <summary>
     /// Adds the standard event bus over the outbox of <see cref="IdentityDbContext"/>: events published while an
@@ -239,8 +241,10 @@ public static class DependencyInjection
 
         services.AddAuthentication(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
 
-        services.TryAddEnumerable(
-            ServiceDescriptor.Singleton<IConfigureOptions<OpenIddictValidationOptions>, ConfigureTokenValidationOptions>());
+        // The same audience as the resource services; the issuer and the signing keys come from the local server.
+        services.AddOptions<OpenIddictValidationOptions>()
+            .Configure<IOptions<IdentityTokenOptions>>(
+                (validation, tokens) => validation.Audiences.Add(tokens.Value.Audience));
 
         return services;
     }
@@ -303,8 +307,48 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Adds the e-mail delivery: <see cref="IEmailSender"/> over SMTP and the <see cref="FrontendLinks"/> that the
+    /// e-mails carry, with their validated options. Kept apart from the token server, so a host that only sends
+    /// e-mails, such as the administrator CLI, does not build it; the migrator sends none and does not register it.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">
+    /// The application configuration containing the <c>Email:Smtp</c> and <c>Identity:Frontend</c> sections.
+    /// </param>
+    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
+    public static IServiceCollection AddEmail(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.AddOptions<SmtpOptions>()
+            .Bind(configuration.GetSection(SmtpOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<SmtpOptions>, SmtpOptionsValidator>());
+
+        services.AddOptions<FrontendLinkOptions>()
+            .Bind(configuration.GetSection(FrontendLinkOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<FrontendLinkOptions>, FrontendLinkOptionsValidator>());
+
+        services.TryAddSingleton(provider =>
+        {
+            var links = provider.GetRequiredService<IOptions<FrontendLinkOptions>>().Value;
+            return new FrontendLinks(links.BaseUrl!, links.ResetPasswordPath, links.ConfirmEmailPath);
+        });
+
+        services.TryAddSingleton<ISmtpClientFactory, SmtpClientFactory>();
+        services.TryAddScoped<IEmailSender, SmtpEmailSender>();
+
+        return services;
+    }
+
+    /// <summary>
     /// Adds the consumers of the accounts: the one that e-mails the confirmation link after sign-up. It needs the
-    /// MediatR handlers of <c>AddCore</c>, <see cref="AddAccountTokens"/> and <c>AddEmail</c>, so only the API
+    /// MediatR handlers of <c>AddCore</c>, <see cref="AddAccountTokens"/> and <see cref="AddEmail"/>, so only the API
     /// registers it, never the migrator or the administrator CLI.
     /// </summary>
     /// <param name="bus">The bus registration to configure.</param>
@@ -358,27 +402,10 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Adds everything <see cref="InitializeDatabaseAsync"/> needs apart from the event bus:
-    /// <see cref="AddPersistence"/> and <see cref="AddDatabaseSeed"/>. Only the migrator registers it.
-    /// Requires <see cref="AddEventBus"/>, because the seed publishes the registration event of the administrator.
-    /// </summary>
-    /// <param name="services">The service collection.</param>
-    /// <param name="configuration">
-    /// The application configuration containing the <c>identity-db</c> connection string
-    /// and the <c>Identity:Accounts</c> and <c>Identity:Seed</c> sections.
-    /// </param>
-    /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
-    public static IServiceCollection AddDatabaseInitialization(
-        this IServiceCollection services,
-        IConfiguration configuration) =>
-        services
-            .AddPersistence(configuration)
-            .AddDatabaseSeed(configuration);
-
-    /// <summary>
     /// Applies pending EF Core migrations of the Identity and profile contexts and seeds the roles, the token clients
     /// and, in Development, the administrator account.
-    /// Requires <see cref="AddDatabaseInitialization"/> and <see cref="AddEventBus"/>.
+    /// Requires <see cref="AddPersistence"/>, <see cref="AddDatabaseSeed"/> and <see cref="AddEventBus"/>, because the
+    /// seed publishes the registration event of the administrator.
     /// </summary>
     /// <param name="serviceProvider">The root service provider.</param>
     /// <returns>A task that completes when migrations have been applied and the seed has run.</returns>

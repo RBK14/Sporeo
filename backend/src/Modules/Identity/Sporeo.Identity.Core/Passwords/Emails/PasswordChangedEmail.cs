@@ -32,11 +32,6 @@ public static class PasswordChangedEmail
             "If you did not do this, reset your password at once with \"Forgot password\" on the sign-in page."
         ];
 
-        return new EmailMessage(
-            recipient,
-            Kind,
-            Subject,
-            EmailLayout.Text(Heading, paragraphs),
-            EmailLayout.Html(Heading, paragraphs));
+        return EmailLayout.Compose(recipient, Kind, Subject, Heading, paragraphs);
     }
 }

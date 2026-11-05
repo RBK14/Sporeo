@@ -9,7 +9,7 @@ namespace Sporeo.Identity.Core.Profiles.Commands.CreateUserProfile;
 // No validator: the display name comes from an account that already exists, so it is normalized rather than rejected.
 // A rejected name would leave the account without a profile. A database failure throws, so the caller can retry.
 internal sealed class CreateUserProfileCommandHandler(
-    IUserProfileStore profileStore,
+    IUserProfileRepository profileRepository,
     ILogger<CreateUserProfileCommandHandler> logger) : ICommandHandler<CreateUserProfileCommand>
 {
     public async Task<Result> Handle(CreateUserProfileCommand request, CancellationToken cancellationToken)
@@ -22,7 +22,7 @@ internal sealed class CreateUserProfileCommandHandler(
                 request.UserId);
         }
 
-        var created = await profileStore.TryCreateAsync(
+        var created = await profileRepository.TryCreateAsync(
             new UserProfile
             {
                 UserId = request.UserId,

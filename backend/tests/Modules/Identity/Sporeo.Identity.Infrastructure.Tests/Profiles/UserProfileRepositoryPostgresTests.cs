@@ -13,10 +13,10 @@ using Sporeo.Testing.Postgres;
 namespace Sporeo.Identity.Infrastructure.Tests.Profiles;
 
 /// <summary>
-/// Runs the profile store on PostgreSQL, where the primary key settles a concurrent create as in production.
+/// Runs the profile repository on PostgreSQL, where the primary key settles a concurrent create as in production.
 /// </summary>
 [Collection(IdentityPostgresCollection.Name)]
-public sealed class UserProfileStorePostgresTests : IAsyncLifetime
+public sealed class UserProfileRepositoryPostgresTests : IAsyncLifetime
 {
     private const string DatabaseName = "Sporeo_Identity_Profiles_Tests";
     private static readonly DateTimeOffset CreatedAt = new(2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
@@ -54,7 +54,7 @@ public sealed class UserProfileStorePostgresTests : IAsyncLifetime
         (await TryCreateAsync(profile)).Should().BeTrue();
 
         await using var dbContext = CreateDbContext();
-        var found = await new UserProfileStore(dbContext).FindAsync(profile.UserId);
+        var found = await new UserProfileRepository(dbContext).FindAsync(profile.UserId);
         found.Should().BeEquivalentTo(profile);
     }
 
@@ -68,7 +68,7 @@ public sealed class UserProfileStorePostgresTests : IAsyncLifetime
 
         (await TryCreateAsync(duplicate)).Should().BeFalse();
         await using var dbContext = CreateDbContext();
-        (await new UserProfileStore(dbContext).FindAsync(profile.UserId))!.DisplayName.Should().Be("Player One");
+        (await new UserProfileRepository(dbContext).FindAsync(profile.UserId))!.DisplayName.Should().Be("Player One");
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed class UserProfileStorePostgresTests : IAsyncLifetime
         var concurrentInsert = new InsertAfterFirstQueryInterceptor(ConnectionString, profile.UserId);
 
         await using var dbContext = CreateDbContext(concurrentInsert);
-        var created = await new UserProfileStore(dbContext).TryCreateAsync(profile);
+        var created = await new UserProfileRepository(dbContext).TryCreateAsync(profile);
 
         created.Should().BeFalse();
         concurrentInsert.Inserted.Should().BeTrue();
@@ -96,12 +96,12 @@ public sealed class UserProfileStorePostgresTests : IAsyncLifetime
 
         await using (var dbContext = CreateDbContext())
         {
-            var updated = await new UserProfileStore(dbContext).UpdateDisplayNameAsync(profile.UserId, "New Name", updatedAt);
+            var updated = await new UserProfileRepository(dbContext).UpdateDisplayNameAsync(profile.UserId, "New Name", updatedAt);
             updated!.DisplayName.Should().Be("New Name");
         }
 
         await using var readContext = CreateDbContext();
-        var found = await new UserProfileStore(readContext).FindAsync(profile.UserId);
+        var found = await new UserProfileRepository(readContext).FindAsync(profile.UserId);
         found!.DisplayName.Should().Be("New Name");
         found.UpdatedAt.Should().Be(updatedAt);
         found.CreatedAt.Should().Be(CreatedAt);
@@ -112,7 +112,7 @@ public sealed class UserProfileStorePostgresTests : IAsyncLifetime
     {
         await using var dbContext = CreateDbContext();
 
-        var updated = await new UserProfileStore(dbContext).UpdateDisplayNameAsync(Guid.NewGuid(), "Name", CreatedAt);
+        var updated = await new UserProfileRepository(dbContext).UpdateDisplayNameAsync(Guid.NewGuid(), "Name", CreatedAt);
 
         updated.Should().BeNull();
     }
@@ -126,11 +126,11 @@ public sealed class UserProfileStorePostgresTests : IAsyncLifetime
         await TryCreateAsync(other);
 
         await using var dbContext = CreateDbContext();
-        var store = new UserProfileStore(dbContext);
+        var repository = new UserProfileRepository(dbContext);
 
-        (await store.DeleteAsync(profile.UserId)).Should().BeTrue();
-        (await store.FindAsync(profile.UserId)).Should().BeNull();
-        (await store.FindAsync(other.UserId)).Should().NotBeNull();
+        (await repository.DeleteAsync(profile.UserId)).Should().BeTrue();
+        (await repository.FindAsync(profile.UserId)).Should().BeNull();
+        (await repository.FindAsync(other.UserId)).Should().NotBeNull();
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed class UserProfileStorePostgresTests : IAsyncLifetime
     {
         await using var dbContext = CreateDbContext();
 
-        (await new UserProfileStore(dbContext).DeleteAsync(Guid.NewGuid())).Should().BeFalse();
+        (await new UserProfileRepository(dbContext).DeleteAsync(Guid.NewGuid())).Should().BeFalse();
     }
 
     private static UserProfile NewProfile(Guid? userId = null, string displayName = "Player One") => new()
@@ -152,13 +152,13 @@ public sealed class UserProfileStorePostgresTests : IAsyncLifetime
     private async Task<bool> TryCreateAsync(UserProfile profile)
     {
         await using var dbContext = CreateDbContext();
-        return await new UserProfileStore(dbContext).TryCreateAsync(profile);
+        return await new UserProfileRepository(dbContext).TryCreateAsync(profile);
     }
 
     private ProfileDbContext CreateDbContext(params IInterceptor[] interceptors)
     {
         var options = new DbContextOptionsBuilder<ProfileDbContext>();
-        options.UsePostgres(ConnectionString, ProfileSchema.Name);
+        options.UsePostgres(ConnectionString, ProfileDbContext.SchemaName);
         options.AddInterceptors(interceptors);
 
         return new ProfileDbContext(options.Options);
@@ -175,7 +175,7 @@ public sealed class UserProfileStorePostgresTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Inserts the profile through a connection of its own once the store has run its existence check.
+    /// Inserts the profile through a connection of its own once the repository has run its existence check.
     /// </summary>
     private sealed class InsertAfterFirstQueryInterceptor(string connectionString, Guid userId) : DbCommandInterceptor
     {

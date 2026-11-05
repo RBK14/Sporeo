@@ -11,14 +11,14 @@ public sealed class UpdateUserProfileCommandHandlerTests
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
 
-    private readonly IUserProfileStore _profileStore = Substitute.For<IUserProfileStore>();
+    private readonly IUserProfileRepository _profileRepository = Substitute.For<IUserProfileRepository>();
     private readonly TimeProvider _timeProvider = Substitute.For<TimeProvider>();
     private readonly UpdateUserProfileCommandHandler _sut;
 
     public UpdateUserProfileCommandHandlerTests()
     {
         _timeProvider.GetUtcNow().Returns(Now);
-        _sut = new UpdateUserProfileCommandHandler(_profileStore, _timeProvider);
+        _sut = new UpdateUserProfileCommandHandler(_profileRepository, _timeProvider);
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public sealed class UpdateUserProfileCommandHandlerTests
             CreatedAt = Now.AddDays(-1),
             UpdatedAt = Now
         };
-        _profileStore.UpdateDisplayNameAsync(userId, "Player One", Now, Arg.Any<CancellationToken>()).Returns(updated);
+        _profileRepository.UpdateDisplayNameAsync(userId, "Player One", Now, Arg.Any<CancellationToken>()).Returns(updated);
 
         var result = await _sut.Handle(new UpdateUserProfileCommand(userId, "  Player One  "), CancellationToken.None);
 
@@ -42,7 +42,7 @@ public sealed class UpdateUserProfileCommandHandlerTests
     [Fact]
     public async Task Handle_WhenProfileDoesNotExist_ShouldReturnNotFound()
     {
-        _profileStore.UpdateDisplayNameAsync(
+        _profileRepository.UpdateDisplayNameAsync(
                 Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns((UserProfile?)null);
 

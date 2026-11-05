@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Core.Accounts;
@@ -19,8 +18,7 @@ internal sealed class CreateAdministratorCommandHandler(
     IAccountService accountService,
     IPasswordResetService passwordResetService,
     IEmailSender emailSender,
-    FrontendLinks frontendLinks,
-    ILogger<CreateAdministratorCommandHandler> logger) : ICommandHandler<CreateAdministratorCommand, CreatedAdministrator>
+    FrontendLinks frontendLinks) : ICommandHandler<CreateAdministratorCommand, CreatedAdministrator>
 {
     public async Task<Result<CreatedAdministrator>> Handle(
         CreateAdministratorCommand request,
@@ -42,22 +40,14 @@ internal sealed class CreateAdministratorCommandHandler(
             ?? throw new InvalidOperationException(
                 $"No password reset token was issued for the administrator account {userId} that was just created.");
 
-        try
-        {
-            await emailSender.SendAsync(
-                AdministratorInvitationEmail.Create(
-                    new EmailRecipient(userId, ticket.Email),
-                    frontendLinks.PasswordReset(userId, ticket.Token),
-                    ticket.ExpiresAfter),
-                cancellationToken);
-        }
-        catch (EmailDeliveryException exception)
-        {
-            // The account exists, so this is no failure that left everything unchanged; the caller tells the operator.
-            logger.LogWarning(exception, "The administrator invitation e-mail to user {UserId} was not sent.", userId);
-            return new CreatedAdministrator(userId, InvitationSent: false);
-        }
+        // The account exists, so a failed delivery is no failure that left everything unchanged; the caller tells the operator.
+        var invitationSent = await emailSender.TrySendAsync(
+            AdministratorInvitationEmail.Create(
+                new EmailRecipient(userId, ticket.Email),
+                frontendLinks.PasswordReset(userId, ticket.Token),
+                ticket.ExpiresAfter),
+            cancellationToken);
 
-        return new CreatedAdministrator(userId, InvitationSent: true);
+        return new CreatedAdministrator(userId, invitationSent);
     }
 }

@@ -3,7 +3,6 @@ using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Core.Accounts.Abstractions;
 using Sporeo.Identity.Core.Accounts.Emails;
-using Sporeo.Identity.Core.Email;
 using Sporeo.Identity.Core.Email.Abstractions;
 using Sporeo.Identity.Core.Email.Model;
 
@@ -46,17 +45,10 @@ internal sealed class DeleteAccountCommandHandler(
             return Result.Success();
         }
 
-        try
-        {
-            await emailSender.SendAsync(
-                AccountDeletedEmail.Create(new EmailRecipient(account.Id, account.Email)),
-                cancellationToken);
-        }
-        catch (EmailDeliveryException exception)
-        {
-            // The account is deleted either way; the notice is a courtesy.
-            logger.LogWarning(exception, "The account deleted e-mail to user {UserId} was not sent.", request.UserId);
-        }
+        // The account is deleted either way; the notice is a courtesy.
+        await emailSender.TrySendAsync(
+            AccountDeletedEmail.Create(new EmailRecipient(account.Id, account.Email)),
+            cancellationToken);
 
         return Result.Success();
     }

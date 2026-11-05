@@ -11,6 +11,17 @@ Modular .NET 10 backend for Sporeo fixtures: catalog administration, fixture que
 - `src/Platform` — Aspire AppHost, ServiceDefaults and the API gateway (`Sporeo.Gateway`, see [Gateway](#gateway))
 - `tests` — unit and integration tests mirroring the source layout
 
+### Port naming
+
+Interfaces that Application/Core declares and Infrastructure implements are named after what they do:
+
+| Role | Suffix | Examples |
+|---|---|---|
+| Operations over a library or an external service | `*Service` | `IAccountService` (ASP.NET Core Identity), `IGeocodingService` (Nominatim) |
+| The module's own data | `*Repository` for writes, `*ReadStore` for reads | `ILeagueRepository`, `ILeagueReadStore`, `IUserProfileRepository` |
+| One capability | the agent noun of its verb | `IEmailSender`, `ISessionRevoker` |
+| An external API | `*Gateway` or `*Client` | `IExternalProviderGateway`, `IExternalProviderCatalogClient` |
+
 ## Prerequisites
 
 - .NET 10 SDK

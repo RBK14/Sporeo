@@ -12,7 +12,8 @@ public interface IEmailSender
     /// </summary>
     /// <remarks>
     /// A failed delivery is an infrastructure failure, not a business error, so it throws: a consumer gets its retries,
-    /// and a request that sends on a best-effort basis catches <see cref="EmailDeliveryException"/>.
+    /// and a request that sends on a best-effort basis catches <see cref="EmailDeliveryException"/>. The implementation
+    /// logs the failure before it throws, with the kind of e-mail and the user id only, so the callers do not log it again.
     /// </remarks>
     /// <param name="message">The e-mail to send.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>

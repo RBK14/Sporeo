@@ -1,12 +1,10 @@
-using System.Text;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Core.Common;
 using Sporeo.Identity.Core.EmailConfirmation.Abstractions;
-using Sporeo.Identity.Core.EmailConfirmation.Model;
+using Sporeo.Identity.Core.Email.Model;
 using Sporeo.Identity.Infrastructure.Persistence;
 
 namespace Sporeo.Identity.Infrastructure.Accounts;
@@ -23,7 +21,7 @@ internal sealed partial class EmailConfirmationService(
     ILogger<EmailConfirmationService> logger) : IEmailConfirmationService
 {
     /// <inheritdoc />
-    public async Task<EmailConfirmationTicket?> CreateTokenAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<EmailLinkTicket?> CreateTokenAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -31,7 +29,7 @@ internal sealed partial class EmailConfirmationService(
     }
 
     /// <inheritdoc />
-    public async Task<EmailConfirmationTicket?> CreateTokenAsync(string email, CancellationToken cancellationToken = default)
+    public async Task<EmailLinkTicket?> CreateTokenAsync(string email, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -44,7 +42,7 @@ internal sealed partial class EmailConfirmationService(
         cancellationToken.ThrowIfCancellationRequested();
 
         var user = await userManager.FindByIdAsync(userId.ToString());
-        if (user is null || !TryDecode(token, out var decodedToken))
+        if (user is null || !EmailLinkTokens.TryDecode(token, out var decodedToken))
         {
             return Result.Failure(Errors.Account.InvalidConfirmationToken);
         }
@@ -73,7 +71,7 @@ internal sealed partial class EmailConfirmationService(
         return Result.Success();
     }
 
-    private async Task<EmailConfirmationTicket?> CreateTicketAsync(User? user)
+    private async Task<EmailLinkTicket?> CreateTicketAsync(User? user)
     {
         if (user is null || await userManager.IsEmailConfirmedAsync(user))
         {
@@ -82,26 +80,7 @@ internal sealed partial class EmailConfirmationService(
 
         var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
 
-        // The token is base64 with '+', '/' and '='; base64url keeps the link intact in every mail client.
-        return new EmailConfirmationTicket(
-            user.Id,
-            user.Email!,
-            WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token)),
-            tokenOptions.Value.TokenLifespan);
-    }
-
-    private static bool TryDecode(string token, out string decoded)
-    {
-        try
-        {
-            decoded = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(token));
-            return true;
-        }
-        catch (FormatException)
-        {
-            decoded = string.Empty;
-            return false;
-        }
+        return EmailLinkTokens.CreateTicket(user, token, tokenOptions.Value.TokenLifespan);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Confirmed the e-mail address of user {UserId}.")]

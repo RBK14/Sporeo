@@ -17,6 +17,6 @@ internal sealed class UserProfileConfiguration : IEntityTypeConfiguration<UserPr
 
         builder.Property(profile => profile.DisplayName)
             .IsRequired()
-            .HasMaxLength(UserProfileRules.DisplayNameMaxLength);
+            .HasMaxLength(UserProfileDisplayName.MaxLength);
     }
 }

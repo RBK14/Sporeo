@@ -1,7 +1,5 @@
-using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
 using Sporeo.BuildingBlocks.Domain.Results;
-using Sporeo.Identity.Core.Email;
 using Sporeo.Identity.Core.Email.Abstractions;
 using Sporeo.Identity.Core.Email.Model;
 using Sporeo.Identity.Core.Passwords.Abstractions;
@@ -13,8 +11,7 @@ namespace Sporeo.Identity.Core.Passwords.Commands.ResetPassword;
 internal sealed class ResetPasswordCommandHandler(
     IPasswordResetService passwordResetService,
     ISessionRevoker sessionRevoker,
-    IEmailSender emailSender,
-    ILogger<ResetPasswordCommandHandler> logger) : ICommandHandler<ResetPasswordCommand>
+    IEmailSender emailSender) : ICommandHandler<ResetPasswordCommand>
 {
     public async Task<Result> Handle(ResetPasswordCommand request, CancellationToken cancellationToken)
     {
@@ -32,17 +29,10 @@ internal sealed class ResetPasswordCommandHandler(
         // Revoking also ends the sessions whose refresh token is never used again and leaves no stale entries.
         await sessionRevoker.RevokeAllAsync(request.UserId, cancellationToken);
 
-        try
-        {
-            await emailSender.SendAsync(
-                PasswordChangedEmail.Create(new EmailRecipient(reset.Value.Id, reset.Value.Email)),
-                cancellationToken);
-        }
-        catch (EmailDeliveryException exception)
-        {
-            // The password is changed either way; the notice is a courtesy.
-            logger.LogWarning(exception, "The password changed e-mail to user {UserId} was not sent.", request.UserId);
-        }
+        // The password is changed either way; the notice is a courtesy.
+        await emailSender.TrySendAsync(
+            PasswordChangedEmail.Create(new EmailRecipient(reset.Value.Id, reset.Value.Email)),
+            cancellationToken);
 
         return Result.Success();
     }

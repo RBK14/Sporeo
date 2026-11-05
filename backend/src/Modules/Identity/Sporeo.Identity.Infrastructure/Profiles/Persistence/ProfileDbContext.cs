@@ -15,6 +15,12 @@ namespace Sporeo.Identity.Infrastructure.Profiles.Persistence;
 public sealed class ProfileDbContext(DbContextOptions<ProfileDbContext> options) : DbContext(options)
 {
     /// <summary>
+    /// The database schema of the user profiles. It also holds the migrations history of this context, kept apart
+    /// from the Identity one so the profiles can move to a database of their own.
+    /// </summary>
+    internal const string SchemaName = "profile";
+
+    /// <summary>
     /// The user profiles.
     /// </summary>
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
@@ -29,7 +35,7 @@ public sealed class ProfileDbContext(DbContextOptions<ProfileDbContext> options)
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.HasDefaultSchema(ProfileSchema.Name);
+        modelBuilder.HasDefaultSchema(SchemaName);
         modelBuilder.ApplyConfiguration(new UserProfileConfiguration());
     }
 }

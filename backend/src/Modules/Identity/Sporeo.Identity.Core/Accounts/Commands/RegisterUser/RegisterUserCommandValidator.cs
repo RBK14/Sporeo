@@ -20,13 +20,7 @@ internal sealed class RegisterUserCommandValidator : AbstractValidator<RegisterU
 
         RuleFor(command => command.Password).NotEmpty().WithError(Errors.Account.PasswordRequired);
 
-        RuleFor(command => command.DisplayName).NotEmpty().WithError(Errors.Account.DisplayNameRequired);
-
         // The handler stores the trimmed name, so the length rule counts it the same way.
-        // A separate rule: When would otherwise switch NotEmpty off as well.
-        RuleFor(command => command.DisplayName)
-            .Must(name => name.Trim().Length is >= AccountRules.DisplayNameMinLength and <= AccountRules.DisplayNameMaxLength)
-            .When(command => !string.IsNullOrWhiteSpace(command.DisplayName))
-            .WithError(Errors.Account.InvalidDisplayNameLength);
+        RuleFor(command => command.DisplayName).AccountDisplayName();
     }
 }

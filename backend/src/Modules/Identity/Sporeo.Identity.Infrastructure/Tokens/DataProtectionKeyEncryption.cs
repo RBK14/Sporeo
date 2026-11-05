@@ -1,10 +1,8 @@
-using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Sporeo.Identity.Infrastructure.Configuration;
-using Sporeo.Identity.Infrastructure.Tokens;
 
-namespace Sporeo.Identity.Infrastructure.Accounts;
+namespace Sporeo.Identity.Infrastructure.Tokens;
 
 /// <summary>
 /// Encrypts the Data Protection keys kept in <c>identity.data_protection_keys</c> with the encryption certificate of the
@@ -44,22 +42,9 @@ internal static class DataProtectionKeyEncryption
                 $"{key}:Base64 is required outside Development: it encrypts the Data Protection keys.");
         }
 
-        try
-        {
-            var loaded = TokenCertificateLoader.Load(certificate);
-            if (!loaded.HasPrivateKey)
-            {
-                throw new InvalidOperationException($"{key} must contain the private key.");
-            }
-
-            return builder
-                .ProtectKeysWithCertificate(loaded)
-                .UnprotectKeysWithAnyCertificate(loaded);
-        }
-        catch (Exception exception) when (exception is FormatException or CryptographicException)
-        {
-            // The original message stays out: it may describe the secret.
-            throw new InvalidOperationException($"{key} could not be loaded; check the base64 value and the password.");
-        }
+        var loaded = TokenCertificateLoader.LoadWithPrivateKey(certificate, key);
+        return builder
+            .ProtectKeysWithCertificate(loaded)
+            .UnprotectKeysWithAnyCertificate(loaded);
     }
 }

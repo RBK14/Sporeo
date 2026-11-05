@@ -5,7 +5,7 @@ namespace Sporeo.Identity.Core.Profiles.Abstractions;
 /// <summary>
 /// Reads and writes user profiles.
 /// </summary>
-public interface IUserProfileStore
+public interface IUserProfileRepository
 {
     /// <summary>
     /// Finds the profile of an account.

@@ -6,4 +6,9 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <AnalysisLevel>latest</AnalysisLevel>
   </PropertyGroup>
+
+  <!-- Module and building block projects document their public API; Platform hosts and tests do not. -->
+  <PropertyGroup Condition="$(MSBuildProjectDirectory.Replace('\', '/').Contains('/src/Modules/')) Or $(MSBuildProjectDirectory.Replace('\', '/').Contains('/src/BuildingBlocks/'))">
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
 </Project>

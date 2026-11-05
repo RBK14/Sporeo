@@ -10,13 +10,13 @@ namespace Sporeo.Identity.Core.Tests.Profiles;
 
 public sealed class DeleteUserProfileCommandHandlerTests
 {
-    private readonly IUserProfileStore _profileStore = Substitute.For<IUserProfileStore>();
+    private readonly IUserProfileRepository _profileRepository = Substitute.For<IUserProfileRepository>();
     private readonly Guid _userId = Guid.NewGuid();
     private readonly DeleteUserProfileCommandHandler _sut;
 
     public DeleteUserProfileCommandHandlerTests()
     {
-        _sut = new DeleteUserProfileCommandHandler(_profileStore, NullLogger<DeleteUserProfileCommandHandler>.Instance);
+        _sut = new DeleteUserProfileCommandHandler(_profileRepository, NullLogger<DeleteUserProfileCommandHandler>.Instance);
     }
 
     [Theory]
@@ -24,19 +24,19 @@ public sealed class DeleteUserProfileCommandHandlerTests
     [InlineData(false)]
     public async Task Handle_WhetherOrNotTheProfileExists_ShouldDeleteItAndSucceed(bool existed)
     {
-        _profileStore.DeleteAsync(_userId, Arg.Any<CancellationToken>()).Returns(existed);
+        _profileRepository.DeleteAsync(_userId, Arg.Any<CancellationToken>()).Returns(existed);
 
         var result = await HandleAsync();
 
         result.IsSuccess.Should().BeTrue();
-        await _profileStore.Received(1).DeleteAsync(_userId, Arg.Any<CancellationToken>());
+        await _profileRepository.Received(1).DeleteAsync(_userId, Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Handle_WhenStoreFails_ShouldThrow()
+    public async Task Handle_WhenRepositoryFails_ShouldThrow()
     {
         // A database failure has to reach the caller, so the message is retried instead of lost.
-        _profileStore.DeleteAsync(_userId, Arg.Any<CancellationToken>())
+        _profileRepository.DeleteAsync(_userId, Arg.Any<CancellationToken>())
             .ThrowsAsync(new TimeoutException("The database did not answer."));
 
         var act = () => HandleAsync();

@@ -8,12 +8,12 @@ namespace Sporeo.Identity.Core.Profiles.Commands.DeleteUserProfile;
 // No validator: the identifier comes from the deletion event of an account. A database failure throws,
 // so the caller can retry.
 internal sealed class DeleteUserProfileCommandHandler(
-    IUserProfileStore profileStore,
+    IUserProfileRepository profileRepository,
     ILogger<DeleteUserProfileCommandHandler> logger) : ICommandHandler<DeleteUserProfileCommand>
 {
     public async Task<Result> Handle(DeleteUserProfileCommand request, CancellationToken cancellationToken)
     {
-        var deleted = await profileStore.DeleteAsync(request.UserId, cancellationToken);
+        var deleted = await profileRepository.DeleteAsync(request.UserId, cancellationToken);
 
         if (deleted)
         {

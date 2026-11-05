@@ -16,7 +16,7 @@ internal sealed class RefreshSignInCommandHandler(IAccountSignInService signInSe
         var result = await signInService.GetActiveAccountAsync(request.UserId, request.SecurityStamp, cancellationToken);
 
         return result.IsSuccess
-            ? result.Value with { Roles = TokenRolePolicy.RolesFor(request.ClientId, result.Value.Roles) }
+            ? result.Value with { Roles = SignInClients.RolesFor(request.ClientId, result.Value.Roles) }
             : result;
     }
 }

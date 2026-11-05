@@ -9,7 +9,7 @@ namespace Sporeo.Identity.Infrastructure.Persistence;
 /// that is never used for a live connection during <c>migrations add</c> / <c>script</c>.
 /// </summary>
 public sealed class IdentityDbContextFactory()
-    : PostgresDesignTimeDbContextFactory<IdentityDbContext>("identity-db", "identity", IdentitySchema.Name)
+    : PostgresDesignTimeDbContextFactory<IdentityDbContext>("identity-db", "identity", IdentityDbContext.SchemaName)
 {
     /// <inheritdoc />
     protected override IdentityDbContext Create(DbContextOptions<IdentityDbContext> options) => new(options);

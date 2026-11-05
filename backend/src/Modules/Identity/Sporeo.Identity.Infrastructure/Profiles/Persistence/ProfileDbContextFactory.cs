@@ -10,7 +10,7 @@ namespace Sporeo.Identity.Infrastructure.Profiles.Persistence;
 /// The profiles share the Identity database for now, with the history of their migrations in the profile schema.
 /// </summary>
 public sealed class ProfileDbContextFactory()
-    : PostgresDesignTimeDbContextFactory<ProfileDbContext>("identity-db", "identity", ProfileSchema.Name)
+    : PostgresDesignTimeDbContextFactory<ProfileDbContext>("identity-db", "identity", ProfileDbContext.SchemaName)
 {
     /// <inheritdoc />
     protected override ProfileDbContext Create(DbContextOptions<ProfileDbContext> options) => new(options);

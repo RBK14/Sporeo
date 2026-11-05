@@ -14,8 +14,4 @@
     sender's type and deserialize it into the receiver's type.
   -->
 
-  <PropertyGroup>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-  </PropertyGroup>
-
 </Project>
