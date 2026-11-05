@@ -1,28 +1,17 @@
 using System.Net;
 using System.Text.Json;
 using FluentAssertions;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Sporeo.Location.Api.Extensions;
 using Sporeo.Testing.AspNetCore.ErrorCodes;
 
 namespace Sporeo.Location.Api.Tests.OpenApi;
 
-public sealed class OpenApiDocumentTests : IClassFixture<LocationApiFactory>
+public sealed class OpenApiDocumentTests(LocationApiFactory factory) : IClassFixture<LocationApiFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
-
-    public OpenApiDocumentTests(LocationApiFactory factory)
-    {
-        _factory = factory.WithWebHostBuilder(builder => builder.UseEnvironment(Environments.Development));
-    }
-
     [Fact]
     public async Task OpenApiDocument_ShouldDescribeLocationApi()
     {
-        var client = _factory.CreateClient();
+        var client = factory.CreateClient();
 
         var response = await client.GetAsync("/openapi/v1.json");
 
@@ -37,7 +26,7 @@ public sealed class OpenApiDocumentTests : IClassFixture<LocationApiFactory>
     [Fact]
     public async Task OpenApiDocument_ShouldIncludeXmlCommentsOfContracts()
     {
-        var client = _factory.CreateClient();
+        var client = factory.CreateClient();
 
         var response = await client.GetAsync("/openapi/v1.json");
 
@@ -57,7 +46,7 @@ public sealed class OpenApiDocumentTests : IClassFixture<LocationApiFactory>
     public async Task ScalarReference_ShouldNotBeServed()
     {
         // The Scalar reference lives in the gateway; the service serves only its document.
-        var client = _factory.CreateClient();
+        var client = factory.CreateClient();
 
         var response = await client.GetAsync("/scalar/v1");
 
@@ -98,5 +87,5 @@ public sealed class OpenApiDocumentTests : IClassFixture<LocationApiFactory>
     }
 
     private async Task<JsonDocument> GetErrorCodeDocumentAsync() =>
-        JsonDocument.Parse(await _factory.CreateClient().GetStringAsync("/openapi/v1.json"));
+        JsonDocument.Parse(await factory.CreateClient().GetStringAsync("/openapi/v1.json"));
 }

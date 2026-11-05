@@ -8,13 +8,15 @@ namespace Sporeo.Location.Api.Tests;
 
 /// <summary>
 /// Hosts the Location API in memory with placeholder connection strings and provider keys; nothing here opens a
-/// database connection, reaches the broker or calls a geocoding provider. Tests that need the Development
-/// environment set it themselves.
+/// database connection, reaches the broker or calls a geocoding provider. It runs in the Development environment,
+/// where the OpenAPI document is served.
 /// </summary>
 public sealed class LocationApiFactory : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.UseEnvironment(Environments.Development);
+
         builder.UseSetting("ConnectionStrings:location-db", "Host=127.0.0.1;Database=location;Username=postgres;Password=placeholder");
         builder.UseSetting("ConnectionStrings:redis", "localhost:6379");
         builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
