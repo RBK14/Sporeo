@@ -11,13 +11,13 @@ using Sporeo.Identity.Infrastructure.Profiles.Persistence;
 namespace Sporeo.Identity.Infrastructure.Profiles;
 
 /// <summary>
-/// Registers the user profiles: their database and store, and the consumers that create and delete them.
+/// Registers the user profiles: their database and repository, and the consumers that create and delete them.
 /// Kept apart from the account registrations, so the profiles can move to a separate service as a whole.
 /// </summary>
 public static class ProfilesDependencyInjection
 {
     /// <summary>
-    /// Adds <see cref="ProfileDbContext"/> and <see cref="IUserProfileStore"/>.
+    /// Adds <see cref="ProfileDbContext"/> and <see cref="IUserProfileRepository"/>.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The application configuration containing the <c>identity-db</c> connection string.</param>
@@ -31,7 +31,7 @@ public static class ProfilesDependencyInjection
         services.AddPostgresDbContext<ProfileDbContext>(configuration, "identity-db", ProfileSchema.Name);
 
         services.TryAddSingleton(TimeProvider.System);
-        services.AddScoped<IUserProfileStore, UserProfileStore>();
+        services.AddScoped<IUserProfileRepository, UserProfileRepository>();
 
         return services;
     }

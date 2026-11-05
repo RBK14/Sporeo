@@ -154,7 +154,7 @@ public class IdentityTokenApiFactory : WebApplicationFactory<Program>, IAsyncLif
         await using var scope = Services.CreateAsyncScope();
         var now = DateTimeOffset.UtcNow;
 
-        await scope.ServiceProvider.GetRequiredService<IUserProfileStore>().TryCreateAsync(new UserProfile
+        await scope.ServiceProvider.GetRequiredService<IUserProfileRepository>().TryCreateAsync(new UserProfile
         {
             UserId = userId,
             DisplayName = displayName,

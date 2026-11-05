@@ -9,12 +9,12 @@ namespace Sporeo.Identity.Core.Tests.Profiles;
 
 public sealed class GetUserProfileQueryHandlerTests
 {
-    private readonly IUserProfileStore _profileStore = Substitute.For<IUserProfileStore>();
+    private readonly IUserProfileRepository _profileRepository = Substitute.For<IUserProfileRepository>();
     private readonly GetUserProfileQueryHandler _sut;
 
     public GetUserProfileQueryHandlerTests()
     {
-        _sut = new GetUserProfileQueryHandler(_profileStore);
+        _sut = new GetUserProfileQueryHandler(_profileRepository);
     }
 
     [Fact]
@@ -28,7 +28,7 @@ public sealed class GetUserProfileQueryHandlerTests
             CreatedAt = DateTimeOffset.UnixEpoch,
             UpdatedAt = DateTimeOffset.UnixEpoch
         };
-        _profileStore.FindAsync(userId, Arg.Any<CancellationToken>()).Returns(profile);
+        _profileRepository.FindAsync(userId, Arg.Any<CancellationToken>()).Returns(profile);
 
         var result = await _sut.Handle(new GetUserProfileQuery(userId), CancellationToken.None);
 
@@ -38,7 +38,7 @@ public sealed class GetUserProfileQueryHandlerTests
     [Fact]
     public async Task Handle_WhenProfileDoesNotExist_ShouldReturnNotFound()
     {
-        _profileStore.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((UserProfile?)null);
+        _profileRepository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((UserProfile?)null);
 
         var result = await _sut.Handle(new GetUserProfileQuery(Guid.NewGuid()), CancellationToken.None);
 

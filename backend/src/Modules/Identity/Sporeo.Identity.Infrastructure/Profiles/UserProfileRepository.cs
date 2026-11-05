@@ -7,9 +7,9 @@ using Sporeo.Identity.Infrastructure.Profiles.Persistence;
 namespace Sporeo.Identity.Infrastructure.Profiles;
 
 /// <summary>
-/// <see cref="IUserProfileStore"/> backed by <see cref="ProfileDbContext"/>.
+/// <see cref="IUserProfileRepository"/> backed by <see cref="ProfileDbContext"/>.
 /// </summary>
-internal sealed class UserProfileStore(ProfileDbContext dbContext) : IUserProfileStore
+internal sealed class UserProfileRepository(ProfileDbContext dbContext) : IUserProfileRepository
 {
     /// <inheritdoc />
     public Task<UserProfile?> FindAsync(Guid userId, CancellationToken cancellationToken = default) =>

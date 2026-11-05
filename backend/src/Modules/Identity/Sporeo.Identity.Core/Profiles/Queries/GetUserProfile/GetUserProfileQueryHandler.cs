@@ -6,12 +6,12 @@ using Sporeo.Identity.Core.Profiles.Model;
 
 namespace Sporeo.Identity.Core.Profiles.Queries.GetUserProfile;
 
-internal sealed class GetUserProfileQueryHandler(IUserProfileStore profileStore)
+internal sealed class GetUserProfileQueryHandler(IUserProfileRepository profileRepository)
     : IQueryHandler<GetUserProfileQuery, UserProfile>
 {
     public async Task<Result<UserProfile>> Handle(GetUserProfileQuery request, CancellationToken cancellationToken)
     {
-        var profile = await profileStore.FindAsync(request.UserId, cancellationToken);
+        var profile = await profileRepository.FindAsync(request.UserId, cancellationToken);
 
         return profile is null
             ? Result.Failure<UserProfile>(Errors.Profile.NotFound)
