@@ -1,9 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
 
-  <PropertyGroup>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-  </PropertyGroup>
-
   <ItemGroup>
     <ProjectReference Include="..\Sporeo.Identity.Core\Sporeo.Identity.Core.csproj" />
     <ProjectReference Include="..\Sporeo.Identity.Infrastructure\Sporeo.Identity.Infrastructure.csproj" />

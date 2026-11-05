@@ -1,9 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-  </PropertyGroup>
-
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Sporeo.BuildingBlocks.Application\Sporeo.BuildingBlocks.Application.csproj" />
   </ItemGroup>

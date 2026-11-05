@@ -8,8 +8,4 @@
     HTTP request and response models of the Identity API belong in Sporeo.Identity.Contracts, not here.
   -->
 
-  <PropertyGroup>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-  </PropertyGroup>
-
 </Project>

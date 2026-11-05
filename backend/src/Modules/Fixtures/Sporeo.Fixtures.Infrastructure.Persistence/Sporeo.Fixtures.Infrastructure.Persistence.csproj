@@ -1,9 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-  </PropertyGroup>
-
   <ItemGroup>
 	<PackageReference Include="Dapper" />
 	<PackageReference Include="Microsoft.EntityFrameworkCore" />
