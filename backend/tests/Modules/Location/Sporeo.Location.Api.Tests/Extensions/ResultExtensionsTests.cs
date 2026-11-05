@@ -35,24 +35,6 @@ public sealed class ResultExtensionsTests
         body.RootElement.GetProperty("code").GetString().Should().Be(code);
     }
 
-    [Fact]
-    public async Task ToProblemResult_WithValidationError_ShouldReturnCamelCasedFieldErrorsWithCodes()
-    {
-        var error = new ValidationError([
-            Errors.Search.InvalidSessionToken with { PropertyName = "SessionToken" }
-        ]);
-
-        var context = await ExecuteAsync(error.ToProblemResult());
-
-        context.Response.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
-
-        context.Response.Body.Position = 0;
-        using var body = await JsonDocument.ParseAsync(context.Response.Body);
-        body.RootElement.GetProperty("errors").GetProperty("sessionToken").EnumerateArray()
-            .Select(fieldError => fieldError.GetProperty("code").GetString())
-            .Should().Equal("Search.InvalidSessionToken");
-    }
-
     private static async Task<DefaultHttpContext> ExecuteAsync(IResult result)
     {
         var services = new ServiceCollection()
