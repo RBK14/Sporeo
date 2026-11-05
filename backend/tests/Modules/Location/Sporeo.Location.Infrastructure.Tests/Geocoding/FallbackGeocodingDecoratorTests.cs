@@ -43,7 +43,7 @@ public sealed class FallbackGeocodingDecoratorTests
         google.CallCount.Should().Be(0);
         await _cacheService.Received(1).SetAsync(
             ExpectedCacheKey,
-            Arg.Is<CacheEntry>(entry => entry.IsFound && entry.Provider == GeocodingProviders.Nominatim),
+            Arg.Is<CacheEntry>(entry => entry.IsFound && entry.Provider == FallbackGeocodingDecorator.NominatimProvider),
             TimeSpan.FromDays(90),
             Arg.Any<CancellationToken>());
     }
@@ -68,7 +68,7 @@ public sealed class FallbackGeocodingDecoratorTests
         google.CallCount.Should().Be(1);
         await _cacheService.Received(1).SetAsync(
             ExpectedCacheKey,
-            Arg.Is<CacheEntry>(entry => entry.IsFound && entry.Provider == GeocodingProviders.Google),
+            Arg.Is<CacheEntry>(entry => entry.IsFound && entry.Provider == FallbackGeocodingDecorator.GoogleProvider),
             TimeSpan.FromDays(90),
             Arg.Any<CancellationToken>());
     }
@@ -194,7 +194,7 @@ public sealed class FallbackGeocodingDecoratorTests
         google.CallCount.Should().Be(1);
         await _cacheService.Received(1).SetAsync(
             ExpectedCacheKey,
-            Arg.Is<CacheEntry>(entry => entry.IsFound && entry.Provider == GeocodingProviders.Google),
+            Arg.Is<CacheEntry>(entry => entry.IsFound && entry.Provider == FallbackGeocodingDecorator.GoogleProvider),
             TimeSpan.FromDays(90),
             Arg.Any<CancellationToken>());
     }
@@ -216,7 +216,7 @@ public sealed class FallbackGeocodingDecoratorTests
     {
         var coordinates = Coordinates.Create(52.2, 21.0).Value;
         _cacheService.GetAsync<CacheEntry>(ExpectedCacheKey, Arg.Any<CancellationToken>())
-            .Returns(CacheEntry.Found(new GeocodedLocation(coordinates, null), GeocodingProviders.Google));
+            .Returns(CacheEntry.Found(new GeocodedLocation(coordinates, null), FallbackGeocodingDecorator.GoogleProvider));
         var nominatim = RecordingHandler.Json(NominatimFound);
         var google = RecordingHandler.Json(GoogleGeocodingServiceTests.FoundResponse);
         var sut = CreateSut(nominatim, google);

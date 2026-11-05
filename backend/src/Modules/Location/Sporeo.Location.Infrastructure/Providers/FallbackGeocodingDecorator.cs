@@ -33,6 +33,16 @@ internal sealed class FallbackGeocodingDecorator(
     GeocodingCache cache,
     ILogger<FallbackGeocodingDecorator> logger) : IGeocodingService
 {
+    /// <summary>
+    /// Provider name recorded for results found by the primary provider, OpenStreetMap Nominatim.
+    /// </summary>
+    internal const string NominatimProvider = "nominatim";
+
+    /// <summary>
+    /// Provider name recorded for results found by the fallback provider, Google Geocoding API.
+    /// </summary>
+    internal const string GoogleProvider = "google";
+
     /// <inheritdoc />
     public async Task<Result<GeocodedLocation>> GetVenueLocationAsync(
         string venueName,
@@ -53,7 +63,7 @@ internal sealed class FallbackGeocodingDecorator(
             venueName, street, city, country, cancellationToken);
 
         if (primaryResult.IsSuccess)
-            return await CacheFoundAsync(cacheKey, primaryResult, GeocodingProviders.Nominatim, venueName, cancellationToken);
+            return await CacheFoundAsync(cacheKey, primaryResult, NominatimProvider, venueName, cancellationToken);
 
         if (primaryResult.Error.Code == Errors.Geocoding.RateLimited.Code)
         {
@@ -72,7 +82,7 @@ internal sealed class FallbackGeocodingDecorator(
             venueName, street, city, country, cancellationToken);
 
         if (fallbackResult.IsSuccess)
-            return await CacheFoundAsync(cacheKey, fallbackResult, GeocodingProviders.Google, venueName, cancellationToken);
+            return await CacheFoundAsync(cacheKey, fallbackResult, GoogleProvider, venueName, cancellationToken);
 
         if (fallbackResult.Error.Code == Errors.Geocoding.ProviderRejected.Code)
         {
