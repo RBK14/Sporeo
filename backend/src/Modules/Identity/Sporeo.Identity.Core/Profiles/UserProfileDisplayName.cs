@@ -1,3 +1,7 @@
+using FluentValidation;
+using Sporeo.BuildingBlocks.Application.Validation;
+using Sporeo.Identity.Core.Common;
+
 namespace Sporeo.Identity.Core.Profiles;
 
 /// <summary>
@@ -26,6 +30,17 @@ public static class UserProfileDisplayName
     /// first four hexadecimal digits of the account identifier, so such names differ from one another.
     /// </summary>
     public const string FallbackPrefix = "User-";
+
+    /// <summary>
+    /// Requires a display name whose trimmed length is within the limits; a blank name reports only that it is required.
+    /// </summary>
+    /// <typeparam name="T">The validated command.</typeparam>
+    /// <param name="rule">The rule of the display name.</param>
+    /// <returns>The rule for chaining.</returns>
+    internal static IRuleBuilderOptions<T, string> ProfileDisplayName<T>(this IRuleBuilder<T, string> rule) =>
+        rule.NotEmpty().WithError(Errors.Profile.DisplayNameRequired)
+            .Must(name => string.IsNullOrWhiteSpace(name) || name.Trim().Length is >= MinLength and <= MaxLength)
+            .WithError(Errors.Profile.InvalidDisplayNameLength);
 
     /// <summary>
     /// Trims the display name, shortens one that is too long and replaces one that is missing or too short.
