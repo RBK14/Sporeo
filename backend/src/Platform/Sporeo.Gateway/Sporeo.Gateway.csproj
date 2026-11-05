@@ -5,14 +5,6 @@
     and handles the cross-cutting concerns. No business logic, no domain models and no database.
   -->
 
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>Sporeo.Gateway</RootNamespace>
-    <AssemblyName>Sporeo.Gateway</AssemblyName>
-  </PropertyGroup>
-
   <ItemGroup>
     <ProjectReference Include="..\..\BuildingBlocks\Sporeo.BuildingBlocks.Api\Sporeo.BuildingBlocks.Api.csproj" />
     <ProjectReference Include="..\Sporeo.ServiceDefaults\Sporeo.ServiceDefaults.csproj" />

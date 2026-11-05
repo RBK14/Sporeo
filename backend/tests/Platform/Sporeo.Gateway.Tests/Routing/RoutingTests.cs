@@ -2,8 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using FluentAssertions;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
+using Sporeo.Gateway.Errors;
 using Sporeo.Gateway.Tests.Infrastructure;
 
 namespace Sporeo.Gateway.Tests.Routing;
@@ -71,10 +70,7 @@ public sealed class RoutingTests(GatewayApiFactory factory) : IClassFixture<Gate
     {
         using var response = await _client.GetAsync(path);
 
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
-        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problem!.Status.Should().Be(StatusCodes.Status404NotFound);
+        await response.ShouldBeProblemAsync(HttpStatusCode.NotFound, GatewayErrors.Gateway.RouteNotFound.Code);
         factory.ReceivedRequests.Should().NotContain(request => request.Path == path);
     }
 

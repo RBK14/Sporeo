@@ -1,5 +1,3 @@
-using OpenTelemetry;
-using OpenTelemetry.Context.Propagation;
 using Sporeo.BuildingBlocks.Api.Authentication;
 using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.BuildingBlocks.Api.Proxies;
@@ -15,13 +13,6 @@ using Sporeo.Gateway.RateLimiting;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
-
-// For the whole process: the ASP.NET Core instrumentation of OpenTelemetry extracts the incoming context once more with
-// its own default propagator, trace context and baggage, and starts a child of the client's trace when it differs. It
-// leaves the extraction to ASP.NET Core, whose propagator AddCorrelationId replaces, only for the plain trace context
-// propagator. The gateway sends no baggage, and the HTTP clients inject the context with
-// DistributedContextPropagator.Current, not with this one.
-Sdk.SetDefaultTextMapPropagator(new TraceContextPropagator());
 
 // The errors the gateway answers itself carry the codes of the gateway, e.g. Gateway.RouteNotFound or
 // RateLimit.Exceeded, so a client tells them from the errors of the services, which pass through unchanged.
@@ -53,7 +44,6 @@ builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddApiReference(builder.Configuration)
     .AddServiceDiscoveryDestinationResolver();
-builder.Services.AddGatewayOpenApi();
 
 var app = builder.Build();
 
@@ -90,7 +80,6 @@ app.UseAuthorization();
 
 app.MapDefaultEndpoints();
 app.MapApiReference();
-app.MapGatewayOpenApi();
 
 app.MapReverseProxy(proxy =>
 {

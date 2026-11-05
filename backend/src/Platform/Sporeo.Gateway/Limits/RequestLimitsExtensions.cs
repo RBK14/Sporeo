@@ -21,11 +21,20 @@ internal static class RequestLimitsExtensions
             .ValidateOnStart();
 
         // Kestrel serves a container; App Service on Windows hosts the gateway in IIS, which ignores Kestrel's limits.
-        services.AddSingleton<IConfigureOptions<KestrelServerOptions>, ConfigureServerLimits>();
-        services.AddSingleton<IConfigureOptions<IISServerOptions>, ConfigureServerLimits>();
+        services.AddOptions<KestrelServerOptions>().Configure<IOptions<RequestLimitsOptions>>((server, limits) =>
+            server.Limits.MaxRequestBodySize = limits.Value.MaxRequestBodySize);
+        services.AddOptions<IISServerOptions>().Configure<IOptions<RequestLimitsOptions>>((server, limits) =>
+            server.MaxRequestBodySize = limits.Value.MaxRequestBodySize);
 
         services.AddRequestTimeouts();
-        services.AddSingleton<IConfigureOptions<RequestTimeoutOptions>, ConfigureServerLimits>();
+        // Applies to every endpoint; a route with its own Timeout in the ReverseProxy section overrides it.
+        services.AddOptions<RequestTimeoutOptions>().Configure<IOptions<RequestLimitsOptions>>((timeouts, limits) =>
+            timeouts.DefaultPolicy = new RequestTimeoutPolicy
+            {
+                Timeout = limits.Value.RequestTimeout,
+                TimeoutStatusCode = StatusCodes.Status504GatewayTimeout,
+                WriteTimeoutResponse = WriteTimeoutResponseAsync
+            });
 
         return services;
     }
@@ -47,33 +56,13 @@ internal static class RequestLimitsExtensions
         return app;
     }
 
-    private sealed class ConfigureServerLimits(IOptions<RequestLimitsOptions> limits)
-        : IConfigureOptions<KestrelServerOptions>, IConfigureOptions<IISServerOptions>,
-            IConfigureOptions<RequestTimeoutOptions>
+    // Inside the proxy pipeline the forwarder reports a timeout itself; this one came before it.
+    private static Task WriteTimeoutResponseAsync(HttpContext context)
     {
-        public void Configure(KestrelServerOptions options) =>
-            options.Limits.MaxRequestBodySize = limits.Value.MaxRequestBodySize;
+        context.RequestServices.GetRequiredService<ILoggerFactory>()
+            .CreateLogger(GatewayLog.TimeoutsCategory)
+            .LogRequestTimedOutBeforeProxy(context.Request.Method, context.Request.Path);
 
-        public void Configure(IISServerOptions options) =>
-            options.MaxRequestBodySize = limits.Value.MaxRequestBodySize;
-
-        // Applies to every endpoint; a route with its own Timeout in the ReverseProxy section overrides it.
-        public void Configure(RequestTimeoutOptions options) =>
-            options.DefaultPolicy = new RequestTimeoutPolicy
-            {
-                Timeout = limits.Value.RequestTimeout,
-                TimeoutStatusCode = StatusCodes.Status504GatewayTimeout,
-                WriteTimeoutResponse = WriteTimeoutResponseAsync
-            };
-
-        // Inside the proxy pipeline the forwarder reports a timeout itself; this one came before it.
-        private static Task WriteTimeoutResponseAsync(HttpContext context)
-        {
-            context.RequestServices.GetRequiredService<ILoggerFactory>()
-                .CreateLogger(GatewayLog.TimeoutsCategory)
-                .LogRequestTimedOutBeforeProxy(context.Request.Method, context.Request.Path);
-
-            return GatewayProblems.WriteAsync(context, StatusCodes.Status504GatewayTimeout);
-        }
+        return GatewayProblems.WriteAsync(context, StatusCodes.Status504GatewayTimeout);
     }
 }

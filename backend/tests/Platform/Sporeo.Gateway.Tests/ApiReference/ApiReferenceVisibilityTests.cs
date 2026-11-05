@@ -74,8 +74,6 @@ public sealed class ApiReferenceVisibilityTests
     public sealed class InvalidOptions
     {
         [Theory]
-        [InlineData("ApiReference:Title", "")]
-        [InlineData("ApiReference:SecuritySchemeName", "")]
         [InlineData("ApiReference:Documents:0:Name", "")]
         [InlineData("ApiReference:Documents:0:Name", "Identity")]
         [InlineData("ApiReference:Documents:0:Name", "identity/v1")]

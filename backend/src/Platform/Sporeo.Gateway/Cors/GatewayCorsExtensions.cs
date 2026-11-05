@@ -29,23 +29,17 @@ internal static class GatewayCorsExtensions
             ServiceDescriptor.Singleton<IValidateOptions<GatewayCorsOptions>, GatewayCorsOptionsValidator>());
 
         services.AddCors();
-        services.AddSingleton<IConfigureOptions<CorsOptions>, ConfigureGatewayCorsPolicy>();
-
-        return services;
-    }
-
-    private sealed class ConfigureGatewayCorsPolicy(IOptions<GatewayCorsOptions> gatewayCors)
-        : IConfigureOptions<CorsOptions>
-    {
-        public void Configure(CorsOptions options) =>
-            options.AddPolicy(PolicyName, policy => policy
-                .WithOrigins(gatewayCors.Value.AllowedOrigins)
+        services.AddOptions<CorsOptions>().Configure<IOptions<GatewayCorsOptions>>((cors, gateway) =>
+            cors.AddPolicy(PolicyName, policy => policy
+                .WithOrigins(gateway.Value.AllowedOrigins)
                 .AllowAnyMethod()
                 .AllowAnyHeader()
                 // The clients send bearer tokens, not cookies, so no credentials. The 429 of the rate limits carries
                 // Retry-After, a created resource its Location and every response its correlation id; scripts read only
                 // the headers listed here.
                 .WithExposedHeaders("Retry-After", "Location", CorrelationIdExtensions.HeaderName)
-                .SetPreflightMaxAge(PreflightMaxAge));
+                .SetPreflightMaxAge(PreflightMaxAge)));
+
+        return services;
     }
 }

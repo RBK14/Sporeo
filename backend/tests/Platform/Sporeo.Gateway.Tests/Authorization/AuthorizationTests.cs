@@ -3,8 +3,8 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using FluentAssertions;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
+using Sporeo.BuildingBlocks.Api.Problems;
 using Sporeo.Gateway.Tests.Infrastructure;
 
 namespace Sporeo.Gateway.Tests.Authorization;
@@ -18,7 +18,8 @@ public sealed class AuthorizationTests(GatewayApiFactory factory) : IClassFixtur
 
         using var response = await factory.CreateClient().GetAsync(path);
 
-        await ShouldBeRejectedByTheGateway(response, HttpStatusCode.Unauthorized, path);
+        await response.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, ApiErrors.Auth.Unauthorized.Code);
+        factory.ReceivedRequests.Should().NotContain(request => request.Path == path);
     }
 
     [Fact]
@@ -28,7 +29,8 @@ public sealed class AuthorizationTests(GatewayApiFactory factory) : IClassFixtur
 
         using var response = await factory.CreateClient(factory.Tokens.User()).GetAsync(path);
 
-        await ShouldBeRejectedByTheGateway(response, HttpStatusCode.Forbidden, path);
+        await response.ShouldBeProblemAsync(HttpStatusCode.Forbidden, ApiErrors.Auth.Forbidden.Code);
+        factory.ReceivedRequests.Should().NotContain(request => request.Path == path);
     }
 
     [Fact]
@@ -47,7 +49,8 @@ public sealed class AuthorizationTests(GatewayApiFactory factory) : IClassFixtur
 
         using var response = await factory.CreateClient().GetAsync(path);
 
-        await ShouldBeRejectedByTheGateway(response, HttpStatusCode.Unauthorized, path);
+        await response.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, ApiErrors.Auth.Unauthorized.Code);
+        factory.ReceivedRequests.Should().NotContain(request => request.Path == path);
         response.Headers.WwwAuthenticate.Should().ContainSingle(header => header.Scheme == "Bearer");
     }
 
@@ -77,7 +80,8 @@ public sealed class AuthorizationTests(GatewayApiFactory factory) : IClassFixtur
 
         using var response = await factory.CreateClient(InvalidToken(kind)).GetAsync(path);
 
-        await ShouldBeRejectedByTheGateway(response, HttpStatusCode.Unauthorized, path);
+        await response.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, ApiErrors.Auth.Unauthorized.Code);
+        factory.ReceivedRequests.Should().NotContain(request => request.Path == path);
     }
 
     [Theory]
@@ -132,15 +136,6 @@ public sealed class AuthorizationTests(GatewayApiFactory factory) : IClassFixtur
         authenticated!.Headers["Authorization"].Should().Be($"Bearer {token}");
         authenticated.Headers.Keys.Except(["Authorization"])
             .Should().BeEquivalentTo(anonymous!.Headers.Keys, "the gateway adds no headers of the user's identity");
-    }
-
-    private async Task ShouldBeRejectedByTheGateway(HttpResponseMessage response, HttpStatusCode status, string path)
-    {
-        response.StatusCode.Should().Be(status);
-        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
-        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problem!.Status.Should().Be((int)status);
-        factory.ReceivedRequests.Should().NotContain(request => request.Path == path);
     }
 
     // Each rejected request has its own path, so no request of another test can stand for it at the backend.

@@ -98,11 +98,16 @@ public sealed class ApiServerOptions
 public sealed class SecurityOptions
 {
     /// <summary>
+    /// The default name of the scheme, also the one the Scalar reference of the gateway prefers.
+    /// </summary>
+    public const string DefaultSchemeName = "BearerAuth";
+
+    /// <summary>
     /// The name the scheme is registered under and referenced by protected operations.
     /// </summary>
     [Required]
     [MinLength(1)]
-    public string SchemeName { get; init; } = "BearerAuth";
+    public string SchemeName { get; init; } = DefaultSchemeName;
 
     /// <summary>
     /// The format of the bearer token.
