@@ -2,14 +2,19 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Sporeo.Gateway.Limits;
 using Sporeo.Gateway.Tests.Infrastructure;
 
 namespace Sporeo.Gateway.Tests.Limits;
 
-public sealed class RequestLimitsTests(RequestLimitsTests.SmallBodyGatewayFactory factory)
-    : IClassFixture<RequestLimitsTests.SmallBodyGatewayFactory>
+/// <summary>
+/// The gateway runs on Kestrel here, not on the in-memory test server: a chunked body declares no length, so only
+/// the server can cut it off, and the in-memory test server enforces no limit.
+/// </summary>
+public sealed class RequestLimitsTests(RequestLimitsTests.KestrelGatewayFactory factory)
+    : IClassFixture<RequestLimitsTests.KestrelGatewayFactory>
 {
     private const int MaxRequestBodySize = 1024;
     private const string FormContentType = "application/x-www-form-urlencoded";
@@ -56,6 +61,22 @@ public sealed class RequestLimitsTests(RequestLimitsTests.SmallBodyGatewayFactor
         response.Content.Headers.ContentType!.MediaType.Should().Be("text/plain");
     }
 
+    [Fact]
+    public async Task ChunkedBodyOverTheLimit_ShouldBeRefusedWithProblemDetails()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/register")
+        {
+            Content = new StringContent(new string('a', MaxRequestBodySize * 4))
+        };
+        request.Headers.TransferEncodingChunked = true;
+
+        using var response = await _client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        problem!.Status.Should().Be((int)HttpStatusCode.RequestEntityTooLarge);
+    }
+
     [Theory]
     [InlineData("Limits:RequestTimeout", "00:00:00")]
     [InlineData("Limits:RequestTimeout", "00:01:41")]
@@ -70,8 +91,10 @@ public sealed class RequestLimitsTests(RequestLimitsTests.SmallBodyGatewayFactor
             .Which.OptionsType.Should().Be<RequestLimitsOptions>();
     }
 
-    public sealed class SmallBodyGatewayFactory : GatewayApiFactory
+    public sealed class KestrelGatewayFactory : GatewayApiFactory
     {
+        public KestrelGatewayFactory() => UseKestrel(0);
+
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
         {
             ["Limits:MaxRequestBodySize"] = MaxRequestBodySize.ToString()
