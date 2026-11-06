@@ -7,9 +7,9 @@
  */
 
 export type GetAdminDashboardParams = {
-/**
- * Number of most recently changed fixtures returned (1-20). Defaults to 6.
- * @pattern ^-?(?:0|[1-9]\d*)$
- */
-RecentFixturesLimit?: number | string;
+  /**
+   * Number of most recently changed fixtures returned (1-20). Defaults to 6.
+   * @pattern ^-?(?:0|[1-9]\d*)$
+   */
+  RecentFixturesLimit?: number | string;
 };

@@ -65,15 +65,11 @@ const errors: Translation['errors'] = {
       Unauthorized: 'Sesja wygasła. Zaloguj się ponownie.',
     },
     Catalog: {
-      CacheExpired: 'Katalog wygasł i został odświeżony. Sprawdź zmiany i zapisz ponownie.',
       IdentityMismatch: 'Katalog zmienił się w międzyczasie i został odświeżony. Sprawdź zmiany i zapisz ponownie.',
       InvalidRequest: 'W zmianach brakuje identyfikatora dostawcy.',
       ItemNotFoundInCache: 'Zmieniona pozycja nie występuje już w katalogu dostawcy. Katalog został odświeżony.',
+      Unavailable: 'Katalog dostawcy jeszcze się ładuje. Spróbuj ponownie za chwilę.',
       UnknownProvider: 'Dostawca nie jest obsługiwany.',
-    },
-    Coordinates: {
-      InvalidLatitude: 'Szerokość geograficzna musi mieścić się w zakresie od -90 do 90.',
-      InvalidLongitude: 'Długość geograficzna musi mieścić się w zakresie od -180 do 180.',
     },
     Error: {
       NullValue: 'Brakuje wymaganej wartości.',
@@ -119,25 +115,11 @@ const errors: Translation['errors'] = {
       ServiceUnavailable: 'Usługa jest chwilowo niedostępna. Spróbuj ponownie za chwilę.',
       Timeout: 'Usługa nie odpowiedziała na czas. Spróbuj ponownie.',
     },
-    Geocoding: {
-      Exception: 'Nie udało się zlokalizować adresu. Spróbuj ponownie później.',
-      HttpError: 'Nie udało się zlokalizować adresu. Spróbuj ponownie później.',
-      NotFound: 'Nie znaleziono adresu.',
-      ParseError: 'Nie udało się zlokalizować adresu. Spróbuj ponownie później.',
-      ProviderRejected: 'Nie udało się zlokalizować adresu.',
-      RateLimited: 'Zbyt wiele wyszukiwań adresów. Spróbuj ponownie później.',
-    },
-    GeocodingAddress: {
-      EmptyCity: 'Podaj miasto.',
-      EmptyCountry: 'Podaj kraj.',
-      EmptyStreet: 'Podaj ulicę.',
-    },
     League: {
       Deleted: 'Liga została w międzyczasie usunięta.',
       EmptyName: 'Podaj nazwę.',
       InconsistentHierarchy: 'Liga nie należy do wybranego sportu.',
       InvalidSportId: 'Wybierz sport.',
-      LockedForSync: 'Liga była edytowana ręcznie, więc nie jest synchronizowana.',
       NotFound: 'Liga już nie istnieje.',
       NotLinkedToProvider: 'Liga nie jest powiązana z dostawcą, więc nie może być synchronizowana.',
       SportIdRequired: 'Wybierz sport.',
@@ -194,7 +176,6 @@ const errors: Translation['errors'] = {
       EmptyName: 'Podaj nazwę.',
       InconsistentHierarchy: 'Sezon nie należy do wybranej ligi.',
       LeagueIdRequired: 'Wybierz ligę.',
-      LockedForSync: 'Sezon był edytowany ręcznie, więc nie jest synchronizowany.',
       NotFound: 'Sezon już nie istnieje.',
     },
     Server: {
@@ -234,6 +215,7 @@ const errors: Translation['errors'] = {
       LockedForSync: 'Obiekt był edytowany ręcznie, więc nie jest synchronizowany.',
       NotFound: 'Obiekt już nie istnieje.',
       NotLinkedToProvider: 'Obiekt nie jest powiązany z dostawcą, więc nie może być synchronizowany.',
+      ProviderMismatch: 'Obiekt jest powiązany z innym dostawcą.',
     },
   },
   // The fallback for a code without a message and for errors without a code (e.g. no connection).

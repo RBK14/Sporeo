@@ -129,8 +129,6 @@ export const FixturesErrorCode = {
   LeagueInconsistentHierarchy: 'League.InconsistentHierarchy',
   /** Sport id must not be empty. */
   LeagueInvalidSportId: 'League.InvalidSportId',
-  /** Cannot synchronize a league that has been manually edited. */
-  LeagueLockedForSync: 'League.LockedForSync',
   LeagueNotFound: 'League.NotFound',
   /** The league is not linked to an external provider, so it cannot be synchronized. */
   LeagueNotLinkedToProvider: 'League.NotLinkedToProvider',
@@ -168,8 +166,6 @@ export const FixturesErrorCode = {
   SeasonInconsistentHierarchy: 'Season.InconsistentHierarchy',
   /** League id is required. */
   SeasonLeagueIdRequired: 'Season.LeagueIdRequired',
-  /** Cannot synchronize a season that has been manually edited. */
-  SeasonLockedForSync: 'Season.LockedForSync',
   SeasonNotFound: 'Season.NotFound',
   /** An unexpected error occurred while processing the request. */
   ServerUnexpected: 'Server.Unexpected',
@@ -209,4 +205,6 @@ export const FixturesErrorCode = {
   VenueNotFound: 'Venue.NotFound',
   /** The venue is not linked to an external provider, so it cannot be synchronized. */
   VenueNotLinkedToProvider: 'Venue.NotLinkedToProvider',
+  /** The venue is linked to a different external provider. */
+  VenueProviderMismatch: 'Venue.ProviderMismatch',
 } as const;

@@ -119,7 +119,6 @@ const codes = {
     EmptyName: 'Enter a name.',
     InconsistentHierarchy: 'The league does not belong to the chosen sport.',
     InvalidSportId: 'Choose a sport.',
-    LockedForSync: 'The league has been edited manually, so it is not synchronized.',
     NotFound: 'The league no longer exists.',
     NotLinkedToProvider: 'The league is not linked to a provider, so it cannot be synchronized.',
     SportIdRequired: 'Choose a sport.',
@@ -160,7 +159,6 @@ const codes = {
     EmptyName: 'Enter a name.',
     InconsistentHierarchy: 'The season does not belong to the chosen league.',
     LeagueIdRequired: 'Choose a league.',
-    LockedForSync: 'The season has been edited manually, so it is not synchronized.',
     NotFound: 'The season no longer exists.',
   },
   Server: {
@@ -200,6 +198,7 @@ const codes = {
     LockedForSync: 'The venue has been edited manually, so it is not synchronized.',
     NotFound: 'The venue no longer exists.',
     NotLinkedToProvider: 'The venue is not linked to a provider, so it cannot be synchronized.',
+    ProviderMismatch: 'The venue is linked to a different provider.',
   },
 } as const satisfies ErrorCodeMessages
 

@@ -7,14 +7,14 @@
  */
 
 export type GetCatalogParams = {
-/**
- * 1-based page index. Defaults to 1.
- * @pattern ^-?(?:0|[1-9]\d*)$
- */
-PageNumber?: number | string;
-/**
- * Number of sports returned per page. Defaults to 10.
- * @pattern ^-?(?:0|[1-9]\d*)$
- */
-PageSize?: number | string;
+  /**
+   * 1-based page index. Defaults to 1.
+   * @pattern ^-?(?:0|[1-9]\d*)$
+   */
+  PageNumber?: number | string;
+  /**
+   * Number of sports returned per page. Defaults to 10.
+   * @pattern ^-?(?:0|[1-9]\d*)$
+   */
+  PageSize?: number | string;
 };

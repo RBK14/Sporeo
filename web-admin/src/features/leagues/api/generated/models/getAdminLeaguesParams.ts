@@ -7,38 +7,26 @@
  */
 
 export type GetAdminLeaguesParams = {
-/**
- * 1-based page index. Defaults to 1.
- * @pattern ^-?(?:0|[1-9]\d*)$
- */
-PageNumber?: number | string;
-/**
- * Number of leagues returned per page. Defaults to 10.
- * @pattern ^-?(?:0|[1-9]\d*)$
- */
-PageSize?: number | string;
-/**
- * When set, only leagues for the specified sport are returned.
- */
-SportId?: string;
-/**
- * When set, only leagues with the matching monitoring flag are returned.
- */
-IsMonitored?: boolean;
-/**
- * When set, only leagues with the matching manual-edit flag are returned.
- */
-IsManuallyEdited?: boolean;
-/**
- * When set, only leagues of the provider with this key are returned (exact match; see `GET /api/v1/admin/providers`).
- */
-ProviderKey?: string;
-/**
- * When `true`, soft-deleted leagues are included. Defaults to `false`.
- */
-IncludeDeleted?: boolean;
-/**
- * When set, only leagues whose name contains this text are returned.
- */
-SearchTerm?: string;
+  /**
+   * 1-based page index. Defaults to 1.
+   * @pattern ^-?(?:0|[1-9]\d*)$
+   */
+  PageNumber?: number | string;
+  /**
+   * Number of leagues returned per page. Defaults to 10.
+   * @pattern ^-?(?:0|[1-9]\d*)$
+   */
+  PageSize?: number | string;
+  /** When set, only leagues for the specified sport are returned. */
+  SportId?: string;
+  /** When set, only leagues with the matching monitoring flag are returned. */
+  IsMonitored?: boolean;
+  /** When set, only leagues with the matching manual-edit flag are returned. */
+  IsManuallyEdited?: boolean;
+  /** When set, only leagues of the provider with this key are returned (exact match; see `GET /api/v1/admin/providers`). */
+  ProviderKey?: string;
+  /** When `true`, soft-deleted leagues are included. Defaults to `false`. */
+  IncludeDeleted?: boolean;
+  /** When set, only leagues whose name contains this text are returned. */
+  SearchTerm?: string;
 };

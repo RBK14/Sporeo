@@ -7,13 +7,11 @@
  */
 
 export type GetLocationDetailsParams = {
-/**
- * The token of the search session that produced the suggestion. This request ends the session;
- * the client must generate a new token for the next search.
- */
-SessionToken?: string;
-/**
- * The language of the returned address, for example `en` or `pl`. Defaults to the server setting.
- */
-LanguageCode?: string;
+  /**
+   * The token of the search session that produced the suggestion. This request ends the session;
+   * the client must generate a new token for the next search.
+   */
+  SessionToken?: string;
+  /** The language of the returned address, for example `en` or `pl`. Defaults to the server setting. */
+  LanguageCode?: string;
 };

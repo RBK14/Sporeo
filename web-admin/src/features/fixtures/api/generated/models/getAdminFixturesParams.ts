@@ -7,66 +7,40 @@
  */
 
 export type GetAdminFixturesParams = {
-/**
- * 1-based page index. Defaults to 1.
- * @pattern ^-?(?:0|[1-9]\d*)$
- */
-PageNumber?: number | string;
-/**
- * Number of fixtures returned per page. Defaults to 10.
- * @pattern ^-?(?:0|[1-9]\d*)$
- */
-PageSize?: number | string;
-/**
- * When set, only fixtures for the specified sport are returned.
- */
-SportId?: string;
-/**
- * When set, only fixtures for the specified league are returned.
- */
-LeagueId?: string;
-/**
- * When set, only fixtures for the specified season are returned.
- */
-SeasonId?: string;
-/**
- * When set, only fixtures at the specified venue are returned.
- */
-VenueId?: string;
-/**
- * When set, only fixtures that start on or after this instant are returned.
- */
-DateFrom?: string;
-/**
- * When set, only fixtures that start on or before this instant are returned.
- */
-DateTo?: string;
-/**
- * When non-empty, only fixtures in one of the specified statuses are returned (Scheduled, Live, Postponed, Cancelled, Finished, Unknown). Accepts repeated parameters and comma-separated lists.
- */
-Statuses?: string[];
-/**
- * When set, only fixtures of the provider with this key are returned (exact match; see `GET /api/v1/admin/providers`).
- */
-ProviderKey?: string;
-/**
- * When set, only the fixture with the specified provider identifier is returned. Requires ProviderKey.
- */
-ProviderId?: string;
-/**
- * When set, only fixtures with the matching manual-edit flag are returned.
- */
-IsManuallyEdited?: boolean;
-/**
- * When `true`, soft-deleted fixtures are included. Defaults to `false`.
- */
-IncludeDeleted?: boolean;
-/**
- * When set, only fixtures whose name contains this text are returned.
- */
-SearchTerm?: string;
-/**
- * When non-empty, only fixtures in one of the specified synchronization states are returned (Synced, ManuallyLocked, LocalOnly). `LocalOnly` selects fixtures without a provider. Accepts repeated parameters and comma-separated lists.
- */
-SyncStates?: string[];
+  /**
+   * 1-based page index. Defaults to 1.
+   * @pattern ^-?(?:0|[1-9]\d*)$
+   */
+  PageNumber?: number | string;
+  /**
+   * Number of fixtures returned per page. Defaults to 10.
+   * @pattern ^-?(?:0|[1-9]\d*)$
+   */
+  PageSize?: number | string;
+  /** When set, only fixtures for the specified sport are returned. */
+  SportId?: string;
+  /** When set, only fixtures for the specified league are returned. */
+  LeagueId?: string;
+  /** When set, only fixtures for the specified season are returned. */
+  SeasonId?: string;
+  /** When set, only fixtures at the specified venue are returned. */
+  VenueId?: string;
+  /** When set, only fixtures that start on or after this instant are returned. */
+  DateFrom?: string;
+  /** When set, only fixtures that start on or before this instant are returned. */
+  DateTo?: string;
+  /** When non-empty, only fixtures in one of the specified statuses are returned (Scheduled, Live, Postponed, Cancelled, Finished, Unknown). Accepts repeated parameters and comma-separated lists. */
+  Statuses?: string[];
+  /** When set, only fixtures of the provider with this key are returned (exact match; see `GET /api/v1/admin/providers`). */
+  ProviderKey?: string;
+  /** When set, only the fixture with the specified provider identifier is returned. Requires ProviderKey. */
+  ProviderId?: string;
+  /** When set, only fixtures with the matching manual-edit flag are returned. */
+  IsManuallyEdited?: boolean;
+  /** When `true`, soft-deleted fixtures are included. Defaults to `false`. */
+  IncludeDeleted?: boolean;
+  /** When set, only fixtures whose name contains this text are returned. */
+  SearchTerm?: string;
+  /** When non-empty, only fixtures in one of the specified synchronization states are returned (Synced, ManuallyLocked, LocalOnly). `LocalOnly` selects fixtures without a provider. Accepts repeated parameters and comma-separated lists. */
+  SyncStates?: string[];
 };

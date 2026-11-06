@@ -119,7 +119,6 @@ const errors: Translation['errors'] = {
       EmptyName: 'Podaj nazwę.',
       InconsistentHierarchy: 'Liga nie należy do wybranego sportu.',
       InvalidSportId: 'Wybierz sport.',
-      LockedForSync: 'Liga była edytowana ręcznie, więc nie jest synchronizowana.',
       NotFound: 'Liga już nie istnieje.',
       NotLinkedToProvider: 'Liga nie jest powiązana z dostawcą, więc nie może być synchronizowana.',
       SportIdRequired: 'Wybierz sport.',
@@ -160,7 +159,6 @@ const errors: Translation['errors'] = {
       EmptyName: 'Podaj nazwę.',
       InconsistentHierarchy: 'Sezon nie należy do wybranej ligi.',
       LeagueIdRequired: 'Wybierz ligę.',
-      LockedForSync: 'Sezon był edytowany ręcznie, więc nie jest synchronizowany.',
       NotFound: 'Sezon już nie istnieje.',
     },
     Server: {
@@ -200,6 +198,7 @@ const errors: Translation['errors'] = {
       LockedForSync: 'Obiekt był edytowany ręcznie, więc nie jest synchronizowany.',
       NotFound: 'Obiekt już nie istnieje.',
       NotLinkedToProvider: 'Obiekt nie jest powiązany z dostawcą, więc nie może być synchronizowany.',
+      ProviderMismatch: 'Obiekt jest powiązany z innym dostawcą.',
     },
   },
   // The fallback for a code without a message and for errors without a code (e.g. no connection).
