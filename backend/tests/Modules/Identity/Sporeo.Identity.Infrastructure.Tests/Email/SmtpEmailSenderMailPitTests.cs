@@ -12,15 +12,15 @@ using Sporeo.Identity.Infrastructure.Email;
 namespace Sporeo.Identity.Infrastructure.Tests.Email;
 
 /// <summary>
-/// Sends real e-mails to MailPit and reads them back through its HTTP API. Runs only with
-/// <see cref="MailPitServer.Variable"/> set.
+/// Sends real e-mails to MailPit and reads them back through its HTTP API. MailPit runs in Docker, see
+/// <see cref="MailPitServer"/>.
 /// </summary>
 public sealed class SmtpEmailSenderMailPitTests
 {
-    [MailPitFact]
+    [Fact]
     public async Task SendAsync_ShouldDeliverTheMessageToMailPit()
     {
-        var server = MailPitServer.Configured;
+        var server = await MailPitServer.StartAsync();
         var subject = $"Sporeo delivery test {Guid.NewGuid():N}";
         var link = new Uri("https://app.sporeo.app/reset-password?userId=1&token=abc");
         var message = new EmailMessage(

@@ -1,67 +1,57 @@
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
+
 namespace Sporeo.Identity.Infrastructure.Tests.Email;
 
 /// <summary>
-/// The MailPit server of the opt-in delivery tests, read from <see cref="Variable"/>, e.g.
-/// <c>smtp=localhost:1025;http=http://localhost:8025</c>. Locally the AppHost runs one: its ports are on the
-/// <c>mailpit</c> resource in the dashboard.
+/// Gives the delivery tests a MailPit server on one container per test process, started on first use in Docker.
 /// </summary>
+/// <remarks>
+/// The image is the MailPit version the AppHost runs locally through its MailPit integration.
+/// </remarks>
 internal static class MailPitServer
 {
-    /// <summary>
-    /// Environment variable with the SMTP and HTTP addresses of the server.
-    /// </summary>
-    public const string Variable = "SPOREO_TEST_MAILPIT";
+    private const string Image = "axllent/mailpit:v1.31.2";
+    private const ushort SmtpPort = 1025;
+    private const ushort HttpPort = 8025;
 
-    private const string Example = "smtp=localhost:1025;http=http://localhost:8025";
-
-    // Parsed on first use rather than in the static constructor, so a malformed value fails the test with its own
-    // message instead of a TypeInitializationException.
-    private static readonly Lazy<(string SmtpHost, int SmtpPort, Uri HttpUrl)> Server = new(() => Parse(RawValue!));
-
-    private static string? RawValue => Environment.GetEnvironmentVariable(Variable);
+    // The container is never disposed here: the Testcontainers resource reaper removes it when the test process exits.
+    private static readonly Lazy<Task<IContainer>> Container =
+        new(StartContainerAsync, LazyThreadSafetyMode.ExecutionAndPublication);
 
     /// <summary>
-    /// Gets a value indicating whether <see cref="Variable"/> is set.
+    /// Starts the shared container on first call and fails with a clear message when Docker is not running.
     /// </summary>
-    public static bool IsConfigured => !string.IsNullOrWhiteSpace(RawValue);
-
-    /// <summary>
-    /// Gets the server. Call only when <see cref="IsConfigured"/>.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">Thrown when <see cref="Variable"/> does not have the expected format.</exception>
-    public static (string SmtpHost, int SmtpPort, Uri HttpUrl) Configured => Server.Value;
-
-    private static (string, int, Uri) Parse(string value)
+    /// <returns>The SMTP host and port and the address of the HTTP API.</returns>
+    public static async Task<(string SmtpHost, int SmtpPort, Uri HttpUrl)> StartAsync()
     {
-        var parts = value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(part => part.Split('=', 2))
-            .Where(pair => pair.Length == 2)
-            .ToDictionary(pair => pair[0], pair => pair[1], StringComparer.OrdinalIgnoreCase);
+        var container = await Container.Value;
 
-        if (parts.TryGetValue("smtp", out var smtp)
-            && smtp.Split(':') is [var host, var portText]
-            && !string.IsNullOrWhiteSpace(host)
-            && int.TryParse(portText, out var port)
-            && parts.TryGetValue("http", out var httpText)
-            && Uri.TryCreate(httpText, UriKind.Absolute, out var http))
-        {
-            return (host, port, http);
-        }
-
-        throw new InvalidOperationException($"{Variable} must look like '{Example}', got '{value}'.");
+        return (
+            container.Hostname,
+            container.GetMappedPublicPort(SmtpPort),
+            new UriBuilder(Uri.UriSchemeHttp, container.Hostname, container.GetMappedPublicPort(HttpPort)).Uri);
     }
-}
 
-/// <summary>
-/// A fact that runs only when <see cref="MailPitServer.Variable"/> is set.
-/// </summary>
-internal sealed class MailPitFactAttribute : FactAttribute
-{
-    public MailPitFactAttribute()
+    private static async Task<IContainer> StartContainerAsync()
     {
-        if (!MailPitServer.IsConfigured)
+        var container = new ContainerBuilder(Image)
+            .WithPortBinding(SmtpPort, assignRandomHostPort: true)
+            .WithPortBinding(HttpPort, assignRandomHostPort: true)
+            .WithWaitStrategy(Wait.ForUnixContainer()
+                .UntilHttpRequestIsSucceeded(request => request.ForPort(HttpPort).ForPath("/livez")))
+            .Build();
+
+        try
         {
-            Skip = $"Set {MailPitServer.Variable} to run the delivery tests against MailPit.";
+            await container.StartAsync();
         }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException(
+                $"Docker is required for these tests: the MailPit container ({Image}) could not be started.", ex);
+        }
+
+        return container;
     }
 }

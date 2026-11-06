@@ -48,8 +48,8 @@ public sealed class IdentitySeedOptionsValidatorTests
     private static IdentitySeedOptions EnabledOptions() => new()
     {
         Enabled = true,
-        AdminEmail = AccountsTestHost.AdminEmail,
-        AdminPassword = AccountsTestHost.AdminPassword
+        AdminEmail = TestAccounts.AdminEmail,
+        AdminPassword = TestAccounts.AdminPassword
     };
 
     private static IdentitySeedOptionsValidator CreateValidator(string environmentName)

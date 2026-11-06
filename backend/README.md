@@ -255,7 +255,7 @@ The Identity service sends its e-mails (password reset, administrator invitation
 - The pages that read a token from the link must send `Referrer-Policy: no-referrer`, load no third-party scripts and drop the token from the address (`history.replaceState`) once read, so it does not leak through the `Referer` header or the browser history.
 - Locally the AppHost runs MailPit and points `identity-api` at it, with the frontend at `http://localhost:5173`; open the `http` link of the `mailpit` resource in the dashboard to read the e-mails. A published manifest carries neither, so the target environment sets the real SMTP server.
 - Logs name the kind of e-mail and the user id only, never the address, the content or a token. A delivery failure throws `EmailDeliveryException`, which leaves out a server reply that may quote the address.
-- The delivery test against a real server is skipped unless `SPOREO_TEST_MAILPIT` is set, e.g. `smtp=localhost:1025;http=http://localhost:8025` with the ports of a running MailPit: `dotnet test tests/Modules/Identity/Sporeo.Identity.Infrastructure.Tests --filter SmtpEmailSenderMailPitTests`.
+- The delivery test (`SmtpEmailSenderMailPitTests`) sends through a real MailPit server, started in Docker by Testcontainers (`axllent/mailpit`, the version the AppHost runs), and reads the message back through its HTTP API.
 
 ### Authentication in resource services
 
