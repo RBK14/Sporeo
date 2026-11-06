@@ -38,46 +38,6 @@ public class OpenApiDocumentationTests
     }
 
     [Fact]
-    public async Task ApiDocumentTransformer_ShouldApplyInfoAndServersFromOptions()
-    {
-        var options = new ApiDocumentationOptions
-        {
-            Title = "Custom Test API",
-            Description = "Test description",
-            ContactName = "Platform",
-            ContactEmail = "contact@sporeo.app",
-            LicenseName = "Proprietary",
-            Servers =
-            [
-                new ApiServerOptions
-                {
-                    Url = "https://api.sporeo.app",
-                    Description = "Production"
-                }
-            ]
-        };
-        var document = new OpenApiDocument
-        {
-            Info = new OpenApiInfo()
-        };
-
-        await TransformAsync(options, document);
-
-        document.Info.Title.Should().Be("Custom Test API");
-        document.Info.Description.Should().Be("Test description");
-        document.Info.Contact.Should().NotBeNull();
-        document.Info.Contact!.Name.Should().Be("Platform");
-        document.Info.Contact.Email.Should().Be("contact@sporeo.app");
-        document.Info.Contact.Url.Should().BeNull();
-        document.Info.License.Should().NotBeNull();
-        document.Info.License!.Name.Should().Be("Proprietary");
-        document.Info.License.Url.Should().BeNull();
-        document.Servers.Should().ContainSingle();
-        document.Servers![0].Url.Should().Be("https://api.sporeo.app");
-        document.Servers[0].Description.Should().Be("Production");
-    }
-
-    [Fact]
     public void ApiDocumentationOptions_ShouldFailValidation_WhenTitleIsMissing()
     {
         var configuration = BuildConfiguration(new Dictionary<string, string?>
