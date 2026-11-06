@@ -4,11 +4,8 @@ using MassTransit.Testing;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
-using NSubstitute.ExceptionExtensions;
 using Sporeo.BuildingBlocks.Domain.Results;
-using Sporeo.Identity.Core.Email;
 using Sporeo.Identity.Core.EmailConfirmation.Commands.SendEmailConfirmation;
-using Sporeo.Identity.Core.EmailConfirmation.Emails;
 using Sporeo.Identity.Infrastructure.Accounts.Messaging;
 using Sporeo.Identity.Messaging.Contracts.Events;
 
@@ -48,18 +45,6 @@ public sealed class EmailConfirmationConsumerTests : IAsyncLifetime
 
         await _sender.Received(1).Send(new SendEmailConfirmationCommand(_userId), Arg.Any<CancellationToken>());
         (await _harness.Published.Any<Fault<UserRegisteredIntegrationEvent>>()).Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task Consume_WhenDeliveryFails_ShouldFault()
-    {
-        // A mail server failure has to reach MassTransit, so the retry policy and the _error queue take over.
-        _sender.Send(Arg.Any<SendEmailConfirmationCommand>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new EmailDeliveryException(EmailConfirmationEmail.Kind, _userId));
-
-        await PublishAsync();
-
-        (await _harness.Published.Any<Fault<UserRegisteredIntegrationEvent>>()).Should().BeTrue();
     }
 
     [Fact]

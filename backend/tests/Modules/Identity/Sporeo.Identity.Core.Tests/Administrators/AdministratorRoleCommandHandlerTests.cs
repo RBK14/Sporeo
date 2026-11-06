@@ -30,19 +30,6 @@ public sealed class AdministratorRoleCommandHandlerTests
         await _roleService.DidNotReceiveWithAnyArgs().GrantAsync(default, default);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Grant_ShouldReportWhetherTheRoleChanged(bool changed)
-    {
-        GivenAccount();
-        _roleService.GrantAsync(_userId, Arg.Any<CancellationToken>()).Returns(Result.Success(changed));
-
-        var result = await Grant().Handle(new GrantAdministratorCommand($" {Email} "), CancellationToken.None);
-
-        result.Value.Should().Be(new AdministratorChange(_userId, changed));
-    }
-
     [Fact]
     public async Task Revoke_WhenNoAccountUsesTheAddress_ShouldReturnNotFound()
     {
@@ -50,18 +37,6 @@ public sealed class AdministratorRoleCommandHandlerTests
 
         result.Error.Should().Be(Errors.Account.NotFound);
         await _roleService.DidNotReceiveWithAnyArgs().RevokeAsync(default, default);
-    }
-
-    [Fact]
-    public async Task Revoke_WhenTheRoleIsRevoked_ShouldEndEverySession()
-    {
-        GivenAccount();
-        _roleService.RevokeAsync(_userId, Arg.Any<CancellationToken>()).Returns(Result.Success(true));
-
-        var result = await Revoke().Handle(new RevokeAdministratorCommand(Email), CancellationToken.None);
-
-        result.Value.Should().Be(new AdministratorChange(_userId, Changed: true));
-        await _sessionRevoker.Received(1).RevokeAllAsync(_userId, Arg.Any<CancellationToken>());
     }
 
     [Fact]

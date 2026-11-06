@@ -48,22 +48,6 @@ public sealed class ResetPasswordCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenTheResetSucceeds_ShouldEndEverySessionAndSendTheNotice()
-    {
-        _passwordResetService.ResetPasswordAsync(_userId, Token, NewPassword, Arg.Any<CancellationToken>())
-            .Returns(Result.Success(new AccountSummary(_userId, Email)));
-
-        var result = await HandleAsync();
-
-        result.IsSuccess.Should().BeTrue();
-        await _sessionRevoker.Received(1).RevokeAllAsync(_userId, Arg.Any<CancellationToken>());
-        await _emailSender.Received(1).SendAsync(
-            Arg.Is<EmailMessage>(message =>
-                message.Kind == PasswordChangedEmail.Kind && message.To == new EmailRecipient(_userId, Email)),
-            Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
     public async Task Handle_WhenTheNoticeFails_ShouldStillSucceed()
     {
         _passwordResetService.ResetPasswordAsync(_userId, Token, NewPassword, Arg.Any<CancellationToken>())

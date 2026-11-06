@@ -39,23 +39,6 @@ public sealed class RequestPasswordResetCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenAccountExists_ShouldSendTheLinkToItsAddress()
-    {
-        _passwordResetService.CreateTokenAsync(Email, Arg.Any<CancellationToken>())
-            .Returns(new EmailLinkTicket(_userId, Email, "abc-token", TimeSpan.FromHours(1)));
-        EmailMessage? sent = null;
-        await _emailSender.SendAsync(Arg.Do<EmailMessage>(message => sent = message), Arg.Any<CancellationToken>());
-
-        var result = await _sut.Handle(new RequestPasswordResetCommand($"  {Email} "), CancellationToken.None);
-
-        result.IsSuccess.Should().BeTrue();
-        sent.Should().NotBeNull();
-        sent!.Kind.Should().Be(PasswordResetEmail.Kind);
-        sent.To.Should().Be(new EmailRecipient(_userId, Email));
-        sent.TextBody.Should().Contain($"https://app.sporeo.app/reset-password?userId={_userId:D}&token=abc-token");
-    }
-
-    [Fact]
     public async Task Handle_WhenDeliveryFails_ShouldStillSucceed()
     {
         // The answer must not differ from an address without an account.

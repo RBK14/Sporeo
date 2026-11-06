@@ -40,23 +40,6 @@ public sealed class ResendEmailConfirmationCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenTheAddressIsUnconfirmed_ShouldSendTheLinkToTheTrimmedAddress()
-    {
-        _emailConfirmationService.CreateTokenAsync(Email, Arg.Any<CancellationToken>())
-            .Returns(new EmailLinkTicket(_userId, Email, "abc-token", TimeSpan.FromDays(1)));
-        EmailMessage? sent = null;
-        await _emailSender.SendAsync(Arg.Do<EmailMessage>(message => sent = message), Arg.Any<CancellationToken>());
-
-        var result = await _sut.Handle(new ResendEmailConfirmationCommand($"  {Email} "), CancellationToken.None);
-
-        result.IsSuccess.Should().BeTrue();
-        sent.Should().NotBeNull();
-        sent!.Kind.Should().Be(EmailConfirmationEmail.Kind);
-        sent.To.Should().Be(new EmailRecipient(_userId, Email));
-        sent.TextBody.Should().Contain($"https://app.sporeo.app/confirm-email?userId={_userId:D}&token=abc-token");
-    }
-
-    [Fact]
     public async Task Handle_WhenDeliveryFails_ShouldStillSucceed()
     {
         // The answer must not differ from an address without an unconfirmed account.

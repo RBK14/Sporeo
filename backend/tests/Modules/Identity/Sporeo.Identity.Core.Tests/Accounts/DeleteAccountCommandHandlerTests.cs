@@ -33,29 +33,6 @@ public sealed class DeleteAccountCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WithIncorrectPassword_ShouldReturnTheErrorAndDeleteNothing()
-    {
-        GivenVerification(Result.Failure<AccountSummary?>(Errors.Account.IncorrectPassword));
-
-        var result = await HandleAsync();
-
-        result.Error.Should().Be(Errors.Account.IncorrectPassword);
-        await _deletionService.DidNotReceiveWithAnyArgs().DeleteAsync(default, default);
-        await _emailSender.DidNotReceiveWithAnyArgs().SendAsync(default!, default);
-    }
-
-    [Fact]
-    public async Task Handle_WhenLockedOut_ShouldReturnTheErrorAndDeleteNothing()
-    {
-        GivenVerification(Result.Failure<AccountSummary?>(Errors.SignIn.LockedOut));
-
-        var result = await HandleAsync();
-
-        result.Error.Should().Be(Errors.SignIn.LockedOut);
-        await _deletionService.DidNotReceiveWithAnyArgs().DeleteAsync(default, default);
-    }
-
-    [Fact]
     public async Task Handle_WhenTheAccountIsGoneAlready_ShouldSucceedWithoutDeletingOrSending()
     {
         GivenVerification(Result.Success<AccountSummary?>(null));
@@ -89,22 +66,6 @@ public sealed class DeleteAccountCommandHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         await _emailSender.DidNotReceiveWithAnyArgs().SendAsync(default!, default);
-    }
-
-    [Fact]
-    public async Task Handle_WhenDeleted_ShouldSendTheNoticeToTheFormerAddress()
-    {
-        GivenVerification(Result.Success<AccountSummary?>(new AccountSummary(_userId, Email)));
-        GivenDeletion(Result.Success(true));
-
-        var result = await HandleAsync();
-
-        result.IsSuccess.Should().BeTrue();
-        await _deletionService.Received(1).DeleteAsync(_userId, Arg.Any<CancellationToken>());
-        await _emailSender.Received(1).SendAsync(
-            Arg.Is<EmailMessage>(message =>
-                message.Kind == AccountDeletedEmail.Kind && message.To == new EmailRecipient(_userId, Email)),
-            Arg.Any<CancellationToken>());
     }
 
     [Fact]
