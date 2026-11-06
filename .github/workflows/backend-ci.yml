@@ -10,11 +10,18 @@ on:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
 
+# A newer push to the same branch makes the running check obsolete.
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   build-and-test:
-    # The integration tests start their own PostgreSQL (PostGIS) container through Testcontainers, on the Docker
-    # engine the runner already has, so the job needs no database service.
+    # The integration tests start their own containers through Testcontainers (PostgreSQL with PostGIS, RabbitMQ with
+    # the delayed message plugin, MailPit) on the Docker engine the runner already has, so the job needs no services.
     runs-on: ubuntu-latest
+    # A container that never becomes ready would otherwise hold the runner for the default six hours.
+    timeout-minutes: 60
 
     defaults:
       run:
@@ -36,4 +43,5 @@ jobs:
         run: dotnet build Sporeo.slnx -c Release --no-restore
 
       - name: Test
-        run: dotnet test Sporeo.slnx -c Release --no-build --nologo
+        # A hung test is stopped and named instead of stalling the job until its timeout.
+        run: dotnet test Sporeo.slnx -c Release --no-build --nologo --blame-hang-timeout 10m
