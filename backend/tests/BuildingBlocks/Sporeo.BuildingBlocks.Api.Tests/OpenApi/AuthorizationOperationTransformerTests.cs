@@ -25,7 +25,7 @@ public class AuthorizationOperationTransformerTests
 
         operation.TryGetProperty("security", out var security).Should().BeTrue();
         security.EnumerateArray().Should().ContainSingle()
-            .Which.TryGetProperty("BearerAuth", out _).Should().BeTrue();
+            .Which.TryGetProperty(OpenApiDocumentationExtensions.SecuritySchemeName, out _).Should().BeTrue();
 
         var responses = operation.GetProperty("responses");
         foreach (var status in new[] { "401", "403" })
@@ -87,9 +87,7 @@ public class AuthorizationOperationTransformerTests
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ApiDocumentation:Enabled"] = "true",
-            ["ApiDocumentation:Title"] = "Sporeo Test API",
-            ["ApiDocumentation:Security:SchemeName"] = "BearerAuth",
-            ["ApiDocumentation:Security:BearerFormat"] = "JWT"
+            ["ApiDocumentation:Title"] = "Sporeo Test API"
         });
 
         builder.Services.AddBuildingBlocksAuthorization();

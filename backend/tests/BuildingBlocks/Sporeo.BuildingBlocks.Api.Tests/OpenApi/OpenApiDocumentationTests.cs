@@ -19,26 +19,17 @@ namespace Sporeo.BuildingBlocks.Api.Tests.OpenApi;
 public class OpenApiDocumentationTests
 {
     [Fact]
-    public async Task BearerSecuritySchemeDocumentTransformer_ShouldRegisterHttpBearerScheme()
+    public async Task ApiDocumentTransformer_ShouldRegisterHttpBearerScheme()
     {
-        var options = Options.Create(CreateValidOptions());
-        var transformer = new BearerSecuritySchemeDocumentTransformer(options);
         var document = new OpenApiDocument();
 
-        await transformer.TransformAsync(
-            document,
-            new OpenApiDocumentTransformerContext
-            {
-                DocumentName = OpenApiDocumentationExtensions.DocumentName,
-                DescriptionGroups = [],
-                ApplicationServices = new ServiceCollection().BuildServiceProvider()
-            },
-            CancellationToken.None);
+        await TransformAsync(new ApiDocumentationOptions { Title = "Sporeo Test API" }, document);
 
         document.Components.Should().NotBeNull();
-        document.Components!.SecuritySchemes.Should().ContainKey("BearerAuth");
+        document.Components!.SecuritySchemes.Should().ContainKey(OpenApiDocumentationExtensions.SecuritySchemeName);
 
-        var scheme = document.Components.SecuritySchemes["BearerAuth"].Should().BeOfType<OpenApiSecurityScheme>().Subject;
+        var scheme = document.Components.SecuritySchemes[OpenApiDocumentationExtensions.SecuritySchemeName]
+            .Should().BeOfType<OpenApiSecurityScheme>().Subject;
         scheme.Type.Should().Be(SecuritySchemeType.Http);
         scheme.Scheme.Should().Be("bearer");
         scheme.BearerFormat.Should().Be("JWT");
@@ -47,17 +38,15 @@ public class OpenApiDocumentationTests
     }
 
     [Fact]
-    public async Task ApiDocumentInfoTransformer_ShouldApplyInfoAndServersFromOptions()
+    public async Task ApiDocumentTransformer_ShouldApplyInfoAndServersFromOptions()
     {
-        var options = Options.Create(new ApiDocumentationOptions
+        var options = new ApiDocumentationOptions
         {
             Title = "Custom Test API",
             Description = "Test description",
             ContactName = "Platform",
             ContactEmail = "contact@sporeo.app",
-            ContactUrl = "https://sporeo.app",
             LicenseName = "Proprietary",
-            LicenseUrl = "https://sporeo.app/license",
             Servers =
             [
                 new ApiServerOptions
@@ -65,35 +54,24 @@ public class OpenApiDocumentationTests
                     Url = "https://api.sporeo.app",
                     Description = "Production"
                 }
-            ],
-            Security = new SecurityOptions()
-        });
-
-        var transformer = new ApiDocumentInfoTransformer(options);
+            ]
+        };
         var document = new OpenApiDocument
         {
             Info = new OpenApiInfo()
         };
 
-        await transformer.TransformAsync(
-            document,
-            new OpenApiDocumentTransformerContext
-            {
-                DocumentName = OpenApiDocumentationExtensions.DocumentName,
-                DescriptionGroups = [],
-                ApplicationServices = new ServiceCollection().BuildServiceProvider()
-            },
-            CancellationToken.None);
+        await TransformAsync(options, document);
 
         document.Info.Title.Should().Be("Custom Test API");
         document.Info.Description.Should().Be("Test description");
         document.Info.Contact.Should().NotBeNull();
         document.Info.Contact!.Name.Should().Be("Platform");
         document.Info.Contact.Email.Should().Be("contact@sporeo.app");
-        document.Info.Contact.Url.Should().Be(new Uri("https://sporeo.app"));
+        document.Info.Contact.Url.Should().BeNull();
         document.Info.License.Should().NotBeNull();
         document.Info.License!.Name.Should().Be("Proprietary");
-        document.Info.License.Url.Should().Be(new Uri("https://sporeo.app/license"));
+        document.Info.License.Url.Should().BeNull();
         document.Servers.Should().ContainSingle();
         document.Servers![0].Url.Should().Be("https://api.sporeo.app");
         document.Servers[0].Description.Should().Be("Production");
@@ -104,9 +82,7 @@ public class OpenApiDocumentationTests
     {
         var configuration = BuildConfiguration(new Dictionary<string, string?>
         {
-            ["ApiDocumentation:Title"] = "",
-            ["ApiDocumentation:Security:SchemeName"] = "BearerAuth",
-            ["ApiDocumentation:Security:BearerFormat"] = "JWT"
+            ["ApiDocumentation:Title"] = ""
         });
 
         var services = new ServiceCollection();
@@ -124,9 +100,7 @@ public class OpenApiDocumentationTests
         var configuration = BuildConfiguration(new Dictionary<string, string?>
         {
             ["ApiDocumentation:Title"] = "Sporeo Test API",
-            ["ApiDocumentation:Servers:0:Url"] = "not-a-url",
-            ["ApiDocumentation:Security:SchemeName"] = "BearerAuth",
-            ["ApiDocumentation:Security:BearerFormat"] = "JWT"
+            ["ApiDocumentation:Servers:0:Url"] = "not-a-url"
         });
 
         var services = new ServiceCollection();
@@ -154,7 +128,7 @@ public class OpenApiDocumentationTests
         root.GetProperty("info").GetProperty("title").GetString().Should().Be("Sporeo Test API");
         root.GetProperty("components")
             .GetProperty("securitySchemes")
-            .GetProperty("BearerAuth")
+            .GetProperty(OpenApiDocumentationExtensions.SecuritySchemeName)
             .GetProperty("scheme")
             .GetString()
             .Should().Be("bearer");
@@ -197,9 +171,7 @@ public class OpenApiDocumentationTests
         var values = new Dictionary<string, string?>
         {
             ["ApiDocumentation:Title"] = "Sporeo Test API",
-            ["ApiDocumentation:Description"] = "Smoke test documentation",
-            ["ApiDocumentation:Security:SchemeName"] = "BearerAuth",
-            ["ApiDocumentation:Security:BearerFormat"] = "JWT"
+            ["ApiDocumentation:Description"] = "Smoke test documentation"
         };
 
         if (enabled is not null)
@@ -221,17 +193,16 @@ public class OpenApiDocumentationTests
         return app;
     }
 
-    private static ApiDocumentationOptions CreateValidOptions() =>
-        new()
-        {
-            Title = "Sporeo Test API",
-            Security = new SecurityOptions
+    private static Task TransformAsync(ApiDocumentationOptions options, OpenApiDocument document) =>
+        new ApiDocumentTransformer(Options.Create(options)).TransformAsync(
+            document,
+            new OpenApiDocumentTransformerContext
             {
-                SchemeName = "BearerAuth",
-                BearerFormat = "JWT",
-                Description = "JWT Bearer token"
-            }
-        };
+                DocumentName = OpenApiDocumentationExtensions.DocumentName,
+                DescriptionGroups = [],
+                ApplicationServices = new ServiceCollection().BuildServiceProvider()
+            },
+            CancellationToken.None);
 
     private static IConfiguration BuildConfiguration(Dictionary<string, string?> values) =>
         new ConfigurationBuilder()

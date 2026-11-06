@@ -116,9 +116,7 @@ public sealed class ErrorCodeDocumentTests
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ApiDocumentation:Enabled"] = "true",
-            ["ApiDocumentation:Title"] = "Sporeo Test API",
-            ["ApiDocumentation:Security:SchemeName"] = "BearerAuth",
-            ["ApiDocumentation:Security:BearerFormat"] = "JWT"
+            ["ApiDocumentation:Title"] = "Sporeo Test API"
         });
 
         builder.Services.AddOpenApiDocumentation(builder.Configuration)
