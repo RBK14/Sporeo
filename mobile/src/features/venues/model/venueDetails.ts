@@ -29,6 +29,4 @@ export const toVenueDetails = (response: VenueDetailsResponse): VenueDetails => 
 export const formatLocality = ({ city, country }: Pick<VenueDetails, 'city' | 'country'>): string =>
   joinAddress(city, country)
 
-// Built as unknown: the generated typed routes do not reliably list the app routes.
-export const venueDetailsHref = (venueId: string): Href =>
-  ({ pathname: '/venues/[venueId]', params: { venueId } }) as unknown as Href
+export const venueDetailsHref = (venueId: string): Href => ({ pathname: '/venues/[venueId]', params: { venueId } })

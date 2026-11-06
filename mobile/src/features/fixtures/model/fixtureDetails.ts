@@ -54,6 +54,7 @@ export const toFixtureDetails = (response: FixtureDetailsResponse): FixtureDetai
   },
 })
 
-// Built as unknown: the generated typed routes do not reliably list the app routes.
-export const fixtureDetailsHref = (fixtureId: string): Href =>
-  ({ pathname: '/fixtures/[fixtureId]', params: { fixtureId } }) as unknown as Href
+export const fixtureDetailsHref = (fixtureId: string): Href => ({
+  pathname: '/fixtures/[fixtureId]',
+  params: { fixtureId },
+})
