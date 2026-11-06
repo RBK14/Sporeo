@@ -12,7 +12,7 @@ using Sporeo.Fixtures.Infrastructure.Integration;
 using Sporeo.Fixtures.Infrastructure.Integration.Configuration;
 using Sporeo.Fixtures.Infrastructure.Integration.Http;
 using Sporeo.Fixtures.Infrastructure.Integration.Providers.TheSportsDb;
-using Sporeo.Fixtures.Infrastructure.Integration.Tests.Logging;
+using Sporeo.Testing.Logging;
 
 namespace Sporeo.Fixtures.Infrastructure.Integration.Tests.Providers.TheSportsDb;
 

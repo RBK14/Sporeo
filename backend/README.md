@@ -36,7 +36,7 @@ dotnet build Sporeo.slnx
 dotnet test Sporeo.slnx
 ```
 
-The Fixtures, Location and Identity integration tests run on PostgreSQL with PostGIS. Each test run starts a `postgis/postgis:18-3.6-alpine` container through Testcontainers (`tests/Shared/Sporeo.Testing.Postgres`), the same image as the AppHost and the same major version as production, so Docker must be running for them (CI runners have Docker).
+The Fixtures, Location and Identity integration tests run on PostgreSQL with PostGIS. Each test run starts a `postgis/postgis:18-3.6-alpine` container through Testcontainers (`tests/Shared/Sporeo.Testing`, `Postgres` folder), the same image as the AppHost and the same major version as production, so Docker must be running for them (CI runners have Docker).
 
 Run the full stack with Aspire:
 

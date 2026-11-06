@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Infrastructure.Health;
-using Sporeo.Fixtures.Infrastructure.Integration.Tests.Logging;
+using Sporeo.Testing.Logging;
 
 namespace Sporeo.Fixtures.Infrastructure.Integration.Tests.Health;
 

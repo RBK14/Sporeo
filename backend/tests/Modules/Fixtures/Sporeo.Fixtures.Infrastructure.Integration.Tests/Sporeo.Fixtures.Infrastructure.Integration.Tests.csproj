@@ -19,7 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\src\Modules\Fixtures\Sporeo.Fixtures.Infrastructure.Integration\Sporeo.Fixtures.Infrastructure.Integration.csproj" />
-    <ProjectReference Include="..\..\..\..\src\Platform\Sporeo.ServiceDefaults\Sporeo.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Sporeo.Testing\Sporeo.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -52,6 +52,26 @@ public sealed class HttpHandlerTests
         captured.RequestUri!.Query.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task ApiKeyHandler_WithPathPlaceholder_ShouldReplaceThePlaceholderOfTheRequestOnly()
+    {
+        var inner = RecordingHandler.Status(HttpStatusCode.OK);
+        var handler = new ApiKeyHandler(() => "super-secret-key", ApiKeyPlacement.PathPlaceholder(), "TheSportsDB")
+        {
+            InnerHandler = inner
+        };
+        using var client = new HttpClient(handler)
+        {
+            BaseAddress = new Uri("https://www.thesportsdb.com/api/v1/json/[API_KEY]/")
+        };
+
+        await client.GetAsync("eventspastleague.php?id=4328");
+
+        inner.RequestUris[0].ToString().Should().Contain("super-secret-key/").And.NotContain("[API_KEY]");
+        // The key goes into the request only, so the client keeps the placeholder and never holds the key itself.
+        client.BaseAddress!.AbsoluteUri.Should().Contain("[API_KEY]").And.NotContain("super-secret-key");
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

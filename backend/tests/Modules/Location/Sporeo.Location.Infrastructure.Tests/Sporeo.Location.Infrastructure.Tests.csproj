@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\Shared\Sporeo.Testing.Postgres\Sporeo.Testing.Postgres.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Sporeo.Testing\Sporeo.Testing.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Location\Sporeo.Location.Infrastructure\Sporeo.Location.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Location\Sporeo.Location.Migrator\Sporeo.Location.Migrator.csproj" />
   </ItemGroup>

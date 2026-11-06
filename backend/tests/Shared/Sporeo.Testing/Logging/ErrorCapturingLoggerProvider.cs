@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 
-namespace Sporeo.Testing.Postgres;
+namespace Sporeo.Testing.Logging;
 
 /// <summary>
 /// Collects the messages logged at <see cref="LogLevel.Error"/> or above, so a test can assert a run logged none.

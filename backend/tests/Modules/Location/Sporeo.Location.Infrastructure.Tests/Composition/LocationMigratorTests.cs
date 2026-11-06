@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Sporeo.Location.Infrastructure.Persistence;
 using Sporeo.Location.Infrastructure.Tests.Infrastructure;
 using Sporeo.Location.Migrator;
+using Sporeo.Testing.Logging;
 using Sporeo.Testing.Postgres;
 
 namespace Sporeo.Location.Infrastructure.Tests.Composition;

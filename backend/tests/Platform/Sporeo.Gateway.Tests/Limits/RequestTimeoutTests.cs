@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Sporeo.Gateway.Errors;
 using Sporeo.Gateway.Tests.Infrastructure;
+using Sporeo.Testing.Logging;
 
 namespace Sporeo.Gateway.Tests.Limits;
 
