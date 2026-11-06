@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using Sporeo.BuildingBlocks.Infrastructure.Messaging;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.Configuration;
 using Sporeo.BuildingBlocks.Infrastructure.Messaging.DomainEvents;
 using Sporeo.Fixtures.Domain.Venues.Events;
@@ -10,7 +11,10 @@ namespace Sporeo.Fixtures.Worker.Messaging.Venues;
 /// <summary>
 /// Listens on <see cref="FixturesDomainEventQueues.VenueGeocodingRequested"/>.
 /// </summary>
-internal sealed class VenueGeocodingRequestedConsumerDefinition(IOptions<EventBusRetryOptions> retryOptions)
-    : DomainEventOutboxConsumerDefinition<VenueGeocodingRequestedDomainEvent, FixturesDbContext>(
-        retryOptions,
-        FixturesDomainEventQueues.VenueGeocodingRequested);
+internal sealed class VenueGeocodingRequestedConsumerDefinition
+    : EventBusOutboxConsumerDefinition<DomainEventConsumer<VenueGeocodingRequestedDomainEvent>, FixturesDbContext>
+{
+    public VenueGeocodingRequestedConsumerDefinition(IOptions<EventBusRetryOptions> retryOptions)
+        : base(retryOptions) =>
+        EndpointName = FixturesDomainEventQueues.VenueGeocodingRequested;
+}

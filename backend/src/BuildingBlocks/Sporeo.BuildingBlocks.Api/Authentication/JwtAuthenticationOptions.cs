@@ -30,7 +30,6 @@ public sealed class JwtAuthenticationOptions
     /// Gets the audience the access tokens must carry in their <c>aud</c> claim.
     /// </summary>
     [Required]
-    [MinLength(1)]
     public string Audience { get; init; } = "sporeo-api";
 
     /// <summary>

@@ -54,11 +54,11 @@ public static class DependencyInjection
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     public static IServiceCollection AddDatabase(this IServiceCollection services, IConfiguration configuration)
     {
-        TypedIdTypeHandlerRegistration.Register(FixtureId.FromValue);
-        TypedIdTypeHandlerRegistration.Register(VenueId.FromValue);
-        TypedIdTypeHandlerRegistration.Register(SportId.FromValue);
-        TypedIdTypeHandlerRegistration.Register(LeagueId.FromValue);
-        TypedIdTypeHandlerRegistration.Register(SeasonId.FromValue);
+        PostgresDapperConventions.RegisterTypedId(FixtureId.FromValue);
+        PostgresDapperConventions.RegisterTypedId(VenueId.FromValue);
+        PostgresDapperConventions.RegisterTypedId(SportId.FromValue);
+        PostgresDapperConventions.RegisterTypedId(LeagueId.FromValue);
+        PostgresDapperConventions.RegisterTypedId(SeasonId.FromValue);
         PostgresDapperConventions.Register();
 
         services.AddSingleton<AuditableEntityInterceptor>();

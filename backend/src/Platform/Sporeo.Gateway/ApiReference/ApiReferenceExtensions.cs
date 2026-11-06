@@ -93,7 +93,7 @@ internal static class ApiReferenceExtensions
         {
             options
                 .WithTitle(ReferenceTitle)
-                .AddPreferredSecuritySchemes(SecurityOptions.DefaultSchemeName);
+                .AddPreferredSecuritySchemes(OpenApiDocumentationExtensions.SecuritySchemeName);
 
             // The default route pattern of the documents, /openapi/{documentName}.json, is the path of their routes.
             foreach (var document in settings.Documents)
@@ -122,7 +122,7 @@ internal static class ApiReferenceExtensions
             return [];
         }
 
-        // "default" asks for any authenticated user, like the RequireAuthorization of the services' documents.
+        // "default" asks for any authenticated user.
         var policy = options.RequireAuthorization ? "default" : "anonymous";
 
         return options.Documents

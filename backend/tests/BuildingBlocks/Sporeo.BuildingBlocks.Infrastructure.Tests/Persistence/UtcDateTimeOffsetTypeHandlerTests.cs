@@ -76,8 +76,8 @@ public sealed class UtcDateTimeOffsetTypeHandlerTests
     [InlineData(typeof(DateTimeOffset?))]
     public void Register_ShouldMakeDapperWriteParametersThroughTheHandler(Type type)
     {
-        UtcDateTimeOffsetTypeHandlerRegistration.Register();
-        UtcDateTimeOffsetTypeHandlerRegistration.Register();
+        PostgresDapperConventions.Register();
+        PostgresDapperConventions.Register();
 
         // The only public way to ask Dapper which handler it writes a parameter type with.
 #pragma warning disable CS0618
@@ -90,7 +90,7 @@ public sealed class UtcDateTimeOffsetTypeHandlerTests
     [Fact]
     public void Register_ShouldMakeDapperReadDateTimesThroughTheHandler()
     {
-        UtcDateTimeOffsetTypeHandlerRegistration.Register();
+        PostgresDapperConventions.Register();
 
         // Unspecified rather than UTC: Dapper's own implicit conversion would give it the local offset of the machine,
         // the handler reads it as UTC, so on any machine outside UTC the test tells the two apart.

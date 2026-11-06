@@ -35,7 +35,7 @@ public static class ProblemResults
             statusCode: StatusCodes.Status400BadRequest,
             extensions: new Dictionary<string, object?>
             {
-                ["code"] = validationError.Code,
+                [CodedProblemDetailsExtensions.CodeExtension] = validationError.Code,
                 ["errors"] = errors
             });
     }
@@ -52,7 +52,7 @@ public static class ProblemResults
             statusCode: statusCode,
             extensions: new Dictionary<string, object?>
             {
-                ["code"] = error.Code
+                [CodedProblemDetailsExtensions.CodeExtension] = error.Code
             });
 
     // Dictionary keys bypass the JSON naming policy, so property paths are camel-cased here

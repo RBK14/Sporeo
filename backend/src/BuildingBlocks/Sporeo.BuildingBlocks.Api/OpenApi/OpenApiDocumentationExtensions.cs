@@ -22,6 +22,12 @@ public static class OpenApiDocumentationExtensions
     public const string DocumentName = "v1";
 
     /// <summary>
+    /// The name the bearer security scheme is registered under and referenced by protected operations, also the one
+    /// the Scalar reference of the gateway prefers.
+    /// </summary>
+    public const string SecuritySchemeName = "BearerAuth";
+
+    /// <summary>
     /// Registers the validated <see cref="ApiDocumentationOptions"/> the documentation transformers and
     /// <see cref="MapOpenApiDocumentation"/> read.
     /// </summary>
@@ -52,9 +58,6 @@ public static class OpenApiDocumentationExtensions
                     Uri.TryCreate(server.Url, UriKind.Absolute, out var uri)
                     && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)),
                 "ApiDocumentation:Servers entries require absolute HTTP(S) URLs.")
-            .Validate(
-                options => !string.IsNullOrWhiteSpace(options.Security.SchemeName),
-                "ApiDocumentation:Security:SchemeName is required.")
             .ValidateOnStart();
 
         return services;
@@ -74,8 +77,7 @@ public static class OpenApiDocumentationExtensions
     /// <returns>The same <paramref name="options"/> instance for chaining.</returns>
     public static OpenApiOptions AddDocumentationTransformers(this OpenApiOptions options, ErrorCodeCatalog errorCodes)
     {
-        options.AddDocumentTransformer<ApiDocumentInfoTransformer>();
-        options.AddDocumentTransformer<BearerSecuritySchemeDocumentTransformer>();
+        options.AddDocumentTransformer<ApiDocumentTransformer>();
         options.AddOperationTransformer(new AuthorizationOperationTransformer(errorCodes));
 
         return options.AddErrorCodeSchemas(errorCodes);
@@ -121,13 +123,8 @@ public static class OpenApiDocumentationExtensions
             return app;
         }
 
-        var openApi = app.MapOpenApi("/openapi/{documentName}.json")
+        app.MapOpenApi("/openapi/{documentName}.json")
             .ExcludeFromDescription();
-
-        if (settings.RequireAuthorization)
-        {
-            openApi.RequireAuthorization();
-        }
 
         return app;
     }

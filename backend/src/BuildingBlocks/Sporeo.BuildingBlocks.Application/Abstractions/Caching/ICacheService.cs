@@ -27,11 +27,4 @@ public interface ICacheService
         T value,
         TimeSpan? expiration = null,
         CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Removes the cached entry for the specified key.
-    /// </summary>
-    /// <param name="key">The cache key.</param>
-    /// <param name="cancellationToken">A token to cancel the operation.</param>
-    Task RemoveAsync(string key, CancellationToken cancellationToken = default);
 }

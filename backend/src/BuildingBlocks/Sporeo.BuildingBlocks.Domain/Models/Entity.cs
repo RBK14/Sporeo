@@ -102,23 +102,6 @@ public abstract class Entity<TId> : IEquatable<Entity<TId>>
             ? Result.Failure(rule.Error)
             : Result.Success();
 
-    /// <summary>
-    /// Evaluates multiple business rules in order and returns the first failure encountered.
-    /// </summary>
-    /// <param name="rules">The business rules to evaluate.</param>
-    /// <returns>A successful result when all rules are satisfied; otherwise, the first failure.</returns>
-    protected static Result CheckRules(params IBusinessRule[] rules)
-    {
-        foreach (var rule in rules)
-        {
-            var result = CheckRule(rule);
-            if (result.IsFailure)
-                return result;
-        }
-
-        return Result.Success();
-    }
-
 #pragma warning disable CS8618
     /// <summary>
     /// Initializes a new instance of the <see cref="Entity{TId}"/> class.

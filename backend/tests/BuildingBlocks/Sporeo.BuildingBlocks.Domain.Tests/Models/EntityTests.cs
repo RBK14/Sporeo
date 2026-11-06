@@ -13,7 +13,7 @@ public class EntityTests
 
         public TestEntity() { }
 
-        public static Result Validate(params IBusinessRule[] rules) => CheckRules(rules);
+        public static Result Validate(IBusinessRule rule) => CheckRule(rule);
     }
 
     private sealed class BrokenRule : IBusinessRule
@@ -84,7 +84,7 @@ public class EntityTests
     }
 
     [Fact]
-    public void CheckRules_WithBrokenRule_ShouldReturnFailure()
+    public void CheckRule_WithBrokenRule_ShouldReturnFailure()
     {
         var result = TestEntity.Validate(new BrokenRule());
 
@@ -93,19 +93,10 @@ public class EntityTests
     }
 
     [Fact]
-    public void CheckRules_WithSatisfiedRules_ShouldReturnSuccess()
+    public void CheckRule_WithSatisfiedRule_ShouldReturnSuccess()
     {
-        var result = TestEntity.Validate(new SatisfiedRule(), new SatisfiedRule());
+        var result = TestEntity.Validate(new SatisfiedRule());
 
         result.IsSuccess.Should().BeTrue();
-    }
-
-    [Fact]
-    public void CheckRules_ShouldReturnFirstFailure()
-    {
-        var result = TestEntity.Validate(new SatisfiedRule(), new BrokenRule(), new BrokenRule());
-
-        result.IsFailure.Should().BeTrue();
-        result.Error.Code.Should().Be("Test.Broken");
     }
 }
