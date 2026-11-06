@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\BuildingBlocks\Sporeo.BuildingBlocks.Infrastructure\Sporeo.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Shared\Sporeo.Testing\Sporeo.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>

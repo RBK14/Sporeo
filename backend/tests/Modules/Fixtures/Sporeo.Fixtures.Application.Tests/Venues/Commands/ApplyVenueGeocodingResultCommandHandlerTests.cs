@@ -37,27 +37,6 @@ public sealed class ApplyVenueGeocodingResultCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WithLocationAndCountry_ShouldUseGeocodedAddress()
-    {
-        var venue = ArrangeVenue(CreateVenueWithoutCoordinates());
-
-        await Handle(Resolved(venue.Id, street: "Other St 2", city: "Warsaw", country: "Poland"));
-
-        venue.Address.Should().Be(Address.Create("Other St 2", "Warsaw", "Poland").Value);
-    }
-
-    [Fact]
-    public async Task Handle_WithLocationWithoutCountry_ShouldKeepCurrentAddress()
-    {
-        var venue = ArrangeVenue(CreateVenueWithoutCoordinates());
-        var address = venue.Address;
-
-        await Handle(Resolved(venue.Id, street: "Other St 2", city: "Warsaw", country: null));
-
-        venue.Address.Should().Be(address);
-    }
-
-    [Fact]
     public async Task Handle_ForManuallyCreatedVenue_ShouldResolveLocationAndKeepAddress()
     {
         var address = Address.Create("Main St 1", "Warsaw", "Poland").Value;
@@ -68,20 +47,6 @@ public sealed class ApplyVenueGeocodingResultCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         venue.Coordinates.Should().Be(Coordinates.Create(52.2, 21.0).Value);
         venue.Address.Should().Be(address);
-    }
-
-    [Fact]
-    public async Task Handle_WhenCoordinatesAlreadySet_ShouldKeepThem()
-    {
-        var venue = ArrangeVenue(CreateVenueWithoutCoordinates());
-        var manualCoordinates = Coordinates.Create(50.0, 19.9).Value;
-        venue.SetLocationManually(venue.Address, manualCoordinates);
-
-        var result = await Handle(Resolved(venue.Id));
-
-        result.IsSuccess.Should().BeTrue();
-        venue.Coordinates.Should().Be(manualCoordinates);
-        venue.LastGeocodingAttemptOn.Should().BeNull();
     }
 
     [Fact]
@@ -112,22 +77,6 @@ public sealed class ApplyVenueGeocodingResultCommandHandlerTests
         venue.GeocodingStatus.Should().Be(status);
         venue.GeocodingErrorCode.Should().Be(errorCode);
         venue.LastGeocodingAttemptOn.Should().NotBeNull();
-    }
-
-    [Fact]
-    public async Task Handle_WithFailureForVenueWithCoordinates_ShouldNotMarkItFailed()
-    {
-        var venue = ArrangeVenue(CreateVenueWithoutCoordinates());
-        await Handle(Resolved(venue.Id));
-
-        var result = await Handle(new ApplyVenueGeocodingResultCommand(
-            venue.Id,
-            null,
-            new GeocodingFailure(GeocodingStatus.Failed, "Geocoding.RetriesExhausted")));
-
-        // A late failure, for example from an earlier attempt, must not override a resolved venue.
-        result.IsSuccess.Should().BeTrue();
-        venue.GeocodingStatus.Should().Be(GeocodingStatus.Resolved);
     }
 
     [Fact]

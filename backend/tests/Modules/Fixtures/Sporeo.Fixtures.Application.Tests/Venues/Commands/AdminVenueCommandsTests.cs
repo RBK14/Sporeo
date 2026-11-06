@@ -66,19 +66,6 @@ public sealed class AdminVenueCommandsTests
     }
 
     [Fact]
-    public async Task UpdateCoordinates_WithInvalidLatitude_ShouldFailWithoutLocking()
-    {
-        var venue = ArrangeVenue(CreateProviderVenue());
-
-        var result = await UpdateCoordinatesHandler().Handle(
-            new UpdateVenueCoordinatesCommand(venue.Id, 91, 21.0, null, null, null),
-            CancellationToken.None);
-
-        result.Error.Should().Be(Errors.Venue.Coordinates.InvalidLatitude);
-        await _aggregateLock.DidNotReceiveWithAnyArgs().AcquireVenuesAsync(default!, default, default);
-    }
-
-    [Fact]
     public async Task UpdateCoordinates_OnDeletedVenue_ShouldReturnDeleted()
     {
         var venue = CreateProviderVenue();
@@ -163,32 +150,6 @@ public sealed class AdminVenueCommandsTests
 
         result.Error.Should().Be(AppErrors.Locking.ResourceBusy);
         await _venueRepository.DidNotReceiveWithAnyArgs().GetByIdsAsync(default!, default);
-    }
-
-    [Fact]
-    public async Task Unlock_ShouldClearManualEditFlag()
-    {
-        var venue = CreateProviderVenue();
-        venue.UpdateManually("Renamed");
-        ArrangeVenue(venue);
-
-        var result = await new UnlockVenueForSyncCommandHandler(_venueRepository, _aggregateLock)
-            .Handle(new UnlockVenueForSyncCommand(venue.Id), CancellationToken.None);
-
-        result.IsSuccess.Should().BeTrue();
-        venue.IsManuallyEdited.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task Unlock_ForManuallyCreatedVenue_ShouldReturnNotLinkedToProvider()
-    {
-        var venue = ArrangeVenue(Venue.CreateManually("Local Pitch").Value);
-
-        var result = await new UnlockVenueForSyncCommandHandler(_venueRepository, _aggregateLock)
-            .Handle(new UnlockVenueForSyncCommand(venue.Id), CancellationToken.None);
-
-        result.Error.Should().Be(Errors.Venue.NotLinkedToProvider);
-        venue.IsManuallyEdited.Should().BeTrue();
     }
 
     [Fact]

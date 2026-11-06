@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
 using Sporeo.BuildingBlocks.Domain.Results;
@@ -150,10 +151,5 @@ public sealed class CatalogRefresherTests
         _cacheService.ReceivedCalls().Should().NotContain(call => call.GetMethodInfo().Name == nameof(ICacheService.SetAsync));
 
     private CatalogRefresher CreateRefresher() =>
-        new(_catalogClient, _cacheService, new FixedTimeProvider(Now));
-
-    private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => utcNow;
-    }
+        new(_catalogClient, _cacheService, new FakeTimeProvider(Now));
 }

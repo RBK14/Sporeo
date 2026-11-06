@@ -36,7 +36,7 @@ dotnet build Sporeo.slnx
 dotnet test Sporeo.slnx
 ```
 
-The Fixtures, Location and Identity integration tests run on PostgreSQL with PostGIS. Each test run starts a `postgis/postgis:18-3.6-alpine` container through Testcontainers (`tests/Shared/Sporeo.Testing.Postgres`), the same image as the AppHost and the same major version as production, so Docker must be running for them (CI runners have Docker).
+The Fixtures, Location and Identity integration tests run on PostgreSQL with PostGIS. Each test run starts a `postgis/postgis:18-3.6-alpine` container through Testcontainers (`tests/Shared/Sporeo.Testing`, `Postgres` folder), the same image as the AppHost and the same major version as production, so Docker must be running for them (CI runners have Docker).
 
 Run the full stack with Aspire:
 
@@ -47,7 +47,7 @@ dotnet run
 
 The AppHost starts PostgreSQL 18 with PostGIS (`postgis/postgis:18-3.6-alpine`, one server with the databases `fixtures`, `quartz`, `location` and `identity`), Redis, RabbitMQ, MailPit, the one-shot migrators `fixtures-migrator`, `location-migrator` and `identity-migrator`, then the Identity API, the Location API and the Fixtures API and Worker, and last the gateway at `http://localhost:5026`, the address the clients use. The `identity-admin-cli` resource stays stopped until started from the dashboard; see [Administrators](#administrators).
 
-The migrators and the administrator CLI are console applications of their own (`Sporeo.Fixtures.Migrator`, `Sporeo.Location.Migrator`, `Sporeo.Identity.Migrator`, `Sporeo.Identity.AdminCli`): they have no endpoints, and the APIs and the Worker only serve. `Sporeo.AppHost.Tests` checks that every project is run by one resource only and that no two resources share a port.
+The migrators and the administrator CLI are console applications of their own (`Sporeo.Fixtures.Migrator`, `Sporeo.Location.Migrator`, `Sporeo.Identity.Migrator`, `Sporeo.Identity.AdminCli`): they have no endpoints, and the APIs and the Worker only serve. Each is run by one AppHost resource only and no two resources share a port (see the comment in `Sporeo.AppHost`).
 
 The Fixtures migrator also owns the Quartz schema, in the `quartz` database (public schema). On an empty database it runs the official Quartz.NET 4.6.0 PostgreSQL schema script (`tables_postgres.sql`), and on every run it applies the upgrade scripts listed in `DatabaseInitializer.QuartzUpgradeScripts`, each in its own transaction. The list starts from 4.6.0 and is empty for now. The Worker validates the schema at startup, so it refuses to start on one the migrator has not brought up to date. When Quartz is upgraded, put the release's required scripts from `database/migrations/` of Quartz.NET in `Sporeo.Fixtures.Migrator/Scripts` and add them to the list. They check before they alter, so they do nothing on an up-to-date schema.
 
@@ -255,7 +255,7 @@ The Identity service sends its e-mails (password reset, administrator invitation
 - The pages that read a token from the link must send `Referrer-Policy: no-referrer`, load no third-party scripts and drop the token from the address (`history.replaceState`) once read, so it does not leak through the `Referer` header or the browser history.
 - Locally the AppHost runs MailPit and points `identity-api` at it, with the frontend at `http://localhost:5173`; open the `http` link of the `mailpit` resource in the dashboard to read the e-mails. A published manifest carries neither, so the target environment sets the real SMTP server.
 - Logs name the kind of e-mail and the user id only, never the address, the content or a token. A delivery failure throws `EmailDeliveryException`, which leaves out a server reply that may quote the address.
-- The delivery test against a real server is skipped unless `SPOREO_TEST_MAILPIT` is set, e.g. `smtp=localhost:1025;http=http://localhost:8025` with the ports of a running MailPit: `dotnet test tests/Modules/Identity/Sporeo.Identity.Infrastructure.Tests --filter SmtpEmailSenderMailPitTests`.
+- The delivery test (`SmtpEmailSenderMailPitTests`) sends through a real MailPit server, started in Docker by Testcontainers (`axllent/mailpit`, the version the AppHost runs), and reads the message back through its HTTP API.
 
 ### Authentication in resource services
 

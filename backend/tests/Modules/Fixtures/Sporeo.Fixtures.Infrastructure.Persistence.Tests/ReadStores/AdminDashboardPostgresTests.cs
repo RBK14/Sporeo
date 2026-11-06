@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.Extensions.Time.Testing;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Sporeo.BuildingBlocks.Domain.Time;
@@ -132,7 +133,7 @@ public sealed class AdminDashboardPostgresTests
     private static async Task<TResult> SendAtNowAsync<TResult>(ISender sender, MediatR.IRequest<TResult> request)
     {
         var originalTimeProvider = SystemTimeProvider.Provider;
-        SystemTimeProvider.Provider = new FixedTimeProvider(Now);
+        SystemTimeProvider.Provider = new FakeTimeProvider(Now);
 
         try
         {
@@ -147,7 +148,7 @@ public sealed class AdminDashboardPostgresTests
     private static async Task<SeedData> SeedAsync(ServiceProvider provider)
     {
         var originalTimeProvider = SystemTimeProvider.Provider;
-        SystemTimeProvider.Provider = new FixedTimeProvider(Now);
+        SystemTimeProvider.Provider = new FakeTimeProvider(Now);
 
         try
         {
@@ -218,11 +219,11 @@ public sealed class AdminDashboardPostgresTests
             venueDeleted.Delete();
             await db.SaveChangesAsync();
 
-            SystemTimeProvider.Provider = new FixedTimeProvider(Now.AddHours(1));
+            SystemTimeProvider.Provider = new FakeTimeProvider(Now.AddHours(1));
             fixtureLocked.CorrectManually("Corrected Match", Future, null);
             await db.SaveChangesAsync();
 
-            SystemTimeProvider.Provider = new FixedTimeProvider(Now.AddHours(2));
+            SystemTimeProvider.Provider = new FakeTimeProvider(Now.AddHours(2));
             fixturePast.SyncFromProvider(
                 fixturePast.SportId,
                 fixturePast.LeagueId,
@@ -233,7 +234,7 @@ public sealed class AdminDashboardPostgresTests
                 venueResolved.Id);
             await db.SaveChangesAsync();
 
-            SystemTimeProvider.Provider = new FixedTimeProvider(Now.AddHours(3));
+            SystemTimeProvider.Provider = new FakeTimeProvider(Now.AddHours(3));
             fixtureDeleted.Delete();
             await db.SaveChangesAsync();
 
@@ -262,9 +263,4 @@ public sealed class AdminDashboardPostgresTests
         Fixture FixturePast,
         Fixture FixtureLocal,
         Fixture FixtureDeleted);
-
-    private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => utcNow;
-    }
 }

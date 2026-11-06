@@ -1,25 +1,53 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using NSubstitute;
+using Sporeo.BuildingBlocks.Application.Messaging;
 using Sporeo.Identity.Infrastructure.Accounts;
 using Sporeo.Identity.Infrastructure.Persistence;
+using Sporeo.Identity.Infrastructure.Tests.Persistence;
+using Sporeo.Testing.Postgres;
 
 namespace Sporeo.Identity.Infrastructure.Tests.Accounts;
 
+/// <summary>
+/// Runs the concurrency retry of account writes on PostgreSQL, where the concurrency stamp is checked by the update itself.
+/// </summary>
+[Collection(IdentityPostgresCollection.Name)]
 public sealed class IdentityConcurrencyTests : IAsyncLifetime
 {
+    private const string DatabaseName = "Sporeo_Identity_Concurrency_Tests";
+
     private static readonly IdentityResult ConcurrencyFailure =
         IdentityResult.Failed(new IdentityErrorDescriber().ConcurrencyFailure());
 
-    private readonly ServiceProvider _provider = AccountsTestHost.Create();
+    private ServiceProvider _provider = null!;
     private AsyncServiceScope _scope;
     private IdentityDbContext _dbContext = null!;
     private User _user = null!;
 
     public async Task InitializeAsync()
     {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:identity-db"] = await PostgresTestDatabase.PrepareDatabaseAsync(DatabaseName)
+            })
+            .Build();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(Substitute.For<IHostEnvironment>());
+        services.AddSingleton(Substitute.For<IEventBus>());
+        services.AddDatabase(configuration).AddAccounts(configuration);
+        _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+
         _scope = _provider.CreateAsyncScope();
         _dbContext = _scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+        await _dbContext.Database.MigrateAsync();
 
         var userManager = _scope.ServiceProvider.GetRequiredService<UserManager<User>>();
         _user = new User { UserName = "player@sporeo.local", Email = "player@sporeo.local" };

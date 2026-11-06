@@ -68,12 +68,10 @@
     <Project Path="tests/Modules/Location/Sporeo.Location.Infrastructure.Tests/Sporeo.Location.Infrastructure.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Platform/">
-    <Project Path="tests/Platform/Sporeo.AppHost.Tests/Sporeo.AppHost.Tests.csproj" />
     <Project Path="tests/Platform/Sporeo.Gateway.Tests/Sporeo.Gateway.Tests.csproj" />
+    <Project Path="tests/Platform/Sporeo.ServiceDefaults.Tests/Sporeo.ServiceDefaults.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Shared/">
-    <Project Path="tests/Shared/Sporeo.Testing.AspNetCore/Sporeo.Testing.AspNetCore.csproj" />
-    <Project Path="tests/Shared/Sporeo.Testing.MassTransit/Sporeo.Testing.MassTransit.csproj" />
-    <Project Path="tests/Shared/Sporeo.Testing.Postgres/Sporeo.Testing.Postgres.csproj" />
+    <Project Path="tests/Shared/Sporeo.Testing/Sporeo.Testing.csproj" />
   </Folder>
 </Solution>

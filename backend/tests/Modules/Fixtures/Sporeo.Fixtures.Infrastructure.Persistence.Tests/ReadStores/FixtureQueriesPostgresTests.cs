@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.Extensions.Time.Testing;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -246,7 +247,7 @@ public sealed class FixtureQueriesPostgresTests
     private static async Task<SeedData> SeedAsync(ServiceProvider provider)
     {
         var originalTimeProvider = SystemTimeProvider.Provider;
-        SystemTimeProvider.Provider = new FixedTimeProvider(new DateTimeOffset(2026, 9, 1, 12, 0, 0, TimeSpan.Zero));
+        SystemTimeProvider.Provider = new FakeTimeProvider(new DateTimeOffset(2026, 9, 1, 12, 0, 0, TimeSpan.Zero));
 
         try
         {
@@ -373,9 +374,4 @@ public sealed class FixtureQueriesPostgresTests
         Fixture FixtureDeleted,
         Fixture FixtureDeletedSport,
         Fixture FixtureNoLocation);
-
-    private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => utcNow;
-    }
 }

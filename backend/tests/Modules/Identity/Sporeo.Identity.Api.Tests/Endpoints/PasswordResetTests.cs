@@ -101,6 +101,33 @@ public sealed class PasswordResetTests(IdentityTokenApiFactory factory)
         (await response.Content.ReadAsStringAsync()).Should().Contain("Account.InvalidResetToken");
     }
 
+    [Theory]
+    [InlineData("not-a-token")]
+    [InlineData("YWJj")]
+    public async Task ResetPassword_WithBadToken_ShouldReturnInvalidResetToken(string token)
+    {
+        var (userId, email) = await factory.CreateUserAsync();
+
+        using var response = await ResetPasswordAsync(userId, token, NewPassword);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("Account.InvalidResetToken");
+        (await TokenRequests.PasswordAsync(_client, email, UserPassword)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task ResetPassword_ForUnknownAccount_ShouldAnswerLikeABadToken()
+    {
+        // The answer must not tell whether an account has the id.
+        var (userId, email) = await factory.CreateUserAsync();
+        var token = await RequestLinkAsync(userId, email);
+
+        using var response = await ResetPasswordAsync(Guid.NewGuid(), token, NewPassword);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("Account.InvalidResetToken");
+    }
+
     [Fact]
     public async Task ResetPassword_WithWeakPassword_ShouldReportTheNewPasswordFieldAndKeepTheLinkValid()
     {

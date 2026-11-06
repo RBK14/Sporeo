@@ -83,7 +83,9 @@ public sealed class AccountServiceOutboxPostgresTests : IAsyncLifetime
         var result = await CreateAsync();
 
         result.IsSuccess.Should().BeTrue();
-        (await GetOutboxMessagesAsync()).Should().ContainSingle(message => message.MessageId == result.Value);
+        (await GetOutboxMessagesAsync()).Should().ContainSingle(
+            message => message.MessageId == result.Value,
+            "the account id is the message id, so the consumers drop a redelivered registration");
         var registered = (await ReadRegistrationsAsync(result.Value)).Should().ContainSingle().Subject;
         registered.UserId.Should().Be(result.Value);
         registered.Email.Should().Be(Email);
@@ -93,6 +95,23 @@ public sealed class AccountServiceOutboxPostgresTests : IAsyncLifetime
         var dbContext = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
         (await dbContext.Users.CountAsync(user => user.Id == result.Value)).Should().Be(1);
         (await dbContext.UserRoles.CountAsync(role => role.UserId == result.Value)).Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData("PLAYER@sporeo.local", "Player123")]
+    [InlineData("other@sporeo.local", "short")]
+    public async Task CreateAsync_WhenTheAccountIsRejected_ShouldRecordNoRegistrationEvent(string email, string password)
+    {
+        // The taken address only collides once the first account exists.
+        (await CreateAsync()).IsSuccess.Should().BeTrue();
+        var messagesBefore = (await GetOutboxMessagesAsync()).Count;
+
+        var result = await CreateAsync(email, password);
+
+        result.IsFailure.Should().BeTrue();
+        (await GetOutboxMessagesAsync()).Should().HaveCount(
+            messagesBefore,
+            "a registration event for a rejected account would create a profile for an account that does not exist");
     }
 
     [Fact]
@@ -139,11 +158,13 @@ public sealed class AccountServiceOutboxPostgresTests : IAsyncLifetime
         return await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Set<OutboxState>().CountAsync();
     }
 
-    private async Task<BuildingBlocks.Domain.Results.Result<Guid>> CreateAsync()
+    private async Task<BuildingBlocks.Domain.Results.Result<Guid>> CreateAsync(
+        string email = Email,
+        string password = "Player123")
     {
         await using var scope = _provider.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<IAccountService>()
-            .CreateAsync(new NewAccount(Email, "Player123", [Roles.User], EmailConfirmed: false, "Player"));
+            .CreateAsync(new NewAccount(email, password, [Roles.User], EmailConfirmed: false, "Player"));
     }
 
     private async Task<IReadOnlyList<UserRegisteredIntegrationEvent>> ReadRegistrationsAsync(Guid userId)

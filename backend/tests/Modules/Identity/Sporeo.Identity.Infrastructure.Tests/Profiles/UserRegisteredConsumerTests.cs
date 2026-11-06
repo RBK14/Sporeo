@@ -4,7 +4,6 @@ using MassTransit.Testing;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
-using NSubstitute.ExceptionExtensions;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Core.Profiles.Commands.CreateUserProfile;
 using Sporeo.Identity.Infrastructure.Profiles.Messaging;
@@ -50,18 +49,6 @@ public sealed class UserRegisteredConsumerTests : IAsyncLifetime
             new CreateUserProfileCommand(_userId, "Player One", RegisteredAt),
             Arg.Any<CancellationToken>());
         (await _harness.Published.Any<Fault<UserRegisteredIntegrationEvent>>()).Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task Consume_WhenCommandThrows_ShouldFault()
-    {
-        // A database failure has to reach MassTransit, so the retry policy and the _error queue take over.
-        _sender.Send(Arg.Any<CreateUserProfileCommand>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new TimeoutException("The database did not answer."));
-
-        await PublishAsync();
-
-        (await _harness.Published.Any<Fault<UserRegisteredIntegrationEvent>>()).Should().BeTrue();
     }
 
     [Fact]

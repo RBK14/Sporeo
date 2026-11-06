@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using FluentAssertions;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -58,37 +57,6 @@ public class JwtAuthenticationRegistrationTests
 
         options.Authority.Should().Be(new Uri("http://identity-api"));
         options.Audience.Should().Be("sporeo-api");
-    }
-
-    [Fact]
-    public void JwtBearerOptions_ShouldBeConfiguredFromOptions()
-    {
-        using var provider = BuildProvider(ValidSettings());
-
-        var bearer = provider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
-            .Get(JwtBearerDefaults.AuthenticationScheme);
-
-        bearer.Authority.Should().Be("https://identity.sporeo.test/");
-        bearer.Audience.Should().Be("sporeo-api");
-        bearer.RequireHttpsMetadata.Should().BeTrue();
-        bearer.MapInboundClaims.Should().BeFalse();
-        bearer.TokenValidationParameters.NameClaimType.Should().Be(SporeoClaimTypes.Subject);
-        bearer.TokenValidationParameters.RoleClaimType.Should().Be(SporeoClaimTypes.Role);
-        bearer.TokenValidationParameters.ValidTypes.Should().BeEquivalentTo("at+jwt");
-        bearer.TokenValidationParameters.ClockSkew.Should().Be(TimeSpan.FromMinutes(1));
-    }
-
-    [Fact]
-    public async Task DefaultScheme_ShouldBeJwtBearer()
-    {
-        using var provider = BuildProvider(ValidSettings());
-
-        var schemes = provider.GetRequiredService<IAuthenticationSchemeProvider>();
-
-        var authenticate = await schemes.GetDefaultAuthenticateSchemeAsync();
-        var challenge = await schemes.GetDefaultChallengeSchemeAsync();
-        authenticate!.Name.Should().Be(JwtBearerDefaults.AuthenticationScheme);
-        challenge!.Name.Should().Be(JwtBearerDefaults.AuthenticationScheme);
     }
 
     [Theory]

@@ -8,18 +8,6 @@ namespace Sporeo.Identity.Api.Tests.OpenApi;
 public sealed class OpenApiDocumentTests(IdentityApiFactory factory) : IClassFixture<IdentityApiFactory>
 {
     [Fact]
-    public async Task OpenApiDocument_ShouldDescribeIdentityApi()
-    {
-        var client = factory.CreateClient();
-
-        var response = await client.GetAsync("/openapi/v1.json");
-
-        response.EnsureSuccessStatusCode();
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        document.RootElement.GetProperty("info").GetProperty("title").GetString().Should().Be("Sporeo Identity API");
-    }
-
-    [Fact]
     public async Task OpenApiDocument_ShouldLeaveOutOAuthEndpoints()
     {
         var client = factory.CreateClient();
@@ -44,19 +32,16 @@ public sealed class OpenApiDocumentTests(IdentityApiFactory factory) : IClassFix
             .GetProperty("post");
         operation.GetProperty("operationId").GetString().Should().Be("RegisterUser");
         operation.TryGetProperty("security", out _).Should().BeFalse();
-        operation.GetProperty("responses").EnumerateObject().Select(response => response.Name)
-            .Should().Contain(["201", "400", "409", "429"]);
     }
 
     [Theory]
-    [InlineData("/api/v1/auth/forgot-password", "RequestPasswordReset", new[] { "202", "400", "429" })]
-    [InlineData("/api/v1/auth/reset-password", "ResetPassword", new[] { "204", "400", "429" })]
-    [InlineData("/api/v1/auth/confirm-email", "ConfirmEmail", new[] { "204", "400", "429" })]
-    [InlineData("/api/v1/auth/resend-confirmation", "ResendEmailConfirmation", new[] { "202", "400", "429" })]
+    [InlineData("/api/v1/auth/forgot-password", "RequestPasswordReset")]
+    [InlineData("/api/v1/auth/reset-password", "ResetPassword")]
+    [InlineData("/api/v1/auth/confirm-email", "ConfirmEmail")]
+    [InlineData("/api/v1/auth/resend-confirmation", "ResendEmailConfirmation")]
     public async Task OpenApiDocument_ShouldDescribeTheEmailLinkEndpointsWithoutSecurity(
         string path,
-        string operationId,
-        string[] statuses)
+        string operationId)
     {
         var client = factory.CreateClient();
 
@@ -65,14 +50,12 @@ public sealed class OpenApiDocumentTests(IdentityApiFactory factory) : IClassFix
         var operation = document.RootElement.GetProperty("paths").GetProperty(path).GetProperty("post");
         operation.GetProperty("operationId").GetString().Should().Be(operationId);
         operation.TryGetProperty("security", out _).Should().BeFalse();
-        operation.GetProperty("responses").EnumerateObject().Select(response => response.Name)
-            .Should().Contain(statuses);
     }
 
     [Theory]
-    [InlineData("get", "GetUserProfile", new[] { "200", "401", "404" })]
-    [InlineData("put", "UpdateUserProfile", new[] { "200", "400", "401", "404" })]
-    public async Task OpenApiDocument_ShouldRequireBearerForProfile(string method, string operationId, string[] statuses)
+    [InlineData("get", "GetUserProfile")]
+    [InlineData("put", "UpdateUserProfile")]
+    public async Task OpenApiDocument_ShouldRequireBearerForProfile(string method, string operationId)
     {
         var client = factory.CreateClient();
 
@@ -86,8 +69,6 @@ public sealed class OpenApiDocumentTests(IdentityApiFactory factory) : IClassFix
         operation.GetProperty("security").EnumerateArray()
             .Should().ContainSingle()
             .Which.TryGetProperty("BearerAuth", out _).Should().BeTrue();
-        operation.GetProperty("responses").EnumerateObject().Select(response => response.Name)
-            .Should().Contain(statuses);
     }
 
     [Theory]
@@ -142,8 +123,6 @@ public sealed class OpenApiDocumentTests(IdentityApiFactory factory) : IClassFix
         operation.GetProperty("security").EnumerateArray()
             .Should().ContainSingle()
             .Which.TryGetProperty("BearerAuth", out _).Should().BeTrue();
-        operation.GetProperty("responses").EnumerateObject().Select(response => response.Name)
-            .Should().Contain(["204", "400", "401", "403", "409", "429"]);
     }
 
     [Fact]

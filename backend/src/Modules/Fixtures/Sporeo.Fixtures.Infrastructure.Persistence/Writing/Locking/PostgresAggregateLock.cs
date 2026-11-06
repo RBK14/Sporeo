@@ -95,7 +95,7 @@ internal sealed class PostgresAggregateLock(
         }
 
         // The order is decided by the lock statement, which sorts by the lock key.
-        var resources = ids.Distinct().Select(id => $"fixtures:{kind}:{id:N}").ToArray();
+        var resources = ids.Distinct().Select(id => AggregateLockResource.Name(kind, id)).ToArray();
         if (resources.Length == 0)
             return Result.Success();
 

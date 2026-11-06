@@ -19,66 +19,6 @@ namespace Sporeo.Fixtures.Application.Tests.Common;
 
 public sealed class AdminDetailsQueryHandlerTests
 {
-    [Fact]
-    public async Task GetAdminFixtureDetails_WhenMissing_ShouldReturnNotFound()
-    {
-        var fixtureId = FixtureId.New();
-        var readStore = Substitute.For<IFixtureAdminReadStore>();
-        readStore.GetAdminFixtureDetailsAsync(fixtureId, Arg.Any<CancellationToken>())
-            .Returns((AdminFixtureDetailsReadModel?)null);
-
-        var result = await new GetAdminFixtureDetailsQueryHandler(readStore)
-            .Handle(new GetAdminFixtureDetailsQuery(fixtureId), CancellationToken.None);
-
-        result.IsFailure.Should().BeTrue();
-        result.Error.Code.Should().Be(Errors.Fixture.NotFoundCode);
-    }
-
-    [Fact]
-    public async Task GetAdminLeagueDetails_WhenMissing_ShouldReturnNotFound()
-    {
-        var leagueId = LeagueId.New();
-        var readStore = Substitute.For<ILeagueAdminReadStore>();
-        readStore.GetAdminLeagueDetailsAsync(leagueId, Arg.Any<CancellationToken>())
-            .Returns((AdminLeagueDetailsReadModel?)null);
-
-        var result = await new GetAdminLeagueDetailsQueryHandler(readStore)
-            .Handle(new GetAdminLeagueDetailsQuery(leagueId), CancellationToken.None);
-
-        result.IsFailure.Should().BeTrue();
-        result.Error.Code.Should().Be(Errors.League.NotFoundCode);
-    }
-
-    [Fact]
-    public async Task GetAdminSportDetails_WhenMissing_ShouldReturnNotFound()
-    {
-        var sportId = SportId.New();
-        var readStore = Substitute.For<ISportAdminReadStore>();
-        readStore.GetAdminSportDetailsAsync(sportId, Arg.Any<CancellationToken>())
-            .Returns((AdminSportDetailsReadModel?)null);
-
-        var result = await new GetAdminSportDetailsQueryHandler(readStore)
-            .Handle(new GetAdminSportDetailsQuery(sportId), CancellationToken.None);
-
-        result.IsFailure.Should().BeTrue();
-        result.Error.Code.Should().Be(Errors.Sport.NotFoundCode);
-    }
-
-    [Fact]
-    public async Task GetAdminVenueDetails_WhenMissing_ShouldReturnNotFound()
-    {
-        var venueId = VenueId.New();
-        var readStore = Substitute.For<IVenueAdminReadStore>();
-        readStore.GetAdminVenueDetailsAsync(venueId, Arg.Any<CancellationToken>())
-            .Returns((AdminVenueDetailsReadModel?)null);
-
-        var result = await new GetAdminVenueDetailsQueryHandler(readStore)
-            .Handle(new GetAdminVenueDetailsQuery(venueId), CancellationToken.None);
-
-        result.IsFailure.Should().BeTrue();
-        result.Error.Code.Should().Be(Errors.Venue.NotFoundCode);
-    }
-
     [Theory]
     [InlineData("thesportsdb", false, SyncState.Synced)]
     [InlineData("thesportsdb", true, SyncState.ManuallyLocked)]

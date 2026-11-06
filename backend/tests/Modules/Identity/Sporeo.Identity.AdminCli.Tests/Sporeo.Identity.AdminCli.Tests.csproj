@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Sporeo.Testing\Sporeo.Testing.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Identity\Sporeo.Identity.AdminCli\Sporeo.Identity.AdminCli.csproj" />
   </ItemGroup>
 

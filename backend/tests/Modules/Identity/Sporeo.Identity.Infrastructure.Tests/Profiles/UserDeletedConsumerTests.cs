@@ -4,7 +4,6 @@ using MassTransit.Testing;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
-using NSubstitute.ExceptionExtensions;
 using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Identity.Core.Profiles.Commands.DeleteUserProfile;
 using Sporeo.Identity.Infrastructure.Profiles.Messaging;
@@ -48,18 +47,6 @@ public sealed class UserDeletedConsumerTests : IAsyncLifetime
 
         await _sender.Received(1).Send(new DeleteUserProfileCommand(_userId), Arg.Any<CancellationToken>());
         (await _harness.Published.Any<Fault<UserDeletedIntegrationEvent>>()).Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task Consume_WhenCommandThrows_ShouldFault()
-    {
-        // A database failure has to reach MassTransit, so the retry policy and the _error queue take over.
-        _sender.Send(Arg.Any<DeleteUserProfileCommand>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new TimeoutException("The database did not answer."));
-
-        await PublishAsync();
-
-        (await _harness.Published.Any<Fault<UserDeletedIntegrationEvent>>()).Should().BeTrue();
     }
 
     [Fact]

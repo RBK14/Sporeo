@@ -1,4 +1,5 @@
 using Npgsql;
+using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Locking;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
 
@@ -35,7 +36,7 @@ internal sealed class AdvisoryLockHolder : IAsyncDisposable
         {
             await using var command = new NpgsqlCommand(
                 "SELECT pg_advisory_xact_lock(hashtextextended(@resource, 0))", connection, transaction);
-            command.Parameters.AddWithValue("resource", ResourceName(kind, id));
+            command.Parameters.AddWithValue("resource", AggregateLockResource.Name(kind, id));
             await command.ExecuteNonQueryAsync();
         }
 
@@ -52,7 +53,7 @@ internal sealed class AdvisoryLockHolder : IAsyncDisposable
         await using var transaction = await connection.BeginTransactionAsync();
         await using var command = new NpgsqlCommand(
             "SELECT pg_try_advisory_xact_lock(hashtextextended(@resource, 0))", connection, transaction);
-        command.Parameters.AddWithValue("resource", ResourceName(kind, id));
+        command.Parameters.AddWithValue("resource", AggregateLockResource.Name(kind, id));
         return (bool)(await command.ExecuteScalarAsync())!;
     }
 
@@ -67,7 +68,7 @@ internal sealed class AdvisoryLockHolder : IAsyncDisposable
             "SELECT id FROM unnest(@ids) AS id ORDER BY hashtextextended(@prefix || replace(id::text, '-', ''), 0)",
             connection);
         command.Parameters.AddWithValue("ids", ids.ToArray());
-        command.Parameters.AddWithValue("prefix", $"fixtures:{kind}:");
+        command.Parameters.AddWithValue("prefix", AggregateLockResource.Prefix(kind));
 
         var sorted = new List<Guid>();
         await using var reader = await command.ExecuteReaderAsync();
@@ -90,6 +91,4 @@ internal sealed class AdvisoryLockHolder : IAsyncDisposable
         await _transaction.DisposeAsync();
         await _connection.DisposeAsync();
     }
-
-    private static string ResourceName(string kind, Guid id) => $"fixtures:{kind}:{id:N}";
 }

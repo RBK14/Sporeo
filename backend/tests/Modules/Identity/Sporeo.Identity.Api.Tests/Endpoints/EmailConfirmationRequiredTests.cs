@@ -49,6 +49,22 @@ public sealed class EmailConfirmationRequiredTests(EmailConfirmationRequiredTest
     }
 
     [Fact]
+    public async Task SignIn_BeforeConfirmationWithWrongPasswords_ShouldCountTowardsTheLockout()
+    {
+        // An unconfirmed account must not be open to unlimited password guesses.
+        var (_, email) = await factory.CreateUnconfirmedUserAsync();
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            await TokenRequests.PasswordAsync(_client, email, "Wrong1234");
+        }
+
+        var response = await TokenRequests.PasswordAsync(_client, email, UserPassword);
+
+        response.Error.Should().Be("invalid_grant");
+        response.ErrorCode.Should().Be(Errors.SignIn.LockedOut.Code);
+    }
+
+    [Fact]
     public async Task Refresh_AfterTheAddressBecameUnconfirmed_ShouldReturnInvalidGrantThatAsksForTheConfirmation()
     {
         // A session that began before confirmed addresses were required: the stamp in its refresh token is current.

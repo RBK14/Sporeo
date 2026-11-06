@@ -81,6 +81,25 @@ public sealed class EmailConfirmationTests(IdentityTokenApiFactory factory)
         (await IsEmailConfirmedAsync(userId)).Should().BeFalse();
     }
 
+    [Fact]
+    public async Task ConfirmEmail_AfterAPasswordResetChangedTheSecurityStamp_ShouldReturnInvalidConfirmationToken()
+    {
+        var (userId, email) = await factory.CreateUnconfirmedUserAsync();
+        var token = await RequestLinkAsync(userId, email);
+        (await _client.PostAsJsonAsync("/api/v1/auth/forgot-password", new ForgotPasswordRequest(email)))
+            .StatusCode.Should().Be(HttpStatusCode.Accepted);
+        var resetToken = factory.Emails.ReadLink(userId, PasswordResetEmail.Kind).Token;
+        (await _client.PostAsJsonAsync(
+                "/api/v1/auth/reset-password",
+                new ResetPasswordRequest(userId, resetToken, "NewPlayer123")))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        using var response = await ConfirmEmailAsync(userId, token);
+
+        await ShouldBeInvalidConfirmationTokenAsync(response);
+        (await IsEmailConfirmedAsync(userId)).Should().BeFalse();
+    }
+
     [Theory]
     [InlineData("not-a-token")]
     [InlineData("YWJj")]

@@ -8,7 +8,7 @@
   <ItemGroup>
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="FluentAssertions" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="Npgsql" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.Extensions.Configuration" />
@@ -21,8 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\Shared\Sporeo.Testing.MassTransit\Sporeo.Testing.MassTransit.csproj" />
-    <ProjectReference Include="..\..\..\Shared\Sporeo.Testing.Postgres\Sporeo.Testing.Postgres.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Sporeo.Testing\Sporeo.Testing.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Fixtures\Sporeo.Fixtures.Application\Sporeo.Fixtures.Application.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Fixtures\Sporeo.Fixtures.Infrastructure.Persistence\Sporeo.Fixtures.Infrastructure.Persistence.csproj" />
   </ItemGroup>

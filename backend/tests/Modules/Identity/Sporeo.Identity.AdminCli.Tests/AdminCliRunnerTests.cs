@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using FluentAssertions;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,6 +11,7 @@ using Sporeo.Identity.Core.Administrators.Commands.GrantAdministrator;
 using Sporeo.Identity.Core.Administrators.Commands.RevokeAdministrator;
 using Sporeo.Identity.Core.Administrators.Model;
 using Sporeo.Identity.Core.Common;
+using Sporeo.Testing.Logging;
 
 namespace Sporeo.Identity.AdminCli.Tests;
 
@@ -127,35 +127,5 @@ public sealed class AdminCliRunnerTests
         await using var _ = services;
 
         return await AdminCliRunner.RunAsync(services, command, _output);
-    }
-
-    private sealed class CapturingLoggerProvider : ILoggerProvider
-    {
-        private readonly ConcurrentQueue<(string Category, LogLevel Level, string Message)> _entries = new();
-
-        public IReadOnlyList<(string Category, LogLevel Level, string Message)> Entries => _entries.ToArray();
-
-        public ILogger CreateLogger(string categoryName) => new CapturingLogger(categoryName, _entries);
-
-        public void Dispose()
-        {
-        }
-
-        private sealed class CapturingLogger(
-            string category,
-            ConcurrentQueue<(string Category, LogLevel Level, string Message)> entries) : ILogger
-        {
-            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-
-            public bool IsEnabled(LogLevel logLevel) => true;
-
-            public void Log<TState>(
-                LogLevel logLevel,
-                EventId eventId,
-                TState state,
-                Exception? exception,
-                Func<TState, Exception?, string> formatter) =>
-                entries.Enqueue((category, logLevel, formatter(state, exception)));
-        }
     }
 }

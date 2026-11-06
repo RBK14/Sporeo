@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Sporeo.Identity.Infrastructure;
 using Sporeo.Identity.Infrastructure.Persistence;
 using Sporeo.Identity.Migrator;
+using Sporeo.Testing.Logging;
 using Sporeo.Testing.Postgres;
 
 namespace Sporeo.Identity.Api.Tests.Persistence;

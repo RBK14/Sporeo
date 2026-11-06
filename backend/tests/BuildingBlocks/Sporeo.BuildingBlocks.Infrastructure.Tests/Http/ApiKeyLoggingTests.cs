@@ -3,6 +3,7 @@ using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Infrastructure.Http;
+using Sporeo.Testing.Logging;
 
 namespace Sporeo.BuildingBlocks.Infrastructure.Tests.Http;
 
@@ -51,7 +52,7 @@ public sealed class ApiKeyLoggingTests
             using var response = await send();
         }
 
-        logs.Entries.Should().NotContain(entry => entry.Message.Contains(ApiKey, StringComparison.Ordinal));
+        logs.Entries.Should().NotContain(entry => entry.Text.Contains(ApiKey, StringComparison.Ordinal));
         // One log from outside the handlers of the client remains; the one after the key is gone.
         var requestLogs = logs.Entries
             .Where(entry => entry.Category == $"System.Net.Http.HttpClient.{ClientName}.LogicalHandler")
@@ -80,7 +81,7 @@ public sealed class ApiKeyLoggingTests
         using var response = await client.GetAsync("https://api.example.test/v1/geocode?address=Warsaw");
 
         // The query may carry the data of a user, like the default logger of the factory it is left out.
-        logs.Entries.Should().NotContain(entry => entry.Message.Contains("Warsaw", StringComparison.Ordinal));
+        logs.Entries.Should().NotContain(entry => entry.Text.Contains("Warsaw", StringComparison.Ordinal));
         logs.Entries.Should().Contain(entry => entry.Message.Contains("https://api.example.test/v1/geocode?*", StringComparison.Ordinal));
     }
 

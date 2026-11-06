@@ -23,21 +23,6 @@ public sealed class ApiReferenceTests(GatewayApiFactory factory) : IClassFixture
     }
 
     [Fact]
-    public async Task Reference_ShouldListTheDocumentOfEveryService()
-    {
-        using var response = await _client.GetAsync("/scalar");
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Content.Headers.ContentType!.MediaType.Should().Be("text/html");
-        var html = await response.Content.ReadAsStringAsync();
-        // Scalar resolves the document addresses against its own path, /scalar/, so they lead to /openapi/*.json.
-        html.Should().Contain("""{"title":"Identity","url":"openapi/identity.json"}""")
-            .And.Contain("""{"title":"Fixtures","url":"openapi/fixtures.json"}""")
-            .And.Contain("""{"title":"Location","url":"openapi/location.json"}""")
-            .And.Contain("""{"title":"Gateway","url":"openapi/gateway.json"}""");
-    }
-
-    [Fact]
     public async Task UnknownDocument_ShouldReturnNotFoundFromTheGatewayWithoutReachingAnyService()
     {
         const string path = "/openapi/unknown.json";

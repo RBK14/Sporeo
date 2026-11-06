@@ -8,18 +8,17 @@
   <ItemGroup>
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="FluentAssertions" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
     <PackageReference Include="Microsoft.Extensions.Configuration" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="NSubstitute" />
+    <PackageReference Include="Testcontainers" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\Shared\Sporeo.Testing.MassTransit\Sporeo.Testing.MassTransit.csproj" />
-    <ProjectReference Include="..\..\..\Shared\Sporeo.Testing.Postgres\Sporeo.Testing.Postgres.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Sporeo.Testing\Sporeo.Testing.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Identity\Sporeo.Identity.Infrastructure\Sporeo.Identity.Infrastructure.csproj" />
   </ItemGroup>
 

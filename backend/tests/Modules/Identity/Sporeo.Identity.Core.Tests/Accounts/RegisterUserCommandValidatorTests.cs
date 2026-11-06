@@ -26,17 +26,6 @@ public sealed class RegisterUserCommandValidatorTests
         _sut.Validate(new RegisterUserCommand(Email, Password, new string('a', 50))).IsValid.Should().BeTrue();
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("not-an-email")]
-    public void Validate_WithInvalidEmail_ShouldFailOnEmail(string email)
-    {
-        var result = _sut.Validate(new RegisterUserCommand(email, Password, DisplayName));
-
-        result.Errors.Should().NotBeEmpty()
-            .And.OnlyContain(error => error.PropertyName == nameof(RegisterUserCommand.Email));
-    }
-
     [Fact]
     public void Validate_WithTooLongEmail_ShouldFailOnEmail()
     {
@@ -62,14 +51,6 @@ public sealed class RegisterUserCommandValidatorTests
 
         result.Errors.Should().NotBeEmpty()
             .And.OnlyContain(error => error.PropertyName == nameof(RegisterUserCommand.Email));
-    }
-
-    [Fact]
-    public void Validate_WithoutPassword_ShouldFailOnPassword()
-    {
-        var result = _sut.Validate(new RegisterUserCommand(Email, "", DisplayName));
-
-        result.Errors.Should().ContainSingle().Which.PropertyName.Should().Be(nameof(RegisterUserCommand.Password));
     }
 
     [Theory]

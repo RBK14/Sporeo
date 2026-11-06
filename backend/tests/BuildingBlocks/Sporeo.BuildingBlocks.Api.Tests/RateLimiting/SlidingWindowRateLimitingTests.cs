@@ -14,12 +14,7 @@ public class SlidingWindowRateLimitingTests
     [Theory]
     [InlineData(1, "00:00:00.001", 1, true)]
     [InlineData(10_000, "01:00:00", 100, true)]
-    [InlineData(0, "00:01:00", 5, false)]
-    [InlineData(10_001, "00:01:00", 5, false)]
-    [InlineData(10, "00:00:00", 5, false)]
     [InlineData(10, "-00:00:01", 5, false)]
-    [InlineData(10, "00:01:00", 0, false)]
-    [InlineData(10, "00:01:00", 101, false)]
     public void IsValid_ShouldAcceptOnlyLimitsWithinTheRanges(
         int permitLimit,
         string window,

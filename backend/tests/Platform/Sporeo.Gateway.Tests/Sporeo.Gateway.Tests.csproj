@@ -16,7 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Platform\Sporeo.Gateway\Sporeo.Gateway.csproj" />
-    <ProjectReference Include="..\..\Shared\Sporeo.Testing.AspNetCore\Sporeo.Testing.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\Shared\Sporeo.Testing\Sporeo.Testing.csproj" />
   </ItemGroup>
 
   <!--

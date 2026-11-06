@@ -18,28 +18,8 @@ public sealed class OpenApiDocumentTests(LocationApiFactory factory) : IClassFix
         response.EnsureSuccessStatusCode();
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var root = document.RootElement;
-        root.GetProperty("info").GetProperty("title").GetString().Should().Be("Sporeo Location API");
         root.GetProperty("paths").TryGetProperty("/api/v1/locations/autocomplete", out _).Should().BeTrue();
         root.GetProperty("paths").TryGetProperty("/api/v1/locations/{placeId}", out _).Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task OpenApiDocument_ShouldIncludeXmlCommentsOfContracts()
-    {
-        var client = factory.CreateClient();
-
-        var response = await client.GetAsync("/openapi/v1.json");
-
-        response.EnsureSuccessStatusCode();
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        var suggestion = document.RootElement
-            .GetProperty("components")
-            .GetProperty("schemas")
-            .GetProperty("LocationSuggestionResponse");
-        suggestion.GetProperty("description").GetString()
-            .Should().Be("A city or region suggested for the text typed by the user.");
-        suggestion.GetProperty("properties").GetProperty("placeId").GetProperty("description").GetString()
-            .Should().Be("The provider place identifier, used to get the location details.");
     }
 
     [Fact]

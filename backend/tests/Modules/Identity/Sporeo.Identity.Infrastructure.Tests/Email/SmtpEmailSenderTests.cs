@@ -12,6 +12,7 @@ using Sporeo.Identity.Core.Email;
 using Sporeo.Identity.Core.Email.Model;
 using Sporeo.Identity.Infrastructure.Configuration;
 using Sporeo.Identity.Infrastructure.Email;
+using Sporeo.Testing.Logging;
 
 namespace Sporeo.Identity.Infrastructure.Tests.Email;
 
@@ -21,7 +22,7 @@ public sealed class SmtpEmailSenderTests
     private static readonly Guid UserId = Guid.Parse("a1b2c3d4-0000-0000-0000-000000000002");
 
     private readonly ISmtpClient _client = Substitute.For<ISmtpClient>();
-    private readonly CapturingLogger<SmtpEmailSender> _logger = new();
+    private readonly CapturingLoggerProvider _logs = new();
     private MimeMessage? _sent;
     private bool _connected;
 
@@ -80,9 +81,9 @@ public sealed class SmtpEmailSenderTests
     {
         await CreateSender().SendAsync(CreateMessage());
 
-        _logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Information)
+        _logs.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Information)
             .Which.Message.Should().Contain("PasswordReset").And.Contain(UserId.ToString());
-        _logger.Entries.Should().NotContain(entry => entry.Message.Contains(Address));
+        _logs.Entries.Should().NotContain(entry => entry.Message.Contains(Address));
     }
 
     // RCPT TO rejections quote the mailbox, so the failure must not keep it, neither in the message nor as inner.
@@ -103,8 +104,8 @@ public sealed class SmtpEmailSenderTests
         exception.Message.Should().NotContain(Address).And.Contain(UserId.ToString());
         exception.Kind.Should().Be("PasswordReset");
         exception.UserId.Should().Be(UserId);
-        _logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning)
-            .Which.Should().Match<CapturingLogger<SmtpEmailSender>.Entry>(entry =>
+        _logs.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning)
+            .Which.Should().Match<LogEntry>(entry =>
                 entry.Exception == null && !entry.Message.Contains(Address));
         await _client.Received(1).DisconnectAsync(true, Arg.Any<CancellationToken>());
     }
@@ -170,7 +171,7 @@ public sealed class SmtpEmailSenderTests
                 FromAddress = "no-reply@sporeo.app",
                 Timeout = TimeSpan.FromSeconds(5)
             }),
-            _logger);
+            _logs.CreateLogger<SmtpEmailSender>());
 
     private static EmailMessage CreateMessage() => new(
         new EmailRecipient(UserId, Address),

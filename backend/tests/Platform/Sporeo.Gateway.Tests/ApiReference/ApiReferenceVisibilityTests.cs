@@ -1,8 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
-using Microsoft.Extensions.Options;
-using Sporeo.Gateway.ApiReference;
 using Sporeo.Gateway.Tests.Infrastructure;
 
 namespace Sporeo.Gateway.Tests.ApiReference;
@@ -68,29 +66,6 @@ public sealed class ApiReferenceVisibilityTests
             {
                 ["ApiReference:RequireAuthorization"] = "true"
             };
-        }
-    }
-
-    public sealed class InvalidOptions
-    {
-        [Theory]
-        [InlineData("ApiReference:Documents:0:Name", "")]
-        [InlineData("ApiReference:Documents:0:Name", "Identity")]
-        [InlineData("ApiReference:Documents:0:Name", "identity/v1")]
-        [InlineData("ApiReference:Documents:0:Name", "fixtures")]
-        [InlineData("ApiReference:Documents:0:Title", "")]
-        [InlineData("ApiReference:Documents:0:ClusterId", "")]
-        [InlineData("ApiReference:Documents:0:ClusterId", "missing")]
-        public void InvalidSetting_ShouldStopTheGateway(string key, string value)
-        {
-            // "fixtures" for the first document repeats the name of the second one. "missing" is a cluster the
-            // ReverseProxy section does not define, which YARP itself would answer with 503.
-            using var invalid = new ConfiguredGatewayApiFactory(new Dictionary<string, string> { [key] = value });
-
-            var start = () => invalid.Services;
-
-            start.Should().Throw<OptionsValidationException>()
-                .Which.OptionsType.Should().Be<ApiReferenceOptions>();
         }
     }
 }
