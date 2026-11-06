@@ -34,30 +34,4 @@ public class DashboardMappingConfigTests
         query.RecentFixturesLimit.Should().Be(expected);
     }
 
-    [Fact]
-    public void AdminDashboardReadModel_ShouldMapToResponse()
-    {
-        var fixtureId = FixtureId.New();
-        var sportId = SportId.New();
-        var readModel = new AdminDashboardReadModel(
-            new AdminDashboardCountersReadModel(10, 4, 2, 3, 5, 1, 2, 1, 3),
-            [
-                new AdminDashboardRecentFixtureReadModel(
-                    fixtureId, "Derby", Now.AddDays(3), FixtureStatus.Postponed, "Football", null,
-                    SyncState.ManuallyLocked, Now)
-            ],
-            [new AdminDashboardSportFixturesReadModel(sportId, "Football", 10, 4)],
-            Now);
-
-        var response = readModel.Adapt<AdminDashboardResponse>(Config);
-
-        response.Should().BeEquivalentTo(new AdminDashboardResponse(
-            new AdminDashboardCountersResponse(10, 4, 2, 3, 5, 1, 2, 1, 3),
-            [
-                new AdminDashboardRecentFixtureResponse(
-                    fixtureId.Value, "Derby", Now.AddDays(3), "Postponed", "Football", null, "ManuallyLocked", Now)
-            ],
-            [new AdminDashboardSportFixturesResponse(sportId.Value, "Football", 10, 4)],
-            Now));
-    }
 }

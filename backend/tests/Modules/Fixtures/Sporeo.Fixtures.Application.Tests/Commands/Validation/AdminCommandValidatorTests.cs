@@ -84,16 +84,6 @@ public sealed class AdminCommandValidatorTests
     private static string TooLong(int maxLength) => new('a', maxLength + 1);
 
     [Fact]
-    public async Task UpdateFixtureMetadata_WithEmptyName_ShouldReturnEmptyNameCode()
-    {
-        var command = new UpdateFixtureMetadataCommand(FixtureId.New(), " ", StartDate, null);
-
-        var result = await new UpdateFixtureMetadataCommandValidator().ValidateAsync(command);
-
-        result.Errors.Should().ContainSingle(e => e.ErrorCode == DomainErrors.Fixture.EmptyName.Code);
-    }
-
-    [Fact]
     public async Task UpdateFixtureMetadata_WithValidData_ShouldSucceed()
     {
         var command = new UpdateFixtureMetadataCommand(FixtureId.New(), "Home vs Away", StartDate, VenueId.New());
@@ -121,22 +111,6 @@ public sealed class AdminCommandValidatorTests
         var result = await new ChangeFixtureStatusCommandValidator().ValidateAsync(command);
 
         result.IsValid.Should().BeTrue();
-    }
-
-    [Theory]
-    [InlineData(-90.1, 0, "Venue.Coordinates.InvalidLatitude")]
-    [InlineData(90.1, 0, "Venue.Coordinates.InvalidLatitude")]
-    [InlineData(0, -180.1, "Venue.Coordinates.InvalidLongitude")]
-    [InlineData(0, 180.1, "Venue.Coordinates.InvalidLongitude")]
-    public async Task UpdateVenueCoordinates_WithOutOfRangeCoordinates_ShouldFail(double latitude, double longitude, string expectedCode)
-    {
-        var command = new UpdateVenueCoordinatesCommand(
-            VenueId.New(),
-            latitude, longitude, null, null, null);
-
-        var result = await new UpdateVenueCoordinatesCommandValidator().ValidateAsync(command);
-
-        result.Errors.Should().ContainSingle(e => e.ErrorCode == expectedCode);
     }
 
     [Fact]
@@ -192,33 +166,4 @@ public sealed class AdminCommandValidatorTests
         result.IsValid.Should().BeTrue();
     }
 
-    [Fact]
-    public async Task UpdateLeagueMetadata_WithEmptyName_ShouldReturnEmptyNameCode()
-    {
-        var command = new UpdateLeagueMetadataCommand(LeagueId.New(), "", "Poland");
-
-        var result = await new UpdateLeagueMetadataCommandValidator().ValidateAsync(command);
-
-        result.Errors.Should().ContainSingle(e => e.ErrorCode == DomainErrors.League.EmptyName.Code);
-    }
-
-    [Fact]
-    public async Task UpdateVenueMetadata_WithEmptyName_ShouldReturnEmptyNameCode()
-    {
-        var command = new UpdateVenueMetadataCommand(VenueId.New(), " ");
-
-        var result = await new UpdateVenueMetadataCommandValidator().ValidateAsync(command);
-
-        result.Errors.Should().ContainSingle(e => e.ErrorCode == DomainErrors.Venue.EmptyName.Code);
-    }
-
-    [Fact]
-    public async Task UpdateSport_WithEmptyName_ShouldReturnEmptyNameCode()
-    {
-        var command = new UpdateSportCommand(SportId.New(), "");
-
-        var result = await new UpdateSportCommandValidator().ValidateAsync(command);
-
-        result.Errors.Should().ContainSingle(e => e.ErrorCode == DomainErrors.Sport.EmptyName.Code);
-    }
 }

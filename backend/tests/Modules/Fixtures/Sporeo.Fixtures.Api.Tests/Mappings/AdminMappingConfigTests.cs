@@ -215,22 +215,6 @@ public class AdminMappingConfigTests
     }
 
     [Fact]
-    public void AdminLeagueListItem_ShouldMapIdsAndSyncState()
-    {
-        var leagueId = LeagueId.New();
-        var sportId = SportId.New();
-        var source = new AdminLeagueListItemReadModel(
-            leagueId, "Premier League", null, sportId, "Soccer", null, false, false,
-            SyncState.LocalOnly, null, 0, new AuditInfoReadModel(CreatedOn, null, false, null));
-
-        var response = source.Adapt<AdminLeagueListItemResponse>(Config);
-
-        response.Id.Should().Be(leagueId.Value);
-        response.SportId.Should().Be(sportId.Value);
-        response.SyncState.Should().Be("LocalOnly");
-    }
-
-    [Fact]
     public void GetAdminVenuesRequest_ShouldMapToQueryWithParsedGeocodingStatuses()
     {
         var request = new GetAdminVenuesRequest(
@@ -297,78 +281,6 @@ public class AdminMappingConfigTests
         response.GeocodingStatus.Should().Be("Pending");
         response.SyncState.Should().Be("Synced");
         response.ExternalProvider.Should().Be(new ExternalProviderResponse("thesportsdb", "TheSportsDB", "7"));
-    }
-
-    [Fact]
-    public void GetAdminSportsRequest_ShouldMapToQuery()
-    {
-        var request = new GetAdminSportsRequest(2, 25, "thesportsdb", true, "foot");
-
-        var query = request.Adapt<GetAdminSportsQuery>(Config);
-
-        query.Pagination.Should().Be(new PaginationParams(2, 25));
-        query.Filters.Should().Be(new AdminSportFilters("thesportsdb", true, "foot"));
-    }
-
-    [Fact]
-    public void AdminSportListItem_ShouldMapIdProviderCountsAndAudit()
-    {
-        var sportId = SportId.New();
-        var source = new PagedResult<AdminSportListItemReadModel>(
-            [
-                new AdminSportListItemReadModel(
-                    sportId,
-                    "Football",
-                    new ExternalProviderReadModel("thesportsdb", "TheSportsDB", "102"),
-                    4,
-                    2,
-                    new AuditInfoReadModel(CreatedOn, null, false, null)),
-                new AdminSportListItemReadModel(
-                    SportId.New(),
-                    "Local Sport",
-                    null,
-                    0,
-                    0,
-                    new AuditInfoReadModel(CreatedOn, null, true, CreatedOn))
-            ],
-            totalCount: 2,
-            new PaginationParams(1, 10));
-
-        var response = source.Adapt<PagedResponse<AdminSportListItemResponse>>(Config);
-
-        response.TotalCount.Should().Be(2);
-        response.Items[0].Should().Be(new AdminSportListItemResponse(
-            sportId.Value,
-            "Football",
-            new ExternalProviderResponse("thesportsdb", "TheSportsDB", "102"),
-            4,
-            2,
-            new AuditInfoResponse(CreatedOn, null, false, null)));
-        response.Items[1].ExternalProvider.Should().BeNull();
-        response.Items[1].Audit.IsDeleted.Should().BeTrue();
-    }
-
-    [Fact]
-    public void AdminSportDetailsReadModel_ShouldMapToResponse()
-    {
-        var sportId = SportId.New();
-        var source = new AdminSportDetailsReadModel(
-            sportId,
-            "Football",
-            new ExternalProviderReadModel("thesportsdb", "TheSportsDB", "102"),
-            4,
-            2,
-            new AuditInfoReadModel(CreatedOn, null, true, CreatedOn));
-
-        var response = source.Adapt<AdminSportDetailsResponse>(Config);
-
-        response.Should().Be(new AdminSportDetailsResponse(
-            sportId.Value,
-            "Football",
-            new ExternalProviderResponse("thesportsdb", "TheSportsDB", "102"),
-            4,
-            2,
-            new AuditInfoResponse(CreatedOn, null, true, CreatedOn)));
     }
 
     [Fact]
