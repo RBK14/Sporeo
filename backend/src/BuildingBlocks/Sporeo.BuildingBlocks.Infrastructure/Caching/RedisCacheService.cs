@@ -43,9 +43,4 @@ internal sealed class RedisCacheService(IDistributedCache distributedCache) : IC
 
         await distributedCache.SetAsync(key, stream.ToArray(), options, cancellationToken);
     }
-
-    public async Task RemoveAsync(string key, CancellationToken cancellationToken = default)
-    {
-        await distributedCache.RemoveAsync(key, cancellationToken);
-    }
 }

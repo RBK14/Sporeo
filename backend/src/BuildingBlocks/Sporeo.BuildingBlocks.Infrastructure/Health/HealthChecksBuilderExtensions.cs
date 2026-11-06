@@ -23,8 +23,6 @@ public static class HealthChecksBuilderExtensions
     /// <param name="endpoint">Returns the URL to check.</param>
     /// <param name="configureClient">Configures the check's HTTP client, for example its headers.</param>
     /// <param name="tags">The health check tags.</param>
-    /// <param name="timeout">The request timeout; 5 seconds by default.</param>
-    /// <param name="cacheDuration">How long a result is reused; 60 seconds by default.</param>
     /// <returns>The same <paramref name="builder"/> instance for chaining.</returns>
     public static IHealthChecksBuilder AddHttpEndpoint(
         this IHealthChecksBuilder builder,
@@ -32,9 +30,7 @@ public static class HealthChecksBuilderExtensions
         string displayName,
         Func<IServiceProvider, Uri> endpoint,
         Action<IServiceProvider, HttpClient>? configureClient = null,
-        IEnumerable<string>? tags = null,
-        TimeSpan? timeout = null,
-        TimeSpan? cacheDuration = null)
+        IEnumerable<string>? tags = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
@@ -44,7 +40,7 @@ public static class HealthChecksBuilderExtensions
 
         builder.Services.AddHttpClient(HttpEndpointHealthCheck.HttpClientName(name), (sp, client) =>
         {
-            client.Timeout = timeout ?? DefaultTimeout;
+            client.Timeout = DefaultTimeout;
             configureClient?.Invoke(sp, client);
         });
 
@@ -54,7 +50,7 @@ public static class HealthChecksBuilderExtensions
             name,
             displayName,
             () => endpoint(sp),
-            cacheDuration ?? DefaultCacheDuration));
+            DefaultCacheDuration));
 
         return builder.Add(new HealthCheckRegistration(
             name,
