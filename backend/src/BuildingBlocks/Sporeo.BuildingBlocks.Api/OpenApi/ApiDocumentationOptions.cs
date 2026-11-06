@@ -26,7 +26,6 @@ public sealed class ApiDocumentationOptions
     /// The title of the API, shown in the document and in the Scalar reference of the gateway.
     /// </summary>
     [Required]
-    [MinLength(1)]
     public string Title { get; init; } = string.Empty;
 
     /// <summary>

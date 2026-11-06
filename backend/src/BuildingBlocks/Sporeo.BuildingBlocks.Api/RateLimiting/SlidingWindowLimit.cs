@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace Sporeo.BuildingBlocks.Api.RateLimiting;
 
 /// <summary>
@@ -26,7 +24,6 @@ public sealed class SlidingWindowLimit
     /// <summary>
     /// Gets how many requests a client may send within <see cref="Window"/>.
     /// </summary>
-    [Range(1, MaxPermitLimit)]
     public int PermitLimit { get; init; }
 
     /// <summary>
@@ -37,7 +34,6 @@ public sealed class SlidingWindowLimit
     /// <summary>
     /// Gets how many segments the window is divided into; more segments release permits more smoothly.
     /// </summary>
-    [Range(1, MaxSegmentsPerWindow)]
     public int SegmentsPerWindow { get; init; } = 5;
 
     /// <summary>
