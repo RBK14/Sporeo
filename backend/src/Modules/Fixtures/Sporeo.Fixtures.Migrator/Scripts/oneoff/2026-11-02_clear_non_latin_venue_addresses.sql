@@ -23,8 +23,8 @@
 --   All lists: NOT is_deleted.
 --
 -- WHAT IT DOES (per list A venue)
---   latitude, longitude, location = NULL (location is cleared together with the coordinates, the same as
---   VenueLocationInterceptor does when Coordinates is null); geocoding_status = 'NotFound' (the enum is
+--   latitude, longitude = NULL (location is a generated column, so the database clears it together with the
+--   coordinates); geocoding_status = 'NotFound' (the enum is
 --   stored as a string); geocoding_error_code = 'Geocoding.NonLatinAddress' (a marker for this cleanup only, the
 --   retry clears it); modified_on = now().
 --   The address is kept as the retry query (the geocoders understand it and answer in English).
@@ -127,13 +127,12 @@ DO $$ BEGIN
   RAISE NOTICE '2a. venues to clear: %', (SELECT count(*) FROM non_latin_to_clear);
 END $$;
 
--- 2b. Clear the coordinates. location goes together with latitude/longitude; the address and
+-- 2b. Clear the coordinates. The generated location goes together with them; the address and
 --     last_geocoding_attempt_on are kept. The admin retry action picks the venues up again.
 WITH upd AS (
   UPDATE venues v
   SET latitude             = NULL,
       longitude            = NULL,
-      location             = NULL,
       geocoding_status     = 'NotFound',
       geocoding_error_code = 'Geocoding.NonLatinAddress',
       modified_on          = now()

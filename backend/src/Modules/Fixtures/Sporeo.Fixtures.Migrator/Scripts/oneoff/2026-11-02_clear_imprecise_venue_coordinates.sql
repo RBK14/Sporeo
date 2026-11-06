@@ -19,8 +19,8 @@
 --   longitude NOT NULL.
 --
 -- WHAT IT DOES (per cleared venue)
---   latitude, longitude, location = NULL (location is cleared together with the coordinates, the same as
---   VenueLocationInterceptor does when Coordinates is null); geocoding_status = 'NotFound' (the enum is
+--   latitude, longitude = NULL (location is a generated column, so the database clears it together with the
+--   coordinates); geocoding_status = 'NotFound' (the enum is
 --   stored as a string); geocoding_error_code = 'Geocoding.Imprecise'; modified_on = now().
 --   The address (street, city, country) and last_geocoding_attempt_on are kept. Nothing is deleted.
 --
@@ -134,13 +134,12 @@ DO $$ BEGIN
     (SELECT count(*) FROM imprecise_to_clear WHERE list = 'B_no_street');
 END $$;
 
--- 2b. Clear the coordinates. location goes together with latitude/longitude; the address and
+-- 2b. Clear the coordinates. The generated location goes together with them; the address and
 --     last_geocoding_attempt_on are kept. The admin retry action picks the venues up again.
 WITH upd AS (
   UPDATE venues v
   SET latitude             = NULL,
       longitude            = NULL,
-      location             = NULL,
       geocoding_status     = 'NotFound',
       geocoding_error_code = 'Geocoding.Imprecise',
       modified_on          = now()

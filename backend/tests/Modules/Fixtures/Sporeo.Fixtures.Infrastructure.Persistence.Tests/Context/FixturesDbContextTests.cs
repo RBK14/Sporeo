@@ -1,6 +1,7 @@
 using FluentAssertions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NetTopologySuite.Geometries;
@@ -22,7 +23,6 @@ using Sporeo.Fixtures.Domain.Venues;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 using Sporeo.Fixtures.Infrastructure.Persistence;
 using DomainCoordinates = Sporeo.Fixtures.Domain.Venues.ValueObjects.Coordinates;
-using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Interceptors;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 
 namespace Sporeo.Fixtures.Infrastructure.Persistence.Tests;
@@ -44,13 +44,10 @@ public sealed class FixturesDbContextTests : IDisposable
         services.AddMediatR(configuration =>
             configuration.RegisterServicesFromAssembly(typeof(FixturesDbContextTests).Assembly));
         services.AddSingleton<AuditableEntityInterceptor>();
-        services.AddSingleton<VenueLocationInterceptor>();
         services.AddDbContext<FixturesDbContext>((sp, options) =>
         {
             options.UseInMemoryDatabase(Guid.NewGuid().ToString());
-            options.AddInterceptors(
-                sp.GetRequiredService<AuditableEntityInterceptor>(),
-                sp.GetRequiredService<VenueLocationInterceptor>());
+            options.AddInterceptors(sp.GetRequiredService<AuditableEntityInterceptor>());
         });
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<FixturesDbContext>());
 
@@ -59,7 +56,7 @@ public sealed class FixturesDbContextTests : IDisposable
     }
 
     [Fact]
-    public void Model_HasLocationGeographyShadowProperty()
+    public void Model_HasLocationAsStoredGeneratedGeographyShadowProperty()
     {
         using var relationalContext = CreateRelationalModelContext();
         var entityType = relationalContext.Model.FindEntityType(typeof(Venue));
@@ -69,6 +66,9 @@ public sealed class FixturesDbContextTests : IDisposable
         location.Should().NotBeNull();
         location!.ClrType.Should().Be(typeof(Point));
         location.GetColumnType().Should().Be("geography (point, 4326)");
+        location.GetComputedColumnSql().Should().Contain("ST_MakePoint(longitude::double precision, latitude::double precision)");
+        location.GetIsStored().Should().BeTrue();
+        location.ValueGenerated.Should().Be(ValueGenerated.OnAddOrUpdate);
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public sealed class FixturesDbContextTests : IDisposable
     }
 
     [Fact]
-    public async Task SaveChangesAsync_SetsCreatedOn_AndSynchronizesLocation()
+    public async Task SaveChangesAsync_SetsCreatedOn()
     {
         var fixedNow = new DateTimeOffset(2026, 9, 3, 12, 0, 0, TimeSpan.Zero);
         SystemTimeProvider.Provider = new FixedTimeProvider(fixedNow);
@@ -104,12 +104,6 @@ public sealed class FixturesDbContextTests : IDisposable
         venue.CreatedOn.Should().Be(fixedNow);
         venue.ModifiedOn.Should().BeNull();
         venue.DeletedOn.Should().BeNull();
-
-        var location = _dbContext.Entry(venue).Property<Point?>("Location").CurrentValue;
-        location.Should().NotBeNull();
-        location!.SRID.Should().Be(4326);
-        location.X.Should().Be(21.0122);
-        location.Y.Should().Be(52.2297);
     }
 
     [Fact]
@@ -134,21 +128,6 @@ public sealed class FixturesDbContextTests : IDisposable
     }
 
     [Fact]
-    public async Task SaveChangesAsync_ClearsLocation_WhenCoordinatesRemoved()
-    {
-        var coordinates = DomainCoordinates.Create(50.0, 19.0).Value;
-        var venue = Venue.CreateFromProvider("Hall", TestProviders.Ref("hall-1", "thesportsdb"), coordinates: coordinates).Value;
-        _dbContext.Venues.Add(venue);
-        await _dbContext.SaveChangesAsync();
-
-        venue.SyncExternalData("Hall Updated", coordinates: null).IsSuccess.Should().BeTrue();
-        venue.Coordinates.Should().BeNull();
-        await _dbContext.SaveChangesAsync();
-
-        _dbContext.Entry(venue).Property<Point?>("Location").CurrentValue.Should().BeNull();
-    }
-
-    [Fact]
     public void DependencyInjection_RegistersUnitOfWorkAndInterceptors()
     {
         var configuration = new ConfigurationBuilder()
@@ -166,7 +145,6 @@ public sealed class FixturesDbContextTests : IDisposable
         using var provider = services.BuildServiceProvider();
 
         provider.GetService<AuditableEntityInterceptor>().Should().NotBeNull();
-        provider.GetService<VenueLocationInterceptor>().Should().NotBeNull();
         provider.GetService<IUnitOfWork>().Should().NotBeNull();
         provider.GetService<IPublisher>().Should().NotBeNull();
         provider.GetService<ISqlConnectionFactory>().Should().NotBeNull();
@@ -191,15 +169,12 @@ public sealed class FixturesDbContextTests : IDisposable
         services.AddMediatR(configuration =>
             configuration.RegisterServicesFromAssembly(typeof(FixturesDbContextTests).Assembly));
         services.AddSingleton<AuditableEntityInterceptor>();
-        services.AddSingleton<VenueLocationInterceptor>();
         services.AddDbContext<FixturesDbContext>((sp, options) =>
         {
             options.UseNpgsql(
                 "Host=localhost;Database=sporeo_fixtures_model_tests;Username=postgres;Password=postgres",
                 npgsql => npgsql.UseNetTopologySuite());
-            options.AddInterceptors(
-                sp.GetRequiredService<AuditableEntityInterceptor>(),
-                sp.GetRequiredService<VenueLocationInterceptor>());
+            options.AddInterceptors(sp.GetRequiredService<AuditableEntityInterceptor>());
         });
 
         return services.BuildServiceProvider().GetRequiredService<FixturesDbContext>();

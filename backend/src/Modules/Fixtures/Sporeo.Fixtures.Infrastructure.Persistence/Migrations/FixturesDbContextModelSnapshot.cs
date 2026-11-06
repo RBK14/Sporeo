@@ -564,8 +564,10 @@ namespace Sporeo.Fixtures.Infrastructure.Persistence.Migrations
                         .HasColumnName("last_geocoding_attempt_on");
 
                     b.Property<Point>("Location")
+                        .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("geography (point, 4326)")
-                        .HasColumnName("location");
+                        .HasColumnName("location")
+                        .HasComputedColumnSql("ST_SetSRID(ST_MakePoint(longitude::double precision, latitude::double precision), 4326)::geography", true);
 
                     b.Property<DateTimeOffset?>("ModifiedOn")
                         .HasColumnType("timestamp with time zone")
