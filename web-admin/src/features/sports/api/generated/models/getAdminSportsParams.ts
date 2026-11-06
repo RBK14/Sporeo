@@ -7,26 +7,20 @@
  */
 
 export type GetAdminSportsParams = {
-/**
- * 1-based page index. Defaults to 1.
- * @pattern ^-?(?:0|[1-9]\d*)$
- */
-PageNumber?: number | string;
-/**
- * Number of sports returned per page. Defaults to 10.
- * @pattern ^-?(?:0|[1-9]\d*)$
- */
-PageSize?: number | string;
-/**
- * When set, only sports of the provider with this key are returned (exact match; see `GET /api/v1/admin/providers`).
- */
-ProviderKey?: string;
-/**
- * When `true`, soft-deleted sports are included. Defaults to `false`.
- */
-IncludeDeleted?: boolean;
-/**
- * When set, only sports whose name contains this text are returned.
- */
-SearchTerm?: string;
+  /**
+   * 1-based page index. Defaults to 1.
+   * @pattern ^-?(?:0|[1-9]\d*)$
+   */
+  PageNumber?: number | string;
+  /**
+   * Number of sports returned per page. Defaults to 10.
+   * @pattern ^-?(?:0|[1-9]\d*)$
+   */
+  PageSize?: number | string;
+  /** When set, only sports of the provider with this key are returned (exact match; see `GET /api/v1/admin/providers`). */
+  ProviderKey?: string;
+  /** When `true`, soft-deleted sports are included. Defaults to `false`. */
+  IncludeDeleted?: boolean;
+  /** When set, only sports whose name contains this text are returned. */
+  SearchTerm?: string;
 };
