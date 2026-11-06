@@ -17,32 +17,10 @@ export const LocationErrorCode = {
   AuthForbidden: 'Auth.Forbidden',
   /** The request requires a valid access token. */
   AuthUnauthorized: 'Auth.Unauthorized',
-  /** Latitude must be between -90 and 90. */
-  CoordinatesInvalidLatitude: 'Coordinates.InvalidLatitude',
-  /** Longitude must be between -180 and 180. */
-  CoordinatesInvalidLongitude: 'Coordinates.InvalidLongitude',
   /** A given value cannot be null or empty. */
   ErrorNullValue: 'Error.NullValue',
   /** One or more validation errors occurred. */
   ErrorValidationFailure: 'Error.ValidationFailure',
-  /** An unexpected error occurred while processing the geocoding request. */
-  GeocodingException: 'Geocoding.Exception',
-  /** Failed to contact the geocoding API. */
-  GeocodingHttpError: 'Geocoding.HttpError',
-  /** Location not found. */
-  GeocodingNotFound: 'Geocoding.NotFound',
-  /** Failed to parse geocoding API data. */
-  GeocodingParseError: 'Geocoding.ParseError',
-  /** The geocoding provider rejected the request; check its configuration. */
-  GeocodingProviderRejected: 'Geocoding.ProviderRejected',
-  /** Geocoding rate limit was exceeded. */
-  GeocodingRateLimited: 'Geocoding.RateLimited',
-  /** City cannot be empty or whitespace when provided. */
-  GeocodingAddressEmptyCity: 'GeocodingAddress.EmptyCity',
-  /** Country cannot be empty. */
-  GeocodingAddressEmptyCountry: 'GeocodingAddress.EmptyCountry',
-  /** Street cannot be empty. */
-  GeocodingAddressEmptyStreet: 'GeocodingAddress.EmptyStreet',
   /** The request is invalid. */
   RequestInvalid: 'Request.Invalid',
   /** The HTTP method is not allowed for this resource. */

@@ -7,39 +7,29 @@
  */
 
 export type GetNearbyFixturesParams = {
-/**
- * The latitude of the search origin in decimal degrees.
- * @pattern ^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$
- */
-Latitude: number | string;
-/**
- * The longitude of the search origin in decimal degrees.
- * @pattern ^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$
- */
-Longitude: number | string;
-/**
- * The search radius in meters. Must be greater than zero.
- * @pattern ^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$
- */
-RadiusInMeters: number | string;
-/**
- * When set, only fixtures for the specified sport are returned.
- */
-SportId?: string;
-/**
- * When set, only fixtures for the specified league are returned.
- */
-LeagueId?: string;
-/**
- * When set, only fixtures that start on or after this instant are returned.
- */
-DateFrom?: string;
-/**
- * When set, only fixtures that start on or before this instant are returned.
- */
-DateTo?: string;
-/**
- * When non-empty, only fixtures in one of the specified statuses are returned (Scheduled, Live, Postponed, Cancelled, Finished, Unknown). Accepts repeated parameters and comma-separated lists.
- */
-Statuses?: string[];
+  /**
+   * The latitude of the search origin in decimal degrees.
+   * @pattern ^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$
+   */
+  Latitude: number | string;
+  /**
+   * The longitude of the search origin in decimal degrees.
+   * @pattern ^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$
+   */
+  Longitude: number | string;
+  /**
+   * The search radius in meters. Must be greater than zero.
+   * @pattern ^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$
+   */
+  RadiusInMeters: number | string;
+  /** When set, only fixtures for the specified sport are returned. */
+  SportId?: string;
+  /** When set, only fixtures for the specified league are returned. */
+  LeagueId?: string;
+  /** When set, only fixtures that start on or after this instant are returned. */
+  DateFrom?: string;
+  /** When set, only fixtures that start on or before this instant are returned. */
+  DateTo?: string;
+  /** When non-empty, only fixtures in one of the specified statuses are returned (Scheduled, Live, Postponed, Cancelled, Finished, Unknown). Accepts repeated parameters and comma-separated lists. */
+  Statuses?: string[];
 };

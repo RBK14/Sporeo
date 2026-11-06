@@ -65,15 +65,11 @@ const codes = {
     Unauthorized: 'The session has expired. Sign in again.',
   },
   Catalog: {
-    CacheExpired: 'The catalog has expired and has been reloaded. Review the changes and save again.',
     IdentityMismatch: 'The catalog has changed meanwhile and has been reloaded. Review the changes and save again.',
     InvalidRequest: 'A provider identifier is missing in the changes.',
     ItemNotFoundInCache: 'A changed item is no longer in the provider catalog. The catalog has been reloaded.',
+    Unavailable: 'The provider catalog is still loading. Try again in a moment.',
     UnknownProvider: 'The provider is not supported.',
-  },
-  Coordinates: {
-    InvalidLatitude: 'The latitude must be between -90 and 90.',
-    InvalidLongitude: 'The longitude must be between -180 and 180.',
   },
   Error: {
     NullValue: 'A required value is missing.',
@@ -119,25 +115,11 @@ const codes = {
     ServiceUnavailable: 'The service is temporarily unavailable. Try again shortly.',
     Timeout: 'The service did not answer in time. Try again.',
   },
-  Geocoding: {
-    Exception: 'The address could not be located. Try again later.',
-    HttpError: 'The address could not be located. Try again later.',
-    NotFound: 'The address could not be found.',
-    ParseError: 'The address could not be located. Try again later.',
-    ProviderRejected: 'The address could not be located.',
-    RateLimited: 'Too many address lookups. Try again later.',
-  },
-  GeocodingAddress: {
-    EmptyCity: 'Enter a city.',
-    EmptyCountry: 'Enter a country.',
-    EmptyStreet: 'Enter a street.',
-  },
   League: {
     Deleted: 'The league has been deleted meanwhile.',
     EmptyName: 'Enter a name.',
     InconsistentHierarchy: 'The league does not belong to the chosen sport.',
     InvalidSportId: 'Choose a sport.',
-    LockedForSync: 'The league has been edited manually, so it is not synchronized.',
     NotFound: 'The league no longer exists.',
     NotLinkedToProvider: 'The league is not linked to a provider, so it cannot be synchronized.',
     SportIdRequired: 'Choose a sport.',
@@ -194,7 +176,6 @@ const codes = {
     EmptyName: 'Enter a name.',
     InconsistentHierarchy: 'The season does not belong to the chosen league.',
     LeagueIdRequired: 'Choose a league.',
-    LockedForSync: 'The season has been edited manually, so it is not synchronized.',
     NotFound: 'The season no longer exists.',
   },
   Server: {
@@ -234,6 +215,7 @@ const codes = {
     LockedForSync: 'The venue has been edited manually, so it is not synchronized.',
     NotFound: 'The venue no longer exists.',
     NotLinkedToProvider: 'The venue is not linked to a provider, so it cannot be synchronized.',
+    ProviderMismatch: 'The venue is linked to a different provider.',
   },
 } as const satisfies ErrorCodeMessages
 

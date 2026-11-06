@@ -7,8 +7,6 @@
  */
 
 export type GetActiveLeaguesParams = {
-/**
- * When set, only leagues for the specified sport are returned.
- */
-SportId?: string;
+  /** When set, only leagues for the specified sport are returned. */
+  SportId?: string;
 };

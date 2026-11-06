@@ -57,14 +57,14 @@ export const FixturesErrorCode = {
   AuthForbidden: 'Auth.Forbidden',
   /** The request requires a valid access token. */
   AuthUnauthorized: 'Auth.Unauthorized',
-  /** Catalog data expired. Please refresh the page. */
-  CatalogCacheExpired: 'Catalog.CacheExpired',
   /** The supplied local identifier does not match the provider identity. */
   CatalogIdentityMismatch: 'Catalog.IdentityMismatch',
   /** Provider identifier is missing in the request. */
   CatalogInvalidRequest: 'Catalog.InvalidRequest',
   /** A referenced catalog item was not found in the cached provider catalog. */
   CatalogItemNotFoundInCache: 'Catalog.ItemNotFoundInCache',
+  /** The provider catalog is not available yet. Please try again shortly. */
+  CatalogUnavailable: 'Catalog.Unavailable',
   /** The provider key is not supported. */
   CatalogUnknownProvider: 'Catalog.UnknownProvider',
   /** A given value cannot be null or empty. */
@@ -127,8 +127,6 @@ export const FixturesErrorCode = {
   LeagueInconsistentHierarchy: 'League.InconsistentHierarchy',
   /** Sport id must not be empty. */
   LeagueInvalidSportId: 'League.InvalidSportId',
-  /** Cannot synchronize a league that has been manually edited. */
-  LeagueLockedForSync: 'League.LockedForSync',
   LeagueNotFound: 'League.NotFound',
   /** The league is not linked to an external provider, so it cannot be synchronized. */
   LeagueNotLinkedToProvider: 'League.NotLinkedToProvider',
@@ -166,8 +164,6 @@ export const FixturesErrorCode = {
   SeasonInconsistentHierarchy: 'Season.InconsistentHierarchy',
   /** League id is required. */
   SeasonLeagueIdRequired: 'Season.LeagueIdRequired',
-  /** Cannot synchronize a season that has been manually edited. */
-  SeasonLockedForSync: 'Season.LockedForSync',
   SeasonNotFound: 'Season.NotFound',
   /** An unexpected error occurred while processing the request. */
   ServerUnexpected: 'Server.Unexpected',
@@ -207,4 +203,6 @@ export const FixturesErrorCode = {
   VenueNotFound: 'Venue.NotFound',
   /** The venue is not linked to an external provider, so it cannot be synchronized. */
   VenueNotLinkedToProvider: 'Venue.NotLinkedToProvider',
+  /** The venue is linked to a different external provider. */
+  VenueProviderMismatch: 'Venue.ProviderMismatch',
 } as const;
