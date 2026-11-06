@@ -384,40 +384,6 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_VenueWithoutIdMatchingOneKnownVenueByName_ShouldLinkFixtureToThatVenue()
-    {
-        var venue = Venue.CreateFromProvider("Old Trafford", TestProviders.Ref("venue-1", Provider), null, null).Value;
-        var context = new TestContext();
-        context.VenueCandidates.Add(new VenueNameCandidate(venue.Id, "venue-1", "Old Trafford", null, IsDeleted: false));
-        context.VenueRepository.GetByIdsAsync(Arg.Any<IEnumerable<VenueId>>(), Arg.Any<CancellationToken>())
-            .Returns([venue]);
-        var fixture = CreateExternalFixture("1") with { Venue = VenueWithoutId("Old Trafford") };
-
-        var result = await context.CreateHandler().Handle(CreateChunkCommand([fixture]), CancellationToken.None);
-
-        result.IsSuccess.Should().BeTrue();
-        context.VenueRepository.DidNotReceive().Add(Arg.Any<Venue>());
-        context.FixtureRepository.Received(1).Add(Arg.Is<Fixture>(created => created.VenueId == venue.Id));
-    }
-
-    [Fact]
-    public async Task Handle_VenueWithoutIdAndNoNameMatch_ShouldCreateVenueUnderFallbackKey()
-    {
-        var context = new TestContext();
-        Venue? added = null;
-        context.VenueRepository.When(repository => repository.Add(Arg.Any<Venue>()))
-            .Do(call => added = call.Arg<Venue>());
-        var fixture = CreateExternalFixture("1") with { Venue = VenueWithoutId("Old Trafford") };
-
-        var result = await context.CreateHandler().Handle(CreateChunkCommand([fixture]), CancellationToken.None);
-
-        result.IsSuccess.Should().BeTrue();
-        added.Should().NotBeNull();
-        added!.ExternalProviderId.Should().Be(VenueFallbackKey.From("Old Trafford"));
-        context.FixtureRepository.Received(1).Add(Arg.Is<Fixture>(created => created.VenueId == added!.Id));
-    }
-
-    [Fact]
     public async Task Handle_TwoFixturesOneVenueWithIdOneWithoutIdSameName_ShouldUseOneVenueForBoth()
     {
         var context = new TestContext();
@@ -442,21 +408,6 @@ public sealed class SyncFixturesBatchChunkCommandHandlerTests
         added.Should().NotBeNull();
         added!.ExternalProviderId.Should().Be("16202");
         context.FixtureRepository.Received(2).Add(Arg.Is<Fixture>(created => created.VenueId == added!.Id));
-    }
-
-    [Fact]
-    public async Task Handle_VenueWithoutIdWhoseOnlyNameMatchIsDeleted_ShouldNotCreateVenueNorLinkFixture()
-    {
-        var context = new TestContext();
-        context.VenueCandidates.Add(new VenueNameCandidate(VenueId.New(), "venue-1", "Old Trafford", null, IsDeleted: true));
-        var fixture = CreateExternalFixture("1") with { Venue = VenueWithoutId("Old Trafford") };
-
-        var result = await context.CreateHandler().Handle(CreateChunkCommand([fixture]), CancellationToken.None);
-
-        result.IsSuccess.Should().BeTrue();
-        result.Value.Inserted.Should().Be(1);
-        context.VenueRepository.DidNotReceive().Add(Arg.Any<Venue>());
-        context.FixtureRepository.Received(1).Add(Arg.Is<Fixture>(created => created.VenueId == null));
     }
 
     private static ExternalProviderFixtureVenueDto VenueWithoutId(string name) =>

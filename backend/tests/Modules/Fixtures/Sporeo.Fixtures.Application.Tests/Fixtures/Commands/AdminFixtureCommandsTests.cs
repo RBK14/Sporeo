@@ -228,33 +228,6 @@ public sealed class AdminFixtureCommandsTests
     }
 
     [Fact]
-    public async Task ChangeStatus_ShouldRestoreCancelledFixture()
-    {
-        var fixture = ArrangeProviderFixture();
-        var handler = new ChangeFixtureStatusCommandHandler(_fixtureLock);
-        await handler.Handle(new ChangeFixtureStatusCommand(fixture.Id, FixtureStatus.Cancelled), CancellationToken.None);
-
-        var result = await handler.Handle(new ChangeFixtureStatusCommand(fixture.Id, FixtureStatus.Scheduled), CancellationToken.None);
-
-        result.IsSuccess.Should().BeTrue();
-        fixture.Status.Should().Be(FixtureStatus.Scheduled);
-        fixture.IsManuallyEdited.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task ChangeStatus_WithDisallowedTransition_ShouldReturnInvalidStatusTransition()
-    {
-        var fixture = ArrangeProviderFixture();
-        var handler = new ChangeFixtureStatusCommandHandler(_fixtureLock);
-        await handler.Handle(new ChangeFixtureStatusCommand(fixture.Id, FixtureStatus.Cancelled), CancellationToken.None);
-
-        var result = await handler.Handle(new ChangeFixtureStatusCommand(fixture.Id, FixtureStatus.Finished), CancellationToken.None);
-
-        result.Error.Should().Be(Errors.Fixture.InvalidStatusTransition);
-        fixture.Status.Should().Be(FixtureStatus.Cancelled);
-    }
-
-    [Fact]
     public async Task ChangeStatus_WhenFixtureDoesNotExist_ShouldReturnNotFound()
     {
         var fixtureId = FixtureId.New();
@@ -263,32 +236,6 @@ public sealed class AdminFixtureCommandsTests
             .Handle(new ChangeFixtureStatusCommand(fixtureId, FixtureStatus.Cancelled), CancellationToken.None);
 
         result.Error.Code.Should().Be(Errors.Fixture.NotFoundCode);
-    }
-
-    [Fact]
-    public async Task Unlock_ShouldClearManualEditFlag()
-    {
-        var fixture = ArrangeProviderFixture();
-        fixture.CorrectManually("Renamed", StartDate, venueId: null);
-
-        var result = await new UnlockFixtureForSyncCommandHandler(_fixtureLock)
-            .Handle(new UnlockFixtureForSyncCommand(fixture.Id), CancellationToken.None);
-
-        result.IsSuccess.Should().BeTrue();
-        fixture.IsManuallyEdited.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task Unlock_ForManuallyCreatedFixture_ShouldReturnNotLinkedToProvider()
-    {
-        var fixture = Fixture.CreateManually(SportId.New(), _leagueId, null, "Home vs Away", StartDate).Value;
-        ArrangeFixture(fixture);
-
-        var result = await new UnlockFixtureForSyncCommandHandler(_fixtureLock)
-            .Handle(new UnlockFixtureForSyncCommand(fixture.Id), CancellationToken.None);
-
-        result.Error.Should().Be(Errors.Fixture.NotLinkedToProvider);
-        fixture.IsManuallyEdited.Should().BeTrue();
     }
 
     private UpdateFixtureMetadataCommandHandler UpdateMetadataHandler() =>

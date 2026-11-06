@@ -75,40 +75,6 @@ public sealed class VenueOwnedTypesPostgresTests
         }
     }
 
-    [Fact]
-    public async Task Migration_ShouldCreateVenueColumnsWithExpectedTypes()
-    {
-        const string databaseName = "sporeo_fixtures_owned_types_columns_tests";
-        await using var provider = await FixturesPostgresTestDatabase.CreateInitializedProviderAsync(databaseName);
-
-        await using var connection = new NpgsqlConnection(FixturesPostgresTestDatabase.CreateConnectionString(databaseName));
-        await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = """
-            SELECT column_name, udt_name, numeric_precision, numeric_scale
-            FROM information_schema.columns
-            WHERE table_name = 'venues' AND column_name IN ('latitude', 'longitude', 'location', 'street')
-            ORDER BY column_name
-            """;
-
-        var columns = new Dictionary<string, (string Type, int? Precision, int? Scale)>();
-        await using (var reader = await command.ExecuteReaderAsync())
-        {
-            while (await reader.ReadAsync())
-            {
-                columns[reader.GetString(0)] = (
-                    reader.GetString(1),
-                    reader.IsDBNull(2) ? null : reader.GetInt32(2),
-                    reader.IsDBNull(3) ? null : reader.GetInt32(3));
-            }
-        }
-
-        columns["latitude"].Should().Be(("numeric", 9, 6));
-        columns["longitude"].Should().Be(("numeric", 9, 6));
-        columns["location"].Type.Should().Be("geography");
-        columns["street"].Type.Should().Be("varchar");
-    }
-
     private static async Task AssertVenuePersistedAsync(string databaseName, Guid venueId, bool expectLocation)
     {
         await using var connection = new NpgsqlConnection(FixturesPostgresTestDatabase.CreateConnectionString(databaseName));

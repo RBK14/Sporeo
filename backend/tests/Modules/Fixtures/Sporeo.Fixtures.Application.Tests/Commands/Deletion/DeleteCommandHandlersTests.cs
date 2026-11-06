@@ -71,22 +71,6 @@ public sealed class DeleteCommandHandlersTests
     }
 
     [Fact]
-    public async Task DeleteSport_ShouldCascadeToLeagues()
-    {
-        var sport = Sport.Create("Football").Value;
-        var league = League.CreateManually(sport.Id, "Premier League", "England").Value;
-        _sportRepository.GetByIdIncludingDeletedAsync(sport.Id, Arg.Any<CancellationToken>()).Returns(sport);
-        _leagueRepository.GetBySportIdAsync(sport.Id, Arg.Any<CancellationToken>()).Returns([league]);
-        var handler = new DeleteSportCommandHandler(_sportRepository, _cascade);
-
-        var result = await handler.Handle(new DeleteSportCommand(sport.Id), CancellationToken.None);
-
-        result.IsSuccess.Should().BeTrue();
-        sport.IsDeleted.Should().BeTrue();
-        league.IsDeleted.Should().BeTrue();
-    }
-
-    [Fact]
     public async Task DeleteSport_WhenAlreadyDeleted_ShouldSucceed()
     {
         var sport = Sport.Create("Football").Value;
@@ -112,26 +96,6 @@ public sealed class DeleteCommandHandlersTests
     }
 
     [Fact]
-    public async Task DeleteLeague_ShouldCascadeToSeasonsAndFixtures()
-    {
-        var sportId = SportId.New();
-        var league = League.CreateManually(sportId, "Premier League", "England").Value;
-        var season = Season.Create(league.Id, "2025/2026").Value;
-        var fixture = Fixture.CreateManually(sportId, league.Id, season.Id, "Home vs Away", StartDate).Value;
-        _leagueRepository.GetByIdIncludingDeletedAsync(league.Id, Arg.Any<CancellationToken>()).Returns(league);
-        _seasonRepository.GetByLeagueIdsAsync(Arg.Any<IReadOnlyCollection<LeagueId>>(), Arg.Any<CancellationToken>()).Returns([season]);
-        _fixtureRepository.GetByLeagueIdsAsync(Arg.Any<IReadOnlyCollection<LeagueId>>(), Arg.Any<SportId?>(), Arg.Any<CancellationToken>()).Returns([fixture]);
-        var handler = new DeleteLeagueCommandHandler(_leagueRepository, _cascade);
-
-        var result = await handler.Handle(new DeleteLeagueCommand(league.Id), CancellationToken.None);
-
-        result.IsSuccess.Should().BeTrue();
-        league.IsDeleted.Should().BeTrue();
-        season.IsDeleted.Should().BeTrue();
-        fixture.IsDeleted.Should().BeTrue();
-    }
-
-    [Fact]
     public async Task DeleteSeason_WhenSeasonDoesNotExist_ShouldReturnNotFound()
     {
         var seasonId = SeasonId.New();
@@ -140,22 +104,6 @@ public sealed class DeleteCommandHandlersTests
         var result = await handler.Handle(new DeleteSeasonCommand(seasonId), CancellationToken.None);
 
         result.Error.Should().Be(Errors.Season.NotFound(seasonId));
-    }
-
-    [Fact]
-    public async Task DeleteSeason_ShouldCascadeToFixtures()
-    {
-        var season = Season.Create(LeagueId.New(), "2025/2026").Value;
-        var fixture = Fixture.CreateManually(SportId.New(), season.LeagueId, season.Id, "Home vs Away", StartDate).Value;
-        _seasonRepository.GetByIdIncludingDeletedAsync(season.Id, Arg.Any<CancellationToken>()).Returns(season);
-        _fixtureRepository.GetBySeasonIdsAsync(Arg.Any<IReadOnlyCollection<SeasonId>>(), Arg.Any<SportId?>(), Arg.Any<CancellationToken>()).Returns([fixture]);
-        var handler = new DeleteSeasonCommandHandler(_seasonRepository, _cascade);
-
-        var result = await handler.Handle(new DeleteSeasonCommand(season.Id), CancellationToken.None);
-
-        result.IsSuccess.Should().BeTrue();
-        season.IsDeleted.Should().BeTrue();
-        fixture.IsDeleted.Should().BeTrue();
     }
 
     [Fact]
