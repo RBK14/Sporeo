@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.Extensions.Time.Testing;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Sporeo.BuildingBlocks.Domain.Time;
@@ -96,7 +97,7 @@ public sealed class CatalogQueriesPostgresTests
     private static async Task<SeedData> SeedAsync(ServiceProvider provider)
     {
         var originalTimeProvider = SystemTimeProvider.Provider;
-        SystemTimeProvider.Provider = new FixedTimeProvider(new DateTimeOffset(2026, 9, 1, 12, 0, 0, TimeSpan.Zero));
+        SystemTimeProvider.Provider = new FakeTimeProvider(new DateTimeOffset(2026, 9, 1, 12, 0, 0, TimeSpan.Zero));
 
         try
         {
@@ -191,9 +192,4 @@ public sealed class CatalogQueriesPostgresTests
         League LeagueBasketballMonitored,
         League LeagueDeletedSportMonitored,
         Season CurrentSeason);
-
-    private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => utcNow;
-    }
 }

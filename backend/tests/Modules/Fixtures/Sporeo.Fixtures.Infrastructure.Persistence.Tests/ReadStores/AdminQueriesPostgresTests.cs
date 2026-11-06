@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.Extensions.Time.Testing;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Sporeo.BuildingBlocks.Application.Pagination;
@@ -383,7 +384,7 @@ public sealed class AdminQueriesPostgresTests
         var sender = provider.GetRequiredService<ISender>();
 
         var originalTimeProvider = SystemTimeProvider.Provider;
-        SystemTimeProvider.Provider = new FixedTimeProvider(Now);
+        SystemTimeProvider.Provider = new FakeTimeProvider(Now);
         try
         {
             var resolved = await sender.Send(new GetAdminVenueDetailsQuery(seed.VenueResolved.Id));
@@ -422,7 +423,7 @@ public sealed class AdminQueriesPostgresTests
     private static async Task<SeedData> SeedAsync(ServiceProvider provider)
     {
         var originalTimeProvider = SystemTimeProvider.Provider;
-        SystemTimeProvider.Provider = new FixedTimeProvider(Now);
+        SystemTimeProvider.Provider = new FakeTimeProvider(Now);
 
         try
         {
@@ -551,9 +552,4 @@ public sealed class AdminQueriesPostgresTests
         Fixture FixtureManual,
         Fixture FixtureCancelled,
         Fixture FixtureDeleted);
-
-    private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => utcNow;
-    }
 }

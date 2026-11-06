@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Sporeo.BuildingBlocks.Domain.Time;
@@ -40,7 +41,7 @@ public sealed class VenueOwnedTypesPostgresTests
     {
         const string databaseName = "sporeo_fixtures_owned_types_graph_tests";
         var original = SystemTimeProvider.Provider;
-        SystemTimeProvider.Provider = new FixedTimeProvider(new DateTimeOffset(2026, 9, 1, 12, 0, 0, TimeSpan.Zero));
+        SystemTimeProvider.Provider = new FakeTimeProvider(new DateTimeOffset(2026, 9, 1, 12, 0, 0, TimeSpan.Zero));
 
         try
         {
@@ -129,10 +130,5 @@ public sealed class VenueOwnedTypesPostgresTests
         reader.GetDecimal(3).Should().Be(52.2297m);
         reader.GetDecimal(4).Should().Be(21.0122m);
         reader.GetInt32(5).Should().Be(expectLocation ? 0 : 1);
-    }
-
-    private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => utcNow;
     }
 }
