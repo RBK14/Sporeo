@@ -175,7 +175,7 @@ END $$;
 -- 2b. Location package F -> R (address + coordinates + location + geocoding fields), never field by field.
 --     A fallback without an address keeps R's country so R does not lose it.
 --     A manual edit on F carries over to R so sync does not overwrite the corrected location.
---     location is derived from lon/lat like VenueLocationInterceptor does (X = longitude, Y = latitude).
+--     location is a generated column, so the database recomputes it from latitude/longitude.
 WITH upd AS (
   UPDATE venues r
   SET street                    = CASE WHEN f.country IS NULL THEN r.street ELSE f.street END,
@@ -183,7 +183,6 @@ WITH upd AS (
       country                   = COALESCE(f.country, r.country),
       latitude                  = f.latitude,
       longitude                 = f.longitude,
-      location                  = ST_SetSRID(ST_MakePoint(f.longitude::double precision, f.latitude::double precision), 4326)::geography,
       geocoding_status          = f.geocoding_status,
       geocoding_error_code      = f.geocoding_error_code,
       last_geocoding_attempt_on = f.last_geocoding_attempt_on,

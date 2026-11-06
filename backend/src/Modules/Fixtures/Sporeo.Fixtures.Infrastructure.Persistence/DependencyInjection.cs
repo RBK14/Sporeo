@@ -24,7 +24,6 @@ using Sporeo.Fixtures.Domain.Venues.Events;
 using Sporeo.Fixtures.Domain.Venues.ValueObjects;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Exceptions;
-using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Interceptors;
 using Sporeo.Fixtures.Infrastructure.Persistence.Writing.Locking;
 using Sporeo.Fixtures.Infrastructure.Persistence.Messaging;
 using Sporeo.Fixtures.Infrastructure.Persistence.Reading.ReadStores;
@@ -62,7 +61,6 @@ public static class DependencyInjection
         PostgresDapperConventions.Register();
 
         services.AddSingleton<AuditableEntityInterceptor>();
-        services.AddSingleton<VenueLocationInterceptor>();
         services.AddScoped<DomainEventOutboxInterceptor>();
         services.Configure<EventBusCommandRouteOptions>(routes =>
         {
@@ -106,7 +104,6 @@ public static class DependencyInjection
             migrationsHistorySchema: null,
             configure: (sp, options) => options.AddInterceptors(
                 sp.GetRequiredService<AuditableEntityInterceptor>(),
-                sp.GetRequiredService<VenueLocationInterceptor>(),
                 sp.GetRequiredService<DomainEventOutboxInterceptor>()),
             configureNpgsql: npgsql => npgsql.UseNetTopologySuite());
 
