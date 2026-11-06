@@ -91,6 +91,24 @@ public sealed class ConnectTokenEndpointTests(IdentityTokenApiFactory factory)
     }
 
     [Fact]
+    public async Task Password_AfterASuccessfulSignIn_ShouldCountTheFailuresFromZeroAgain()
+    {
+        // One failure short of the lockout each time: only the reset on success keeps the account open.
+        var (_, email) = await factory.CreateUserAsync();
+        for (var round = 0; round < 2; round++)
+        {
+            for (var attempt = 0; attempt < 4; attempt++)
+            {
+                (await TokenRequests.PasswordAsync(_client, email, "Wrong1234")).ErrorCode.Should().Be("SignIn.InvalidCredentials");
+            }
+
+            var response = await TokenRequests.PasswordAsync(_client, email, UserPassword);
+
+            response.StatusCode.Should().Be(HttpStatusCode.OK, response.ErrorDescription);
+        }
+    }
+
+    [Fact]
     public async Task Password_ParallelFailures_ShouldAllCountTowardsLockout()
     {
         // Parallel attempts collide on the concurrency stamp of the account; each of them still has to be counted.
