@@ -50,7 +50,7 @@ internal sealed class LeagueMonitoringEnabledDomainEventHandler(
 
             // These failures concern the whole provider, so the endpoint pauses instead of failing every league.
             if (IsProviderUnavailable(fixturesResult.Error))
-                throw new DependencyUnavailableException("External provider", message);
+                throw new DependencyUnavailableException(message);
 
             throw new InvalidOperationException(message);
         }

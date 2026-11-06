@@ -112,7 +112,7 @@ public sealed class DependencyOutagePauseFilterTests
             Calls++;
 
             return FailWithUnavailableDependency
-                ? Task.FromException(new DependencyUnavailableException("provider", "unavailable"))
+                ? Task.FromException(new DependencyUnavailableException("unavailable"))
                 : Task.CompletedTask;
         }
 
