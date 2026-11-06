@@ -25,6 +25,12 @@ var identityDb = postgres.AddDatabase("identity-db", "identity");
 var fixturesDb = postgres.AddDatabase("fixtures-db", "fixtures");
 var quartzDb = postgres.AddDatabase("quartz-db", "quartz");
 
+// The one-shot jobs (fixtures-migrator, location-migrator, identity-migrator and identity-admin-cli) are projects of
+// their own, without endpoints. A project run by two resources gives both the endpoints of its launch profile, so
+// they would share its ports. No two resources may declare the same port either: Aspire puts a proxy on each
+// endpoint port, and a proxy owned by a resource that has exited, such as a migrator, holds every connection to
+// the other.
+//
 // The migrators of Fixtures and Identity record the events of their seed in the outbox. They never start the bus, so
 // they do not wait for the broker; the services deliver the events. They still take its connection string, the same
 // one as the services: the outbox stores the destination addresses built from its host and virtual host.
