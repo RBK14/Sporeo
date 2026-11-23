@@ -1,0 +1,36 @@
+{
+  "suggestions": [
+    {
+      "placePrediction": {
+        "placeId": "e2e-place-london",
+        "text": {
+          "text": "London, UK"
+        },
+        "structuredFormat": {
+          "mainText": {
+            "text": "London"
+          },
+          "secondaryText": {
+            "text": "UK"
+          }
+        }
+      }
+    },
+    {
+      "placePrediction": {
+        "placeId": "e2e-place-london-ontario",
+        "text": {
+          "text": "London, ON, Canada"
+        },
+        "structuredFormat": {
+          "mainText": {
+            "text": "London"
+          },
+          "secondaryText": {
+            "text": "ON, Canada"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "mappings": [
+    {
+      "priority": 5,
+      "request": {
+        "method": "POST",
+        "urlPath": "/google/places/v1/places:autocomplete",
+        "bodyPatterns": [
+          {
+            "matchesJsonPath": {
+              "expression": "$.input",
+              "matches": "(?i)\\s*lon.*"
+            }
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "bodyFileName": "google-places/autocomplete_london.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "POST",
+        "urlPath": "/google/places/v1/places:autocomplete",
+        "bodyPatterns": [
+          {
+            "matchesJsonPath": {
+              "expression": "$.input",
+              "matches": "(?i)\\s*manch.*"
+            }
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "bodyFileName": "google-places/autocomplete_manchester.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "POST",
+        "urlPath": "/google/places/v1/places:autocomplete",
+        "bodyPatterns": [
+          {
+            "matchesJsonPath": {
+              "expression": "$.input",
+              "matches": "(?i)\\s*ratelimited.*"
+            }
+          }
+        ]
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "bodyFileName": "google-places/error_rate_limited.json"
+      }
+    },
+    {
+      "priority": 10,
+      "request": {
+        "method": "POST",
+        "urlPath": "/google/places/v1/places:autocomplete"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "bodyFileName": "google-places/autocomplete_empty.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPath": "/google/places/v1/places/e2e-place-london"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "bodyFileName": "google-places/place_london.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPath": "/google/places/v1/places/e2e-place-london-ontario"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "bodyFileName": "google-places/place_london_ontario.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPath": "/google/places/v1/places/e2e-place-manchester"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "bodyFileName": "google-places/place_manchester.json"
+      }
+    },
+    {
+      "priority": 10,
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/google/places/v1/places/[^/]+"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "bodyFileName": "google-places/error_not_found.json"
+      }
+    }
+  ]
+}

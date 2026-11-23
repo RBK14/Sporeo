@@ -8,8 +8,7 @@ mounted as `/home/wiremock`. `fixtures-worker` and `location-api` call it instea
 | `/thesportsdb/api/v1/json/{key}/` | TheSportsDB v1 | fixtures-worker (catalog, sync) |
 | `/nominatim/` | Nominatim | location-api (geocoding, health check) |
 | `/google/maps/api/` | Google Geocoding (fallback) | location-api |
-
-Google Places (`/google/places/v1/`, location search of the mobile app) has no stubs yet.
+| `/google/places/v1/` | Google Places (New): autocomplete and place details | location-api (location search of the mobile app) |
 
 ## Where the responses come from
 
@@ -23,6 +22,8 @@ The bodies were recorded from the real services on 2026-11-23 and then cut down:
 - `nominatim/*.json` – recorded answers for the exact queries location-api sends (`name, [street,] [city,] country`,
   lower case).
 - `google/geocode_zero_results.json` – written by hand from the documented `ZERO_RESULTS` answer (no key to record).
+- `google-places/*.json` – written by hand in the documented shape of Places API (New) `places:autocomplete` and
+  `places/{id}` (no key to record), with the fields location-api asks for.
 
 Any address without its own mapping gets an empty Nominatim answer and `ZERO_RESULTS` from Google, so the venue is
 marked as not found. Any league other than 4422 and 4328 has no events.
@@ -56,6 +57,15 @@ Motor Lublin (+1 day, NS, Stadion Miejski im Henryka Reymana), Legia Warsaw vs L
 Wojska Polskiego); all venues are found.
 
 A venue created by a test with a name starting with `Tauron Arena`, city `Kraków` and country `Poland` is geocoded
+Location search of the mobile app (Google Places), matched by the start of the typed text, whatever its case:
+
+| Typed text | Suggestions | Coordinates |
+|---|---|---|
+| `lon…` | London, UK; London, ON, Canada | 51.5072, -0.1276; 42.9849, -81.2453 (no fixtures around) |
+| `manch…` | Manchester, UK | 53.4808, -2.2426 |
+| `ratelimited…` | – (HTTP 429, the provider limit) | – |
+| anything else | none | – |
+
 (Tauron Arena Kraków); the tests add a unique suffix to the name.
 
 The WireMock admin API (`http://localhost:5190/__admin/requests`) shows every request the system sent.

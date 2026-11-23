@@ -1,0 +1,8 @@
+{
+  "id": "e2e-place-london-ontario",
+  "formattedAddress": "London, ON, Canada",
+  "location": {
+    "latitude": 42.9849233,
+    "longitude": -81.2452768
+  }
+}
