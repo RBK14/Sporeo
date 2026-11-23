@@ -19,5 +19,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["orval.config.mts", "orval"]
+  "include": ["orval.config.mts", "orval", "e2e/**/*.ts"]
 }

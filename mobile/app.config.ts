@@ -1,12 +1,17 @@
 import { type ConfigContext, type ExpoConfig } from 'expo/config'
 
-const BUNDLE_ID = 'app.sporeo'
+// The end-to-end variant (APP_VARIANT=e2e, built by `npm run e2e:build`): a release build for the Maestro tests that
+// talks to the end-to-end environment over plain HTTP. Its own package, name and scheme let it sit next to the regular
+// app on one device without the two answering the same links.
+const IS_E2E = process.env.APP_VARIANT === 'e2e'
+
+const BUNDLE_ID = IS_E2E ? 'app.sporeo.e2e' : 'app.sporeo'
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'Sporeo',
+  name: IS_E2E ? 'Sporeo E2E' : 'Sporeo',
   slug: 'sporeo',
-  scheme: 'sporeo',
+  scheme: IS_E2E ? 'sporeo-e2e' : 'sporeo',
   version: '1.0.0',
   orientation: 'portrait',
   // Light and dark themes follow the device setting.
@@ -42,6 +47,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           // SDK 58 modules require compiling against 37; the target stays at 36.
           compileSdkVersion: 37,
           targetSdkVersion: 36,
+          // Only the end-to-end variant: its gateway is the local one on plain HTTP (http://10.0.2.2:5126).
+          ...(IS_E2E && { usesCleartextTraffic: true }),
         },
       },
     ],

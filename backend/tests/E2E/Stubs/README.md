@@ -50,13 +50,13 @@ English Premier League, season `2026-2027`:
 | Liverpool vs Manchester United | +3 days | NS | Anfield | found |
 | Brentford vs Fulham | +5 days | NS | E2E Unmapped Stadium | not found |
 | Tottenham Hotspur vs Arsenal | +6 days | NS | – | – |
+| Chelsea vs Tottenham Hotspur | +9 days | NS | Stamford Bridge | found |
 | Chelsea vs Liverpool (long-term sync only) | +20 days | NS | Stamford Bridge | found |
 
 Polish Ekstraklasa, season `2026-2027`: Wisła Płock vs Legia Warsaw (-1 day, FT, Orlen Stadion), Wieczysta Kraków vs
 Motor Lublin (+1 day, NS, Stadion Miejski im Henryka Reymana), Legia Warsaw vs Lech Poznań (+3 days, NS, Stadion
 Wojska Polskiego); all venues are found.
 
-A venue created by a test with a name starting with `Tauron Arena`, city `Kraków` and country `Poland` is geocoded
 Location search of the mobile app (Google Places), matched by the start of the typed text, whatever its case:
 
 | Typed text | Suggestions | Coordinates |
@@ -66,6 +66,7 @@ Location search of the mobile app (Google Places), matched by the start of the t
 | `ratelimited…` | – (HTTP 429, the provider limit) | – |
 | anything else | none | – |
 
+A venue created by a test with a name starting with `Tauron Arena`, city `Kraków` and country `Poland` is geocoded
 (Tauron Arena Kraków); the tests add a unique suffix to the name.
 
 The WireMock admin API (`http://localhost:5190/__admin/requests`) shows every request the system sent.
