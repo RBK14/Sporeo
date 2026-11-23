@@ -54,6 +54,156 @@
       "idLeague": "4422",
       "strLeague": "Polish Ekstraklasa",
       "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990101",
+      "strLeague": "E2E League 01",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990102",
+      "strLeague": "E2E League 02",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990103",
+      "strLeague": "E2E League 03",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990104",
+      "strLeague": "E2E League 04",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990105",
+      "strLeague": "E2E League 05",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990106",
+      "strLeague": "E2E League 06",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990107",
+      "strLeague": "E2E League 07",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990108",
+      "strLeague": "E2E League 08",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990109",
+      "strLeague": "E2E League 09",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990110",
+      "strLeague": "E2E League 10",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990111",
+      "strLeague": "E2E League 11",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990112",
+      "strLeague": "E2E League 12",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990113",
+      "strLeague": "E2E League 13",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990114",
+      "strLeague": "E2E League 14",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990115",
+      "strLeague": "E2E League 15",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990116",
+      "strLeague": "E2E League 16",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990117",
+      "strLeague": "E2E League 17",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990118",
+      "strLeague": "E2E League 18",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990119",
+      "strLeague": "E2E League 19",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990120",
+      "strLeague": "E2E League 20",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990121",
+      "strLeague": "E2E League 21",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990122",
+      "strLeague": "E2E League 22",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990123",
+      "strLeague": "E2E League 23",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990124",
+      "strLeague": "E2E League 24",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990125",
+      "strLeague": "E2E League 25",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990126",
+      "strLeague": "E2E League 26",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990127",
+      "strLeague": "E2E League 27",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990128",
+      "strLeague": "E2E League 28",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990129",
+      "strLeague": "E2E League 29",
+      "strSport": "Soccer"
+    },
+    {
+      "idLeague": "990130",
+      "strLeague": "E2E League 30",
+      "strSport": "Soccer"
     }
   ]
 }

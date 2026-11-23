@@ -36,6 +36,7 @@ soon as the environment starts (short-term sync: the past and next fixtures).
 |---|---|
 | English Premier League (4328) | monitored from the start; the provider fixtures and venues of the panel scenarios |
 | Polish Ekstraklasa (4422) | not monitored at start; the league the monitoring scenario (UC-05) switches on |
+| E2E League 01 – 30 (990101 – 990130) | for the xUnit tests of the sync (`Sporeo.E2E.Tests`): each test takes one, answers its requests with mappings of its own and stops monitoring it afterwards |
 | other leagues | listed in the catalog, no fixtures |
 
 English Premier League, season `2026-2027`:
