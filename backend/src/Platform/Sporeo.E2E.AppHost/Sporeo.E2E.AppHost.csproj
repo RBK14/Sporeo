@@ -1,0 +1,42 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.6.1">
+
+  <!--
+    The end-to-end environment: the same system as Sporeo.AppHost, with the external providers replaced by WireMock
+    stubs, a fresh database on every start and its own ports, so it can run next to the development environment.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- DCP and the dashboard come from the NuGet packages, so the Aspire CLI bundle is not used. -->
+    <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The topology of the development AppHost, compiled here as well so the two environments cannot drift apart. -->
+    <Compile Include="..\Sporeo.AppHost\SporeoTopology.cs" Link="SporeoTopology.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Modules\Fixtures\Sporeo.Fixtures.Api\Sporeo.Fixtures.Api.csproj" />
+    <ProjectReference Include="..\..\Modules\Fixtures\Sporeo.Fixtures.Migrator\Sporeo.Fixtures.Migrator.csproj" />
+    <ProjectReference Include="..\..\Modules\Fixtures\Sporeo.Fixtures.Worker\Sporeo.Fixtures.Worker.csproj" />
+    <ProjectReference Include="..\..\Modules\Identity\Sporeo.Identity.AdminCli\Sporeo.Identity.AdminCli.csproj" />
+    <ProjectReference Include="..\..\Modules\Identity\Sporeo.Identity.Api\Sporeo.Identity.Api.csproj" />
+    <ProjectReference Include="..\..\Modules\Identity\Sporeo.Identity.Migrator\Sporeo.Identity.Migrator.csproj" />
+    <ProjectReference Include="..\..\Modules\Location\Sporeo.Location.Api\Sporeo.Location.Api.csproj" />
+    <ProjectReference Include="..\..\Modules\Location\Sporeo.Location.Migrator\Sporeo.Location.Migrator.csproj" />
+    <ProjectReference Include="..\Sporeo.Gateway\Sporeo.Gateway.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.RabbitMQ" />
+    <PackageReference Include="CommunityToolkit.Aspire.Hosting.MailPit" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <PackageReference Include="Aspire.Hosting.Redis" />
+    <!-- Lift transitive Aspire dependencies to patched versions (GHSA-qhrr-8q5h-9q3h). -->
+    <PackageReference Include="MessagePack" />
+  </ItemGroup>
+
+</Project>

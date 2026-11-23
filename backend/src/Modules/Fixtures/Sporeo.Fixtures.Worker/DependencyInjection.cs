@@ -84,6 +84,7 @@ public static class DependencyInjection
             .Validate(o => IsCron(o.DispatcherCron), $"{nameof(WorkerOptions.DispatcherCron)} must be a valid cron expression.")
             .Validate(o => IsCron(o.LongTermSyncCron), $"{nameof(WorkerOptions.LongTermSyncCron)} must be a valid cron expression.")
             .Validate(o => IsCron(o.CatalogRefreshCron), $"{nameof(WorkerOptions.CatalogRefreshCron)} must be a valid cron expression.")
+            .Validate(o => o.SchedulerIdleWaitTime >= TimeSpan.FromSeconds(1), $"{nameof(WorkerOptions.SchedulerIdleWaitTime)} must be at least one second.")
             .ValidateOnStart();
 
         var quartzConnectionString = configuration.GetRequiredConnectionString("quartz-db");
@@ -93,6 +94,7 @@ public static class DependencyInjection
         services.AddQuartz(q =>
         {
             q.UseDefaultThreadPool(tp => { tp.MaxConcurrency = 10; });
+            q.ConfigureScheduler(scheduler => scheduler.IdleWaitTime = workerOptions.SchedulerIdleWaitTime);
 
             q.UsePersistentStore(store =>
             {

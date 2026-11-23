@@ -24,4 +24,10 @@ public sealed class WorkerOptions
     /// Cron expression for the refresh of the provider catalog of sports and leagues.
     /// </summary>
     public string CatalogRefreshCron { get; init; } = "0 15 0/12 * * ?";
+
+    /// <summary>
+    /// The longest time the scheduler waits before it polls the job store again when no trigger is due. A trigger
+    /// fired by another node of the cluster, e.g. a sync requested on another worker, runs at most this late.
+    /// </summary>
+    public TimeSpan SchedulerIdleWaitTime { get; init; } = TimeSpan.FromSeconds(30);
 }

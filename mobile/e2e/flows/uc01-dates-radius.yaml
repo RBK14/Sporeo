@@ -1,0 +1,40 @@
+# UC-01 4: the date range and the radius narrow the search; 4b: a reversed date range is not searched.
+# The date pickers and the radius slider are native widgets, so the search is opened with its filters in the link, as
+# the app keeps them in the route; the filter panel shows them back.
+appId: app.sporeo.e2e
+name: UC-01 4, 4b - date range and radius
+tags:
+  - uc01
+---
+- runFlow: common/launch.yaml
+- runFlow: common/dates.yaml
+# Radius 5 km (the slider steps by 5 km): Stamford Bridge (5.2 km) and Emirates Stadium (5.5 km) are both farther.
+- openLink: sporeo-e2e://nearby/list?radiusKm=5
+- extendedWaitUntil:
+    visible: No events found
+    timeout: 15000
+- runFlow: common/open-filters.yaml
+- assertVisible: 5 km
+# Radius 10 km: both, the nearest first.
+- openLink: sporeo-e2e://nearby/list?radiusKm=10
+- extendedWaitUntil:
+    visible: Chelsea vs Tottenham Hotspur
+    timeout: 15000
+- assertVisible: Arsenal vs Chelsea
+# Until five days from now: only Arsenal vs Chelsea (+2 days); Chelsea vs Tottenham Hotspur is in nine days.
+- openLink: sporeo-e2e://nearby/list?to=${output.inDays5}
+- extendedWaitUntil:
+    visible: Arsenal vs Chelsea
+    timeout: 15000
+- assertNotVisible: Chelsea vs Tottenham Hotspur
+- runFlow: common/open-filters.yaml
+- assertVisible: ${output.inDays5Label}
+# 4b: an end before the start is dropped, not searched: from five days on, with no end date.
+- openLink: sporeo-e2e://nearby/list?from=${output.inDays5}&to=${output.inDays2}
+- extendedWaitUntil:
+    visible: Chelsea vs Tottenham Hotspur
+    timeout: 15000
+- assertNotVisible: Arsenal vs Chelsea
+- runFlow: common/open-filters.yaml
+- assertVisible: ${output.inDays5Label}
+- assertNotVisible: ${output.inDays2Label}

@@ -24,3 +24,8 @@ dist-ssr
 *.sw?
 
 .env
+
+# Playwright (end-to-end tests)
+/e2e/.results
+/e2e/.report
+/playwright/.cache

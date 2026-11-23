@@ -1,0 +1,20 @@
+{
+  "suggestions": [
+    {
+      "placePrediction": {
+        "placeId": "e2e-place-manchester",
+        "text": {
+          "text": "Manchester, UK"
+        },
+        "structuredFormat": {
+          "mainText": {
+            "text": "Manchester"
+          },
+          "secondaryText": {
+            "text": "UK"
+          }
+        }
+      }
+    }
+  ]
+}

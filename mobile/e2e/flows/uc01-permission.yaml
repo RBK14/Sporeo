@@ -1,0 +1,27 @@
+# UC-01 2a: without the location permission the search asks for it, and finds the fixtures once it is granted.
+appId: app.sporeo.e2e
+name: UC-01 2a - location permission refused, then granted
+tags:
+  - uc01
+---
+- runFlow: common/launch-without-location.yaml
+# The app asks for the permission on start; the user refuses.
+- extendedWaitUntil:
+    visible: While using the app
+    timeout: 15000
+- tapOn: Don.t allow
+- tapOn: Nearby
+- extendedWaitUntil:
+    visible: Location access needed
+    timeout: 15000
+- assertVisible: Allow location access
+# Asked again, the user grants it.
+- tapOn: Allow location access
+- tapOn: While using the app
+- extendedWaitUntil:
+    visible: List
+    timeout: 15000
+- tapOn: List
+- extendedWaitUntil:
+    visible: Arsenal vs Chelsea
+    timeout: 15000

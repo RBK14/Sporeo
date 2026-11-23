@@ -1,0 +1,191 @@
+{
+  "mappings": [
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPath": "/nominatim/search",
+        "queryParameters": {
+          "q": {
+            "equalTo": "orlen stadion, poland",
+            "caseInsensitive": true
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "bodyFileName": "nominatim/orlen_stadion.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPath": "/nominatim/search",
+        "queryParameters": {
+          "q": {
+            "equalTo": "stadion miejski im henryka reymana, poland",
+            "caseInsensitive": true
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "bodyFileName": "nominatim/stadion_miejski_reymana.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPath": "/nominatim/search",
+        "queryParameters": {
+          "q": {
+            "equalTo": "stadion wojska polskiego, poland",
+            "caseInsensitive": true
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "bodyFileName": "nominatim/stadion_wojska_polskiego.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPath": "/nominatim/search",
+        "queryParameters": {
+          "q": {
+            "equalTo": "emirates stadium, england",
+            "caseInsensitive": true
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "bodyFileName": "nominatim/emirates_stadium.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPath": "/nominatim/search",
+        "queryParameters": {
+          "q": {
+            "equalTo": "old trafford, england",
+            "caseInsensitive": true
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "bodyFileName": "nominatim/old_trafford.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPath": "/nominatim/search",
+        "queryParameters": {
+          "q": {
+            "equalTo": "anfield, england",
+            "caseInsensitive": true
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "bodyFileName": "nominatim/anfield.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPath": "/nominatim/search",
+        "queryParameters": {
+          "q": {
+            "equalTo": "stamford bridge, england",
+            "caseInsensitive": true
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "bodyFileName": "nominatim/stamford_bridge.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPath": "/nominatim/search",
+        "queryParameters": {
+          "q": {
+            "matches": "(?i)tauron arena.*, kraków, poland"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "bodyFileName": "nominatim/tauron_arena_krakow.json"
+      }
+    },
+    {
+      "priority": 10,
+      "request": {
+        "method": "GET",
+        "urlPath": "/nominatim/search"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": "[]"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPath": "/nominatim/status.php"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/plain; charset=utf-8"
+        },
+        "body": "OK"
+      }
+    }
+  ]
+}

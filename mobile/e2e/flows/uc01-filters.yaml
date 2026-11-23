@@ -1,0 +1,63 @@
+# UC-01 4–5: the filters of the search – sport and league (4, 4a), no results (5a), clearing the filters (4c).
+# The stubs have one sport, Soccer, with the English Premier League (the fixtures around London) and the German
+# Bundesliga (no fixtures).
+appId: app.sporeo.e2e
+name: UC-01 4, 4a, 4c, 5a - sport and league filters
+tags:
+  - uc01
+---
+- runFlow: common/launch.yaml
+- tapOn: Nearby
+- extendedWaitUntil:
+    visible: List
+    timeout: 15000
+- tapOn: List
+- extendedWaitUntil:
+    visible: Arsenal vs Chelsea
+    timeout: 15000
+- tapOn: Filters
+# 4–5: a sport offers its leagues; a league without fixtures around finds nothing.
+- tapOn: Soccer
+- extendedWaitUntil:
+    visible: German Bundesliga
+    timeout: 10000
+- tapOn: German Bundesliga
+# 5a: no results, with the hint to widen the search.
+- extendedWaitUntil:
+    visible: No events found
+    timeout: 10000
+- assertVisible: Try a larger radius or different filters.
+- assertNotVisible: Arsenal vs Chelsea
+# The league of the fixtures finds them again.
+- tapOn: English Premier League
+- extendedWaitUntil:
+    visible: Arsenal vs Chelsea
+    timeout: 10000
+- assertVisible: Chelsea vs Tottenham Hotspur
+# 4a: another sport (here all sports) drops the league: its choice disappears and the search covers every league.
+- tapOn: German Bundesliga
+- extendedWaitUntil:
+    visible: No events found
+    timeout: 10000
+- tapOn:
+    text: All
+    index: 0
+- extendedWaitUntil:
+    notVisible: German Bundesliga
+    timeout: 10000
+- extendedWaitUntil:
+    visible: Arsenal vs Chelsea
+    timeout: 10000
+# 4c: clearing the filters goes back to the defaults and searches again.
+- tapOn: Soccer
+- tapOn: German Bundesliga
+- extendedWaitUntil:
+    visible: No events found
+    timeout: 10000
+- tapOn:
+    text: Clear filters
+    index: 0
+- extendedWaitUntil:
+    visible: Arsenal vs Chelsea
+    timeout: 10000
+- assertNotVisible: German Bundesliga

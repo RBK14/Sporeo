@@ -1,0 +1,42 @@
+# UC-01 3b: without a connection the search reports the error and offers to try again, which finds the fixtures once
+# the connection is back.
+appId: app.sporeo.e2e
+name: UC-01 3b - no connection, then a retry
+tags:
+  - uc01
+# The connection comes back even when the flow fails halfway.
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: common/launch.yaml
+# Online, the search finds the position and its fixtures.
+- tapOn: Nearby
+- extendedWaitUntil:
+    visible: List
+    timeout: 15000
+- tapOn: List
+- extendedWaitUntil:
+    visible: Arsenal vs Chelsea
+    timeout: 15000
+# The filters load their sports while online.
+- tapOn: Filters
+- extendedWaitUntil:
+    visible: Soccer
+    timeout: 15000
+# Offline, the results already loaded stay with a banner, and a new search (another filter, nothing cached for it)
+# fails.
+- setAirplaneMode: enabled
+- extendedWaitUntil:
+    visible: You are offline.*
+    timeout: 15000
+- tapOn: Soccer
+- extendedWaitUntil:
+    visible: No internet connection
+    timeout: 30000
+- assertVisible: Check your connection and try again.
+# Back online, the retry finds the fixtures.
+- setAirplaneMode: disabled
+- tapOn: Try again
+- extendedWaitUntil:
+    visible: Arsenal vs Chelsea
+    timeout: 30000

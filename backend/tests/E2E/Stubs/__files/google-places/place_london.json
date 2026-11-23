@@ -1,0 +1,8 @@
+{
+  "id": "e2e-place-london",
+  "formattedAddress": "London, UK",
+  "location": {
+    "latitude": 51.5072178,
+    "longitude": -0.1275862
+  }
+}

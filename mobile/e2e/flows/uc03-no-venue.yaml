@@ -1,0 +1,21 @@
+# UC-03 2c: a fixture without a venue shows no place and cannot start the navigation. In the stubs, Tottenham Hotspur
+# vs Arsenal has no venue, so it is not on the map or the list; it is opened by its link.
+appId: app.sporeo.e2e
+name: UC-03 2c - fixture without a venue
+tags:
+  - uc03
+---
+- runFlow: common/launch.yaml
+- runScript:
+    file: common/find-fixture.js
+    env:
+      FIXTURE_NAME: Tottenham Hotspur vs Arsenal
+- openLink: sporeo-e2e://fixtures/${output.fixtureId}
+- extendedWaitUntil:
+    visible: Tottenham Hotspur vs Arsenal
+    timeout: 15000
+- assertVisible: Season
+- assertNotVisible: Location
+- assertVisible:
+    text: Navigate
+    enabled: false

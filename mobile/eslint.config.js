@@ -50,8 +50,8 @@ module.exports = defineConfig([
     },
   },
   {
-    // Node-side tooling: Orval config and its helpers (ESM), plus the Expo app config.
-    files: ['orval.config.mts', 'orval/**/*.ts', 'app.config.ts'],
+    // Node-side tooling: Orval config and its helpers (ESM), the end-to-end build script, plus the Expo app config.
+    files: ['orval.config.mts', 'orval/**/*.ts', 'e2e/**/*.ts', 'app.config.ts'],
     languageOptions: {
       globals: globals.node,
     },
@@ -61,8 +61,9 @@ module.exports = defineConfig([
     },
   },
   {
-    // Orval files are type-checked by tsconfig.node.json (Node ESM, .ts imports), not the app tsconfig.
-    files: ['orval.config.mts', 'orval/**/*.ts'],
+    // Orval files and the end-to-end scripts are type-checked by tsconfig.node.json (Node ESM, .ts imports), not the
+    // app tsconfig.
+    files: ['orval.config.mts', 'orval/**/*.ts', 'e2e/**/*.ts'],
     languageOptions: {
       parserOptions: {
         projectService: false,

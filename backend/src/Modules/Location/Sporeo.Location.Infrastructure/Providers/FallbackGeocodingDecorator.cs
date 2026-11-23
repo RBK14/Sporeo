@@ -93,13 +93,18 @@ internal sealed class FallbackGeocodingDecorator(
             return primaryResult;
         }
 
-        logger.LogError(
+        var bothMissed = IsMiss(primaryResult.Error) && IsMiss(fallbackResult.Error);
+
+        // Both providers answering that the address is unknown is an expected outcome (the venue goes to review),
+        // not a failure of the system; any other error is.
+        logger.Log(
+            bothMissed ? LogLevel.Warning : LogLevel.Error,
             "Geocoding failed for venue {VenueName} with both providers: Nominatim {PrimaryErrorCode}, Google {FallbackErrorCode}.",
             venueName,
             primaryResult.Error.Code,
             fallbackResult.Error.Code);
 
-        if (IsMiss(primaryResult.Error) && IsMiss(fallbackResult.Error))
+        if (bothMissed)
         {
             await TryCacheAsync(token => cache.SetMissAsync(cacheKey, token), cacheKey, cancellationToken);
 

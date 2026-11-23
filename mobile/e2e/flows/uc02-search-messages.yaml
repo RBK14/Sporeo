@@ -1,0 +1,31 @@
+# UC-02 3a, 4a, 4b: a text too short, no matching places, and the provider limit.
+appId: app.sporeo.e2e
+name: UC-02 3a, 4a, 4b - short text, no places, provider limit
+tags:
+  - uc02
+---
+- runFlow: common/launch.yaml
+- tapOn: Nearby
+- extendedWaitUntil:
+    visible: List
+    timeout: 15000
+# 3a: fewer than 3 characters are not searched.
+- tapOn: Search location
+- inputText: Lo
+- extendedWaitUntil:
+    visible: Type at least 3 characters.
+    timeout: 10000
+# 4a: no place matches (any text without its own stub).
+- eraseText
+- inputText: Xyzzy
+- extendedWaitUntil:
+    visible: No matching locations.
+    timeout: 10000
+# 4b: the provider limits the requests ("ratelimited…" answers 429 in the stubs). The limit of the provider is not the
+# user's doing, so the app reports the search as unavailable for now (its own "Too many searches" is for the limit
+# of the API on the client).
+- eraseText
+- inputText: ratelimited
+- extendedWaitUntil:
+    visible: Search is temporarily unavailable.
+    timeout: 10000
