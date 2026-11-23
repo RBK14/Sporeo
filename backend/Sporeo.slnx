@@ -36,6 +36,7 @@
   </Folder>
   <Folder Name="/src/Platform/">
     <Project Path="src/Platform/Sporeo.AppHost/Sporeo.AppHost.csproj" />
+    <Project Path="src/Platform/Sporeo.E2E.AppHost/Sporeo.E2E.AppHost.csproj" />
     <Project Path="src/Platform/Sporeo.Gateway/Sporeo.Gateway.csproj" />
     <Project Path="src/Platform/Sporeo.ServiceDefaults/Sporeo.ServiceDefaults.csproj" />
   </Folder>

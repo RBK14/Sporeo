@@ -1,0 +1,166 @@
+{
+  "mappings": [
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/thesportsdb/api/v1/json/[^/]+/all_sports\\.php"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "bodyFileName": "thesportsdb/all_sports.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/thesportsdb/api/v1/json/[^/]+/all_leagues\\.php"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "bodyFileName": "thesportsdb/all_leagues.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/thesportsdb/api/v1/json/[^/]+/eventspastleague\\.php",
+        "queryParameters": {
+          "id": {
+            "equalTo": "4422"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "bodyFileName": "thesportsdb/4422_past.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/thesportsdb/api/v1/json/[^/]+/eventsnextleague\\.php",
+        "queryParameters": {
+          "id": {
+            "equalTo": "4422"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "bodyFileName": "thesportsdb/4422_next.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/thesportsdb/api/v1/json/[^/]+/eventsseason\\.php",
+        "queryParameters": {
+          "id": {
+            "equalTo": "4422"
+          },
+          "s": {
+            "equalTo": "2026-2027"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "bodyFileName": "thesportsdb/4422_season.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/thesportsdb/api/v1/json/[^/]+/eventspastleague\\.php",
+        "queryParameters": {
+          "id": {
+            "equalTo": "4328"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "bodyFileName": "thesportsdb/4328_past.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/thesportsdb/api/v1/json/[^/]+/eventsnextleague\\.php",
+        "queryParameters": {
+          "id": {
+            "equalTo": "4328"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "bodyFileName": "thesportsdb/4328_next.json"
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/thesportsdb/api/v1/json/[^/]+/eventsseason\\.php",
+        "queryParameters": {
+          "id": {
+            "equalTo": "4328"
+          },
+          "s": {
+            "equalTo": "2026-2027"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "bodyFileName": "thesportsdb/4328_season.json"
+      }
+    },
+    {
+      "priority": 10,
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/thesportsdb/api/v1/json/[^/]+/(eventspastleague|eventsnextleague|eventsseason)\\.php"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "bodyFileName": "thesportsdb/no_events.json"
+      }
+    }
+  ]
+}
