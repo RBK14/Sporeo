@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    End-to-end tests of the background flows (UC-08 – UC-11): each run starts Sporeo.E2E.AppHost with
+    Aspire.Hosting.Testing - the whole system with the external providers replaced by the WireMock stubs of
+    ../Stubs - and checks the outcome through the public API and the request journal of the stubs.
+    They run locally only (Docker required): on CI (CI=true, set by GitHub Actions) the project is built with the
+    solution but is not a test project, so `dotnet test Sporeo.slnx` skips it.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <IsTestProject Condition="'$(CI)' == 'true'">false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.Testing" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Quartz.Extensions.Hosting" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Platform\Sporeo.E2E.AppHost\Sporeo.E2E.AppHost.csproj" />
+    <!-- The response types of the API, so the tests read the same contract the clients use. -->
+    <ProjectReference Include="..\..\..\src\Modules\Fixtures\Sporeo.Fixtures.Contracts\Sporeo.Fixtures.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

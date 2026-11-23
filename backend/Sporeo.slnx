@@ -47,6 +47,9 @@
     <Project Path="tests/BuildingBlocks/Sporeo.BuildingBlocks.Domain.Tests/Sporeo.BuildingBlocks.Domain.Tests.csproj" />
     <Project Path="tests/BuildingBlocks/Sporeo.BuildingBlocks.Infrastructure.Tests/Sporeo.BuildingBlocks.Infrastructure.Tests.csproj" />
   </Folder>
+  <Folder Name="/tests/E2E/">
+    <Project Path="tests/E2E/Sporeo.E2E.Tests/Sporeo.E2E.Tests.csproj" />
+  </Folder>
   <Folder Name="/tests/Modules/" />
   <Folder Name="/tests/Modules/Fixtures/">
     <Project Path="tests/Modules/Fixtures/Sporeo.Fixtures.Api.Tests/Sporeo.Fixtures.Api.Tests.csproj" />
