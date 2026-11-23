@@ -1,0 +1,61 @@
+# UC-02 Searching for fixtures at any location – main scenario, then 2a (a recent location) and 7a (back to the
+# device). Location search answers from the Google Places stubs (backend/tests/E2E/Stubs/README.md): "manch…" finds
+# Manchester, UK; "lon…" finds London, UK and London, ON, Canada. The device stands in central London.
+appId: app.sporeo.e2e
+name: UC-02 main, 2a, 7a - fixtures around a searched place
+tags:
+  - uc02
+---
+- runFlow: common/launch.yaml
+- tapOn: Nearby
+- extendedWaitUntil:
+    visible: List
+    timeout: 15000
+- tapOn: List
+- extendedWaitUntil:
+    visible: Arsenal vs Chelsea
+    timeout: 15000
+# 1–2: the search opens with the recent locations, none yet.
+- tapOn: Search location
+- assertVisible: Type a city or region to search.
+# 3–4: the suggestions of the places matching the text.
+- inputText: Manch
+- extendedWaitUntil:
+    visible: Manchester
+    timeout: 10000
+# 5–7: the picked place becomes the origin of the search, with the current filters: Anfield is 48 km away.
+- tapOn: Manchester
+- extendedWaitUntil:
+    visible: Liverpool vs Manchester United
+    timeout: 15000
+- assertVisible: 48 km
+- assertNotVisible: Arsenal vs Chelsea
+# Another place: London in Canada, where nothing takes place.
+- tapOn: Manchester
+- eraseText
+- inputText: Lon
+- extendedWaitUntil:
+    visible: ON, Canada
+    timeout: 10000
+- tapOn: ON, Canada
+- extendedWaitUntil:
+    visible: No events found
+    timeout: 15000
+# 2a: the recent locations, the last one first; a recent one is searched without asking the provider again.
+- tapOn: London
+- eraseText
+- assertVisible: Recent
+- assertVisible:
+    text: Manchester
+    below:
+      text: London
+- tapOn: Manchester
+- extendedWaitUntil:
+    visible: Liverpool vs Manchester United
+    timeout: 15000
+# 7a: back to the position of the device.
+- tapOn: Back to my location
+- extendedWaitUntil:
+    visible: Arsenal vs Chelsea
+    timeout: 15000
+- assertNotVisible: Liverpool vs Manchester United

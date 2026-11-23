@@ -1,0 +1,7 @@
+# Starts the app from scratch with the location permission denied.
+appId: app.sporeo.e2e
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: deny

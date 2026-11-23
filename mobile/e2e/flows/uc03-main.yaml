@@ -1,0 +1,47 @@
+# UC-03 Browsing the details of a fixture – main scenario (from the list of results) and 3a (the venue).
+appId: app.sporeo.e2e
+name: UC-03 main, 3a - fixture details, venue and navigation
+tags:
+  - uc03
+onFlowComplete:
+  - stopApp: com.google.android.apps.maps
+---
+- runFlow: common/launch.yaml
+- tapOn: Nearby
+- extendedWaitUntil:
+    visible: List
+    timeout: 15000
+- tapOn: List
+# 1: the fixture picked in the list.
+- extendedWaitUntil:
+    visible: Arsenal vs Chelsea
+    timeout: 15000
+- tapOn: Arsenal vs Chelsea
+# 2: league, season, status, name and time, the venue with its distance from the user.
+- extendedWaitUntil:
+    visible: Season
+    timeout: 15000
+- assertVisible: Arsenal vs Chelsea
+- assertVisible: English Premier League
+- assertVisible: 2026-2027
+- assertVisible: Scheduled
+- assertVisible: Date
+- assertVisible: 17:30
+- assertVisible: Emirates Stadium · 5.5 km
+# 3a: the venue – its address, place on the map and distance.
+- tapOn: Emirates Stadium · 5.5 km
+- extendedWaitUntil:
+    visible: Address
+    timeout: 15000
+- assertVisible: Emirates Stadium
+- assertVisible: Distance
+- assertVisible: 5.5 km
+- back
+# 3–4: navigation opens the directions to the venue in the maps app of the device.
+- extendedWaitUntil:
+    visible: Navigate
+    timeout: 10000
+- tapOn: Navigate
+- extendedWaitUntil:
+    notVisible: Navigate
+    timeout: 15000

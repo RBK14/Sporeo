@@ -1,0 +1,26 @@
+# UC-01 3a: the results as a list, the nearest first.
+appId: app.sporeo.e2e
+name: UC-01 3a - the list of results sorted by distance
+tags:
+  - uc01
+---
+- runFlow: common/launch.yaml
+- tapOn: Nearby
+- extendedWaitUntil:
+    visible: List
+    timeout: 15000
+- tapOn: List
+- extendedWaitUntil:
+    visible: Chelsea vs Tottenham Hotspur
+    timeout: 15000
+- assertVisible: 5.2 km
+- assertVisible:
+    text: Arsenal vs Chelsea
+    below:
+      text: Chelsea vs Tottenham Hotspur
+- assertVisible: 5.5 km
+# Back to the map.
+- tapOn: Map
+- extendedWaitUntil:
+    visible: List
+    timeout: 10000

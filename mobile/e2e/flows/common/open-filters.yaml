@@ -1,0 +1,9 @@
+# Opens the filter panel of the search unless it is open already (the button toggles it).
+appId: app.sporeo.e2e
+---
+- runFlow:
+    when:
+      notVisible: (?i)search radius
+    commands:
+      - tapOn: Filters
+- assertVisible: (?i)search radius

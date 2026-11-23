@@ -1,0 +1,35 @@
+# UC-02 4c: without a connection only the recent locations are offered.
+appId: app.sporeo.e2e
+name: UC-02 4c - offline, only recent locations
+tags:
+  - uc02
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: common/launch.yaml
+- tapOn: Nearby
+- extendedWaitUntil:
+    visible: List
+    timeout: 15000
+# Online, a place is searched once, so it is among the recent ones.
+- tapOn: Search location
+- inputText: Manch
+- extendedWaitUntil:
+    visible: Manchester
+    timeout: 10000
+- tapOn: Manchester
+- extendedWaitUntil:
+    visible: Manchester
+    timeout: 10000
+- setAirplaneMode: enabled
+- tapOn: Manchester
+- eraseText
+- extendedWaitUntil:
+    visible: You are offline – only recent locations are available.
+    timeout: 15000
+- assertVisible: Recent
+- assertVisible: Manchester
+# Typing searches nothing while offline.
+- inputText: Lon
+- assertVisible: You are offline – only recent locations are available.
+- assertNotVisible: ON, Canada

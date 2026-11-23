@@ -1,0 +1,37 @@
+# UC-01 Searching for fixtures nearby – main scenario: the map around the device, a fixture picked on the map, its
+# card and on to the details (UC-03).
+# Device in London (e2e/run.ts); stub data: Arsenal vs Chelsea at Emirates Stadium (+2 days, 5.5 km) and Chelsea vs
+# Tottenham Hotspur at Stamford Bridge (+9 days, 5.2 km), see backend/tests/E2E/Stubs/README.md.
+appId: app.sporeo.e2e
+name: UC-01 main - fixtures on the map around the device
+tags:
+  - uc01
+---
+- runFlow: common/launch.yaml
+# 1–3: the search screen finds the position and shows the map with the fixtures within 50 km, from today.
+- tapOn: Nearby
+- extendedWaitUntil:
+    visible: List
+    timeout: 15000
+- assertVisible: Search location
+- assertNotVisible: No events found
+# 6: the marker of Emirates Stadium. The markers of the map are native (MapLibre) and invisible to Maestro, so the tap
+# goes to their place on the screen; the camera centres on the device at a fixed zoom, so the place is fixed for a
+# screen size (measured on the Medium Phone emulator, 1080 x 2400). The assertions below fail if it moves.
+- waitForAnimationToEnd:
+    timeout: 8000
+- tapOn:
+    point: 53%,49%
+# 7: the card of the fixture picked on the map.
+- extendedWaitUntil:
+    visible: Arsenal vs Chelsea
+    timeout: 10000
+- assertVisible: 1 fixture
+- assertVisible: Emirates Stadium.*
+- assertVisible: 5.5 km
+# 8: on to the details of the fixture (UC-03).
+- tapOn: Arsenal vs Chelsea
+- extendedWaitUntil:
+    visible: Season
+    timeout: 10000
+- assertVisible: Arsenal vs Chelsea

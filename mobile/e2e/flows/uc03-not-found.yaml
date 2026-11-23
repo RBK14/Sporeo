@@ -1,0 +1,12 @@
+# UC-03 2a: a fixture that does not exist (deleted, or a wrong link) is reported as such.
+appId: app.sporeo.e2e
+name: UC-03 2a - fixture not found
+tags:
+  - uc03
+---
+- runFlow: common/launch.yaml
+- openLink: sporeo-e2e://fixtures/00000000-0000-0000-0000-000000000001
+- extendedWaitUntil:
+    visible: Fixture not found
+    timeout: 15000
+- assertVisible: This fixture no longer exists or the link is wrong.

@@ -1,0 +1,14 @@
+# Starts the app from scratch – no session, no recent locations, no saved filters, no cached data – with the location
+# permission granted, and waits for the home screen. The device stands in London, set by e2e/run.ts for the whole run
+# (the stub fixtures of the English Premier League are around it).
+appId: app.sporeo.e2e
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+# Links opened before the router is ready are lost, so the flows go on only from the home screen. After a flow that
+# switched the airplane mode off, the connection takes a while to come back.
+- extendedWaitUntil:
+    visible: Upcoming fixtures nearby
+    timeout: 60000

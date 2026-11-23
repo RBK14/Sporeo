@@ -34,6 +34,9 @@ The local gateway listens only on loopback. A physical device reaches it in one 
 | `npm run lint` / `lint:fix` | ESLint (Expo + typescript-eslint type-checked + react-hooks + react-native)                                                                                             |
 | `npm run format`            | Prettier                                                                                                                                                                |
 | `npm run prebuild`          | Regenerates `ios/` and `android/`                                                                                                                                       |
+| `npm run e2e`               | Runs the Maestro flows of the end-to-end tests on the emulator – see [e2e/README.md](e2e/README.md)                                                                     |
+| `npm run e2e:build`         | Builds and installs the end-to-end variant (`app.sporeo.e2e`, release, API `http://10.0.2.2:5126`) on the running emulator; regenerates `android/` for it               |
+| `npm run e2e:restore`       | Regenerates `android/` for the regular development build after `e2e:build`                                                                                              |
 
 ## Structure
 
