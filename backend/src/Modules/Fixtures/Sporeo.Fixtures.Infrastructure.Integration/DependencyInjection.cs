@@ -99,9 +99,8 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(TheSportsDbOptions.SectionName))
             .ValidateDataAnnotations()
             .Validate(
-                options => Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out var uri) &&
-                           uri.Scheme == Uri.UriSchemeHttps,
-                "ExternalProviders:TheSportsDb requires an HTTPS BaseUrl.")
+                options => ProviderBaseUrl.IsAllowed(options.BaseUrl),
+                "ExternalProviders:TheSportsDb requires an HTTPS BaseUrl (HTTP only on a loopback host).")
             .ValidateOnStart();
 
         services.AddSingleton<TheSportsDbFixtureMapper>();

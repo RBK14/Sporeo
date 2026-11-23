@@ -163,9 +163,8 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(NominatimOptions.SectionName))
             .ValidateDataAnnotations()
             .Validate(
-                options => Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out var uri) &&
-                           uri.Scheme == Uri.UriSchemeHttps,
-                "Geocoding:Nominatim requires an absolute HTTPS BaseUrl.")
+                options => ProviderBaseUrl.IsAllowed(options.BaseUrl),
+                "Geocoding:Nominatim requires an absolute HTTPS BaseUrl (HTTP only on a loopback host).")
             .Validate(
                 // A missing or empty User-Agent is rejected by [Required]; this check only rules out placeholders.
                 options => !PlaceholderUserAgents.Any(placeholder =>
@@ -239,9 +238,8 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(GoogleGeocodingOptions.SectionName))
             .ValidateDataAnnotations()
             .Validate(
-                options => Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out var uri) &&
-                           uri.Scheme == Uri.UriSchemeHttps,
-                "Geocoding:Google requires an absolute HTTPS BaseUrl.")
+                options => ProviderBaseUrl.IsAllowed(options.BaseUrl),
+                "Geocoding:Google requires an absolute HTTPS BaseUrl (HTTP only on a loopback host).")
             .ValidateOnStart();
 
         var googleClient = services.AddHttpClient<GoogleGeocodingService>((sp, client) =>
@@ -292,9 +290,8 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(GooglePlacesOptions.SectionName))
             .ValidateDataAnnotations()
             .Validate(
-                options => Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out var uri) &&
-                           uri.Scheme == Uri.UriSchemeHttps,
-                "Search:Google requires an absolute HTTPS BaseUrl.")
+                options => ProviderBaseUrl.IsAllowed(options.BaseUrl),
+                "Search:Google requires an absolute HTTPS BaseUrl (HTTP only on a loopback host).")
             .ValidateOnStart();
 
         var placesClient = services.AddHttpClient<ISearchService, GooglePlacesSearchService>((sp, client) =>
