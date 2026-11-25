@@ -3,25 +3,27 @@ using Sporeo.BuildingBlocks.Domain.Results;
 using Sporeo.Location.Core.Geocoding.Abstractions;
 using Sporeo.Location.Core.Geocoding.Model;
 using Sporeo.Location.Infrastructure.Caching;
-using Sporeo.Location.Infrastructure.Providers.Google;
 using Sporeo.Location.Infrastructure.Providers.Nominatim;
+using Sporeo.Location.Infrastructure.Providers.Wikidata;
 using Errors = Sporeo.Location.Core.Common.Errors;
 
 namespace Sporeo.Location.Infrastructure.Providers;
 
 /// <summary>
-/// Geocodes venues with Nominatim and falls back to Google when Nominatim cannot locate the venue.
+/// Geocodes venues with Nominatim and falls back to Wikidata when Nominatim cannot locate the venue.
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
 /// <item>Results of both providers share one cache, keyed by the normalized venue address.</item>
-/// <item>A rate-limited Nominatim request is not handed over to Google: it is returned as
+/// <item>A rate-limited Nominatim request is not handed over to Wikidata: it is returned as
 /// <c>Geocoding.RateLimited</c> so the message is redelivered once the limit resets.</item>
-/// <item>When Google rejects the request because of its configuration (<c>Geocoding.ProviderRejected</c>),
+/// <item>When Wikidata rejects the request because of its configuration (<c>Geocoding.ProviderRejected</c>, for example
+/// a User-Agent the Wikimedia policy refuses),
 /// the Nominatim outcome is returned instead: a venue Nominatim did not find stays not found rather than being
 /// retried against a fallback that cannot answer, and a transient Nominatim error is still retried.</item>
 /// <item>A result that only locates an area (<c>Geocoding.Imprecise</c>) is treated like a miss: Nominatim's falls back to
-/// Google, and when Google finds nothing precise either, the venue stays unlocated.</item>
+/// Wikidata, and when Wikidata finds no venue either, the venue stays unlocated. Wikidata itself never reports an area
+/// (a venue item is a point), but the rule holds for any fallback that does.</item>
 /// <item>A miss is cached only when both providers report the venue as not found or imprecise (any combination).
 /// It is reported as <c>Geocoding.Imprecise</c> when either provider found only an area. The cached miss stores no
 /// type, so a later cache hit reports it as not found; a retry skips the cached miss and asks the providers again.</item>
@@ -29,7 +31,7 @@ namespace Sporeo.Location.Infrastructure.Providers;
 /// </remarks>
 internal sealed class FallbackGeocodingDecorator(
     NominatimGeocodingService primary,
-    GoogleGeocodingService fallback,
+    WikidataGeocodingService fallback,
     GeocodingCache cache,
     ILogger<FallbackGeocodingDecorator> logger) : IGeocodingService
 {
@@ -39,9 +41,9 @@ internal sealed class FallbackGeocodingDecorator(
     internal const string NominatimProvider = "nominatim";
 
     /// <summary>
-    /// Provider name recorded for results found by the fallback provider, Google Geocoding API.
+    /// Provider name recorded for results found by the fallback provider, Wikidata.
     /// </summary>
-    internal const string GoogleProvider = "google";
+    internal const string WikidataProvider = "wikidata";
 
     /// <inheritdoc />
     public async Task<Result<GeocodedLocation>> GetVenueLocationAsync(
@@ -68,13 +70,13 @@ internal sealed class FallbackGeocodingDecorator(
         if (primaryResult.Error.Code == Errors.Geocoding.RateLimited.Code)
         {
             logger.LogWarning(
-                "Nominatim is still rate limiting after retries for venue {VenueName}; the request will be redelivered instead of falling back to Google.",
+                "Nominatim is still rate limiting after retries for venue {VenueName}; the request will be redelivered instead of falling back to Wikidata.",
                 venueName);
             return primaryResult;
         }
 
         logger.LogWarning(
-            "Nominatim could not geocode venue {VenueName} ({ErrorCode}); falling back to Google.",
+            "Nominatim could not geocode venue {VenueName} ({ErrorCode}); falling back to Wikidata.",
             venueName,
             primaryResult.Error.Code);
 
@@ -82,12 +84,12 @@ internal sealed class FallbackGeocodingDecorator(
             venueName, street, city, country, cancellationToken);
 
         if (fallbackResult.IsSuccess)
-            return await CacheFoundAsync(cacheKey, fallbackResult, GoogleProvider, venueName, cancellationToken);
+            return await CacheFoundAsync(cacheKey, fallbackResult, WikidataProvider, venueName, cancellationToken);
 
         if (fallbackResult.Error.Code == Errors.Geocoding.ProviderRejected.Code)
         {
             logger.LogError(
-                "Google rejected the fallback request for venue {VenueName}; returning the Nominatim outcome {PrimaryErrorCode} instead.",
+                "Wikidata rejected the fallback request for venue {VenueName}; returning the Nominatim outcome {PrimaryErrorCode} instead.",
                 venueName,
                 primaryResult.Error.Code);
             return primaryResult;
@@ -99,7 +101,7 @@ internal sealed class FallbackGeocodingDecorator(
         // not a failure of the system; any other error is.
         logger.Log(
             bothMissed ? LogLevel.Warning : LogLevel.Error,
-            "Geocoding failed for venue {VenueName} with both providers: Nominatim {PrimaryErrorCode}, Google {FallbackErrorCode}.",
+            "Geocoding failed for venue {VenueName} with both providers: Nominatim {PrimaryErrorCode}, Wikidata {FallbackErrorCode}.",
             venueName,
             primaryResult.Error.Code,
             fallbackResult.Error.Code);

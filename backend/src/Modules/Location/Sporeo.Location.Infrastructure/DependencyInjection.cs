@@ -19,9 +19,9 @@ using Sporeo.Location.Infrastructure.Http;
 using Sporeo.Location.Infrastructure.Messaging;
 using Sporeo.Location.Infrastructure.Persistence;
 using Sporeo.Location.Infrastructure.Providers;
-using Sporeo.Location.Infrastructure.Providers.Google;
 using Sporeo.Location.Infrastructure.Providers.GooglePlaces;
 using Sporeo.Location.Infrastructure.Providers.Nominatim;
+using Sporeo.Location.Infrastructure.Providers.Wikidata;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Threading.RateLimiting;
@@ -40,8 +40,6 @@ public static class DependencyInjection
     /// </summary>
     public const string EventBusEndpointPrefix = "location";
 
-    private static readonly TimeSpan GoogleTotalRequestTimeout = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan GoogleAttemptTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan PlacesTotalRequestTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan PlacesAttemptTimeout = TimeSpan.FromSeconds(2);
 
@@ -52,7 +50,7 @@ public static class DependencyInjection
     ];
 
     /// <summary>
-    /// Adds geocoding with the Nominatim primary and Google fallback providers, the readiness health check
+    /// Adds geocoding with the Nominatim primary and Wikidata fallback providers, the readiness health check
     /// and location search backed by Google Places.
     /// Requires <c>AddBuildingBlocksCaching</c> so <see cref="IGeocodingService"/> can resolve <c>ICacheService</c>.
     /// </summary>
@@ -141,7 +139,7 @@ public static class DependencyInjection
         serviceProvider.GetRequiredService<IOptions<NominatimOptions>>().Value;
 
     /// <summary>
-    /// Adds geocoding: Nominatim as the primary provider, Google as the fallback provider,
+    /// Adds geocoding: Nominatim as the primary provider, Wikidata as the fallback provider,
     /// the shared result cache and <see cref="IGeocodingService"/> as the fallback decorator over both.
     /// Requires <c>AddBuildingBlocksCaching</c> so the cache can resolve <c>ICacheService</c>.
     /// </summary>
@@ -152,38 +150,82 @@ public static class DependencyInjection
         services.AddSingleton<GeocodingCache>();
 
         services.AddNominatimGeocoding(configuration);
-        services.AddGoogleGeocoding(configuration);
+        services.AddWikidataGeocoding(configuration);
 
         services.AddTransient<IGeocodingService, FallbackGeocodingDecorator>();
     }
 
     private static void AddNominatimGeocoding(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddOptions<NominatimOptions>()
-            .Bind(configuration.GetSection(NominatimOptions.SectionName))
+        services.AddSequentialProviderOptions<NominatimOptions>(configuration, NominatimOptions.SectionName)
+            .ValidateOnStart();
+
+        services.AddSequentialProviderClient<NominatimGeocodingService, NominatimOptions>("nominatim-rate-limit");
+    }
+
+    /// <summary>
+    /// Adds the Wikidata fallback provider. It has no readiness health check on purpose: an unavailable fallback
+    /// must not take the Location service out of rotation while Nominatim still answers.
+    /// </summary>
+    private static void AddWikidataGeocoding(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSequentialProviderOptions<WikidataOptions>(configuration, WikidataOptions.SectionName)
+            .Validate(
+                options => options.VenueTypes is { Length: > 0 },
+                "Geocoding:Wikidata VenueTypes must contain at least one item id.")
+            .ValidateOnStart();
+
+        // Wikimedia asks API clients to send requests one at a time; one second apart also keeps a geocoding
+        // (a search and an entity lookup) well under the request limits.
+        services.AddSequentialProviderClient<WikidataGeocodingService, WikidataOptions>("wikidata-rate-limit");
+    }
+
+    /// <summary>
+    /// Binds the options of a sequential provider client and adds the validation the provider usage policies share.
+    /// The caller adds its own rules and <c>ValidateOnStart</c>.
+    /// </summary>
+    private static OptionsBuilder<TOptions> AddSequentialProviderOptions<TOptions>(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string sectionName)
+        where TOptions : class, ISequentialProviderOptions =>
+        services.AddOptions<TOptions>()
+            .Bind(configuration.GetSection(sectionName))
             .ValidateDataAnnotations()
             .Validate(
                 options => ProviderBaseUrl.IsAllowed(options.BaseUrl),
-                "Geocoding:Nominatim requires an absolute HTTPS BaseUrl (HTTP only on a loopback host).")
+                $"{sectionName} requires an absolute HTTPS BaseUrl (HTTP only on a loopback host).")
             .Validate(
                 // A missing or empty User-Agent is rejected by [Required]; this check only rules out placeholders.
                 options => !PlaceholderUserAgents.Any(placeholder =>
                     options.UserAgent?.Contains(placeholder, StringComparison.OrdinalIgnoreCase) == true),
-                "Geocoding:Nominatim requires a non-placeholder identifying User-Agent.")
+                $"{sectionName} requires a non-placeholder identifying User-Agent.")
             .Validate(
                 options => options.MinRequestInterval >= TimeSpan.FromSeconds(1),
-                "Geocoding:Nominatim MinRequestInterval must be at least 1 second.")
+                $"{sectionName} MinRequestInterval must be at least 1 second.")
             .Validate(
                 options => options.RateLimitMaxDelay >= options.MinRequestInterval,
-                "Geocoding:Nominatim RateLimitMaxDelay must not be shorter than MinRequestInterval.")
+                $"{sectionName} RateLimitMaxDelay must not be shorter than MinRequestInterval.")
             .Validate(
                 options => options.RequestTimeout > TimeSpan.Zero,
-                "Geocoding:Nominatim RequestTimeout must be greater than zero.")
-            .ValidateOnStart();
+                $"{sectionName} RequestTimeout must be greater than zero.");
 
-        var nominatimClient = services.AddHttpClient<NominatimGeocodingService>((sp, client) =>
+    /// <summary>
+    /// Adds the typed HTTP client of a provider that forbids parallel requests and requires a pause between them:
+    /// the identifying User-Agent, a single connection, retries of <c>429 Too Many Requests</c> only, a per-attempt
+    /// timeout and a <see cref="SequentialIntervalHandler"/> whose gate is shared by every handler instance of the client.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="pipelineName">The name of the resilience pipeline.</param>
+    private static void AddSequentialProviderClient<TClient, TOptions>(
+        this IServiceCollection services,
+        string pipelineName)
+        where TClient : class
+        where TOptions : class, ISequentialProviderOptions
+    {
+        var providerClient = services.AddHttpClient<TClient>((sp, client) =>
             {
-                var options = sp.GetRequiredService<IOptions<NominatimOptions>>().Value;
+                var options = sp.GetRequiredService<IOptions<TOptions>>().Value;
                 ConfigureJsonClient(client, options.BaseUrl);
                 client.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
             })
@@ -191,10 +233,11 @@ public static class DependencyInjection
 
         // Handlers run in registration order. The resilience handler comes first, so every attempt below it,
         // including a 429 retry, waits for its own permit: one request at a time, MinRequestInterval apart.
-        // No standard resilience retries: only 429 is retried, every other failure goes straight to the Google fallback.
-        nominatimClient.AddResilienceHandler("nominatim-rate-limit", (pipeline, context) =>
+        // No standard resilience retries: only 429 is retried, every other failure is returned at once
+        // (a Nominatim failure goes straight to the Wikidata fallback).
+        providerClient.AddResilienceHandler(pipelineName, (pipeline, context) =>
             {
-                var options = context.ServiceProvider.GetRequiredService<IOptions<NominatimOptions>>().Value;
+                var options = context.ServiceProvider.GetRequiredService<IOptions<TOptions>>().Value;
                 var timeProvider = context.ServiceProvider.GetRequiredService<TimeProvider>();
 
                 if (options.RateLimitRetryCount > 0)
@@ -218,67 +261,18 @@ public static class DependencyInjection
             });
 
         // One gate per client, shared by every handler instance the factory creates.
-        var clientName = nominatimClient.Name;
+        var clientName = providerClient.Name;
         services.AddKeyedSingleton(clientName, (sp, _) =>
         {
-            var options = sp.GetRequiredService<IOptions<NominatimOptions>>().Value;
+            var options = sp.GetRequiredService<IOptions<TOptions>>().Value;
 
             return new SequentialIntervalHandler.Gate(
                 options.MinRequestInterval,
                 options.RateLimitQueueLimit,
                 sp.GetRequiredService<TimeProvider>());
         });
-        nominatimClient.AddHttpMessageHandler(sp =>
+        providerClient.AddHttpMessageHandler(sp =>
             new SequentialIntervalHandler(sp.GetRequiredKeyedService<SequentialIntervalHandler.Gate>(clientName)));
-    }
-
-    private static void AddGoogleGeocoding(this IServiceCollection services, IConfiguration configuration)
-    {
-        services.AddOptions<GoogleGeocodingOptions>()
-            .Bind(configuration.GetSection(GoogleGeocodingOptions.SectionName))
-            .ValidateDataAnnotations()
-            .Validate(
-                options => ProviderBaseUrl.IsAllowed(options.BaseUrl),
-                "Geocoding:Google requires an absolute HTTPS BaseUrl (HTTP only on a loopback host).")
-            .ValidateOnStart();
-
-        var googleClient = services.AddHttpClient<GoogleGeocodingService>((sp, client) =>
-            {
-                var options = sp.GetRequiredService<IOptions<GoogleGeocodingOptions>>().Value;
-                ConfigureJsonClient(client, options.BaseUrl);
-            })
-            .ConfigurePrimaryHttpMessageHandler(() => CreatePrimaryHandler());
-
-        // Handlers run in registration order. Resilience comes first, so each retry attempt
-        // also waits for a rate limiter permit, and the key is added last, right before sending.
-        googleClient.AddStandardResilienceHandler(options =>
-        {
-            options.TotalRequestTimeout.Timeout = GoogleTotalRequestTimeout;
-
-            // 429 is left out: a local or Google rate limit is returned as Geocoding.RateLimited
-            // and the message is redelivered later.
-            options.Retry.ShouldHandle = CreateGoogleTransientPredicate();
-            options.Retry.MaxRetryAttempts = 2;
-            options.Retry.Delay = TimeSpan.FromSeconds(1);
-            options.Retry.BackoffType = DelayBackoffType.Exponential;
-            options.Retry.UseJitter = true;
-
-            ConfigureGoogleCircuitBreaker(options.CircuitBreaker);
-
-            options.AttemptTimeout.Timeout = GoogleAttemptTimeout;
-        });
-
-        googleClient
-            .AddOutgoingRateLimit(sp =>
-            {
-                var options = sp.GetRequiredService<IOptions<GoogleGeocodingOptions>>().Value;
-
-                return CreatePerSecondLimiter(options.RequestsPerSecond, options.RateLimitQueueLimit);
-            })
-            .AddApiKey<GoogleGeocodingOptions>(
-                options => options.ApiKey,
-                ApiKeyPlacement.QueryParameter("key"),
-                "Google Geocoding");
     }
 
     /// <summary>
