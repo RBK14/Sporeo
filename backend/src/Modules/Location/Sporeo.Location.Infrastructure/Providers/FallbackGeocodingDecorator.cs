@@ -21,12 +21,12 @@ namespace Sporeo.Location.Infrastructure.Providers;
 /// a User-Agent the Wikimedia policy refuses),
 /// the Nominatim outcome is returned instead: a venue Nominatim did not find stays not found rather than being
 /// retried against a fallback that cannot answer, and a transient Nominatim error is still retried.</item>
-/// <item>A result that only locates an area (<c>Geocoding.Imprecise</c>) is treated like a miss: Nominatim's falls back to
-/// Wikidata, and when Wikidata finds no venue either, the venue stays unlocated. Wikidata itself never reports an area
-/// (a venue item is a point), but the rule holds for any fallback that does.</item>
-/// <item>A miss is cached only when both providers report the venue as not found or imprecise (any combination).
-/// It is reported as <c>Geocoding.Imprecise</c> when either provider found only an area. The cached miss stores no
-/// type, so a later cache hit reports it as not found; a retry skips the cached miss and asks the providers again.</item>
+/// <item>A result that only locates an area (<c>Geocoding.Imprecise</c>) from Nominatim falls back to Wikidata, and when
+/// Wikidata finds no venue either, the venue stays unlocated. Wikidata reports a venue or not found, never an area.</item>
+/// <item>A miss is cached when Nominatim reports not found or imprecise and Wikidata reports not found.
+/// It is reported as <c>Geocoding.Imprecise</c> when Nominatim found only an area. The cached miss stores no
+/// type, so a later cache hit reports it as not found; a retry skips the cached miss and asks the providers again.
+/// A fallback that reported areas would need this miss rule widened.</item>
 /// </list>
 /// </remarks>
 internal sealed class FallbackGeocodingDecorator(
@@ -95,7 +95,8 @@ internal sealed class FallbackGeocodingDecorator(
             return primaryResult;
         }
 
-        var bothMissed = IsMiss(primaryResult.Error) && IsMiss(fallbackResult.Error);
+        var bothMissed = IsPrimaryMiss(primaryResult.Error) &&
+                         fallbackResult.Error.Code == Errors.Geocoding.NotFound.Code;
 
         // Both providers answering that the address is unknown is an expected outcome (the venue goes to review),
         // not a failure of the system; any other error is.
@@ -118,7 +119,8 @@ internal sealed class FallbackGeocodingDecorator(
         return fallbackResult;
     }
 
-    private static bool IsMiss(Error error) =>
+    // Only Nominatim can report an area, so only its imprecise result counts as a miss; Wikidata's must be not found.
+    private static bool IsPrimaryMiss(Error error) =>
         error.Code == Errors.Geocoding.NotFound.Code || error.Code == Errors.Geocoding.Imprecise.Code;
 
     private async Task<Result<GeocodedLocation>> CacheFoundAsync(
