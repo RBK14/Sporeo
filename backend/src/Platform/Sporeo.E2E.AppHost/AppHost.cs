@@ -57,7 +57,7 @@ if (manualSchedules)
 
 sporeo.LocationApi
     .WithEnvironment("Geocoding__Nominatim__BaseUrl", ReferenceExpression.Create($"{stubsEndpoint}/nominatim"))
-    .WithEnvironment("Geocoding__Google__BaseUrl", ReferenceExpression.Create($"{stubsEndpoint}/google/maps/api/"))
+    .WithEnvironment("Geocoding__Wikidata__BaseUrl", ReferenceExpression.Create($"{stubsEndpoint}/wikidata/w/"))
     .WithEnvironment("Search__Google__BaseUrl", ReferenceExpression.Create($"{stubsEndpoint}/google/places/v1/"))
     .WaitFor(stubs);
 
