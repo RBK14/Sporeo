@@ -110,19 +110,55 @@ public sealed class LocationDependencyInjectionTests
     }
 
     [Fact]
-    public async Task WikidataOptions_WithEmptyVenueTypes_ShouldFailValidation()
+    public async Task WikidataOptions_WithVenueTypeThatIsNotItemId_ShouldFailValidation()
     {
-        // The configuration binder appends to an array and cannot empty it, and VenueTypes is init-only:
-        // the empty array is set by reflection, after binding and before validation.
-        var services = CreateServices();
-        services.PostConfigure<WikidataOptions>(options =>
-            typeof(WikidataOptions).GetProperty(nameof(WikidataOptions.VenueTypes))!
-                .SetValue(options, Array.Empty<string>()));
-        await using var provider = services.BuildServiceProvider();
+        await using var provider = CreateServices(values =>
+                values["Geocoding:Wikidata:VenueTypes:0"] = "abc")
+            .BuildServiceProvider();
 
         var act = () => _ = provider.GetRequiredService<IOptions<WikidataOptions>>().Value;
 
-        act.Should().Throw<OptionsValidationException>();
+        act.Should().Throw<OptionsValidationException>().WithMessage("*VenueTypes*");
+    }
+
+    [Fact]
+    public async Task WikidataOptions_WithInvalidLanguageCode_ShouldFailValidation()
+    {
+        await using var provider = CreateServices(values =>
+                values["Geocoding:Wikidata:Languages:0"] = "english!")
+            .BuildServiceProvider();
+
+        var act = () => _ = provider.GetRequiredService<IOptions<WikidataOptions>>().Value;
+
+        act.Should().Throw<OptionsValidationException>().WithMessage("*Languages*");
+    }
+
+    [Fact]
+    public async Task WikidataOptions_WithConfiguredVenueType_ShouldReplaceDefaultVenueTypes()
+    {
+        await using var provider = CreateServices(values =>
+                values["Geocoding:Wikidata:VenueTypes:0"] = "Q1")
+            .BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<WikidataOptions>>().Value;
+
+        options.VenueTypes.Should().Equal("Q1");
+        options.EffectiveVenueTypes.Should().Equal("Q1");
+    }
+
+    [Fact]
+    public async Task WikidataOptions_WhenNothingConfigured_ShouldUseDefaultLists()
+    {
+        await using var provider = CreateServices().BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<WikidataOptions>>().Value;
+
+        options.VenueTypes.Should().BeNull();
+        options.VenueKeywords.Should().BeNull();
+        options.Languages.Should().BeNull();
+        options.EffectiveVenueTypes.Should().Equal(WikidataOptions.DefaultVenueTypes);
+        options.EffectiveVenueKeywords.Should().Equal(WikidataOptions.DefaultVenueKeywords);
+        options.EffectiveLanguages.Should().Equal(WikidataOptions.DefaultLanguages);
     }
 
     [Fact]

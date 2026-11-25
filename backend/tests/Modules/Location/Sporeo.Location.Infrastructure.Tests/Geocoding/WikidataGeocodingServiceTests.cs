@@ -195,6 +195,57 @@ public sealed class WikidataGeocodingServiceTests
     }
 
     [Fact]
+    public async Task GetVenueLocationAsync_WhenOnlyPolishLabelHasVenueKeyword_ShouldAcceptThroughPolishLabel()
+    {
+        var sut = CreateSut(Routed(
+            Search("Q700"),
+            Entities(Entity("Q700", "Stadion Miejski w Zambrowie", "", coordinate: (52.9889, 22.2430), language: "pl"))));
+
+        var result = await sut.GetVenueLocationAsync("Stadion Miejski", null, "Zambrow", "Poland");
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Coordinates.Latitude.Should().BeApproximately(52.9889, 0.0001);
+        result.Value.Coordinates.Longitude.Should().BeApproximately(22.2430, 0.0001);
+    }
+
+    [Fact]
+    public async Task GetVenueLocationAsync_WhenDefaultLanguages_ShouldRequestEnglishAndPolishLabels()
+    {
+        var handler = Found();
+        var sut = CreateSut(handler);
+
+        await sut.GetVenueLocationAsync("The National Stadium", null, "Warsaw", "Poland");
+
+        handler.Requests[1].Uri.Query.Should().Contain("languages=en%7Cpl");
+    }
+
+    [Fact]
+    public async Task GetVenueLocationAsync_WhenLanguagesConfigured_ShouldRequestOnlyConfiguredLanguages()
+    {
+        var handler = Found();
+        var sut = CreateSut(handler, new WikidataOptions { Languages = ["en"] });
+
+        await sut.GetVenueLocationAsync("The National Stadium", null, "Warsaw", "Poland");
+
+        handler.Requests[1].Uri.Query.Should().Contain("languages=en&").And.NotContain("languages=en%7C");
+    }
+
+    [Fact]
+    public async Task GetVenueLocationAsync_WhenVenueKeywordsConfigured_ShouldReplaceDefaultKeywords()
+    {
+        var sut = CreateSut(
+            Routed(
+                Search("Q800"),
+                Entities(Entity("Q800", "Central Arena", "building in Poland", coordinate: (50.0647, 19.9450)))),
+            new WikidataOptions { VenueKeywords = ["stadium"] });
+
+        var result = await sut.GetVenueLocationAsync("Central Arena", null, "Krakow", "Poland");
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Geocoding.NotFound");
+    }
+
+    [Fact]
     public async Task GetVenueLocationAsync_WhenSearchIsEmpty_ShouldReturnNotFoundWithoutEntityRequest()
     {
         var handler = CapturingHandler.Json(SearchEmptyResponse);
@@ -296,7 +347,7 @@ public sealed class WikidataGeocodingServiceTests
     internal static CapturingHandler Routed(string searchJson, string entitiesJson) =>
         new(request => JsonResponse(IsSearch(request) ? searchJson : entitiesJson));
 
-    internal static WikidataGeocodingService CreateSut(HttpMessageHandler handler)
+    internal static WikidataGeocodingService CreateSut(HttpMessageHandler handler, WikidataOptions? options = null)
     {
         var httpClient = new HttpClient(handler)
         {
@@ -306,7 +357,7 @@ public sealed class WikidataGeocodingServiceTests
 
         return new WikidataGeocodingService(
             httpClient,
-            Options.Create(new WikidataOptions()),
+            Options.Create(options ?? new WikidataOptions()),
             NullLogger<WikidataGeocodingService>.Instance);
     }
 
@@ -348,7 +399,8 @@ public sealed class WikidataGeocodingServiceTests
         string label,
         string description,
         string? instanceOf = null,
-        (double Latitude, double Longitude)? coordinate = null)
+        (double Latitude, double Longitude)? coordinate = null,
+        string language = "en")
     {
         var claims = new JsonObject();
 
@@ -375,8 +427,8 @@ public sealed class WikidataGeocodingServiceTests
         return (id, new JsonObject
         {
             ["id"] = id,
-            ["labels"] = new JsonObject { ["en"] = Term(label) },
-            ["descriptions"] = new JsonObject { ["en"] = Term(description) },
+            ["labels"] = new JsonObject { [language] = Term(label, language) },
+            ["descriptions"] = new JsonObject { [language] = Term(description, language) },
             ["claims"] = claims
         });
     }
@@ -391,5 +443,5 @@ public sealed class WikidataGeocodingServiceTests
             }
         };
 
-    private static JsonObject Term(string value) => new() { ["language"] = "en", ["value"] = value };
+    private static JsonObject Term(string value, string language = "en") => new() { ["language"] = language, ["value"] = value };
 }

@@ -15,7 +15,7 @@ namespace Sporeo.Location.Infrastructure.Tests.Geocoding;
 
 public sealed class FallbackGeocodingDecoratorTests
 {
-    private const string ExpectedCacheKey = "location:venues:v2:national stadium, warsaw, poland";
+    private const string ExpectedCacheKey = "location:venues:v3:national stadium, warsaw, poland";
     private const string NominatimFound =
         """[{"lat":"52.2297","lon":"21.0122","address":{"city":"Warsaw","country":"Poland"}}]""";
     private const string NominatimAreaOnly =
@@ -162,6 +162,20 @@ public sealed class FallbackGeocodingDecoratorTests
             Arg.Is<CacheEntry>(entry => !entry.IsFound),
             TimeSpan.FromDays(30),
             Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GetVenueLocationAsync_WhenNominatimNotFoundAndWikidataErrs_ShouldReturnWikidataErrorWithoutCaching()
+    {
+        var sut = CreateSut(
+            CapturingHandler.Json("[]"),
+            CapturingHandler.Status(HttpStatusCode.ServiceUnavailable));
+
+        var result = await GeocodeAsync(sut);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Geocoding.HttpError");
+        await _cacheService.DidNotReceiveWithAnyArgs().SetAsync<CacheEntry>(default!, default!, default, default);
     }
 
     [Fact]
