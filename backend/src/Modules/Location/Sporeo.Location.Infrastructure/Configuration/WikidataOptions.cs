@@ -55,19 +55,64 @@ public sealed class WikidataOptions : ISequentialProviderOptions
     /// </summary>
     public TimeSpan RequestTimeout { get; init; } = TimeSpan.FromSeconds(15);
 
-    /// <summary>
-    /// Gets the Wikidata item ids accepted as an instance of (<c>P31</c>) a venue: stadium, association football
-    /// stadium, sports venue and arena by default. A candidate of any of these types is a venue.
-    /// </summary>
-    public string[] VenueTypes { get; init; } = ["Q483110", "Q1154710", "Q1076486", "Q641226"];
+    // The three lists below default to null and are resolved through the Effective* members. A non-null default array
+    // would not work: the configuration binder appends configured items to an existing array, so the defaults could
+    // never be narrowed from appsettings.
 
     /// <summary>
-    /// Gets the words that mark a candidate as a venue when its English label or description contains one of them
-    /// (case-insensitive). They catch venues typed more specifically than <see cref="VenueTypes"/>.
+    /// The venue types used when <see cref="VenueTypes"/> is not configured: stadium, association football
+    /// stadium, sports venue and arena.
     /// </summary>
-    public string[] VenueKeywords { get; init; } =
+    public static readonly IReadOnlyList<string> DefaultVenueTypes = ["Q483110", "Q1154710", "Q1076486", "Q641226"];
+
+    /// <summary>
+    /// The venue keywords used when <see cref="VenueKeywords"/> is not configured.
+    /// </summary>
+    public static readonly IReadOnlyList<string> DefaultVenueKeywords =
     [
         "stadium", "stadion", "arena", "ground", "park", "field", "hall", "venue", "estadio", "stade", "stadio",
         "circuit", "racing", "raceway", "track", "boisko", "sports"
     ];
+
+    /// <summary>
+    /// The languages used when <see cref="Languages"/> is not configured.
+    /// </summary>
+    public static readonly IReadOnlyList<string> DefaultLanguages = ["en", "pl"];
+
+    /// <summary>
+    /// Gets the Wikidata item ids accepted as an instance of (<c>P31</c>) a venue. A candidate of any of these types
+    /// is a venue. A configured list replaces <see cref="DefaultVenueTypes"/> instead of extending it;
+    /// <see langword="null"/> means the default.
+    /// </summary>
+    public IReadOnlyList<string>? VenueTypes { get; init; }
+
+    /// <summary>
+    /// Gets the words that mark a candidate as a venue when its label or description in one of the
+    /// <see cref="Languages"/> contains one of them (case-insensitive). They catch venues typed more specifically
+    /// than <see cref="VenueTypes"/>. A configured list replaces <see cref="DefaultVenueKeywords"/> instead of
+    /// extending it; <see langword="null"/> means the default.
+    /// </summary>
+    public IReadOnlyList<string>? VenueKeywords { get; init; }
+
+    /// <summary>
+    /// Gets the languages of the labels and descriptions requested from Wikidata and searched for venue keywords.
+    /// A configured list replaces <see cref="DefaultLanguages"/> instead of extending it;
+    /// <see langword="null"/> means the default.
+    /// </summary>
+    public IReadOnlyList<string>? Languages { get; init; }
+
+    /// <summary>
+    /// Gets <see cref="VenueTypes"/>, or <see cref="DefaultVenueTypes"/> when it is not configured.
+    /// </summary>
+    internal IReadOnlyList<string> EffectiveVenueTypes => VenueTypes ?? DefaultVenueTypes;
+
+    /// <summary>
+    /// Gets <see cref="VenueKeywords"/>, or <see cref="DefaultVenueKeywords"/> when it is not configured.
+    /// </summary>
+    internal IReadOnlyList<string> EffectiveVenueKeywords => VenueKeywords ?? DefaultVenueKeywords;
+
+    /// <summary>
+    /// Gets <see cref="Languages"/>, or <see cref="DefaultLanguages"/> when it is not configured.
+    /// </summary>
+    internal IReadOnlyList<string> EffectiveLanguages => Languages ?? DefaultLanguages;
 }

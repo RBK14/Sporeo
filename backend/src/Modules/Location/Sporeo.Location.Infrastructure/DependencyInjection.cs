@@ -24,6 +24,7 @@ using Sporeo.Location.Infrastructure.Providers.Nominatim;
 using Sporeo.Location.Infrastructure.Providers.Wikidata;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.RegularExpressions;
 using System.Threading.RateLimiting;
 
 namespace Sporeo.Location.Infrastructure;
@@ -171,14 +172,41 @@ public static class DependencyInjection
     {
         services.AddSequentialProviderOptions<WikidataOptions>(configuration, WikidataOptions.SectionName)
             .Validate(
-                options => options.VenueTypes is { Length: > 0 },
-                "Geocoding:Wikidata VenueTypes must contain at least one item id.")
+                options => IsUsableList(options.VenueTypes),
+                "Geocoding:Wikidata VenueTypes must contain at least one item id and no blank entries.")
+            .Validate(
+                options => options.EffectiveVenueTypes.All(type => ItemIdPattern.IsMatch(type)),
+                "Geocoding:Wikidata VenueTypes must contain Wikidata item ids such as Q483110.")
+            .Validate(
+                options => IsUsableList(options.VenueKeywords),
+                "Geocoding:Wikidata VenueKeywords must contain at least one keyword and no blank entries.")
+            .Validate(
+                options => IsUsableList(options.Languages),
+                "Geocoding:Wikidata Languages must contain at least one language code and no blank entries.")
+            .Validate(
+                options => options.EffectiveLanguages.All(language => LanguageCodePattern.IsMatch(language)),
+                "Geocoding:Wikidata Languages must contain language codes such as en or pl.")
             .ValidateOnStart();
 
         // Wikimedia asks API clients to send requests one at a time; one second apart also keeps a geocoding
         // (a search and an entity lookup) well under the request limits.
         services.AddSequentialProviderClient<WikidataGeocodingService, WikidataOptions>("wikidata-rate-limit");
     }
+
+    private static readonly Regex ItemIdPattern = new(
+        "^Q[1-9][0-9]*$",
+        RegexOptions.CultureInvariant,
+        TimeSpan.FromMilliseconds(100));
+
+    private static readonly Regex LanguageCodePattern = new(
+        "^[a-z]{2,3}(-[a-z]+)?$",
+        RegexOptions.CultureInvariant,
+        TimeSpan.FromMilliseconds(100));
+
+    // An unconfigured list (null) is valid and means the default; a configured one replaces the default,
+    // so it must not be empty or hold blank entries.
+    private static bool IsUsableList(IReadOnlyList<string>? list) =>
+        list is null || (list.Count > 0 && list.All(item => !string.IsNullOrWhiteSpace(item)));
 
     /// <summary>
     /// Binds the options of a sequential provider client and adds the validation the provider usage policies share.

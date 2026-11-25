@@ -14,7 +14,7 @@ namespace Sporeo.Location.Infrastructure.Providers.Wikidata;
 /// <summary>
 /// Wikidata (CC0) provider, used by <see cref="FallbackGeocodingDecorator"/> when Nominatim cannot locate a venue.
 /// It searches for items with a coordinate location (<c>P625</c>) named like the venue and takes the first one that is
-/// a sports venue, by its type (<c>P31</c>) or by a venue word in its English label or description.
+/// a sports venue, by its type (<c>P31</c>) or by a venue word in its label or description in the configured languages.
 /// The HTTP client's pipeline sends one request at a time, at least one second apart, with the identifying
 /// User-Agent the Wikimedia User-Agent policy requires.
 /// </summary>
@@ -30,7 +30,6 @@ internal sealed class WikidataGeocodingService(
     private const int SearchLimit = 5;
     private const string CoordinateLocationProperty = "P625";
     private const string InstanceOfProperty = "P31";
-    private const string Language = "en";
 
     private static readonly TimeSpan KeywordMatchTimeout = TimeSpan.FromMilliseconds(100);
 
@@ -136,7 +135,8 @@ internal sealed class WikidataGeocodingService(
     {
         var ids = Uri.EscapeDataString(string.Join('|', itemIds));
         var props = Uri.EscapeDataString("labels|descriptions|claims");
-        var requestUri = $"api.php?action=wbgetentities&ids={ids}&props={props}&languages={Language}&format=json";
+        var languages = Uri.EscapeDataString(string.Join('|', options.Value.EffectiveLanguages));
+        var requestUri = $"api.php?action=wbgetentities&ids={ids}&props={props}&languages={languages}&format=json";
 
         var result = await GetAsync<WikidataEntitiesResponse>(requestUri, payload => payload.Error, venueName, cancellationToken);
         if (result.IsFailure)
@@ -212,8 +212,8 @@ internal sealed class WikidataGeocodingService(
         IReadOnlyList<string> itemIds,
         IReadOnlyDictionary<string, WikidataEntity> entities)
     {
-        var venueTypes = options.Value.VenueTypes;
-        var venueKeywords = options.Value.VenueKeywords;
+        var venueTypes = options.Value.EffectiveVenueTypes;
+        var venueKeywords = options.Value.EffectiveVenueKeywords;
 
         foreach (var itemId in itemIds)
         {
@@ -248,14 +248,17 @@ internal sealed class WikidataGeocodingService(
             ? id.GetString()
             : null;
 
-    // A keyword at the start of a word of "label description": it also catches venues typed more specifically than
-    // the configured venue types, for example a racing circuit or a cricket ground. Only the start of the word is
+    // A keyword at the start of a word of the labels and descriptions: it also catches venues typed more specifically
+    // than the configured venue types, for example a racing circuit or a cricket ground. Only the start of the word is
     // anchored, so inflected forms ("stadionu") match, while a keyword inside a word ("Sheffield") does not.
+    // The text holds every label and description the entity came with, which are those of the requested languages
+    // only, so a Polish-only item (a small "Stadion Miejski w ..." with just a pl label) is matched through its
+    // Polish label.
     private static bool HasVenueKeyword(WikidataEntity entity, IReadOnlyList<string> venueKeywords)
     {
-        var label = entity.Labels?.GetValueOrDefault(Language)?.Value;
-        var description = entity.Descriptions?.GetValueOrDefault(Language)?.Value;
-        var text = $"{label} {description}";
+        var texts = (entity.Labels?.Values.Select(label => label.Value) ?? [])
+            .Concat(entity.Descriptions?.Values.Select(description => description.Value) ?? []);
+        var text = string.Join(' ', texts.Where(value => !string.IsNullOrWhiteSpace(value)));
 
         return venueKeywords.Any(keyword =>
             !string.IsNullOrWhiteSpace(keyword) &&
