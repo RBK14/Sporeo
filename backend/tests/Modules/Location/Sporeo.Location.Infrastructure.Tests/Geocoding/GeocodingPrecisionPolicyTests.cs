@@ -54,36 +54,4 @@ public sealed class GeocodingPrecisionPolicyTests
     {
         GeocodingPrecisionPolicy.IsPreciseNominatim(null, null, null).Should().BeTrue();
     }
-
-    public static TheoryData<string[]?> ImpreciseGoogleTypes => new()
-    {
-        new[] { "country", "political" },
-        new[] { "locality", "political" },
-        new[] { "administrative_area_level_1", "political" },
-        new[] { "postal_code" },
-        new[] { "political" }
-    };
-
-    public static TheoryData<string[]?> PreciseGoogleTypes => new()
-    {
-        new[] { "establishment", "point_of_interest", "stadium" },
-        new[] { "premise" },
-        new[] { "street_address" },
-        new[] { "route" },
-        null
-    };
-
-    [Theory]
-    [MemberData(nameof(ImpreciseGoogleTypes))]
-    public void IsPreciseGoogle_WhenTypesAreArea_ShouldBeImprecise(string[]? types)
-    {
-        GeocodingPrecisionPolicy.IsPreciseGoogle(types).Should().BeFalse();
-    }
-
-    [Theory]
-    [MemberData(nameof(PreciseGoogleTypes))]
-    public void IsPreciseGoogle_WhenTypesAreNotArea_ShouldBePrecise(string[]? types)
-    {
-        GeocodingPrecisionPolicy.IsPreciseGoogle(types).Should().BeTrue();
-    }
 }

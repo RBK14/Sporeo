@@ -20,7 +20,6 @@ public sealed class LocationApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:location-db", "Host=127.0.0.1;Database=location;Username=postgres;Password=placeholder");
         builder.UseSetting("ConnectionStrings:redis", "localhost:6379");
         builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:5672");
-        builder.UseSetting("Geocoding:Google:ApiKey", "google-test-key");
         builder.UseSetting("Search:Google:ApiKey", "places-test-key");
 
         // The bus and its outbox delivery would reach for RabbitMQ. None of the tests needs them, so they stay stopped.
