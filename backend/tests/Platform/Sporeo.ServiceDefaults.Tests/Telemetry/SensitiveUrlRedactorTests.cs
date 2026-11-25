@@ -18,12 +18,21 @@ public sealed class SensitiveUrlRedactorTests
     }
 
     [Fact]
-    public void Redact_ShouldRedactGoogleApiKeyAndAddressQuery()
+    public void Redact_ShouldRedactWikidataSearchQueryAndKeepActionAndList()
     {
-        var googleUrl = "https://maps.googleapis.com/maps/api/geocode/json?address=national%20stadium%2C%20warsaw&key=super-secret-key";
+        var wikidataUrl = "https://www.wikidata.org/w/api.php?action=query&list=search&srsearch=National%20Stadium%20Warsaw%20haswbstatement%3AP625&srlimit=5&format=json";
 
-        SensitiveUrlRedactor.Redact(googleUrl).Should().Be(
-            "https://maps.googleapis.com/maps/api/geocode/json?address=REDACTED&key=REDACTED");
+        SensitiveUrlRedactor.Redact(wikidataUrl).Should().Be(
+            "https://www.wikidata.org/w/api.php?action=query&list=search&srsearch=REDACTED&srlimit=5&format=json");
+    }
+
+    [Fact]
+    public void Redact_ShouldRedactApiKeyQueryParameter()
+    {
+        var url = "https://api.example.test/geocode?q=stadium&key=super-secret-key&format=json";
+
+        SensitiveUrlRedactor.Redact(url).Should().Be(
+            "https://api.example.test/geocode?q=REDACTED&key=REDACTED&format=json");
     }
 
     [Fact]

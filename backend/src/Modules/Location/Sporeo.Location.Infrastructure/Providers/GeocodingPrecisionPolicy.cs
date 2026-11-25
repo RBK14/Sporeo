@@ -27,21 +27,6 @@ internal static class GeocodingPrecisionPolicy
     private static readonly FrozenSet<string> NominatimPreciseTypes = new[] { "house", "houses" }
         .ToFrozenSet(StringComparer.Ordinal);
 
-    // Google result types that name an area. "natural_feature" is deliberately absent. "route" (a street) is accepted.
-    private static readonly FrozenSet<string> GoogleAreaTypes = new[]
-    {
-        "country",
-        "administrative_area_level_1", "administrative_area_level_2", "administrative_area_level_3",
-        "administrative_area_level_4", "administrative_area_level_5", "administrative_area_level_6",
-        "administrative_area_level_7",
-        "locality", "sublocality",
-        "sublocality_level_1", "sublocality_level_2", "sublocality_level_3", "sublocality_level_4", "sublocality_level_5",
-        "postal_code", "postal_code_prefix", "postal_town",
-        "neighborhood", "colloquial_area",
-        // "political" never marks a venue, so a result typed only with it is an area too.
-        "political"
-    }.ToFrozenSet(StringComparer.Ordinal);
-
     /// <summary>
     /// Returns <see langword="true"/> when the Nominatim hit is a place rather than an area.
     /// </summary>
@@ -55,10 +40,4 @@ internal static class GeocodingPrecisionPolicy
 
         return true;
     }
-
-    /// <summary>
-    /// Returns <see langword="true"/> when the Google result is a place rather than an area.
-    /// </summary>
-    public static bool IsPreciseGoogle(IReadOnlyList<string>? types) =>
-        types is null || !types.Any(GoogleAreaTypes.Contains);
 }

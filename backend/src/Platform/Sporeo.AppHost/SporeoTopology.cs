@@ -36,7 +36,6 @@ internal static class SporeoTopology
     {
         var postgresPassword = builder.AddParameter("postgres-password", secret: true);
         var theSportsDbApiKey = builder.AddParameter("thesportsdb-apikey", secret: true);
-        var googleGeocodingApiKey = builder.AddParameter("google-geocoding-apikey", secret: true);
         var googlePlacesApiKey = builder.AddParameter("google-places-apikey", secret: true);
 
         var redis = builder.AddRedis("redis");
@@ -153,7 +152,6 @@ internal static class SporeoTopology
             .WithReference(locationDb)
             .WithReference(redis)
             .WithReference(rabbitMq)
-            .WithEnvironment("Geocoding__Google__ApiKey", googleGeocodingApiKey)
             .WithEnvironment("Search__Google__ApiKey", googlePlacesApiKey)
             .WaitFor(redis)
             .WaitFor(rabbitMq)

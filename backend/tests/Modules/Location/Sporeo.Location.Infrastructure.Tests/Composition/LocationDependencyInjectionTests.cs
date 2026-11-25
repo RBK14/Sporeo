@@ -17,9 +17,9 @@ using Sporeo.Location.Core.Search.Abstractions;
 using Sporeo.Location.Infrastructure.Configuration;
 using Sporeo.Location.Infrastructure.Persistence;
 using Sporeo.Location.Infrastructure.Providers;
-using Sporeo.Location.Infrastructure.Providers.Google;
 using Sporeo.Location.Infrastructure.Providers.Nominatim;
 using Sporeo.Location.Infrastructure.Providers.GooglePlaces;
+using Sporeo.Location.Infrastructure.Providers.Wikidata;
 using Sporeo.Location.Infrastructure.Tests.Geocoding;
 using Sporeo.Location.Infrastructure.Tests.Http;
 using Sporeo.Location.Infrastructure.Tests.Search;
@@ -77,30 +77,125 @@ public sealed class LocationDependencyInjectionTests
     }
 
     [Fact]
-    public async Task GoogleGeocodingOptions_WithoutApiKey_ShouldFailValidation()
+    public async Task GeocodingService_ShouldResolveToFallbackDecorator()
     {
-        await using var provider = CreateServices(values => values.Remove("Geocoding:Google:ApiKey"))
+        await using var provider = CreateServices().BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+
+        scope.ServiceProvider.GetRequiredService<IGeocodingService>().Should().BeOfType<FallbackGeocodingDecorator>();
+    }
+
+    [Fact]
+    public async Task WikidataOptions_WithPlaceholderUserAgent_ShouldFailValidation()
+    {
+        await using var provider = CreateServices(values =>
+                values["Geocoding:Wikidata:UserAgent"] = "x (contact@example.com)")
             .BuildServiceProvider();
 
-        var act = () => _ = provider.GetRequiredService<IOptions<GoogleGeocodingOptions>>().Value;
+        var act = () => _ = provider.GetRequiredService<IOptions<WikidataOptions>>().Value;
 
         act.Should().Throw<OptionsValidationException>();
     }
 
     [Fact]
-    public async Task GoogleClient_ShouldAddApiKeyAsQueryParameterBeforeSending()
+    public async Task WikidataOptions_WithMinRequestIntervalBelowOneSecond_ShouldFailValidation()
     {
-        var handler = CapturingHandler.Json(GoogleGeocodingServiceTests.FoundResponse);
-        var services = CreateServices();
-        services.AddHttpClient<GoogleGeocodingService>().ConfigurePrimaryHttpMessageHandler(() => handler);
+        await using var provider = CreateServices(values =>
+                values["Geocoding:Wikidata:MinRequestInterval"] = "00:00:00.5")
+            .BuildServiceProvider();
+
+        var act = () => _ = provider.GetRequiredService<IOptions<WikidataOptions>>().Value;
+
+        act.Should().Throw<OptionsValidationException>();
+    }
+
+    [Fact]
+    public async Task WikidataOptions_WithVenueTypeThatIsNotItemId_ShouldFailValidation()
+    {
+        await using var provider = CreateServices(values =>
+                values["Geocoding:Wikidata:VenueTypes:0"] = "abc")
+            .BuildServiceProvider();
+
+        var act = () => _ = provider.GetRequiredService<IOptions<WikidataOptions>>().Value;
+
+        act.Should().Throw<OptionsValidationException>().WithMessage("*VenueTypes*");
+    }
+
+    [Fact]
+    public async Task WikidataOptions_WithInvalidLanguageCode_ShouldFailValidation()
+    {
+        await using var provider = CreateServices(values =>
+                values["Geocoding:Wikidata:Languages:0"] = "english!")
+            .BuildServiceProvider();
+
+        var act = () => _ = provider.GetRequiredService<IOptions<WikidataOptions>>().Value;
+
+        act.Should().Throw<OptionsValidationException>().WithMessage("*Languages*");
+    }
+
+    [Fact]
+    public async Task WikidataOptions_WithConfiguredVenueType_ShouldReplaceDefaultVenueTypes()
+    {
+        await using var provider = CreateServices(values =>
+                values["Geocoding:Wikidata:VenueTypes:0"] = "Q1")
+            .BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<WikidataOptions>>().Value;
+
+        options.VenueTypes.Should().Equal("Q1");
+        options.EffectiveVenueTypes.Should().Equal("Q1");
+    }
+
+    [Fact]
+    public async Task WikidataOptions_WhenNothingConfigured_ShouldUseDefaultLists()
+    {
+        await using var provider = CreateServices().BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<WikidataOptions>>().Value;
+
+        options.VenueTypes.Should().BeNull();
+        options.VenueKeywords.Should().BeNull();
+        options.Languages.Should().BeNull();
+        options.EffectiveVenueTypes.Should().Equal(WikidataOptions.DefaultVenueTypes);
+        options.EffectiveVenueKeywords.Should().Equal(WikidataOptions.DefaultVenueKeywords);
+        options.EffectiveLanguages.Should().Equal(WikidataOptions.DefaultLanguages);
+    }
+
+    [Fact]
+    public async Task WikidataOptions_WithHttpBaseUrl_ShouldFailValidation()
+    {
+        await using var provider = CreateServices(values =>
+                values["Geocoding:Wikidata:BaseUrl"] = "http://www.wikidata.org/w/")
+            .BuildServiceProvider();
+
+        var act = () => _ = provider.GetRequiredService<IOptions<WikidataOptions>>().Value;
+
+        act.Should().Throw<OptionsValidationException>();
+    }
+
+    [Fact]
+    public async Task WikidataClient_ShouldSendConfiguredUserAgent()
+    {
+        const string userAgent = "Sporeo-Tests/1.0 (wikidata-tests; contact@sporeo.app)";
+        var sentUserAgents = new List<string>();
+        var handler = new CapturingHandler(request =>
+        {
+            sentUserAgents.Add(request.Headers.UserAgent.ToString());
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(WikidataGeocodingServiceTests.SearchEmptyResponse)
+            };
+        });
+        var services = CreateServices(values => values["Geocoding:Wikidata:UserAgent"] = userAgent);
+        services.AddHttpClient<WikidataGeocodingService>().ConfigurePrimaryHttpMessageHandler(() => handler);
         await using var provider = services.BuildServiceProvider();
 
-        var result = await provider.GetRequiredService<GoogleGeocodingService>()
+        var result = await provider.GetRequiredService<WikidataGeocodingService>()
             .GetVenueLocationAsync("National Stadium", null, "Warsaw", "Poland");
 
-        result.IsSuccess.Should().BeTrue();
-        handler.Requests.Should().ContainSingle()
-            .Which.Uri.Query.Should().EndWith("&key=google-test-key");
+        result.IsFailure.Should().BeTrue();
+        handler.Requests.Should().NotBeEmpty();
+        sentUserAgents.Should().OnlyContain(sent => sent == userAgent);
     }
 
     [Fact]
@@ -283,7 +378,6 @@ public sealed class LocationDependencyInjectionTests
             ["ConnectionStrings:rabbitmq"] = "amqp://guest:guest@localhost:5672",
             ["Geocoding:Nominatim:BaseUrl"] = "https://nominatim.openstreetmap.org",
             ["Geocoding:Nominatim:UserAgent"] = "Sporeo/1.0 (location-tests; contact@sporeo.app)",
-            ["Geocoding:Google:ApiKey"] = "google-test-key",
             ["Search:Google:ApiKey"] = "places-test-key"
         };
 

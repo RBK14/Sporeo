@@ -31,7 +31,7 @@ public sealed class Uc10GeocodingTests(E2EEnvironment environment) : E2ETest(env
         venue.Coordinates!.Latitude.Should().BeApproximately(Latitude, 1e-6);
         venue.Coordinates.Longitude.Should().BeApproximately(Longitude, 1e-6);
         (await geocoding.NominatimRequestsAsync()).Should().Be(1);
-        (await geocoding.GoogleRequestsAsync()).Should().Be(0, "Nominatim found the venue, so the fallback is not asked");
+        (await geocoding.WikidataRequestsAsync()).Should().Be(0, "Nominatim found the venue, so the fallback is not asked");
     }
 
     [Fact]
@@ -84,13 +84,13 @@ public sealed class Uc10GeocodingTests(E2EEnvironment environment) : E2ETest(env
         await geocoding.NominatimFindsAsync(Latitude, Longitude, City);
 
         await WaitForGeocodingAsync(venueId, "Resolved");
-        (await geocoding.GoogleRequestsAsync()).Should().Be(0, "a rate limit is waited out, not passed to the fallback");
+        (await geocoding.WikidataRequestsAsync()).Should().Be(0, "a rate limit is waited out, not passed to the fallback");
     }
 
     [Fact]
     public async Task Alternative_4b_a_venue_no_provider_finds_is_left_for_the_review_of_the_administrator()
     {
-        // No answer of the test: Nominatim finds nothing and Google answers ZERO_RESULTS.
+        // No answer of the test: Nominatim finds nothing and Wikidata answers an empty search.
         var name = UniqueName("Arena");
         var geocoding = new GeocodingStubs(Stubs, name);
 
@@ -100,7 +100,24 @@ public sealed class Uc10GeocodingTests(E2EEnvironment environment) : E2ETest(env
         venue.Coordinates.Should().BeNull();
         venue.Geocoding.ErrorCode.Should().Be("Geocoding.NotFound");
         (await geocoding.NominatimRequestsAsync()).Should().Be(1);
-        (await geocoding.GoogleRequestsAsync()).Should().Be(1);
+        (await geocoding.WikidataRequestsAsync()).Should().Be(2, "Wikidata is searched for the name with the city, then for the name alone");
+    }
+
+    [Fact]
+    public async Task Alternative_4c_a_venue_nominatim_misses_is_located_by_wikidata()
+    {
+        // No answer of the test for Nominatim (it finds nothing); Wikidata knows the venue as a stadium.
+        var name = UniqueName("Arena");
+        var geocoding = new GeocodingStubs(Stubs, name);
+        await geocoding.WikidataFindsAsync(Latitude, Longitude);
+
+        var venueId = await Admin.CreateVenueAsync(new CreateVenueRequest(name, null, City, "Poland", null, null));
+
+        var venue = await WaitForGeocodingAsync(venueId, "Resolved");
+        venue.Coordinates!.Latitude.Should().BeApproximately(Latitude, 1e-6);
+        venue.Coordinates.Longitude.Should().BeApproximately(Longitude, 1e-6);
+        (await geocoding.NominatimRequestsAsync()).Should().Be(1);
+        (await geocoding.WikidataRequestsAsync()).Should().Be(1, "the search for the name with the city already finds the venue");
     }
 
     [Fact]
@@ -131,12 +148,14 @@ public sealed class Uc10GeocodingTests(E2EEnvironment environment) : E2ETest(env
     [Fact]
     public async Task Alternative_6b_a_geocoding_that_keeps_failing_is_set_aside_once_its_retries_are_exhausted()
     {
-        // Nominatim fails, so location-api asks Google, which keeps rate limiting: every attempt fails with an error
-        // a retry could fix. (A 429, unlike a 5xx, does not open the circuit breaker of Google for the next tests.)
+        // Nominatim fails, so location-api asks Wikidata, which keeps rate limiting: every attempt fails with an error
+        // a retry could fix. The Wikidata client retries a 429 itself (the Retry-After: 1 of the stub keeps each wait
+        // short) and then reports Geocoding.RateLimited, so the command is redelivered. The client has no circuit breaker;
+        // a 429 is used because it is the error that is retried, not because a 5xx would affect the next tests.
         var name = UniqueName("Arena");
         var geocoding = new GeocodingStubs(Stubs, name);
         await geocoding.NominatimFailsAsync(500);
-        await geocoding.GoogleFailsAsync(429);
+        await geocoding.WikidataFailsAsync(429);
 
         var venueId = await Admin.CreateVenueAsync(new CreateVenueRequest(name, null, City, "Poland", null, null));
 

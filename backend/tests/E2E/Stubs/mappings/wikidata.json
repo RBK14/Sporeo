@@ -4,14 +4,14 @@
       "priority": 10,
       "request": {
         "method": "GET",
-        "urlPath": "/google/maps/api/geocode/json"
+        "urlPath": "/wikidata/w/api.php"
       },
       "response": {
         "status": 200,
         "headers": {
           "Content-Type": "application/json; charset=utf-8"
         },
-        "bodyFileName": "google/geocode_zero_results.json"
+        "bodyFileName": "wikidata/search_empty.json"
       }
     }
   ]

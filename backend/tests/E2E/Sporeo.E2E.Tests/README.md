@@ -64,8 +64,8 @@ dead-lettered while a test waits.
   winning over a late geocoding result), `Consistently` checks the value for a period longer than the work takes.
 - **No fixed sleeps**: background work is awaited with `Eventually`.
 - **Rate limits with `Retry-After: 1`.** A 429 of TheSportsDB starts a cooldown shared by every request of the worker;
-  one second keeps it from holding back the next tests. Geocoding failures use a 429 of Google rather than a 5xx, which
-  would open its circuit breaker for the next tests.
+  one second keeps it from holding back the next tests. Geocoding failures of the fallback use a 429 of Wikidata (the
+  client retries it after `Retry-After`, one second here).
 
 ## Left to other levels
 

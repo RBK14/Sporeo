@@ -17,7 +17,10 @@ internal sealed class GeocodingCache(ICacheService cacheService)
     // (for example the centre of a country found for a vague venue name) cannot be filtered: bumping the version
     // makes all of them unreachable. Bump it again whenever the cached data would be wrong under a new rule.
     // Keys before the precision policy had no version segment; they count as v1.
-    private const string Version = "v2";
+    // v3 replaced the Google Geocoding fallback with Wikidata: entries written before it are no longer read, because
+    // Google results may not be kept beyond the 30 days its terms allow, and misses cached before Wikidata was asked
+    // must not block it.
+    private const string Version = "v3";
 
     private static readonly TimeSpan FoundCacheTtl = TimeSpan.FromDays(90);
     private static readonly TimeSpan MissCacheTtl = TimeSpan.FromDays(30);

@@ -5,7 +5,7 @@ namespace Sporeo.Location.Infrastructure.Configuration;
 /// <summary>
 /// Configuration options for the Nominatim geocoding client.
 /// </summary>
-public sealed class NominatimOptions
+public sealed class NominatimOptions : ISequentialProviderOptions
 {
     /// <summary>
     /// Configuration section name.

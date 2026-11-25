@@ -42,9 +42,9 @@ public static partial class SensitiveUrlRedactor
     /// Replaces sensitive URL parts with <c>REDACTED</c>:
     /// <list type="bullet">
     /// <item>API keys sent as a path segment (TheSportsDB <c>/api/v1/json/{key}/</c>);</item>
-    /// <item>sensitive query parameters: <c>key</c> (Google API key), <c>q</c> (Nominatim address),
-    /// <c>address</c> (Google address), <c>input</c> (location search text typed by a user)
-    /// and <c>sessionToken</c> (location search session).</item>
+    /// <item>sensitive query parameters: <c>key</c> (any API key sent in the query, kept as a safety net),
+    /// <c>q</c> (Nominatim address), <c>srsearch</c> (Wikidata search for the venue name and city),
+    /// <c>input</c> (location search text typed by a user) and <c>sessionToken</c> (location search session).</item>
     /// </list>
     /// </summary>
     /// <param name="value">The raw URL or path fragment.</param>
@@ -63,6 +63,6 @@ public static partial class SensitiveUrlRedactor
     private static partial Regex ApiKeyPathSegmentRegex();
 
     // Add a parameter name to the alternation to redact it as well.
-    [GeneratedRegex(@"([?&])(key|q|address|input|sessionToken)=[^&]*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"([?&])(key|q|srsearch|input|sessionToken)=[^&]*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SensitiveQueryParameterRegex();
 }

@@ -7,7 +7,7 @@ mounted as `/home/wiremock`. `fixtures-worker` and `location-api` call it instea
 |---|---|---|
 | `/thesportsdb/api/v1/json/{key}/` | TheSportsDB v1 | fixtures-worker (catalog, sync) |
 | `/nominatim/` | Nominatim | location-api (geocoding, health check) |
-| `/google/maps/api/` | Google Geocoding (fallback) | location-api |
+| `/wikidata/w/` | Wikidata (geocoding fallback) | location-api |
 | `/google/places/v1/` | Google Places (New): autocomplete and place details | location-api (location search of the mobile app) |
 
 ## Where the responses come from
@@ -21,11 +21,12 @@ The bodies were recorded from the real services on 2026-11-23 and then cut down:
   (`{{now offset='3 days' format='yyyy-MM-dd'}}`), so the fixtures stay "upcoming" and "finished".
 - `nominatim/*.json` – recorded answers for the exact queries location-api sends (`name, [street,] [city,] country`,
   lower case).
-- `google/geocode_zero_results.json` – written by hand from the documented `ZERO_RESULTS` answer (no key to record).
+- `wikidata/search_empty.json` – written by hand in the documented shape of an empty `list=search` answer of the MediaWiki
+  API (the answer the fallback gets for any venue a test has not stubbed).
 - `google-places/*.json` – written by hand in the documented shape of Places API (New) `places:autocomplete` and
   `places/{id}` (no key to record), with the fields location-api asks for.
 
-Any address without its own mapping gets an empty Nominatim answer and `ZERO_RESULTS` from Google, so the venue is
+Any address without its own mapping gets an empty Nominatim answer and an empty search result from Wikidata, so the venue is
 marked as not found. Any league other than 4422 and 4328 has no events.
 
 ## Data the tests rely on
