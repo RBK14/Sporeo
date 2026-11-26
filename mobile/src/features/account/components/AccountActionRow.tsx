@@ -13,10 +13,19 @@ interface AccountActionRowProps {
   onPress: () => void
   // An action that removes something for good is in the colours of an error.
   isDestructive?: boolean
+  // Opens a page outside the app, so the hint is an arrow out instead of a chevron.
+  isExternal?: boolean
 }
 
 // One action of the profile: tinted icon tile, label and description, chevron – the look of DetailRow.
-export function AccountActionRow({ icon, label, description, onPress, isDestructive = false }: AccountActionRowProps) {
+export function AccountActionRow({
+  icon,
+  label,
+  description,
+  onPress,
+  isDestructive = false,
+  isExternal = false,
+}: AccountActionRowProps) {
   const theme = useAppTheme()
 
   return (
@@ -52,7 +61,7 @@ export function AccountActionRow({ icon, label, description, onPress, isDestruct
           </Text>
         ) : null}
       </View>
-      <Icon source="chevron-right" size={24} color={theme.colors.outline} />
+      <Icon source={isExternal ? 'open-in-new' : 'chevron-right'} size={24} color={theme.colors.outline} />
     </Pressable>
   )
 }

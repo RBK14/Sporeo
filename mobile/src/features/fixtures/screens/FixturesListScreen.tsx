@@ -1,4 +1,4 @@
-import { FlatList, StyleSheet, View } from 'react-native'
+import { FlatList, StyleSheet } from 'react-native'
 import { useTranslation } from 'react-i18next'
 
 import { loadErrorOf } from '@/shared/api/loadError'
@@ -64,23 +64,19 @@ function FixturesListContent({ devicePosition }: { devicePosition: Coordinates }
   }
 
   return (
-    <View style={styles.screen}>
-      <FixturesHeader
-        filtersState={filtersState}
-        onLocate={() => filtersState.setOrigin(null)}
-        onSelectPlace={({ coordinates, label }) => filtersState.setOrigin(coordinates, label)}
-      />
+    <FixturesHeader
+      filtersState={filtersState}
+      onLocate={() => filtersState.setOrigin(null)}
+      onSelectPlace={({ coordinates }) => filtersState.setOrigin(coordinates)}
+    >
       <OfflineBanner hasData={data !== undefined && !isPlaceholderData} />
       {renderContent()}
       <FixturesViewToggle view="list" onSwitch={filtersState.switchView} />
-    </View>
+    </FixturesHeader>
   )
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
   content: {
     gap: 10,
     paddingHorizontal: 16,

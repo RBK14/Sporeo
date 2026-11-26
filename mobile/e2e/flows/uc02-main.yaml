@@ -29,9 +29,10 @@ tags:
     visible: Liverpool vs Manchester United
     timeout: 15000
 - assertVisible: 48 km
+- assertVisible: Selected location
 - assertNotVisible: Arsenal vs Chelsea
-# Another place: London in Canada, where nothing takes place.
-- tapOn: Manchester
+# Another place: London in Canada, where nothing takes place. The closed bar names no Google place (EEA terms).
+- tapOn: Selected location
 - eraseText
 - inputText: Lon
 - extendedWaitUntil:
@@ -41,15 +42,16 @@ tags:
 - extendedWaitUntil:
     visible: No events found
     timeout: 15000
-# 2a: the recent locations, the last one first; a recent one is searched without asking the provider again.
-- tapOn: London
+# 2a: the recent locations, the last one first, named by the typed text; a recent one is searched without asking
+# the provider again.
+- tapOn: Selected location
 - eraseText
 - assertVisible: Recent
 - assertVisible:
-    text: Manchester
+    text: Manch
     below:
-      text: London
-- tapOn: Manchester
+      text: Lon
+- tapOn: Manch
 - extendedWaitUntil:
     visible: Liverpool vs Manchester United
     timeout: 15000

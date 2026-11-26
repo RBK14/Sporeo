@@ -3,21 +3,24 @@ import { z } from 'zod'
 import { create } from 'zustand'
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
 
-const STORAGE_KEY = 'sporeo.recentLocations.v1'
+const STORAGE_KEY = 'sporeo.recentLocations.v2'
+// v1 held the names and addresses of Google places, which the EEA terms forbid storing.
+const LEGACY_STORAGE_KEY = 'sporeo.recentLocations.v1'
 // The dropdown shows only the newest few; the rest move up when one is removed.
 const MAX_ENTRIES = 20
 const DAY_MS = 24 * 60 * 60 * 1000
-// Entries not picked for a year are dropped – Google recommends refreshing place ids older than that.
+// Entries not picked for a year are dropped – the terms allow keeping a place id, but Google recommends
+// refreshing ids older than that.
 const UNUSED_ENTRY_MAX_AGE_MS = 365 * DAY_MS
 
 const recentLocationSchema = z.object({
   placeId: z.string().min(1),
-  // mainText / secondaryText of the picked suggestion.
+  // The text the user typed when picking the place – user content. Google names (mainText,
+  // secondaryText) must not be stored under the EEA terms.
   label: z.string(),
-  secondaryLabel: z.string().optional(),
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
-  // ISO – when the coordinates were fetched from the backend (Google allows caching them for 30 days).
+  // ISO – when the coordinates were fetched from the backend (the EEA terms allow caching them for 30 days).
   fetchedAt: z.string().datetime(),
   // ISO – when the user last picked the location.
   lastUsedAt: z.string().datetime(),
@@ -33,7 +36,8 @@ interface RecentLocationsState {
   entries: RecentLocation[]
   // False until the history has been read – show a loading state, not an empty list.
   hasHydrated: boolean
-  // Puts the entry first; `replacedPlaceId` drops an older entry whose place id Google has changed.
+  // Puts the entry first; `replacedPlaceId` drops an older entry whose place id Google has changed
+  // (the place id itself may be stored indefinitely).
   upsert: (entry: RecentLocation, replacedPlaceId?: string) => void
   // Marks a picked entry as used without refetching it.
   touch: (placeId: string) => void
@@ -65,6 +69,9 @@ const safeAsyncStorage: StateStorage = {
     }
   },
 }
+
+// Best-effort removal of the old history with Google names; a failure only leaves unused data behind.
+void AsyncStorage.removeItem(LEGACY_STORAGE_KEY).catch(() => undefined)
 
 // Corrupted or outdated data starts an empty history; invalid and long unused entries are dropped silently.
 const parsePersistedEntries = (persisted: unknown): RecentLocation[] => {
@@ -124,7 +131,7 @@ export const useRecentLocationsStore = create<RecentLocationsState>()(
   ),
 )
 
-// Google allows keeping the coordinates for 30 days; an older entry is refetched by its place id.
+// The EEA terms allow keeping the coordinates for 30 days; an older entry is refetched by its place id.
 export const COORDINATES_MAX_AGE_MS = 30 * DAY_MS
 
 export const hasFreshCoordinates = (entry: RecentLocation): boolean =>

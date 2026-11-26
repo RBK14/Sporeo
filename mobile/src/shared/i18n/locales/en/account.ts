@@ -7,8 +7,14 @@ export default {
     memberSince: 'Member since {{date}}',
     sections: {
       session: 'Signing in',
+      legal: 'Legal',
       danger: 'Danger zone',
     },
+  },
+  legal: {
+    mapsTerms: 'Google Maps Terms of Service',
+    privacy: 'Google Privacy Policy',
+    description: 'Location search is provided by Google Maps.',
   },
   editName: {
     action: 'Change the display name',
