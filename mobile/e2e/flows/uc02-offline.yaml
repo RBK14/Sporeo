@@ -19,16 +19,17 @@ onFlowComplete:
     timeout: 10000
 - tapOn: Manchester
 - extendedWaitUntil:
-    visible: Manchester
+    visible: Selected location
     timeout: 10000
 - setAirplaneMode: enabled
-- tapOn: Manchester
+- tapOn: Selected location
 - eraseText
 - extendedWaitUntil:
     visible: You are offline – only recent locations are available.
     timeout: 15000
 - assertVisible: Recent
-- assertVisible: Manchester
+# Recent locations keep the typed text, not the Google name (EEA terms).
+- assertVisible: Manch
 # Typing searches nothing while offline.
 - inputText: Lon
 - assertVisible: You are offline – only recent locations are available.
