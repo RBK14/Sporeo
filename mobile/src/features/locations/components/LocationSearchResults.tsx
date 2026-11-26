@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
-import { ActivityIndicator, HelperText, IconButton, List, Text } from 'react-native-paper'
+import { ActivityIndicator, Button, Dialog, HelperText, IconButton, List, Portal, Text } from 'react-native-paper'
 import { useTranslation } from 'react-i18next'
 
 import { useAppTheme } from '@/shared/theme'
@@ -7,17 +8,19 @@ import { useAppTheme } from '@/shared/theme'
 import { type LocationSearchState } from '../model/useLocationSearch'
 import { hasFreshCoordinates } from '../stores/recentLocationsStore'
 
+import { GoogleMapsAttribution } from './GoogleMapsAttribution'
+
 interface LocationSearchResultsProps {
   search: LocationSearchState
 }
 
-const MAX_HEIGHT = 320
-
-// The dropdown under the search bar: recent locations before typing, then suggestions.
+// The full-screen panel under the search bar: recent locations before typing, then suggestions.
+// It covers the screen content, so Places content is never shown next to the map.
 export function LocationSearchResults({ search }: LocationSearchResultsProps) {
   const { t } = useTranslation()
   const theme = useAppTheme()
   const { status, selectionError, isResolving } = search
+  const [isInfoOpen, setIsInfoOpen] = useState(false)
 
   const renderMessage = (message: string) => (
     <Text variant="bodyMedium" style={[styles.message, { color: theme.colors.onSurfaceVariant }]}>
@@ -102,7 +105,7 @@ export function LocationSearchResults({ search }: LocationSearchResultsProps) {
   }
 
   return (
-    <View style={[styles.panel, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }]}>
+    <View style={[styles.panel, { backgroundColor: theme.colors.background }]}>
       {isResolving && <ActivityIndicator style={styles.loader} />}
 
       {selectionError && (
@@ -116,18 +119,58 @@ export function LocationSearchResults({ search }: LocationSearchResultsProps) {
         {status === 'offline' && renderMessage(t('fixtures.search.offline'))}
         {status === 'recent' || status === 'offline' ? renderRecent() : renderSuggestions()}
       </ScrollView>
+
+      {/* Outside the scroll view, so the attribution is always visible and never covered by the list. */}
+      <View style={[styles.footer, { borderTopColor: theme.colors.outlineVariant }]}>
+        <GoogleMapsAttribution />
+        <IconButton
+          icon="information-outline"
+          size={18}
+          style={styles.infoButton}
+          onPress={() => setIsInfoOpen(true)}
+          accessibilityLabel={t('fixtures.search.rankingInfo.open')}
+        />
+      </View>
+
+      <Portal>
+        <Dialog visible={isInfoOpen} onDismiss={() => setIsInfoOpen(false)}>
+          <Dialog.Title>{t('fixtures.search.rankingInfo.title')}</Dialog.Title>
+          <Dialog.Content>
+            <Text variant="bodyMedium">{t('fixtures.search.rankingInfo.body')}</Text>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setIsInfoOpen(false)}>{t('fixtures.search.rankingInfo.close')}</Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
+  // Fills the area under the search row and hides what is below it.
   panel: {
-    borderWidth: 1,
-    borderRadius: 12,
-    overflow: 'hidden',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 10,
+    elevation: 10,
   },
   list: {
-    maxHeight: MAX_HEIGHT,
+    flex: 1,
+  },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingLeft: 16,
+    paddingRight: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  infoButton: {
+    margin: 0,
   },
   recentHeader: {
     paddingHorizontal: 16,

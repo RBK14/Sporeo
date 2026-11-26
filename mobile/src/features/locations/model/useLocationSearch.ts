@@ -18,7 +18,6 @@ import { useLocationSuggestions } from './useLocationSuggestions'
 
 export interface SelectedPlace {
   coordinates: Coordinates
-  label: string
 }
 
 // What the dropdown shows under the search bar.
@@ -187,7 +186,7 @@ export function useLocationSearch({ onSelect }: UseLocationSearchOptions) {
         },
         replacedPlaceId,
       )
-      finish({ coordinates, label })
+      finish({ coordinates })
       return null
     } catch (error) {
       return failSelection(error)
@@ -221,7 +220,7 @@ export function useLocationSearch({ onSelect }: UseLocationSearchOptions) {
   const selectRecent = async (entry: RecentLocation) => {
     if (hasFreshCoordinates(entry)) {
       touch(entry.placeId)
-      finish({ coordinates: { latitude: entry.lat, longitude: entry.lng }, label: entry.label })
+      finish({ coordinates: { latitude: entry.lat, longitude: entry.lng } })
       return
     }
 

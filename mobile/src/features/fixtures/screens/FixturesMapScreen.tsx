@@ -23,8 +23,7 @@ function FixturesMapContent({ devicePosition }: { devicePosition: Coordinates })
   const hasSelection = vm.selectedFixtures.length > 0
 
   return (
-    <View style={styles.screen}>
-      <FixturesHeader filtersState={vm.filtersState} onLocate={vm.recenter} onSelectPlace={vm.goToPlace} />
+    <FixturesHeader filtersState={vm.filtersState} onLocate={vm.recenter} onSelectPlace={vm.goToPlace}>
       <OfflineBanner hasData={vm.hasData} />
 
       <View style={styles.mapArea}>
@@ -60,14 +59,11 @@ function FixturesMapContent({ devicePosition }: { devicePosition: Coordinates })
           />
         )}
       </View>
-    </View>
+    </FixturesHeader>
   )
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
   mapArea: {
     flex: 1,
   },

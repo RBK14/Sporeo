@@ -159,8 +159,8 @@ export function useFixturesMapViewModel(devicePosition: Coordinates) {
   }
 
   // A place picked in the location search becomes the search origin.
-  const goToPlace = ({ coordinates, label }: SelectedPlace) => {
-    setOrigin(coordinates, label)
+  const goToPlace = ({ coordinates }: SelectedPlace) => {
+    setOrigin(coordinates)
     clearSelection()
     flyTo(coordinates)
   }

@@ -22,6 +22,13 @@ export default {
     tooManyRequests: 'Too many searches. Try again in a moment.',
     offline: 'You are offline – only recent locations are available.',
     staleOffline: 'Unavailable offline',
+    selectedLocation: 'Selected location',
+    rankingInfo: {
+      open: 'How results are ranked',
+      title: 'Search results',
+      body: 'When searching for places, Google Maps shows local results. Several factors – primarily relevance, distance and prominence – are combined to help find the best results for a search.',
+      close: 'Close',
+    },
     errors: {
       placeNotFound: 'This place is no longer available. Search for it again.',
       tooManyRequests: 'Too many searches. Try again in a moment.',

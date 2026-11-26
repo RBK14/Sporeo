@@ -22,6 +22,13 @@ export default {
     unavailable: 'Wyszukiwanie chwilowo niedostępne.',
     tooManyRequests: 'Zbyt wiele wyszukiwań. Spróbuj za chwilę.',
     offline: 'Brak połączenia – dostępne są tylko ostatnie lokalizacje.',
+    selectedLocation: 'Wybrana lokalizacja',
+    rankingInfo: {
+      open: 'Jak działa ranking wyników',
+      title: 'Wyniki wyszukiwania',
+      body: 'Podczas wyszukiwania miejsc Google Maps pokazuje wyniki lokalne. Kilka czynników – przede wszystkim trafność, odległość i popularność – jest łączonych, aby pomóc znaleźć najlepsze wyniki wyszukiwania.',
+      close: 'Zamknij',
+    },
     staleOffline: 'Niedostępne offline',
     errors: {
       placeNotFound: 'To miejsce jest już niedostępne. Wyszukaj je ponownie.',
