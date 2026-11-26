@@ -9,8 +9,14 @@ export default {
     memberSince: 'W Sporeo od {{date}}',
     sections: {
       session: 'Logowanie',
+      legal: 'Informacje prawne',
       danger: 'Strefa zagrożenia',
     },
+  },
+  legal: {
+    mapsTerms: 'Warunki korzystania z Google Maps',
+    privacy: 'Polityka prywatności Google',
+    description: 'Wyszukiwanie lokalizacji korzysta z Google Maps.',
   },
   editName: {
     action: 'Zmień nazwę wyświetlaną',

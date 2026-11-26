@@ -12,6 +12,7 @@ import { goBack } from '@/shared/utils/navigation'
 
 import { AccountActionRow } from '../components/AccountActionRow'
 import { EditDisplayNameDialog } from '../components/EditDisplayNameDialog'
+import { LegalLinks } from '../components/LegalLinks'
 import { ProfileCard } from '../components/ProfileCard'
 import { SignOutEverywhereDialog } from '../components/SignOutEverywhereDialog'
 import { useEditDisplayName } from '../model/useEditDisplayName'
@@ -26,12 +27,29 @@ export function ProfileScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
       <ScreenHeader title={t('account.profile.title')} onBack={goBack} />
-      {vm.isSignedIn ? (
-        <SignedInProfile vm={vm} />
-      ) : (
-        <SignInPrompt title={t('account.profile.guestTitle')} message={t('account.profile.guestBody')} />
-      )}
+      {vm.isSignedIn ? <SignedInProfile vm={vm} /> : <GuestProfile />}
     </View>
+  )
+}
+
+// The guest keeps the legal links too; the prompt fills the space above them, so the links stay at the bottom.
+function GuestProfile() {
+  const { t } = useTranslation()
+  const insets = useSafeAreaInsets()
+
+  return (
+    <ScrollView
+      contentContainerStyle={[
+        styles.guestContent,
+        { paddingLeft: insets.left + 16, paddingRight: insets.right + 16, paddingBottom: insets.bottom + 24 },
+      ]}
+    >
+      <SignInPrompt title={t('account.profile.guestTitle')} message={t('account.profile.guestBody')} />
+
+      <Section title={t('account.profile.sections.legal')}>
+        <LegalLinks />
+      </Section>
+    </ScrollView>
   )
 }
 
@@ -77,6 +95,10 @@ function SignedInProfile({ vm }: SignedInProfileProps) {
             description={t('account.signOutEverywhere.description')}
             onPress={vm.signOutEverywhere.open}
           />
+        </Section>
+
+        <Section title={t('account.profile.sections.legal')}>
+          <LegalLinks />
         </Section>
 
         <Section title={t('account.profile.sections.danger')}>
@@ -133,6 +155,10 @@ const styles = StyleSheet.create({
   content: {
     gap: 20,
     paddingTop: 16,
+  },
+  guestContent: {
+    flexGrow: 1,
+    gap: 20,
   },
   section: {
     gap: 8,
