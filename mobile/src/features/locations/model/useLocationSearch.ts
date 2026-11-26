@@ -53,8 +53,8 @@ const toSelectionError = (kind: LocationSearchErrorKind): LocationSelectionError
 interface ResolvePlaceOptions {
   placeId: string
   sessionToken: string
+  // Shown in the history – the text the user typed (user content, not a Google name).
   label: string
-  secondaryLabel?: string
   // The history entry the result replaces – Google may return a new id for the place.
   replacedPlaceId?: string
 }
@@ -160,7 +160,6 @@ export function useLocationSearch({ onSelect }: UseLocationSearchOptions) {
     placeId,
     sessionToken,
     label,
-    secondaryLabel,
     replacedPlaceId,
   }: ResolvePlaceOptions): Promise<LocationSearchErrorKind | null> => {
     setIsResolving(true)
@@ -181,7 +180,6 @@ export function useLocationSearch({ onSelect }: UseLocationSearchOptions) {
         {
           placeId: details.placeId,
           label,
-          secondaryLabel,
           lat: coordinates.latitude,
           lng: coordinates.longitude,
           fetchedAt: now,
@@ -210,8 +208,8 @@ export function useLocationSearch({ onSelect }: UseLocationSearchOptions) {
         placeId: suggestion.placeId,
         // An idle session has been dropped by Google – the pick is billed on its own then.
         sessionToken: session.getActiveToken() ?? Crypto.randomUUID(),
-        label: suggestion.mainText,
-        secondaryLabel: suggestion.secondaryText ?? undefined,
+        // Not the Google name: the terms forbid storing it, so the history keeps what the user typed.
+        label: query.trim(),
       })
     } finally {
       endSession()
@@ -235,7 +233,6 @@ export function useLocationSearch({ onSelect }: UseLocationSearchOptions) {
       placeId: entry.placeId,
       sessionToken: Crypto.randomUUID(),
       label: entry.label,
-      secondaryLabel: entry.secondaryLabel,
       replacedPlaceId: entry.placeId,
     })
 

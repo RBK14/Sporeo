@@ -48,7 +48,7 @@ export function LocationSearchResults({ search }: LocationSearchResultsProps) {
               key={entry.placeId}
               title={entry.label}
               titleStyle={[styles.title, styles.recentTitle]}
-              description={isUnavailable ? t('fixtures.search.staleOffline') : entry.secondaryLabel}
+              description={isUnavailable ? t('fixtures.search.staleOffline') : undefined}
               descriptionStyle={styles.recentDescription}
               left={(props) => <List.Icon {...props} icon="history" />}
               // Removing is local only, so it works offline and for stale entries too.
