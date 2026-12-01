@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 const FALLBACK_PATH = '/'
 
 // The page to open after signing in. Only a path of this app is accepted – never another origin

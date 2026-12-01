@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type ReactNode } from 'react'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { Divider, Text } from 'react-native-paper'

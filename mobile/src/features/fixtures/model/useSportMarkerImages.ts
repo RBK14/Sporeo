@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useEffect, useState } from 'react'
 

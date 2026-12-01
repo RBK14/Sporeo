@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { createElement } from 'react'
 import { alpha, createTheme } from '@mui/material/styles'
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded'

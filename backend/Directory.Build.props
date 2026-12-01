@@ -5,6 +5,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <AnalysisLevel>latest</AnalysisLevel>
+    <Authors>Maciej Rybka</Authors>
+    <Copyright>Copyright (c) 2026 Maciej Rybka</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>
 
   <!-- Module and building block projects document their public API; Platform hosts and tests do not. -->

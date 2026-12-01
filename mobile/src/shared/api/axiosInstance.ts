@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import axios, { type AxiosError, type AxiosRequestConfig } from 'axios'
 
 import { getAccessToken, refreshSession, SessionEndedError } from '@/features/auth/session/authSession'

@@ -1,6 +1,6 @@
 # End-to-end tests of the mobile app
 
-Maestro flows of the use cases of the mobile app (UC-01 – UC-03), run on the Android emulator against the whole
+Maestro flows of the use cases of the mobile app, run on the Android emulator against the whole
 system: gateway, microservices, broker, database and worker. Only the external providers are replaced, by the WireMock
 stubs of `backend/tests/E2E/Stubs` (see its README for the data the flows rely on). The tests run locally only.
 
@@ -63,7 +63,7 @@ reporting, hence the feed once a second rather than a single position.
 
 | Path                                        | What                                                                                               |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `flows/uc0N-*.yaml`                         | the flows, one file per scenario group of a use case, tagged `uc01` – `uc03`                       |
+| `flows/uc0N-*.yaml`                         | the flows, one file per scenario group of a use case, tagged by use case                           |
 | `flows/common/launch.yaml`                  | the app from scratch (no session, history, filters or cache), location allowed, on the home screen |
 | `flows/common/launch-without-location.yaml` | the app from scratch with the location permission denied                                           |
 | `flows/common/open-filters.yaml`            | opens the filter panel unless it is open                                                           |
@@ -87,14 +87,14 @@ reporting, hence the feed once a second rather than a single position.
 ## What the flows cannot reach directly
 
 - **The markers of the map** are native views of MapLibre, invisible to Maestro. Picking a fixture on the map
-  (UC-01 steps 6–7) taps the place of the marker on the screen: the camera centres on the device at a fixed zoom, so the
+  taps the place of the marker on the screen: the camera centres on the device at a fixed zoom, so the
   place is fixed for a screen size. It was measured on the Medium Phone emulator; on another screen the assertions of
   the card that follows fail.
 - **The date pickers and the radius slider** are native widgets. The flows open the search with the filters in its link
   (`sporeo-e2e://nearby/list?radiusKm=5&to=…`), as the app keeps them in the route, and check them in the filter panel.
 - **A fixture without a venue** is on neither the map nor the list; the flow finds its id through the admin API and
   opens it by its link.
-- **No maps app on the device** (UC-03 4a) is not tested: the emulator has Google Maps and a flow cannot remove it.
+- **No maps app on the device** is not tested: the emulator has Google Maps and a flow cannot remove it.
 
 ## Changing the stubs
 
@@ -104,18 +104,18 @@ reach the database only with a sync: restarting the environment syncs the monito
 
 ## Coverage
 
-| Use case                                     | Flow                        | Scenarios                                                            |
-| -------------------------------------------- | --------------------------- | -------------------------------------------------------------------- |
-| UC-01 Searching for fixtures nearby          | `uc01-main.yaml`            | main (map, a fixture picked on the map, its card, on to the details) |
-|                                              | `uc01-list.yaml`            | 3a                                                                   |
-|                                              | `uc01-filters.yaml`         | 4 (sport, league), 4a, 4c, 5a                                        |
-|                                              | `uc01-dates-radius.yaml`    | 4 (dates, radius), 4b                                                |
-|                                              | `uc01-permission.yaml`      | 2a (permission refused, then granted)                                |
-|                                              | `uc01-offline.yaml`         | 3b                                                                   |
-| UC-02 Searching for fixtures at any location | `uc02-main.yaml`            | main, 2a, 7a                                                         |
-|                                              | `uc02-search-messages.yaml` | 3a, 4a, 4b                                                           |
-|                                              | `uc02-offline.yaml`         | 4c                                                                   |
-| UC-03 Browsing the details of a fixture      | `uc03-main.yaml`            | main (with the navigation to the maps app), 3a                       |
-|                                              | `uc03-not-found.yaml`       | 2a                                                                   |
-|                                              | `uc03-offline.yaml`         | 2b                                                                   |
-|                                              | `uc03-no-venue.yaml`        | 2c                                                                   |
+| Use case                               | Flow                        | Scenarios                                                                      |
+| -------------------------------------- | --------------------------- | ------------------------------------------------------------------------------ |
+| Searching for fixtures nearby          | `uc01-main.yaml`            | map, a fixture picked on the map, its card, on to the details                  |
+|                                        | `uc01-list.yaml`            | list of results sorted by distance                                             |
+|                                        | `uc01-filters.yaml`         | sport and league filters, changing the sport, clearing the filters, no results |
+|                                        | `uc01-dates-radius.yaml`    | date range and radius, reversed date range                                     |
+|                                        | `uc01-permission.yaml`      | location permission refused, then granted                                      |
+|                                        | `uc01-offline.yaml`         | no connection, then a retry                                                    |
+| Searching for fixtures at any location | `uc02-main.yaml`            | searched place, recent locations, back to the device                           |
+|                                        | `uc02-search-messages.yaml` | text too short, no matching places, provider limit                             |
+|                                        | `uc02-offline.yaml`         | offline, only recent locations                                                 |
+| Browsing the details of a fixture      | `uc03-main.yaml`            | details, venue, navigation to the maps app                                     |
+|                                        | `uc03-not-found.yaml`       | fixture not found                                                              |
+|                                        | `uc03-offline.yaml`         | no connection, then a retry                                                    |
+|                                        | `uc03-no-venue.yaml`        | fixture without a venue                                                        |

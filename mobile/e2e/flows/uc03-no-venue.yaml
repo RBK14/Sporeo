@@ -1,3 +1,7 @@
+# Sporeo - engineering thesis project
+# Copyright (c) 2026 Maciej Rybka
+# SPDX-License-Identifier: MIT
+
 # UC-03 2c: a fixture without a venue shows no place and cannot start the navigation. In the stubs, Tottenham Hotspur
 # vs Arsenal has no venue, so it is not on the map or the list; it is opened by its link.
 appId: app.sporeo.e2e

@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { useNavigation } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { type PropsWithChildren, type ReactNode } from 'react'

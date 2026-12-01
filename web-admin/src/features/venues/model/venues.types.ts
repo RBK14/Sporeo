@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 // View types of the venues pages. Venues are used as returned by the API, with their counts and coordinates
 // normalized in mapVenues.
 import { type ExternalProviderResponse } from '@/shared/api/generated/models'

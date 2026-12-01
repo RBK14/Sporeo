@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { useTranslation } from 'react-i18next'
 import { createLink, useLocation, useMatches } from '@tanstack/react-router'
 import { Box, Breadcrumbs, Link, Typography } from '@mui/material'

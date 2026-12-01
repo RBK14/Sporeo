@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type Href } from 'expo-router'
 
 import { type Coordinates } from '@/shared/hooks/useDeviceLocation'

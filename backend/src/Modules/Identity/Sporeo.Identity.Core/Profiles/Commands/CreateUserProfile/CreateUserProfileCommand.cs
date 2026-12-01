@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
 
 namespace Sporeo.Identity.Core.Profiles.Commands.CreateUserProfile;

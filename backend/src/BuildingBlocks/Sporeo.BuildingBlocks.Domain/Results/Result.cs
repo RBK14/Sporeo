@@ -1,4 +1,8 @@
-﻿namespace Sporeo.BuildingBlocks.Domain.Results;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+namespace Sporeo.BuildingBlocks.Domain.Results;
 
 /// <summary>
 /// Represents the outcome of an operation that can succeed or fail without returning a value.

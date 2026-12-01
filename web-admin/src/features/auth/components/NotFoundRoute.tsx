@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { Navigate, useLocation } from '@tanstack/react-router'
 
 import { NotFoundPage } from '@/shared/components/NotFoundPage'

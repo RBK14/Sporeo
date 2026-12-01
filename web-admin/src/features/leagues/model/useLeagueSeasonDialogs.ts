@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { useState } from 'react'
 
 import { useDeleteSeason, useSetCurrentSeason } from '@/features/seasons/api/generated/seasonsApi'

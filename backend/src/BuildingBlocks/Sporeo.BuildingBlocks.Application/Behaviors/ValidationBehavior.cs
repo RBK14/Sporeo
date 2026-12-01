@@ -1,4 +1,8 @@
-﻿using FluentValidation;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+using FluentValidation;
 using MediatR;
 using Sporeo.BuildingBlocks.Domain.Results;
 

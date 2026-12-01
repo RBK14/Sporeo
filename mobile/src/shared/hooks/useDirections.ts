@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { notify } from '@/shared/feedback/feedbackStore'
 import { type DirectionsTarget, openDirections } from '@/shared/utils/maps'
 

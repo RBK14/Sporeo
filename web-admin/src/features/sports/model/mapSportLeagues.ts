@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type PagedResponseOfAdminLeagueListItemResponse } from '@/features/leagues/api/generated/models'
 import { toCount } from '@/shared/utils/toCount'
 

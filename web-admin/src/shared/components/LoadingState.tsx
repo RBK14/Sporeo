@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { Box, CircularProgress, Typography } from '@mui/material'
 
 interface LoadingStateProps {

@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type ReactNode } from 'react'
 import { Alert, AlertTitle, Box, type AlertColor, type SxProps, type Theme } from '@mui/material'
 

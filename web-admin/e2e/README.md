@@ -1,8 +1,8 @@
 # End-to-end tests of the admin panel
 
 Playwright tests of the use cases of the admin panel, run against the whole
-system: gateway, microservices, broker, database and worker. The other functions of the panel, listed there without a
-use case, are not covered. Only the external providers are replaced, by the WireMock
+system: gateway, microservices, broker, database and worker. Functions of the panel outside
+these use cases are not covered. Only the external providers are replaced, by the WireMock
 stubs of `backend/tests/E2E/Stubs` (see its README for the data the tests rely on). The tests run locally only.
 
 ## Running
@@ -30,7 +30,7 @@ its own ports (gateway 5126, web 5183, stubs 5190, MailPit 5191).
 
 | Path | What |
 |---|---|
-| `specs/` | one spec per use case of the thesis (`uc04-sign-in.spec.ts`, …) |
+| `specs/` | one spec per use case |
 | `pages/` | page objects: `ListPage` (leagues, fixtures, venues), `CatalogPage`, sign-in pages; `ui.ts` – dialogs, fields, selects, messages |
 | `support/test.ts` | the `test` to import: adds the `adminPage` fixture (a fresh administrator session) |
 | `support/session.ts` | sign-in through the token endpoint and the session put into the browser |
@@ -43,7 +43,7 @@ its own ports (gateway 5126, web 5183, stubs 5190, MailPit 5191).
 - **Own data.** A test creates what it changes, under a unique name (`support/names.ts`), and never assumes the exact
   content of a list: the database is shared by every test of a run.
 - **A session per test.** Every refresh rotates the refresh token and a reused one ends the whole session, so tests do
-  not share a saved `storageState`; `adminPage` signs in through the API instead. Only UC-04 uses the sign-in form.
+  not share a saved `storageState`; `adminPage` signs in through the API instead. Only the sign-in spec uses the sign-in form.
 - **Selectors by role and name**, with the English texts (the panel starts in English). The fields are found with
   `getByRole('textbox', { name, exact: true })`: their labels also hold the required mark.
 - **Background work** (sync, geocoding, e-mails) is awaited with `expect.poll` or `toPass`, never with fixed sleeps.
@@ -58,7 +58,7 @@ its own ports (gateway 5126, web 5183, stubs 5190, MailPit 5191).
 
 | Use case | Spec | Scenarios |
 |---|---|---|
-| UC-04 Sign-in | `uc04-sign-in.spec.ts` | main, step 5 (return to the page), 3a, 3b, 4a, 4b |
-| UC-05 Monitored leagues | `uc05-monitored-leagues.spec.ts` | main, 2a (simulated + refresh, UC-11), 5a (simulated), 6a, 6b, 6c, 6d, 6e (simulated) |
-| UC-06 Fixtures | `uc06-fixtures.spec.ts` | main, 3a, 4a, 5a, 6a, 6b, 6c, 6d (with the public nearby search), 6e (simulated) |
-| UC-07 Venues | `uc07-venues.spec.ts` | main, 1a (geocoded through the stubs), 6a, 6b, 6c, 6d, 7a (simulated) |
+| Sign-in | `uc04-sign-in.spec.ts` | signing in, return to the page that redirected to the sign-in, invalid fields, password reset, wrong credentials and lockout, account without the administrator role |
+| Monitored leagues | `uc05-monitored-leagues.spec.ts` | monitoring a league, unavailable catalog (simulated), catalog refresh, catalog changed meanwhile (simulated), local league, edit that locks a league from the sync, return to the sync, deletion, league being synchronized (simulated) |
+| Fixtures | `uc06-fixtures.spec.ts` | list, filters and details, filters narrowed by sport and league, no results, local fixture, edit that locks a fixture from the sync, allowed statuses, finished fixture, deletion (with the public nearby search), fixture being synchronized (simulated) |
+| Venues | `uc07-venues.spec.ts` | setting the location, geocoding of a new venue (through the stubs), geocoding again, return to the sync, deletion, invalid coordinates and address, venue being synchronized (simulated) |

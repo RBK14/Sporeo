@@ -1,4 +1,8 @@
-﻿using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+using Sporeo.BuildingBlocks.Application.Abstractions.Execution;
 using Sporeo.Fixtures.Application.Fixtures.Queries.Common;
 
 namespace Sporeo.Fixtures.Application.Fixtures.Queries.GetNearbyFixtures;

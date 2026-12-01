@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 using Sporeo.Fixtures.Application.Leagues.Queries.GetActiveLeagues;
 using Sporeo.Fixtures.Application.Leagues.ReadModels;
 using Sporeo.Fixtures.Domain.Leagues.ValueObjects;

@@ -1,4 +1,8 @@
-﻿using System.Text.Json.Serialization;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+using System.Text.Json.Serialization;
 
 namespace Sporeo.Location.Infrastructure.Providers.Nominatim;
 

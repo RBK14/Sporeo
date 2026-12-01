@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 // Plural keys list every Polish form (_one, _few, _many, _other) – the source locale defines the Translation type.
 export default {
   description: 'Disciplines available in the app. Deleting a sport also deletes its leagues, seasons and fixtures.',

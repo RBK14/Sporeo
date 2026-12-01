@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 using Sporeo.BuildingBlocks.Api.RateLimiting;
 
 namespace Sporeo.Gateway.RateLimiting;

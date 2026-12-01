@@ -1,0 +1,7 @@
+# Databases
+
+[Backend README](../README.md)
+
+All PostgreSQL databases (`fixtures`, `quartz`, `location`, `identity`) use snake_case names without quotes: tables, columns and indexes, including the ASP.NET Identity and OpenIddict tables (`identity.asp_net_users`, `identity.open_iddict_tokens`), `profile.user_profiles` and the MassTransit outbox and inbox (`outbox_message`, `outbox_state`, `inbox_state`). The naming comes from `UsePostgres` in BuildingBlocks; `__EFMigrationsHistory` keeps its name. `DateTimeOffset` values are stored in UTC, and the API returns them with `+00:00`. The Location, Identity and Fixtures migrations are fresh `InitialCreate` migrations, so a local database created before this naming does not match them: drop it (or delete the `postgres-data` volume) before starting the AppHost. Data is not migrated: Fixtures refills itself through synchronization and an administrator marks the monitored leagues again, and Identity accounts are created again (the development administrator by the migrator, others with `--create-admin`).
+
+The Identity tables live in the `identity` schema of the `identity` database, together with their own EF migrations history. The user profiles, kept apart to move to a future users service, live in the `profile` schema of the same database with a migrations history of their own (`ProfileDbContext`), so every `dotnet ef` command in `Sporeo.Identity.Infrastructure` names its context: `--context IdentityDbContext` or `--context ProfileDbContext`.

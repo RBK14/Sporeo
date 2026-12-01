@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 // Plural keys list every Polish form (_one, _few, _many, _other) – the source locale defines the Translation type.
 export default {
   description: 'Sports and leagues offered by the data provider. The catalog is refreshed every 12 hours.',

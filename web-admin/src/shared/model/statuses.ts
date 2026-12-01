@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 // Fixture lifecycle statuses, synchronization states and venue geocoding statuses as documented by the Fixtures
 // API (OpenAPI).
 // The generated DTOs type them as plain strings, so values outside these lists must still be handled.

@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using Sporeo.Identity.Core.Email.Abstractions;

@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 using Microsoft.EntityFrameworkCore;
 using Sporeo.BuildingBlocks.Infrastructure.Persistence.QueryFilters;
 using Sporeo.Fixtures.Application.Fixtures.Abstractions;

@@ -1,4 +1,8 @@
-﻿namespace Sporeo.BuildingBlocks.Application.Abstractions.Data;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+namespace Sporeo.BuildingBlocks.Application.Abstractions.Data;
 
 /// <summary>
 /// Defines the unit of work boundary for persisting domain changes atomically.

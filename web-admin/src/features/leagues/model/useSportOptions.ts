@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { useGetAdminSportDetails, useGetAdminSports } from '@/features/sports/api/generated/sportsApi'
 import { SNACKBAR_ERRORS } from '@/shared/api/apiError'
 import { LOOKUP_PAGE_SIZE, LOOKUP_STALE_TIME_MS, type LookupOption, toLookupOptions } from '@/shared/model/lookup'

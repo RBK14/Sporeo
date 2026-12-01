@@ -1,3 +1,7 @@
+# Sporeo - engineering thesis project
+# Copyright (c) 2026 Maciej Rybka
+# SPDX-License-Identifier: MIT
+
 # UC-02 4c: without a connection only the recent locations are offered.
 appId: app.sporeo.e2e
 name: UC-02 4c - offline, only recent locations

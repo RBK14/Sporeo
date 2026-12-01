@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type APIRequestContext, type APIResponse, expect } from '@playwright/test'
 
 // `import type`: erased entirely, so the generated modules (and their @/ imports) are never loaded at runtime.

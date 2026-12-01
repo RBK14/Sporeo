@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type StyleSpecification } from '@maplibre/maplibre-react-native'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'

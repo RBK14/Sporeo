@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 /**
  * Runs after Orval. Each feature project generates its own models, so models used by
  * several tags (ProblemDetails, AuditInfoResponse, ...) end up duplicated across features.

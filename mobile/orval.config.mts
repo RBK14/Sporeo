@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import fs from 'node:fs'
 
 import { defineConfig, type Options } from 'orval'

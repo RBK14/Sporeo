@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 // Every test creates its own data under a unique name, so the tests neither depend on nor disturb each other and the
 // shared database of the environment never has to be reset between them.
 let counter = 0

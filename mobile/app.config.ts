@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type ConfigContext, type ExpoConfig } from 'expo/config'
 
 // The end-to-end variant (APP_VARIANT=e2e, built by `npm run e2e:build`): a release build for the Maestro tests that

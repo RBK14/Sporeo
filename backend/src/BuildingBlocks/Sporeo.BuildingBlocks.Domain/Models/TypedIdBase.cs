@@ -1,4 +1,8 @@
-﻿namespace Sporeo.BuildingBlocks.Domain.Models;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+namespace Sporeo.BuildingBlocks.Domain.Models;
 
 /// <summary>
 /// Base type for strongly typed identifiers backed by a <see cref="Guid"/> value.

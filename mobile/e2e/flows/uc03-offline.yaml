@@ -1,3 +1,7 @@
+# Sporeo - engineering thesis project
+# Copyright (c) 2026 Maciej Rybka
+# SPDX-License-Identifier: MIT
+
 # UC-03 2b: without a connection, a fixture not loaded before reports the error and offers to try again. (One the app
 # has loaded already stays readable offline from the last loaded data, so the flow opens a fixture that is not on the
 # home screen: Tottenham Hotspur vs Arsenal, which has no venue.)

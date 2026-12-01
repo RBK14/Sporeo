@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type LeagueDialogKind, type LeagueDialogTarget, type LeagueSeason } from './leagues.types'
 
 // Availability of the admin actions as documented by the Leagues and Seasons API. The API stays the authority – a

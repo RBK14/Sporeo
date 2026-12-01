@@ -1,4 +1,8 @@
-﻿namespace Sporeo.BuildingBlocks.Domain.Models;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+namespace Sporeo.BuildingBlocks.Domain.Models;
 
 /// <summary>
 /// Marks an entity whose creation and modification timestamps are tracked.

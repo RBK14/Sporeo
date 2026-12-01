@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 // The refresh token outlives a reload and is shared by the tabs; the access token stays in memory only.
 // Also the key the tabs watch (storage event) to follow a sign-in or sign-out made in another tab.
 export const REFRESH_TOKEN_KEY = 'sporeo.auth.refreshToken'

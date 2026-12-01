@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import * as SecureStore from 'expo-secure-store'
 
 // The refresh token outlives a restart of the app; the access token stays in memory only. Keychain (iOS) and

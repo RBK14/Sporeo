@@ -1,3 +1,7 @@
+# Sporeo - engineering thesis project
+# Copyright (c) 2026 Maciej Rybka
+# SPDX-License-Identifier: MIT
+
 # UC-01 4–5: the filters of the search – sport and league (4, 4a), no results (5a), clearing the filters (4c).
 # The stubs have one sport, Soccer, with the English Premier League (the fixtures around London) and the German
 # Bundesliga (no fixtures).

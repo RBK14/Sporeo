@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;

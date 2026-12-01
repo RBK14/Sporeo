@@ -1,4 +1,8 @@
-﻿namespace Sporeo.Fixtures.Domain.Fixtures.Enums;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+namespace Sporeo.Fixtures.Domain.Fixtures.Enums;
 
 /// <summary>
 /// Represents the lifecycle status of a fixture.

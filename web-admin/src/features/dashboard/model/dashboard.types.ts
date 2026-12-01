@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 // View-ready dashboard data derived from AdminDashboardResponse (counts normalized to numbers).
 import { type AdminDashboardRecentFixtureResponse } from '../api/generated/models'
 

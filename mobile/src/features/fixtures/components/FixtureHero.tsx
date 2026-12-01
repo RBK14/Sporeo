@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { FixtureImage } from './FixtureImage'

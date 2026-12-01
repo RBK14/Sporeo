@@ -1,3 +1,7 @@
+# Sporeo - engineering thesis project
+# Copyright (c) 2026 Maciej Rybka
+# SPDX-License-Identifier: MIT
+
 # UC-01 Searching for fixtures nearby – main scenario: the map around the device, a fixture picked on the map, its
 # card and on to the details (UC-03).
 # Device in London (e2e/run.ts); stub data: Arsenal vs Chelsea at Emirates Stadium (+2 days, 5.5 km) and Chelsea vs

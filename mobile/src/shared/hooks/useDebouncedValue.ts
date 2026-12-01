@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { useEffect, useState } from 'react'
 
 // The value once it stopped changing for `delayMs` – e.g. search text after the last keystroke.

@@ -1,3 +1,7 @@
+# Sporeo - engineering thesis project
+# Copyright (c) 2026 Maciej Rybka
+# SPDX-License-Identifier: MIT
+
 # Maestro workspace of the end-to-end tests: `maestro test e2e/flows` runs every flow of this folder. The flows in
 # common/ are subflows, run only from other flows.
 flows:

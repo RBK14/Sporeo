@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import i18n, { type TFunction } from 'i18next'
 
 import { type ApiError, type ApiErrorCode, type ApiErrorKind } from '@/shared/api/apiError'

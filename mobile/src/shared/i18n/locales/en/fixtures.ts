@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 export default {
   title: 'Nearby',
   // English only uses one/other – few/many exist because Polish needs them and every locale shares en's keys.

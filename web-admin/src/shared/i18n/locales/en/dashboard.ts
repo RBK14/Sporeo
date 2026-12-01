@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 export default {
   subtitle: 'Overview of Sporeo data',
   generatedOn: 'Data as of {{date}}',

@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { useEffect, useState } from 'react'
 
 // Follows `value` once it has not changed for `delayMs` – e.g. to query the API only after typing pauses.

@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type ErrorCodeMessages } from '@/shared/i18n/errorMessage'
 
 // Keyed like the API error codes: Sport.NotFound is codes.Sport.NotFound (see getErrorMessage). Checked

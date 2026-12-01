@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
 import { Icon } from 'react-native-paper'
 

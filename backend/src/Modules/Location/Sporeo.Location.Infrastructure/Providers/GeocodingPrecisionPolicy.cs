@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 using System.Collections.Frozen;
 
 namespace Sporeo.Location.Infrastructure.Providers;

@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Controller } from 'react-hook-form'

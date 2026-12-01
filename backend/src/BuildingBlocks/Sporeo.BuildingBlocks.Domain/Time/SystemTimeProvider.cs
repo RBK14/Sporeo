@@ -1,4 +1,8 @@
-﻿using System.Runtime.CompilerServices;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+using System.Runtime.CompilerServices;
 
 // Set InternalsVisibleTo attribute to allow access to internal members from the test projects
 [assembly: InternalsVisibleTo("Sporeo.BuildingBlocks.Domain.Tests")]

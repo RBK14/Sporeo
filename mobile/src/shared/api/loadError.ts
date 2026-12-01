@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type FetchStatus } from '@tanstack/react-query'
 
 import { type ApiError, OFFLINE_ERROR } from './apiError'

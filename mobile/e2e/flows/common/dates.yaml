@@ -1,3 +1,7 @@
+# Sporeo - engineering thesis project
+# Copyright (c) 2026 Maciej Rybka
+# SPDX-License-Identifier: MIT
+
 # Dates relative to today, for the route params of the search (yyyy-mm-dd) and as the date fields show them
 # (e.g. "28 Nov 2026"): output.inDays2 … output.inDays5Label.
 appId: app.sporeo.e2e

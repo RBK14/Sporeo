@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 // A venue offered in a picker. Built from the venues list, venue details or fixture details alike.
 export interface VenueOption {
   id: string

@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type ReactNode } from 'react'
 import { createLink, type LinkOptions } from '@tanstack/react-router'
 import { Box, Card, CardActionArea, Tooltip, Typography } from '@mui/material'

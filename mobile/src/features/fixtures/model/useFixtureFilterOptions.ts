@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { useGetActiveLeagues } from '@/features/leagues/api/generated/leaguesApi'
 import { type ActiveLeagueResponse } from '@/features/leagues/api/generated/models'
 import { useGetActiveSports } from '@/features/sports/api/generated/sportsApi'
