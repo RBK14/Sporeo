@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'

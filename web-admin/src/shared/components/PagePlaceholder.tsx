@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type ComponentType, type ReactNode } from 'react'
 import { Paper, type SvgIconProps, Typography } from '@mui/material'
 

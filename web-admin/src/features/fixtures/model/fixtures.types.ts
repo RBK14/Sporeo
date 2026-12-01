@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 // View types of the fixtures pages. Fixtures are used as returned by the API; only the paging count is normalized
 // in mapFixtures.
 import { type ExternalProviderResponse } from '@/shared/api/generated/models'

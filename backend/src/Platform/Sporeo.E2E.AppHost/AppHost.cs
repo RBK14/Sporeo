@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 var builder = DistributedApplication.CreateBuilder(args);
 
 // Two ways to run the environment, chosen by the configuration (arguments of `dotnet run` or of the test host):

@@ -1,3 +1,7 @@
+# Sporeo - engineering thesis project
+# Copyright (c) 2026 Maciej Rybka
+# SPDX-License-Identifier: MIT
+
 # Starts the app from scratch – no session, no recent locations, no saved filters, no cached data – with the location
 # permission granted, and waits for the home screen. The device stands in London, set by e2e/run.ts for the whole run
 # (the stub fixtures of the English Premier League are around it).

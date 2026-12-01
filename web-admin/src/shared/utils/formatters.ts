@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { getIntlLocale } from '@/shared/i18n'
 
 // Intl formatters are costly to create – keep one per locale.

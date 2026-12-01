@@ -1,4 +1,8 @@
-﻿namespace Sporeo.BuildingBlocks.Domain.Events;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+namespace Sporeo.BuildingBlocks.Domain.Events;
 
 /// <summary>
 /// Represents a domain event that records something meaningful that happened in the domain.

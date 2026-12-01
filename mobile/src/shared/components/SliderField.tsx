@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import Slider from '@react-native-community/slider'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'

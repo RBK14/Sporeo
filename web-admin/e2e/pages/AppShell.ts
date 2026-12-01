@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type Page, expect } from '@playwright/test'
 
 // The layout around every page of the panel: the top bar with the account menu and the side navigation.

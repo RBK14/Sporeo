@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type Coordinates } from '@/shared/hooks/useDeviceLocation'
 
 // The nearby endpoint accepts a radius of at most 100 km.

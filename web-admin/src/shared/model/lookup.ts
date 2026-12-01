@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 // Options of the record pickers (sport, league, …) shared by the filters and forms of the admin pages.
 
 // The largest page the API returns. Sports and leagues of one sport are expected to fit in it.

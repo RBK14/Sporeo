@@ -1,4 +1,8 @@
-﻿namespace Sporeo.BuildingBlocks.Application.Pagination;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+namespace Sporeo.BuildingBlocks.Application.Pagination;
 
 /// <summary>
 /// Represents paging parameters for a query that returns a page of results.

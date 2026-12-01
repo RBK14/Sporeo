@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 // Finds the id of a fixture by its name through the admin API of the end-to-end environment, for the flows that open
 // a fixture by its link. Runs on the host, where the gateway is http://localhost:5126.
 // Input: FIXTURE_NAME. Output: output.fixtureId.

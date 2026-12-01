@@ -1,4 +1,8 @@
-﻿namespace Sporeo.BuildingBlocks.Application.Abstractions.Identity;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+namespace Sporeo.BuildingBlocks.Application.Abstractions.Identity;
 
 /// <summary>
 /// Provides access to the identity of the user executing the current request.

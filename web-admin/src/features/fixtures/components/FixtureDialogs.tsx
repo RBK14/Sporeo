@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type FixtureDialogsState } from '../model/useFixtureDialogs'
 import { FixtureConfirmDialog } from './FixtureConfirmDialog'
 import { FixtureCreateDialog } from './FixtureCreateDialog'

@@ -1,3 +1,7 @@
+# Sporeo - engineering thesis project
+# Copyright (c) 2026 Maciej Rybka
+# SPDX-License-Identifier: MIT
+
 # UC-01 4: the date range and the radius narrow the search; 4b: a reversed date range is not searched.
 # The date pickers and the radius slider are native widgets, so the search is opened with its filters in the link, as
 # the app keeps them in the route; the filter panel shows them back.

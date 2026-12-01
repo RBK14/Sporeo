@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 // The role that opens the panel. The token server grants it only to the panel's client.
 export const ADMIN_ROLE = 'Admin'
 

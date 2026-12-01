@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { defineConfig, type Options } from 'orval'
 import { loadEnv } from 'vite'
 

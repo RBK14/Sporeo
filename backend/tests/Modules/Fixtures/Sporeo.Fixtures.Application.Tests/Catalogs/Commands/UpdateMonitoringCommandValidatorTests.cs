@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 using FluentAssertions;
 using Sporeo.Fixtures.Application.Catalogs.Commands.UpdateMonitoring;
 using AppErrors = Sporeo.Fixtures.Application.Common.Errors;

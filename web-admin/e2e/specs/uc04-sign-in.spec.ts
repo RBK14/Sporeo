@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { ForgotPasswordPage, ResetPasswordPage } from '../pages/PasswordResetPages'
 import { SignInPage } from '../pages/SignInPage'
 import { AppShell } from '../pages/AppShell'

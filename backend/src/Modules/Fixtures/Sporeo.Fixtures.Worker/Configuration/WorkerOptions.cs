@@ -1,4 +1,8 @@
-﻿namespace Sporeo.Fixtures.Worker.Configuration;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+namespace Sporeo.Fixtures.Worker.Configuration;
 
 /// <summary>
 /// Quartz scheduling options for the fixtures worker.

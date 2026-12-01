@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type ApiError, type ApiErrorKind } from './apiError'
 
 // The record was changed or removed meanwhile – reload it, so the view shows why the change failed.

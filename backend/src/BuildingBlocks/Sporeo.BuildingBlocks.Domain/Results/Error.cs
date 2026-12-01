@@ -1,4 +1,8 @@
-﻿namespace Sporeo.BuildingBlocks.Domain.Results;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+namespace Sporeo.BuildingBlocks.Domain.Results;
 
 /// <summary>
 /// Represents a domain or application error identified by a stable code and a human-readable message.

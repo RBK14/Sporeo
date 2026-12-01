@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type Coordinates, toCoordinates } from '@/shared/utils/coordinates'
 
 import { type AdminFixtureDetailsResponse } from '../api/generated/models'

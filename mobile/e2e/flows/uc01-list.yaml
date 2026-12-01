@@ -1,3 +1,7 @@
+# Sporeo - engineering thesis project
+# Copyright (c) 2026 Maciej Rybka
+# SPDX-License-Identifier: MIT
+
 # UC-01 3a: the results as a list, the nearest first.
 appId: app.sporeo.e2e
 name: UC-01 3a - the list of results sorted by distance

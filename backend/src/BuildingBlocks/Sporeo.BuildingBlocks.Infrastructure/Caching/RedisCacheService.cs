@@ -1,4 +1,8 @@
-﻿using System.Text.Json;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+using System.Text.Json;
 using Microsoft.Extensions.Caching.Distributed;
 using Sporeo.BuildingBlocks.Application.Abstractions.Caching;
 

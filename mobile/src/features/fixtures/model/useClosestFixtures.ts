@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type ApiError } from '@/shared/api/apiError'
 import { loadErrorOf } from '@/shared/api/loadError'
 import { refetchWithFeedback } from '@/shared/api/refetchWithFeedback'

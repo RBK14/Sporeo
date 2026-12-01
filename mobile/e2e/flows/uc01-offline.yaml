@@ -1,3 +1,7 @@
+# Sporeo - engineering thesis project
+# Copyright (c) 2026 Maciej Rybka
+# SPDX-License-Identifier: MIT
+
 # UC-01 3b: without a connection the search reports the error and offers to try again, which finds the fixtures once
 # the connection is back.
 appId: app.sporeo.e2e

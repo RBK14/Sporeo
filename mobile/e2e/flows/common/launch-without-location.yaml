@@ -1,3 +1,7 @@
+# Sporeo - engineering thesis project
+# Copyright (c) 2026 Maciej Rybka
+# SPDX-License-Identifier: MIT
+
 # Starts the app from scratch with the location permission denied.
 appId: app.sporeo.e2e
 ---

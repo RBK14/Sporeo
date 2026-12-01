@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 using Mapster;
 using Sporeo.Fixtures.Application.Dashboard.Queries.GetAdminDashboard;
 using Sporeo.Fixtures.Contracts.Dashboard.Requests;

@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { Linking, Platform } from 'react-native'
 
 import { type Coordinates } from '@/shared/hooks/useDeviceLocation'

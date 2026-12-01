@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { toApiError } from '@/shared/api/apiError'
 
 // How the location search reacts to a failed request (the codes of the LocationProblem map 1:1 to the kind):

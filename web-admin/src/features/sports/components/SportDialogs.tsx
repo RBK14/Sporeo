@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type SportDialogsState } from '../model/useSportDialogs'
 import { SportDeleteDialog } from './SportDeleteDialog'
 import { SportFormDialog } from './SportFormDialog'

@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type APIRequestContext, expect } from '@playwright/test'
 
 import { type Credentials, e2eEnv } from './env'

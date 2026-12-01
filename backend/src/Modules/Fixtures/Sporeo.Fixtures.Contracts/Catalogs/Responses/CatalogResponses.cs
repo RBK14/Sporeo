@@ -1,4 +1,8 @@
-﻿namespace Sporeo.Fixtures.Contracts.Catalogs.Responses;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+namespace Sporeo.Fixtures.Contracts.Catalogs.Responses;
 
 /// <summary>
 /// Sport entry in the administrator catalog browse response.

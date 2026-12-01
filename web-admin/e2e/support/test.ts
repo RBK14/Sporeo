@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { test as base } from '@playwright/test'
 
 import { AppShell } from '../pages/AppShell'

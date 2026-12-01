@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 /**
  * Runs the Maestro flows (e2e/flows) with the device at a fixed GPS position.
  *

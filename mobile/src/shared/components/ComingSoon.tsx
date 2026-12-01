@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type Href, router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Animated, Easing, StyleSheet, View } from 'react-native'

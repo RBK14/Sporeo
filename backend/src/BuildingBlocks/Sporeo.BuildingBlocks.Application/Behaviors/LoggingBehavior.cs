@@ -1,4 +1,8 @@
-﻿using MediatR;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+using MediatR;
 using Microsoft.Extensions.Logging;
 using Sporeo.BuildingBlocks.Application.Extensions;
 

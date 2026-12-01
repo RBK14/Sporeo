@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 // View types of the leagues pages. Leagues are used as returned by the API, with their counts normalized in mapLeagues.
 import { type ExternalProviderResponse } from '@/shared/api/generated/models'
 

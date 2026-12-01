@@ -1,3 +1,7 @@
+# Sporeo - engineering thesis project
+# Copyright (c) 2026 Maciej Rybka
+# SPDX-License-Identifier: MIT
+
 # UC-01 2a: without the location permission the search asks for it, and finds the fixtures once it is granted.
 appId: app.sporeo.e2e
 name: UC-01 2a - location permission refused, then granted

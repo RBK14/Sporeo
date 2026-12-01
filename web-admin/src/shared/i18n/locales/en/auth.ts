@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 export default {
   backToSignIn: 'Back to sign-in',
   retryIn: 'Try again in {{seconds}} s',

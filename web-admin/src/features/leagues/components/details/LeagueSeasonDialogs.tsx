@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type LeagueDetails } from '../../model/leagues.types'
 import { type LeagueSeasonDialogsState } from '../../model/useLeagueSeasonDialogs'
 import { SeasonConfirmDialog } from './SeasonConfirmDialog'

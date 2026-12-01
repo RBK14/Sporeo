@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { useExternalProviders } from './useExternalProviders'
 
 // Provider filter of the admin lists. The URL keeps any value, but only the key of a supported provider is sent –

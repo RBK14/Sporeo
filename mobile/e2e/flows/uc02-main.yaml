@@ -1,3 +1,7 @@
+# Sporeo - engineering thesis project
+# Copyright (c) 2026 Maciej Rybka
+# SPDX-License-Identifier: MIT
+
 # UC-02 Searching for fixtures at any location – main scenario, then 2a (a recent location) and 7a (back to the
 # device). Location search answers from the Google Places stubs (backend/tests/E2E/Stubs/README.md): "manch…" finds
 # Manchester, UK; "lon…" finds London, UK and London, ON, Canada. The device stands in central London.

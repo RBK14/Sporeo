@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 // The API only gives a sport's English display name, so the icon is matched by keyword.
 const SPORT_ICONS: [keywords: string[], icon: string][] = [
   [['basket'], 'basketball'],

@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type Ref } from 'react'
 import { type Control, Controller, type FieldValues, type Path } from 'react-hook-form'
 import { StyleSheet, type TextInputInstance, View } from 'react-native'

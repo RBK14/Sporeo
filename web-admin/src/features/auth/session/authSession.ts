@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { queryClient } from '@/app/queryClient'
 import { toApiError } from '@/shared/api/apiError'
 import { IdentityErrorCode } from '@/shared/api/generated/errors/identity/models'

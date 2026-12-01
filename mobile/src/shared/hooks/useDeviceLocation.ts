@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { useQuery } from '@tanstack/react-query'
 import * as Location from 'expo-location'
 import { useEffect } from 'react'

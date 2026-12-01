@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { focusManager, MutationCache, onlineManager, QueryCache, QueryClient } from '@tanstack/react-query'
 import * as Network from 'expo-network'
 import { AppState, type AppStateStatus, Platform } from 'react-native'

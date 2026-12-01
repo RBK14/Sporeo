@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { useTranslation } from 'react-i18next'
 import { Autocomplete, TextField } from '@mui/material'
 

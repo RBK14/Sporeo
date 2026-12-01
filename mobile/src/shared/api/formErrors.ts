@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type FieldPath, type FieldValues, type UseFormReturn } from 'react-hook-form'
 
 import { getErrorCodeKey, hasErrorMessage } from '@/shared/i18n/errorMessage'

@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { z } from 'zod'
 import { create } from 'zustand'

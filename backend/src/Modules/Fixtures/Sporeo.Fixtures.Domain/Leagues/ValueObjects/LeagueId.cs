@@ -1,4 +1,8 @@
-﻿using Sporeo.BuildingBlocks.Domain.Models;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+using Sporeo.BuildingBlocks.Domain.Models;
 
 namespace Sporeo.Fixtures.Domain.Leagues.ValueObjects;
 

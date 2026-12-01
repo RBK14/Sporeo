@@ -1,4 +1,8 @@
-﻿using System.Data;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+using System.Data;
 
 namespace Sporeo.BuildingBlocks.Application.Abstractions.Data;
 

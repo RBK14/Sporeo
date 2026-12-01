@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type VenueDialogKind, type VenueDialogTarget } from './venues.types'
 
 // Availability of the admin actions as documented by the Venues API. The API stays the authority – a venue changed

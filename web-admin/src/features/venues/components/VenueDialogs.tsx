@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type VenueDialogsState } from '../model/useVenueDialogs'
 import { VenueConfirmDialog } from './VenueConfirmDialog'
 import { VenueCreateDialog } from './VenueCreateDialog'

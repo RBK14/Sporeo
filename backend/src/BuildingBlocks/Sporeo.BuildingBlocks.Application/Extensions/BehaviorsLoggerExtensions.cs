@@ -1,4 +1,8 @@
-﻿using Microsoft.Extensions.Logging;
+﻿// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
+using Microsoft.Extensions.Logging;
 
 namespace Sporeo.BuildingBlocks.Application.Extensions;
 

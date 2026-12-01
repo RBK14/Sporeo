@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import * as Crypto from 'expo-crypto'
 import { useCallback, useEffect, useState } from 'react'
 import { BackHandler, Keyboard } from 'react-native'

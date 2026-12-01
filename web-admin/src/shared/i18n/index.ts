@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 

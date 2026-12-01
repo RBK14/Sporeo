@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type NearbyFixtureListItemResponse } from '../api/generated/models'
 
 // A nearby fixture with the API's decimal strings turned into numbers.

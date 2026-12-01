@@ -1,3 +1,7 @@
+// Sporeo - engineering thesis project
+// Copyright (c) 2026 Maciej Rybka
+// SPDX-License-Identifier: MIT
+
 import { type Locator, type Page, type Route } from '@playwright/test'
 
 // Building blocks shared by the pages of the panel (MUI): dialogs, form fields, selects and the snackbar.

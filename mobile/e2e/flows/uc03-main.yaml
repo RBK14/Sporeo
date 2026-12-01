@@ -1,3 +1,7 @@
+# Sporeo - engineering thesis project
+# Copyright (c) 2026 Maciej Rybka
+# SPDX-License-Identifier: MIT
+
 # UC-03 Browsing the details of a fixture – main scenario (from the list of results) and 3a (the venue).
 appId: app.sporeo.e2e
 name: UC-03 main, 3a - fixture details, venue and navigation

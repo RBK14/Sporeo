@@ -1,3 +1,7 @@
+-- Sporeo - engineering thesis project
+-- Copyright (c) 2026 Maciej Rybka
+-- SPDX-License-Identifier: MIT
+
 -- =====================================================================================================
 -- One-off cleanup: clear the geocoding of venues whose address is not in Latin script (Fixtures database).
 --
