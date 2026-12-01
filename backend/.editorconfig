@@ -23,3 +23,9 @@ csharp_style_namespace_declarations = file_scoped:suggestion
 csharp_style_var_for_built_in_types = false:suggestion
 csharp_style_var_when_type_is_apparent = true:suggestion
 csharp_style_var_elsewhere = false:suggestion
+# The IDE adds it to new files; tools/license-headers.mjs adds and checks it everywhere.
+file_header_template = Sporeo - engineering thesis project\nCopyright (c) 2026 Maciej Rybka\nSPDX-License-Identifier: MIT
+
+# EF Core migrations are generated.
+[src/**/Migrations/*.cs]
+generated_code = true

@@ -1,6 +1,8 @@
 {
   "name": "sporeo-mobile",
   "version": "1.0.0",
+  "license": "MIT",
+  "author": "Maciej Rybka",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
