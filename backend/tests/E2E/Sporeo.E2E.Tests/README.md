@@ -1,10 +1,10 @@
 # End-to-end tests of the background flows
 
-xUnit tests of the use cases the server runs on its own: the short-term and long-term synchronization of fixtures
-(UC-08, UC-09), the geocoding of venues (UC-10) and the refresh of the provider catalog (UC-11), plus one test of the
-whole path of a fixture from the provider to the search of the mobile app. They run against the whole system: gateway,
-microservices, worker, broker, database and cache. Only the external providers are replaced, by the WireMock stubs of
-`../Stubs`. The tests run locally only.
+xUnit tests of the use cases the server runs on its own: the short-term and long-term synchronization of fixtures,
+the geocoding of venues and the refresh of the provider catalog, plus one test of the whole path of a fixture from the
+provider to the search of the mobile app. They run against the whole system: gateway, microservices, worker, broker,
+database and cache. Only the external providers are replaced, by the WireMock stubs of `../Stubs`. The tests run
+locally only.
 
 ## Running
 
@@ -36,7 +36,7 @@ dead-lettered while a test waits.
 
 | Path | What |
 |---|---|
-| `UseCases/` | one class per use case (`Uc08ShortTermSyncTests`, …) and `FullFlowTests` |
+| `UseCases/` | one class per use case and `FullFlowTests` |
 | `Infrastructure/E2EEnvironment.cs` | starts and stops the environment, once for the whole run |
 | `Infrastructure/E2ETest.cs`, `SyncTest.cs` | the bases of the tests: a clean request journal, the added stub mappings removed, the leagues of a sync test |
 | `Infrastructure/Eventually.cs`, `Consistently.cs` | waiting for an outcome, and checking that one stays unchanged |
@@ -69,6 +69,5 @@ dead-lettered while a test waits.
 
 ## Left to other levels
 
-- UC-08 6a (a league locked by an operation of the administrator) and 6b (a league deleted during the sync) are races
-  that cannot be caused on demand: the integration tests of the Fixtures module cover them.
-- The statistics of a sync (UC-08 step 8, UC-09 step 5) are metrics of the worker, not data the API shows.
+- A league locked by an operation of the administrator and a league deleted during the sync are races that cannot be caused on demand: the integration tests of the Fixtures module cover them.
+- The statistics of a sync are metrics of the worker, not data the API shows.

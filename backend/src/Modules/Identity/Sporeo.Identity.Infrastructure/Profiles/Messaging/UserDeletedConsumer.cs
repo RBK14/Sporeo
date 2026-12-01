@@ -21,7 +21,7 @@ namespace Sporeo.Identity.Infrastructure.Profiles.Messaging;
 // TODO: The registration and deletion events travel through separate queues, so their order is not guaranteed.
 // When the profile creation waits in a redelivery or in the _error queue while the account is deleted, this consumer
 // finds nothing, and the late registration event then creates an orphaned profile. Accepted for now; the fix is
-// a tombstone of deleted profiles that the creation checks, see "Tombstone profilu po usunięciu konta" in ISSUES.md.
+// a tombstone of deleted profiles that the creation checks.
 internal sealed class UserDeletedConsumer(ISender sender) : IConsumer<UserDeletedIntegrationEvent>
 {
     public async Task Consume(ConsumeContext<UserDeletedIntegrationEvent> context)

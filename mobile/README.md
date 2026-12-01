@@ -1,8 +1,17 @@
 # Sporeo mobile
 
-The Sporeo app for iOS and Android, built with Expo (SDK 58), Expo Router and React Native Paper. It uses the public Fixtures API. The web app uses the `/admin/` endpoints.
+The app of [Sporeo](../README.md) for iOS and Android: fixtures nearby or at any location, on a map and as a list, with their details, venues and navigation, and the user's account. Built with Expo (SDK 58), Expo Router and React Native Paper; the map is MapLibre with OpenFreeMap, which needs no API key. It uses the public endpoints of Fixtures and the Location and Identity APIs, all through the gateway.
+
+## Prerequisites
+
+- Node.js 22.18+, 24.3+ or 26+ with npm
+- Android: the Android SDK with an emulator or a device, and a JDK for Gradle
+- iOS: macOS with Xcode, or EAS Build
+- The backend running locally (see [backend/README.md](../backend/README.md#running-locally))
 
 ## Setup
+
+Commands run from `mobile`:
 
 ```sh
 npm install
@@ -27,27 +36,34 @@ The local gateway listens only on loopback. A physical device reaches it in one 
 
 ## Scripts
 
-| Script                      |                                                                                                                                                                         |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run api:generate`      | Generates React Query hooks and models from OpenAPI into `src/features/*/api/generated` (public endpoints only), then moves shared models to `src/shared/api/generated` |
-| `npm run typecheck`         | App (`tsconfig.json`) and Orval tooling (`tsconfig.node.json`)                                                                                                          |
-| `npm run lint` / `lint:fix` | ESLint (Expo + typescript-eslint type-checked + react-hooks + react-native)                                                                                             |
-| `npm run format`            | Prettier                                                                                                                                                                |
-| `npm run prebuild`          | Regenerates `ios/` and `android/`                                                                                                                                       |
-| `npm run e2e`               | Runs the Maestro flows of the end-to-end tests on the emulator – see [e2e/README.md](e2e/README.md)                                                                     |
-| `npm run e2e:build`         | Builds and installs the end-to-end variant (`app.sporeo.e2e`, release, API `http://10.0.2.2:5126`) on the running emulator; regenerates `android/` for it               |
-| `npm run e2e:restore`       | Regenerates `android/` for the regular development build after `e2e:build`                                                                                              |
+| Script                            | What it does                                                                                                                                                            |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm start` / `start:clean`       | Metro for the dev client / with a cleared cache                                                                                                                         |
+| `npm run android` / `ios`         | Builds and installs the dev client                                                                                                                                      |
+| `npm run prebuild`                | Regenerates `ios/` and `android/`                                                                                                                                       |
+| `npm run api:generate`            | Generates React Query hooks and models from OpenAPI into `src/features/*/api/generated` (public endpoints only), then moves shared models to `src/shared/api/generated` |
+| `npm run typecheck`               | App (`tsconfig.json`) and Node tooling (`tsconfig.node.json`)                                                                                                           |
+| `npm run lint` / `lint:fix`       | ESLint (Expo + typescript-eslint type-checked + react-hooks + react-native)                                                                                             |
+| `npm run format` / `format:check` | Prettier: writes / only checks                                                                                                                                          |
+| `npm run e2e:env`                 | Starts the end-to-end environment                                                                                                                                       |
+| `npm run e2e:build`               | Builds and installs the end-to-end variant (`app.sporeo.e2e`, release, API `http://10.0.2.2:5126`) on the running emulator; regenerates `android/` for it               |
+| `npm run e2e`                     | Runs the Maestro flows of the end-to-end tests on the emulator                                                                                                          |
+| `npm run e2e:restore`             | Regenerates `android/` for the regular development build after `e2e:build`                                                                                              |
 
 ## Structure
 
 ```
 src/
-  app/          Expo Router routes only – thin files that render feature screens (index = Events)
-  features/     account, fixtures, auth, leagues, sports, venues – api/generated, components, model, screens
-  shared/       api (axios + Orval mutator, query client), components, hooks, i18n, theme, providers, utils
+  app/          Expo Router routes only – thin files that render feature screens (index = Home)
+  features/     account, auth, fixtures, home, leagues, locations, sports, venues – api/generated, components, model, screens
+  shared/       api (axios + Orval mutator, query client), components, feedback, hooks, i18n, map, providers, theme, types, utils
 assets/images/  generated icons, splash and backgrounds
 assets-src/     original brand artwork the images above are produced from
 ```
+
+## Tests
+
+The use cases of the app are covered by Maestro flows run on the Android emulator against the whole system, see [e2e/README.md](e2e/README.md).
 
 ## Brand assets
 
@@ -61,5 +77,6 @@ The marks are about 500px wide. Before release, replace them with SVG or larger 
 
 ## Known gaps
 
-- The app has a single screen for now: the Events list. The map was removed; it can come back once `GET /api/v1/fixtures/nearby` returns coordinates.
-- Sign-in, sign-up and the password reset request work (`src/app/(auth)`, session in `src/features/auth/session`). The profile (`src/features/account`) changes the display name, signs out on this device or everywhere and deletes the account; Favorites ask a guest to sign in. The reset and confirmation links in the e-mails open the web app.
+- Favorites and notifications only announce the feature; Favorites ask a guest to sign in.
+- Fixtures and venues show placeholder images, because the API does not provide any yet.
+- The reset and confirmation links in the e-mails open the web app ([web-admin](../web-admin/README.md)).
